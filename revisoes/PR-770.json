@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 770,
+    "sha": "de90ec53000cfec471ea0b7d3326a9ebe46a9533",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os itens da tarefa funcionam nos casos testados pelo PR, mas dois consertos criam defeitos novos: um desenho recusado some sem aviso, e uma estrutura já apagada continua na tela.",
+      "arquitetura": "Segue a organização atual: a regra fica em pinturaPendente.ts e o apagar usa a mesma função da área pessoal ou da ficha; nada foi duplicado.",
+      "seguranca": "Sem acesso novo nem dado exposto: o servidor continua conferindo a permissão ao apagar, com a mesma regra do criar na ficha e só o dono na área pessoal, e registra na auditoria.",
+      "desempenho": "Sem custo relevante: só um pedido de apagar a mais, quando a pessoa desiste de uma criação que chegou ao servidor.",
+      "qualidade": "No catch de criarDoTraco, o desenho provisório é lido depois de a tela já poder tê-lo trocado por um vazio; e a desistência não relê o exame depois de apagar.",
+      "testes": "Os 6 testes novos falham sem a mudança e os 255 dos dois arquivos passam com ela, mas nenhum cobre a recusa com outra estrutura escolhida nem a tela depois da desistência.",
+      "regressoes": "Duas, reproduzidas com o componente real e ausentes na base: perda silenciosa do desenho recusado, e pintura sobre estrutura apagada, que não é gravada. A bancada segmentar-nos-quadros passou (10 de 10)."
+    },
+    "achados": [
+      "IMPEDE: PintorSegmentacao.tsx, catch de criarDoTraco. Se o servidor recusa a criação e, enquanto isso, a pessoa escolheu outra estrutura ainda sem pintura no corte, ou o exame foi relido, o desenho provisório já foi zerado; o código entende que tudo foi desfeito e esquece o desenho recusado. A pintura se perde, sem aviso nem confirmação ao sair. Na base, o aviso ficava.",
+      "IMPEDE: pinturaPendente.ts, desistência com a estrutura já no servidor. A tela relê o exame antes de o apagar terminar e não relê depois; a estrutura apagada continua aparecendo como pintada, e o traço seguinte nela é recusado com 'Estrutura não encontrada'.",
+      "Menor: se o apagar for recusado pelo servidor, a estrutura descartada fica gravada e nada avisa a pessoa.",
+      "Menor: na área da ficha, a estrutura procurada depois de uma resposta perdida é reconhecida por nome, corte e desenho iguais, sem conferir quem a criou. Antes, um engano só a adotava; agora a apagaria. É raro, mas convém conferir a autoria antes de apagar."
+    ],
+    "quando": "2026-12-28T07:13:47+00:00"
+  }
+]
