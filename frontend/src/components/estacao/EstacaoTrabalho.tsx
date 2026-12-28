@@ -503,7 +503,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   // letras de orientacao: D/E em portugues; R/L (padrao DICOM) em ingles e espanhol
   const idioma = locale === 'pt' ? 'pt' : 'en'
   const raiz = useRef<HTMLDivElement>(null)
-  const { estreita, painelEmbaixo } = useFormaDaEstacao(raiz)
+  const { estreita, barraCurta, painelEmbaixo } = useFormaDaEstacao(raiz)
   const elementos = {
     axial: useRef<HTMLDivElement>(null),
     sagital: useRef<HTMLDivElement>(null),
@@ -1618,7 +1618,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     </button>
   )
   // so a nova tela tem arrumacao de celular
-  const compacta = novaTela && estreita
+  const compacta = novaTela && barraCurta
   const numero = (v: number, casas = 2) => v.toFixed(casas).replace('.', locale === 'en' ? '.' : ',')
 
   return (
@@ -1699,7 +1699,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         {barraAcoes && (
           // RDX-101: em tela larga, lado a lado; nas outras, num menu. Antes elas quebravam em
           // 3 linhas e saiam da barra (BUG-14: nao podem empurrar para fora os botoes do canto)
-          <div ref={acoesRef} className="relative shrink-0">
+          // na barra curta o menu se prende a barra inteira: preso ao botao, saia pela esquerda da tela
+          <div ref={acoesRef} className={compacta ? 'shrink-0' : 'relative shrink-0'}>
             <button type="button" onClick={() => setAcoesAbertas((v) => !v)} aria-expanded={acoesAbertas} data-menu-acoes title={t('acoes')}
               className={`flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs text-slate-300 hover:bg-white/10 hover:text-white min-[1700px]:hidden ${FOCO}`}>
               <Download aria-hidden="true" className="h-4 w-4" />

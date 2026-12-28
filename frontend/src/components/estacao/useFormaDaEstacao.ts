@@ -4,13 +4,15 @@
 import { useLayoutEffect, useState, type RefObject } from 'react'
 
 const ESTREITA = 640
+/** abaixo disto, os botoes do alto nao cabem ao lado do titulo */
+const BARRA_CURTA = 900
 /** abaixo disto, um painel embaixo deixaria a imagem com uma faixa */
 const BAIXA = 480
 
 export function formaDaEstacao(largura: number, altura: number) {
   const estreita = largura > 0 && largura < ESTREITA
   // celular deitado (600 x 360): ao lado sobra mais imagem do que embaixo
-  return { estreita, painelEmbaixo: estreita && (altura >= BAIXA || altura >= largura) }
+  return { estreita, barraCurta: largura > 0 && largura < BARRA_CURTA, painelEmbaixo: estreita && (altura >= BAIXA || altura >= largura) }
 }
 
 export function useFormaDaEstacao(raiz: RefObject<HTMLElement | null>) {
@@ -21,7 +23,7 @@ export function useFormaDaEstacao(raiz: RefObject<HTMLElement | null>) {
     const medir = () => {
       const { width, height } = no.getBoundingClientRect()
       const nova = formaDaEstacao(width, height)
-      setForma((f) => (f.estreita === nova.estreita && f.painelEmbaixo === nova.painelEmbaixo ? f : nova))
+      setForma((f) => (f.estreita === nova.estreita && f.barraCurta === nova.barraCurta && f.painelEmbaixo === nova.painelEmbaixo ? f : nova))
     }
     medir()
     if (typeof ResizeObserver === 'undefined') return
