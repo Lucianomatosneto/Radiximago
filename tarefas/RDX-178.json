@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-177"
   ],
@@ -19,7 +19,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 763,
-  "evidencias": [],
+  "evidencias": [
+    "PR 763 integrado (3897ef05), 3a revisao aprovada, verificacoes verdes. Telas: 320 testes na revisao; suite completa 2987 na versao anterior e no GitHub nesta. Motor de imagem real: 6 cliques, 100% dentro do alvo, 3D em cerca de 1,2 s"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -76,6 +78,11 @@
       "quando": "2026-12-28T03:47:30+00:00",
       "quem": "Rodada Radix 2026-12-27 20h",
       "o_que": "em_revisao: Achados da 2a revisao corrigidos, com teste; 3a revisao"
+    },
+    {
+      "quando": "2026-12-28T04:04:40+00:00",
+      "quem": "Rodada Radix 2026-12-27 20h",
+      "o_que": "concluida: integrada em redesign-ui; ajustes menores na RDX-187"
     }
   ]
 }
