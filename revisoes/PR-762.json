@@ -25,5 +25,30 @@
       "Menor: sem Worker, a conta roda sem andamento"
     ],
     "quando": "2026-12-28T01:07:27+00:00"
+  },
+  {
+    "pr": 762,
+    "sha": "741f935de071a627ee31a9ddb22c577637a5ce56",
+    "autor": "Rodada Radix 2026-12-27 20h",
+    "revisor": "Agente revisor separado 762-2",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Coroa do molar inclinado resolvida (pior Dice de 0,910 para 0,981 no inferior e de 0,898 para 0,969 no superior), mas dois pontos extras de dentro proximos geram um pedaco solto, sem aviso.",
+      "arquitetura": "Reaproveita alisar, paraTons, inundar e tuboNoCorte, no mesmo worker, sem dependencia nova nem migracao.",
+      "seguranca": "So calculo local no navegador, sem rede, rota, permissao ou dado de paciente; exames de teste sinteticos.",
+      "desempenho": "Teste de 512 x 512 x 400 no limite de 10 s; medido 3,0 s com 2,3 milhoes de voxels; caixa perto do teto nao medida.",
+      "qualidade": "Legivel e com recusas nomeadas, mas ligarAoMiolo escolhe outro ponto extra como miolo mais perto, e ignorados sai vazio.",
+      "testes": "56 de 56 e tsc sem erro; 10 mutacoes, 7 derrubaram teste; falta teste com dois pontos extras.",
+      "regressoes": "sementes3d.test.ts passou, e as 13 verificacoes do GitHub neste commit estao verdes (consultadas)."
+    },
+    "achados": [
+      "Dois pontos extras de dentro mais perto um do outro que do dente ligam-se entre si: pedaco solto com ignorados vazio",
+      "Menor: linha escudo no caminho deixa pedaco solto fora de ignorados",
+      "Menor: antagonista encostado sem borda vaza ate 2,9% (erro de 1 voxel) ou 5,2% (erro de 2)",
+      "Menor: ponto fora alem da caixa pode sair em ignorados sem motivo",
+      "Menor: vizinhos de ligarAoMiolo podem dar a volta na linha na beira",
+      "Menor: raiz com curva de 5 a 7 mm sai com Dice de 0,70 a 0,87"
+    ],
+    "quando": "2026-12-28T02:09:15+00:00"
   }
 ]
