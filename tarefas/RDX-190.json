@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "privacidade",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "as duas rotas deixam os dados do envio no mesmo estado; teste"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 766,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-28T05:26:45+00:00",
       "quem": "Rodada Radix 2026-12-28 01h",
       "o_que": "em_testes: PR 766 aberto"
+    },
+    {
+      "quando": "2026-12-28T05:26:48+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "em_revisao: revisao separada pedida"
     }
   ]
 }
