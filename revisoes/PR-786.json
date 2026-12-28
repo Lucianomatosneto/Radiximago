@@ -52,5 +52,32 @@
       "Não verificado: aparelho real, globo girando (medido com movimento reduzido), demais mensagens de erro, aviso de endereço e login em en/es/fr no tema escuro."
     ],
     "quando": "2026-12-28T15:39:17+00:00"
+  },
+  {
+    "pr": 786,
+    "sha": "a641d077ef7956d7a88cefcd28888ab270656cb9",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (Claude), não escreveu o código",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "As telas do PR são idênticas às da versão c83ed48f (diff comparado linha a linha); valem as medidas feitas nela: Atendido: 93 medições na bancada sem nenhum texto abaixo do mínimo (4,5; 3 em texto grande). Cobrem a entrada em pt/en/es/fr de 320 a 1278 px no tema claro; código, cadastro, códigos de recuperação e senha errada em pt nos dois temas a 390, 768 e 1278 px; e as etapas do segundo fator em en/es/fr a 320, 390 e 1024 px no visual novo claro.",
+      "arquitetura": "Reaproveita fundoNoCelular nas duas etapas e inclui .tela-login na regra do visual novo que a Estação já usava. Sem dependência nova nem componente duplicado.",
+      "seguranca": "Lido o diff inteiro: só cores, classes, documentação e teste. A lógica do login e do segundo fator não mudou. Só respostas simuladas e dados sintéticos.",
+      "desempenho": "Só CSS e classes; nenhuma consulta, imagem ou programa novo na tela. Tempo de carregamento não foi medido.",
+      "qualidade": "legivel.ts passou a esperar dois desenhos, uma foto descartada e 300 ms antes da foto medida, com o motivo no comentário. docs/VISUAL.md diz o que é medido e o que fica fora. npx tsc --noEmit sem erros nesta versão.",
+      "testes": "Nesta versão, contraste.spec.ts filtrado por login e Conheça: 15 de 15. A espera não esconde defeito: com frontend/src de redesign-ui e a medida nova, 14 dos 15 falham, com os mesmos valores de antes nos casos comparados (Entrar 2,72; Conheça 1,90; Odontologia 4,27; e-mail vazio 1,55); o que passa é o teste antigo das cores do login. Não repetidos nesta versão: os 4 testes de contraste da Estação e da ficha, as sondas e os testes de tela (108 aprovados em c83ed48f). A suíte inteira não foi rodada.",
+      "regressoes": "A junção trouxe só o PR 783 (Estação), já em redesign-ui, sem tocar em globals.css nem nos arquivos do login. As cores da Estação foram conferidas na versão c83ed48f e não medidas de novo: Estação sem mudança de cor: nas 16 combinações (claro/escuro, novo/clássico, com e sem data-fundo, em /login e /conheca) todas as variáveis que existiam têm o mesmo valor; a única diferença é a variável nova --color-blue-200, usada só no login. Seletor de idioma em /conheca, tema claro: 5,78 (era 2,55 na base e 1,70 na versão anterior). O violeta do visual novo é igual no login claro e escuro."
+    },
+    "achados": [
+      "Conferido: a falha da foto com letras no GitHub, a 1920x1000, não se repetiu aqui; não consegui reproduzi-la nesta máquina, então a prova de que a espera resolve lá é a verificação do GitHub ficar verde.",
+      "Menor: a espera da foto ainda é por tempo. Se falhar, o teste acusa um defeito que não existe (razão 1,00), em vez de esconder um.",
+      "Os 4 pontos que impediam na versão 8cbe87f7 foram resolvidos e conferidos: segundo fator no celular, texto de exemplo do código, links a 1024x700 e seletor de idioma em /conheca.",
+      "Conferido: nas etapas do segundo fator nenhum texto passa da borda da tela a 320, 390 e 1024 px em en/es/fr. Etiqueta da área: as 5 cores passam a 1024, 1278 e 1920 px.",
+      "Menor: o teste espera o globo por tempo fixo (1,5 s), não pelo desenho em si; num servidor lento pode medir sem ele e deixar passar um defeito. Não reprova.",
+      "Menor: ilegiveisNaFoto só acusa quando nenhum texto é medido; se parte deles estiver coberta ou fora da janela, continua pulando sem avisar.",
+      "Anterior ao PR, fora do escopo: a 320 px o nome RADIX IMAGO é cortado à direita, nos 4 idiomas. Vale uma tarefa própria.",
+      "Não verificado: aparelho real, globo girando (medido com movimento reduzido), demais mensagens de erro, aviso de endereço e login em en/es/fr no tema escuro."
+    ],
+    "quando": "2026-12-28T15:56:05+00:00"
   }
 ]
