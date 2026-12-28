@@ -63,6 +63,11 @@ const afina = (v: number, noColo: number) => {
 }
 const MD_NO_COLO = 0.77
 const VL_NO_COLO = 0.87
+/** Incisivo e canino sao finos, da frente para tras, na altura em que a coroa e mais larga de
+ *  lado a lado, e engrossam ate o colo. Com os quatro lados marcados num corte so, essa medida
+ *  fina ia para a raiz inteira e faltava ate 70% dela (RDX-199). Por isso a espessura no colo
+ *  e, no minimo, esta parte da largura maior da coroa. Valor escolhido em exame artificial */
+const VL_PELA_LARGURA = 0.78
 /** a raiz sozinha, da divisa do tronco (0) ate a ponta (1) */
 const afinaSozinha = (v: number) => Math.max(0.02, Math.sqrt(Math.max(0, 1 - v)))
 /** onde o tronco do dente de varias raizes se divide, na mesma medida */
@@ -84,11 +89,32 @@ const FAIXA_DA_PONTA = 0.3
 const SUBIDA = 0.5
 /** em volta de um ponto a mais, ate onde a forma esperada deixa de mandar */
 const RAIO_DO_EXTRA = 0.6
+/** O ponto a mais tambem corrige os cortes vizinhos (RDX-199): a forma esperada muda daquele lado
+ *  do dente, e o efeito some aos poucos. Distancia, em partes do comprimento da raiz, em que
+ *  ele cai para uns 60% */
+const ALCANCE_DO_EXTRA = 0.2
+/** ponto mais longe que isto do meio, em meias larguras, corrige so em volta dele: pode ser outra coisa */
+const LONGE_DEMAIS = 2
 /** a secao do dente e entre um oval e um retangulo de cantos redondos */
 const QUINA = 2.4
 
 /** a forma esperada: para cada lugar, em que parte da disputa ele esta */
 interface Forma { lado: (p: Mm) => 0 | typeof DENTRO | typeof FORA; cantos: Mm[]; raioDoExtra: number }
+
+/** o que um ponto a mais muda na forma, no lado do dente em que ele esta */
+interface Ajuste {
+  secao: number
+  z: number
+  sinal: [number, number]
+  /** quanto ele vale em cada sentido: 1 no que esta mais longe do meio */
+  peso: [number, number]
+  /** por quanto a meia largura daquele lado se multiplica */
+  largura: number
+  /** ate onde vai o miolo, em partes da meia largura */
+  miolo: number
+  /** por quanto a faixa para fora da forma se multiplica */
+  faixa: number
+}
 
 function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
   const mm = (p: Voxel): Mm => [p.coluna * e[0], p.linha * e[1], p.corte * e[2]]
@@ -113,18 +139,43 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
   if (!(menor > 0) || alto <= 0 || maisPerto < menor) return null
   const [minima, ponta] = [(apices.length > 1 ? FAIXA_MINIMA_DE_VARIAS : FAIXA_MINIMA) * menor, FAIXA_DA_PONTA * menor]
 
-  /** em que parte da disputa esta (x, y), numa secao de meias larguras rx e ry */
-  const parte = (x: number, y: number, rx: number, ry: number): 0 | typeof DENTRO | typeof FORA => {
+  const redondo = (ux: number, uy: number) => (ux ** QUINA + uy ** QUINA) ** (1 / QUINA)
+  const ajustes: Ajuste[] = []
+  /** o que os pontos a mais mudam num lado (0 = mesial-distal, 1 = vestibular-lingual) daquela altura */
+  const ajusteEm = (secao: number, sentido: 0 | 1, sinal: number, z: number) => {
+    let [k, pk, miolo, pm, faixa, pf] = [0, 0, 0, 0, 0, 0]
+    for (const j of ajustes) {
+      if (j.secao !== secao || j.sinal[sentido] !== sinal) continue
+      const w = j.peso[sentido] * Math.exp(-(((z - j.z) / (ALCANCE_DO_EXTRA * maisLonge)) ** 2) / 2)
+      if (w < 0.01) continue
+      // media em que manda o ponto mais perto; um ponto sozinho vale inteiro na altura dele
+      if (j.largura !== 1) { k += w * w * (j.largura - 1); pk += w }
+      // o miolo manda mais que a imagem: some bem mais depressa que a largura
+      if (j.miolo !== MIOLO) { miolo += w ** 4 * (j.miolo - MIOLO); pm += w }
+      if (j.faixa !== 1) { faixa += w * w * (1 - j.faixa); pf += w }
+    }
+    return { largura: 1 + (pk && k / pk), miolo: MIOLO + (pm && miolo / pm), faixa: 1 - (pf && faixa / pf) }
+  }
+  /** em que parte da disputa esta (x, y), numa secao de meias larguras rx e ry; `secao`: -1 = coroa e tronco, ou qual raiz */
+  const parte = (x: number, y: number, rx: number, ry: number, z: number, secao = -1): 0 | typeof DENTRO | typeof FORA => {
+    let [mx, my, faixa] = [MIOLO, MIOLO, 1]
+    if (ajustes.length > 0) {
+      const [dx, dy] = [ajusteEm(secao, 0, x < 0 ? -1 : 1, z), ajusteEm(secao, 1, y < 0 ? -1 : 1, z)]
+      ;[rx, ry, mx, my] = [rx * dx.largura, ry * dy.largura, dx.miolo, dy.miolo]
+      // perto de um lado manda o ajuste dele; no canto, a media dos dois
+      const [vx, vy] = [(x / rx) ** 2, (y / ry) ** 2]
+      faixa = vx + vy > 0 ? (vx * dx.faixa + vy * dy.faixa) / (vx + vy) : 1
+    }
     const [ux, uy, r] = [Math.abs(x / rx), Math.abs(y / ry), Math.min(rx, ry)]
-    const [maior, alcance] = [Math.max(ux, uy), Math.max(FAIXA * r, minima)]
+    const [maior, alcance] = [Math.max(ux, uy), Math.max(FAIXA * r, minima) * faixa]
     // roda milhoes de vezes: longe da divisa, o lado se sabe sem a potencia
     if ((maior - 1) * r > alcance) return FORA
     if (maior * 2 ** (1 / QUINA) < MIOLO) return DENTRO
-    const q = (ux ** QUINA + uy ** QUINA) ** (1 / QUINA)
-    if (q < MIOLO) return DENTRO
-    return (q - 1) * r > alcance ? FORA : 0
+    if (redondo(ux / mx, uy / my) < 1) return DENTRO
+    return (redondo(ux, uy) - 1) * r > alcance ? FORA : 0
   }
   const varias = pontas.length > 1
+  const vlNoColo = varias ? VL_NO_COLO : Math.max(VL_NO_COLO, (VL_PELA_LARGURA * a) / b)
   const raizes = pontas.map(([px, py, pz]) => {
     // para que lado esta raiz se afasta das outras
     const [ux, uy] = [px / a, py / b]
@@ -141,40 +192,76 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
     if (z > 0) {
       // a ponta da coroa pode ficar no eixo (cuspide de lado) ou acompanhar o ponto marcado
       // (dente inclinado): so e certo o que vale nos dois casos
-      const [l, k] = [parte(x, y, a, b), parte(x - (z / alto) * cx, y - (z / alto) * cy, a, b)]
+      const [l, k] = [parte(x, y, a, b, z), parte(x - (z / alto) * cx, y - (z / alto) * cy, a, b, z)]
       if (l !== k || (l === DENTRO && z > 0.7 * alto)) return 0
       // o incisivo afina ate um fio na borda, no sentido vestibular-lingual: o miolo afina
       // junto, para nao pegar o ar do lado. No outro sentido ha o dente vizinho, e nao
       // afina; o dente de varias raizes tem a face de cima larga, e tambem nao
-      return !varias && l === DENTRO && parte(x, y, a, b * (1 - z / alto)) !== DENTRO ? 0 : l
+      return !varias && l === DENTRO && parte(x, y, a, b * (1 - z / alto), z) !== DENTRO ? 0 : l
     }
     if (!varias) {
       const [px, py, pz] = pontas[0]
       const v = z / pz
       if (-z > -pz + ponta) return FORA
-      const l = parte(x - v * px, y - v * py, afina(v, MD_NO_COLO) * a, afina(v, VL_NO_COLO) * b)
+      const l = parte(x - v * px, y - v * py, afina(v, MD_NO_COLO) * a, afina(v, vlNoColo) * b, z)
       return l === DENTRO && -z > -pz - ponta ? 0 : l
     }
     let r: 0 | typeof DENTRO | typeof FORA = FORA
     const furca = FURCA * maisPerto
     if (-z < furca + minima) {
-      const l = parte(x, y, afina(-z / maisLonge, MD_NO_COLO) * a, afina(-z / maisLonge, VL_NO_COLO) * b)
+      const l = parte(x, y, afina(-z / maisLonge, MD_NO_COLO) * a, afina(-z / maisLonge, VL_NO_COLO) * b, z)
       if (l !== FORA) r = l === DENTRO && -z > furca - minima ? 0 : l
     }
-    for (const { px, py, pz, de, kx, ky } of raizes) {
+    for (const [n, { px, py, pz, de, kx, ky }] of raizes.entries()) {
       const u = (-z - furca) / (-pz - furca)
       if (u < -0.3 || -z > -pz + ponta) continue
       const v = Math.max(0, u)
       const f = afinaSozinha(v)
-      const l = parte(x - de[0] - v * (px - de[0]), y - de[1] - v * (py - de[1]), f * kx * a, f * ky * b)
+      const l = parte(x - de[0] - v * (px - de[0]), y - de[1] - v * (py - de[1]), f * kx * a, f * ky * b, z, n)
       if (l === DENTRO && -z <= -pz - ponta) return DENTRO
       if (l !== FORA && r === FORA) r = 0
     }
     return r
   }
+  // a que lado de que secao cada ponto a mais pertence, e o que ele pede ali
+  for (const p of m.extras ?? []) {
+    const [x, y, z] = noDente(mm(p))
+    if (z > alto || -z > maisLonge) continue
+    const secoes: { secao: number; x: number; y: number; rx: number; ry: number }[] = []
+    const furca = FURCA * maisPerto
+    if (z > 0) secoes.push({ secao: -1, x, y, rx: a, ry: b })
+    else if (!varias) {
+      const v = z / pontas[0][2]
+      secoes.push({ secao: -1, x: x - v * pontas[0][0], y: y - v * pontas[0][1], rx: afina(v, MD_NO_COLO) * a, ry: afina(v, vlNoColo) * b })
+    } else {
+      if (-z < furca) secoes.push({ secao: -1, x, y, rx: afina(-z / maisLonge, MD_NO_COLO) * a, ry: afina(-z / maisLonge, VL_NO_COLO) * b })
+      else raizes.forEach(({ px, py, pz, de, kx, ky }, secao) => {
+        const v = (-z - furca) / (-pz - furca)
+        if (v < 1) secoes.push({ secao, x: x - de[0] - v * (px - de[0]), y: y - de[1] - v * (py - de[1]), rx: afinaSozinha(v) * kx * a, ry: afinaSozinha(v) * ky * b })
+      })
+    }
+    const comQ = secoes.map((s) => ({ ...s, q: redondo(Math.abs(s.x / s.rx), Math.abs(s.y / s.ry)) })).sort((s, t) => s.q - t.q)
+    if (comQ.length === 0 || comQ[0].q > LONGE_DEMAIS || (!p.dentro && comQ[0].q < MIOLO)) continue
+    const { secao, q, rx, ry, x: sx, y: sy } = comQ[0]
+    const [ux, uy] = [Math.abs(sx / rx), Math.abs(sy / ry)]
+    const maior = Math.max(ux, uy) || 1
+    const doPonto = { secao, z, sinal: [sx < 0 ? -1 : 1, sy < 0 ? -1 : 1] as [number, number], peso: [ux / maior, uy / maior] as [number, number], largura: 1, miolo: MIOLO, faixa: 1 }
+    if (p.dentro) {
+      // a divisa passa um pouco alem do ponto, e o miolo chega mais perto dele
+      const largura = Math.max(1, q / 0.95)
+      ajustes.push({ ...doPonto, largura, miolo: Math.max(MIOLO, 0.8 * (q / largura)) })
+    } else if (q < 1) ajustes.push({ ...doPonto, largura: 0.92 * q })
+    else {
+      // a pintura passou da forma: a disputa daquele lado termina no ponto. O miolo cresce,
+      // para os dois lados se encontrarem perto da forma onde nao ha borda
+      const r = Math.min(rx, ry)
+      const faixa = Math.min(1, Math.max(0.1, ((q - 1) * r) / Math.max(FAIXA * r, minima)))
+      ajustes.push({ ...doPonto, miolo: Math.max(MIOLO, Math.min(0.7, 2 - q)), faixa })
+    }
+  }
   // os cantos de uma caixa que contem a forma e a faixa
-  const largura = 1 + Math.max(FAIXA, FAIXA_MINIMA)
-  const [mx, my] = [Math.max(...pontas.map((p) => Math.abs(p[0])), Math.abs(cx)) + a * largura, Math.max(...pontas.map((p) => Math.abs(p[1])), Math.abs(cy)) + b * largura]
+  const largura = (1 + Math.max(FAIXA, FAIXA_MINIMA)) * Math.max(1, ...ajustes.map((j) => j.largura))
+  const [mx, my] = [Math.max(...pontas.map((p) => Math.abs(p[0])), Math.abs(cx)) + a * largura, Math.max(...pontas.map((p) => Math.abs(p[1])), Math.abs(cy)) + b * Math.max(1, vlNoColo) * largura]
   const cantos: Mm[] = []
   const topo = alto + 2 * ponta + SUBIDA * Math.hypot(a, b) * largura
   for (const x of [-mx, mx]) for (const y of [-my, my]) for (const z of [-maisLonge - 2 * ponta, topo]) cantos.push(mais(mais(mais(centro, paraMesial, x), paraVestibular, y), eixo, z))
