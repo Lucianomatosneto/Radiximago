@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Estrutura do tipo Dente abre branca, com sombra, no 3D e na foto; da para trocar a cor do 3D; nos cortes nada muda"
   ],
   "responsavel": "Rodada Radix 2026-12-27 20h",
-  "reservada_em": "2026-12-28T04:04:43+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-28T04:04:43+00:00",
       "quem": "Rodada Radix 2026-12-27 20h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-28T04:09:21+00:00",
+      "quem": "Rodada Radix 2026-12-27 20h",
+      "o_que": "em_testes: PR 764; bancada com vtk.js real passou aqui"
     }
   ]
 }
