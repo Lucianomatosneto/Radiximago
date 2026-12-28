@@ -23,5 +23,29 @@
       "Observação: Ctrl+Z continua sem desfazer a edição do texto da seta; está registrado como limite e o critério pede só o cancelamento."
     ],
     "quando": "2026-12-28T05:58:25+00:00"
+  },
+  {
+    "pr": 768,
+    "sha": "e14a5ee11d9fcd9fa6e9cef41390ecaaedc4d8a8",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os dois casos que impediam foram refeitos e passam: a medida fica com quem mediu e não vai para quem entra depois. Sair avisa que está salvando e a edição do texto da seta pode ser cancelada.",
+      "arquitetura": "O dono passou a acompanhar cada abertura (lotes em aConferir e donoDaTela), dentro do caderno que já existia e sem peça nova; a regra antiga da tela conhecida saiu.",
+      "seguranca": "Nada muda no servidor, que continua recusando gravação com autor diferente da sessão; em 400 sequências aleatórias com duas pessoas, nenhuma medida passou de uma para a outra.",
+      "desempenho": "Nenhum pedido a mais ao servidor; os lotes são esvaziados assim que a lista chega.",
+      "qualidade": "A função reconhecer ficou mais simples e os comentários dizem a regra; falta usar a resposta da própria lista como confirmação de quem está na página (ver achados).",
+      "testes": "Os casos novos, com rede fora e com erro 500, falham na versão anterior do PR e passam nesta. A volta do botão Sair ao normal não tem teste no PR; foi conferida com um teste temporário.",
+      "regressoes": "Em 400 sequências aleatórias de uma pessoa (medir, mexer, apagar, fechar, reabrir, rede caindo, outra janela gravando), nada sumiu nem ressuscitou; os testes da Estação, da cena, do caderno e da sessão passam e o tsc está limpo."
+    },
+    "achados": [
+      "Menor: se outra aba troca a conta e esta página não confere a sessão de novo, o que for medido antes de a lista chegar sai da tela sem aviso, mesmo depois de uma lista já ter informado a pessoa atual. Antes do PR essas medidas eram mantidas. Sugestão: a pessoa informada pela lista também atualizar a última pessoa confirmada.",
+      "Menor: sem nenhuma pessoa confirmada na página, medir sem rede e reabrir a série descarta a medida da própria pessoa sem aviso. Raro, porque as telas conferem a sessão antes de abrir a Estação; o descarte está no README, mas a tela não avisa.",
+      "Menor: sem nenhuma pessoa confirmada, com a tela aberta e a conta trocada em outra aba, a medida vai para a conta atual. O defeito já existia e, pela leitura das telas, não deve ser alcançável hoje.",
+      "Menor: falta no PR um teste para o botão Sair voltar ao normal quando a pessoa fica na página.",
+      "Observação: Ctrl+Z continua sem desfazer a edição do texto da seta; está registrado como limite e o critério pede só o cancelamento."
+    ],
+    "quando": "2026-12-28T06:03:31+00:00"
   }
 ]
