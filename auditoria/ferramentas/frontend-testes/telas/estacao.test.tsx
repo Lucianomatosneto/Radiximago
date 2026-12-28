@@ -22,6 +22,7 @@ type Callbacks = {
 }
 
 const motor = vi.hoisted(() => ({
+  detalhe: Promise.resolve() as Promise<void>,
   callbacks: null as null | Callbacks,
   abrir: vi.fn(async () => undefined),
   fechar: vi.fn(),
@@ -138,7 +139,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     recorteDaCaixa(p: string, x0: number, y0: number, x1: number, y1: number) { return motor.recorteDaCaixa(p, x0, y0, x1, y1) }
     faixa3d(planos: unknown[]) { return motor.faixa3d(planos) }
     vista3d(v: string) { motor.vista3d(v) }
-    detalheDo3dPronto = async () => undefined
+    detalheDo3dPronto = () => motor.detalhe
     qualidade3d(f: boolean) { motor.qualidade3d(f) }
     eixos3d() { return motor.semEixos ? null : { x: ['D', 'E'], y: ['A', 'P'], z: ['I', 'S'] } }
     restaurarAngulos() { motor.restaurarAngulos() }
@@ -1636,6 +1637,55 @@ it('RDX-111: 3D com menos detalhe avisa, e o botão pede a qualidade total', asy
   expect(motor.qualidade3d).toHaveBeenLastCalledWith(false) // sem o "3D fino", a total e a normal
   detalhe('total')
   expect(botao()).toBeNull()
+})
+
+it('RDX-125: a foto do 3D espera o detalhe, com o botão desligado; se a série muda no meio, não sai a foto da outra', async () => {
+  const baixar = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+  try {
+    await abrir()
+    await volumeChegou()
+    painel('3D')
+    const botao = () => screen.getByRole('button', { name: 'Foto do 3D (PNG)' }) as HTMLButtonElement
+    let soltar = () => {}
+    motor.detalhe = new Promise<void>((ok) => { soltar = ok })
+    fireEvent.click(botao())
+    expect(botao().disabled).toBe(true)
+    expect(screen.getByText('Melhorando o detalhe do 3D antes da foto…')).toBeTruthy()
+    fireEvent.click(botao())
+    await act(async () => soltar())
+    expect(baixar).toHaveBeenCalledTimes(1)
+    expect(botao().disabled).toBe(false)
+
+    // com o 3D fora da tela ele nao desenha: diz na hora, em vez de esperar 15 segundos
+    fireEvent.click(screen.getByRole('region', { name: 'Axial' }))
+    fireEvent.keyDown(window, { key: '3' })
+    fireEvent.click(botao())
+    expect(screen.getByText(/O 3D não está na tela/)).toBeTruthy()
+    fireEvent.keyDown(window, { key: '1' })
+    expect(screen.queryByText(/O 3D não está na tela/)).toBeNull()
+
+    motor.detalhe = new Promise<void>((ok) => { soltar = ok })
+    fireEvent.click(botao())
+    act(() => (motor.callbacks as unknown as { aoPerderImagem: (m: string) => void }).aoPerderImagem('parou'))
+    fireEvent.click(screen.getByRole('button', { name: 'Recarregar imagem' })) // outra cena
+    await waitFor(() => expect(motor.abrir).toHaveBeenCalledTimes(2))
+    await act(async () => soltar())
+    expect(baixar).toHaveBeenCalledTimes(1)
+  } finally {
+    motor.detalhe = Promise.resolve()
+    baixar.mockRestore()
+  }
+})
+
+it('RDX-125: "Registrar este momento" desligado diz por quê', async () => {
+  await abrir()
+  painel('Momentos')
+  expect(screen.getByText('Disponível quando o exame terminar de carregar.')).toBeTruthy()
+  await volumeChegou()
+  expect(screen.queryByText(/^Disponível quando/)).toBeNull()
+  fireEvent.pointerDown(screen.getByRole('region', { name: '3D' }))
+  act(() => (motor.callbacks as unknown as { ao3dDetalhe: (d: string) => void }).ao3dDetalhe('melhorando'))
+  expect(screen.getByText(/^Disponível quando o 3D terminar de ganhar detalhe/)).toBeTruthy()
 })
 
 it('RDX-103: a imagem volta sozinha quando o navegador libera, no máximo 2 vezes', async () => {

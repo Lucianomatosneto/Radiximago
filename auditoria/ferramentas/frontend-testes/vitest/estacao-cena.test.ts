@@ -981,6 +981,41 @@ describe('3D avancado (etapa 1c)', () => {
     }
   })
 
+  it('RDX-125: quadro 3D bem menor pesa menos: o que ficou simples ganha a qualidade total; a foto espera o detalhe que recomecou', async () => {
+    const resize = vi.spyOn(RenderingEngineDosTestes.prototype as unknown as { resize: () => void }, 'resize').mockImplementation(() => undefined)
+    try {
+      placa.ms = (a) => 4000 / a
+      const { cena, ouvintes } = await abrirCena()
+      await volumeCompleto()
+      const tres = estado.viewports.tresD
+      expect(ouvintes.ao3dDetalhe).toHaveBeenLastCalledWith('simples')
+      const largura = tres.canvas.width
+      tres.canvas.width = 0 // escondido: nada a medir
+      cena.redimensionar()
+      vi.runAllTimers()
+      await volumeCompleto()
+      expect(ouvintes.ao3dDetalhe).toHaveBeenLastCalledWith('simples')
+      placa.ms = () => 10
+      tres.canvas.width = largura / 2
+      cena.redimensionar()
+      vi.runAllTimers()
+      let naFoto: number | null = null
+      void cena.detalheDo3dPronto().then(() => { naFoto = tres.amostragem })
+      // o quadro cresce no meio da espera: o detalhe recomeca, e a foto espera de novo
+      tres.canvas.width = largura * 2
+      cena.redimensionar()
+      vi.advanceTimersByTime(1000) // sem chegar aos 15 s em que a foto desiste de esperar
+      await volumeCompleto()
+      expect(naFoto).toBe(1) // e nao com o detalhe pela metade
+      expect(tres.amostragem).toBe(1)
+      expect(ouvintes.ao3dDetalhe).toHaveBeenLastCalledWith('total')
+      cena.fechar()
+    } finally {
+      resize.mockRestore()
+      placa.ms = () => 0
+    }
+  })
+
   it('vistas rapidas, 3D fino e sem 3D (cena fechada) nao quebra', async () => {
     const { cena } = await abrirCena()
     // 3D fino antes do volume chegar: fica guardado e vale quando o 3D recebe o volume

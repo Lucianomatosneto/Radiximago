@@ -25,7 +25,7 @@ export function Secao({ titulo, aberta = true, children }: { titulo: string; abe
 }
 
 /** botao pequeno do painel (liga/desliga ou acao) */
-export function Pilula({ ativo, onClick, children, rotulo, titulo }: { ativo?: boolean; onClick: () => void; children: React.ReactNode; rotulo?: string; titulo?: string }) {
+export function Pilula({ ativo, onClick, children, rotulo, titulo, desligado }: { ativo?: boolean; desligado?: boolean; onClick: () => void; children: React.ReactNode; rotulo?: string; titulo?: string }) {
   return (
     <button
       type="button"
@@ -33,7 +33,8 @@ export function Pilula({ ativo, onClick, children, rotulo, titulo }: { ativo?: b
       aria-pressed={ativo}
       aria-label={rotulo}
       title={titulo}
-      className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+      disabled={desligado}
+      className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 ${
         ativo
           ? `border-white/40 ${ALTERNAR_LIGADO} font-semibold`
           : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:bg-white/[0.07]'

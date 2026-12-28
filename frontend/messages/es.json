@@ -4597,6 +4597,8 @@
       "fino": "3D fino",
       "finoDica": "Más muestras por rayo: más nítido, un poco más lento",
       "simples": "3D con menos detalle, también en fotos y videos, para no bloquear la tarjeta de video.",
+      "foto_esperando": "Mejorando el detalle del 3D antes de la foto…",
+      "foto_escondido": "El 3D no está en la pantalla. Elige un diseño que lo muestre e inténtalo de nuevo.",
       "simplesBotao": "Usar calidad total",
       "simplesDica": "Puede bloquear la tarjeta de video en computadoras más simples",
       "foto": "Foto del 3D (PNG)",
@@ -4840,6 +4842,8 @@
     "medidasEducacional": "Uso educativo: las medidas de Rádix no están validadas para planificación quirúrgica ni decisiones clínicas.",
     "momentos": {
       "dica": "Registre el corte que importa: la imagen del cuadro elegido, con plano, corte y posición. Solo usted lo ve; se puede incluir en la lámina.",
+      "espera_carregando": "Disponible cuando el examen termine de cargar.",
+      "espera_detalhe3d": "Disponible cuando el 3D termine de ganar detalle. Si no está en la pantalla, muéstralo o elige otro plano.",
       "registrar": "Registrar este momento",
       "salvarPasta": "Guardar en Carpeta del examen",
       "salvarPastaDica": "Guarda estos ángulos como un ítem en Carpeta del examen; luego puedes generar la lámina en PDF allí.",

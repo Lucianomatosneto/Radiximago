@@ -1149,9 +1149,18 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     }
   }
 
+  const [foto3d, setFoto3d] = useState<'esperando' | 'escondido' | null>(null)
   async function baixarFoto(plano: Plano = ativo) {
-    if (plano === 'tresD') await cena.current?.detalheDo3dPronto() // RDX-111
-    const url = cena.current?.foto(plano)
+    const daVez = cena.current
+    if (plano === 'tresD') { // RDX-111: espera o detalhe chegar
+      if (foto3d === 'esperando') return
+      if (!grade.area.tresD) { setFoto3d('escondido'); return } // quadro fora da tela nao desenha
+      setFoto3d('esperando')
+      await daVez?.detalheDo3dPronto()
+      setFoto3d(null)
+      if (cena.current !== daVez) return // trocou de serie durante a espera
+    }
+    const url = daVez?.foto(plano)
     if (!url) return
     const a = document.createElement('a')
     a.href = url
@@ -2336,7 +2345,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                     </Pilula>
                   </div>
                 </fieldset>
-                <Pilula onClick={() => baixarFoto('tresD')}>{t('tres.foto')}</Pilula>
+                <Pilula onClick={() => void baixarFoto('tresD')} desligado={foto3d === 'esperando'}>{t('tres.foto')}</Pilula>
+                {foto3d && (foto3d === 'esperando' || !grade.area.tresD) && <p role="status" className="text-[11px] leading-relaxed text-slate-300">{t(`tres.foto_${foto3d}`)}</p>}
               </>
             ) : (
               <p className="text-xs text-slate-400">{t('carregandoVolume', { pct: volume?.progresso ?? 0 })}</p>
@@ -2596,6 +2606,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
             <MelhoresMomentos
               serie={serie}
               pronto={Boolean(volume?.carregado) && !(ativo === 'tresD' && detalhe3d === 'melhorando')}
+              porQueNao={!volume?.carregado ? 'carregando' : 'detalhe3d'}
               aoSalvarNaPasta={() => setVersaoPasta((n) => n + 1)}
               capturar={() => {
                 const c = cena.current

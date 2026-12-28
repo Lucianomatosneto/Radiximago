@@ -4597,6 +4597,8 @@
       "fino": "3D fine",
       "finoDica": "Plus d’échantillons par rayon : plus net, un peu plus lent",
       "simples": "3D moins détaillée, aussi dans les photos et vidéos, pour ne pas bloquer la carte graphique.",
+      "foto_esperando": "Amélioration du détail de la 3D avant la photo…",
+      "foto_escondido": "La 3D n’est pas à l’écran. Choisissez une disposition qui l’affiche et réessayez.",
       "simplesBotao": "Utiliser la qualité totale",
       "simplesDica": "Peut bloquer la carte graphique sur les ordinateurs plus simples",
       "foto": "Photo de la 3D (PNG)",
@@ -4840,6 +4842,8 @@
     "medidasEducacional": "Usage éducatif : les mesures de Rádix ne sont pas validées pour la planification chirurgicale ni les décisions cliniques.",
     "momentos": {
       "dica": "Enregistrez la coupe qui compte : l’image du cadre choisi, avec le plan, la coupe et la position. Vous seul la voyez ; elle peut être incluse dans la planche.",
+      "espera_carregando": "Disponible quand l’examen aura fini de charger.",
+      "espera_detalhe3d": "Disponible quand la 3D aura fini de gagner en détail. Si elle n’est pas à l’écran, affichez-la ou choisissez un autre plan.",
       "registrar": "Enregistrer ce moment",
       "salvarPasta": "Enregistrer dans Dossier de l’examen",
       "salvarPastaDica": "Enregistre ces angles comme élément dans Dossier de l’examen ; vous pourrez ensuite générer la planche en PDF là-bas.",
