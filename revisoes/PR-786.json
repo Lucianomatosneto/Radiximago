@@ -1,0 +1,31 @@
+[
+  {
+    "pr": 786,
+    "sha": "8cbe87f7d4f0b21d1284d6a82aa7eabc95bdf1fd",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (Claude), não escreveu o código",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "NÃO atendido por inteiro. O critério da tarefa é 4,5 em todos os textos do login, nos dois temas. A primeira tela (e-mail e senha) passou em pt/en/es/fr a 320, 390, 768, 1023 e 1278 px (tema claro). Mas a etapa do segundo fator, que é a mesma tela, ficou de fora: a 390 px, nos dois temas, a instrução do código mede 2,01, o passo a passo do cadastro 2,31 a 3,39, os códigos de recuperação 2,38 a 3,41 e o texto de exemplo do código 2,69 a 3,19 (3,64 a 1278 px). A 1024x700 os links também ficam abaixo (3,14 a 4,38).",
+      "arquitetura": "Segue o padrão existente: .tela-login entrou nos grupos de cores escuras de globals.css que a Estação já usava, sem dependência nova. A medida nova repete a fórmula de contraste de ilegiveis, no mesmo arquivo; aceitável.",
+      "seguranca": "Lido o diff inteiro: só cores, classes, documentação e teste. Não toca em autenticação, dados nem permissões. As sondas usaram respostas simuladas e dados sintéticos.",
+      "desempenho": "Só CSS e classes; nenhuma consulta, imagem ou programa novo na tela. Tempo de carregamento não foi medido.",
+      "qualidade": "Código claro e comentado, mas docs/VISUAL.md afirma '4,5 em todo texto' do login, o que as medidas do segundo fator e de 1024 px desmentem. npx tsc --noEmit sem erros.",
+      "testes": "contraste.spec.ts: 11 de 11 aprovados com a mudança; com frontend/src da base, os 6 testes novos do login falham, então provam a parte que cobrem. Não cobrem segundo fator, erro, tela de 1024 px nem outros idiomas. login.test.tsx e i18n.test.tsx: 82 aprovados. A suíte inteira não foi rodada.",
+      "regressoes": "Estação sem mudança: todas as variáveis de cor de .tela-estacao, calculadas no navegador antes e depois, são idênticas em 16 combinações (claro/escuro, novo/clássico, com e sem data-fundo, em /login e /conheca). Há uma piora fora do login: em /conheca no tema claro, os idiomas não escolhidos do SeletorIdioma caíram de 2,55 para 1,70."
+    },
+    "achados": [
+      "IMPEDE: segundo fator ilegível no celular, nos dois temas (page.tsx, blocos 'etapa' e 'codigosRecuperacao'; PartesSegundoFator.tsx). O globo e as radiografias passam por trás do texto, sem o fundo escuro que os outros textos ganharam. Medidas a 390 px: 'Abra o aplicativo autenticador' 2,01; 'No aplicativo, toque em +' 2,31; 'Seu perfil exige um segundo fator' 2,36; aviso de códigos trocados 2,38; 'Guarde seus códigos' 2,54. A 768 px, 'Seu perfil exige' 2,55. O problema já existia, mas está dentro do critério da tarefa e atinge administradores e curadores, que passam por essa etapa.",
+      "IMPEDE: texto de exemplo do campo do código continua em slate-500 (PartesSegundoFator.tsx, variante escura): 2,69 a 3,71 nas três larguras medidas. É o mesmo defeito corrigido nos campos de e-mail e senha.",
+      "IMPEDE: a 1024x700 (primeira largura sem o fundo do celular), 'Esqueci minha senha' mede 3,62 em pt, 3,83 em en, 3,77 em es e 3,14 em fr; em fr também 'Inscrire votre institution' 4,16 e 'Découvrir Rádix Imago' 4,38. Os dois primeiros links já mediam isso antes.",
+      "IMPEDE: SeletorIdioma piorou em /conheca no tema claro. text-slate-300 vira cinza-escuro ali, e o fundo mais preto (black/70) baixou o contraste de 2,55 para 1,70: EN, ES e FR quase somem. Já era ruim antes; a mudança agravou. Precisa de cor clara fixa no texto do seletor e de teste nessa tela.",
+      "Corrigir junto: docs/VISUAL.md não pode dizer '4,5 em todo texto' enquanto os casos acima existirem.",
+      "Menor: ilegiveisNaFoto é confiável no que mede (acusou os defeitos na versão antiga e, por ignorar a sombra do texto, é mais rígida que a tela). Limites: devolve 'tudo certo' se não achar texto nenhum; pula em silêncio textos cobertos ou fora da janela; ignora a opacidade dos elementos-pai; e o teste não espera o globo aparecer (na sonda a 390 px a primeira foto saiu sem ele). Sugestão: exigir número mínimo de textos medidos e esperar a cena.",
+      "Menor: no visual novo com tema claro, a cor da marca no login passou de violeta para o azul do clássico; no novo escuro continua violeta. A regra html[data-visual='novo'].light vale para .tela-estacao e não inclui .tela-login. Continua legível, mas fica diferente entre os temas.",
+      "Menor, anterior ao PR: a 320 px o nome RADIX IMAGO é cortado à direita (vai até 353 px), nos 4 idiomas. Nada mais ficou cortado nas larguras medidas.",
+      "Conferido e bom: mensagem de senha errada e botão desligado ('Entrando') sem outros textos ruins a 390, 768 e 1278 px nos dois temas (o texto do próprio botão desligado não entra na medida); etiqueta da área com as 5 cores a 1024, 1278 e 1920 px, pior valor 7,33.",
+      "Não verificado: aparelho real, globo girando (medido com movimento reduzido), demais mensagens de erro, aviso de endereço, segundo fator em en/es/fr e login em outros idiomas no tema escuro."
+    ],
+    "quando": "2026-12-28T15:18:42+00:00"
+  }
+]
