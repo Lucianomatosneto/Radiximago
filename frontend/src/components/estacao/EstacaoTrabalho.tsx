@@ -496,6 +496,7 @@ export default function EstacaoTrabalho(props: PropsEstacao) {
 function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, podeGerarSerie = false, podeVolumetria = true, barraAcoes, avisoAcoes, painelFicha, navegacao, rotuloVoltar, curationId, orthancReferenceId, podeWorkstation = true, podePublicar = false, embutida = false }: PropsEstacao & { continuar: Continuar | null; aoMudarEscala: (c: Continuar) => void }) {
   const t = useTranslations('Estacao')
   const naoCalibrado = useTranslations('Escala')('naoCalibrado')
+  const tentarDeNovo = useTranslations('Comum')('tentarDeNovo')
   const comEscala = useMarcaDeEscala()
   const locale = useLocale()
   // letras de orientacao: D/E em portugues; R/L (padrao DICOM) em ingles e espanhol
@@ -710,8 +711,10 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao({ classe: 'tela-estacao' }) // pergunta com o tema escuro da Estacao
 
   // ---------------------------------------------------------------- series
+  const listaNaoVeio = useRef(false)
   useEffect(() => {
     let vivo = true
+    listaNaoVeio.current = false
     import('../../lib/estacao/dados')
       .then(({ listarSeries, eVolume }) => listarSeries(estudo).then((todas) => ({ todas, eVolume })))
       .then(({ todas, eVolume }) => {
@@ -721,7 +724,11 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         if (!volumes.length) setErro(t('erroSemVolume'))
         else if (!serie || !volumes.some((s) => s.uid === serie)) setSerie(volumes[0].uid)
       })
-      .catch((e: Error) => vivo && setErro(e.message === 'sem-permissao' ? t('erroPermissao') : t('erroCarregar')))
+      .catch((e: Error) => {
+        if (!vivo) return
+        listaNaoVeio.current = true
+        setErro(e.message === 'sem-permissao' ? t('erroPermissao') : t('erroCarregar'))
+      })
     return () => {
       vivo = false
     }
@@ -730,6 +737,11 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
 
   // ---------------------------------------------------------------- motor
   const devolver = useRef(continuar) // vale para a 1a abertura
+  // RDX-142: o que os botoes mostram agora. A cena nasce sempre no padrao, e a pessoa pode
+  // mexer neles enquanto o exame abre: a imagem tem de dizer o mesmo que o botao
+  const vista = useRef({ linhasVisiveis, invertido, nitidez, suavizacao })
+  vista.current = { linhasVisiveis, invertido, nitidez, suavizacao }
+  const exameNaoAbriu = useRef(false)
   useEffect(() => {
     if (!serie) return
     let vivo = true
@@ -746,6 +758,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     setArcada([])
     setTracando(false)
     setErro('')
+    exameNaoAbriu.current = false
     setPred3d('osso')
     setCinePlano(null) // troca de serie: para o "play" dos cortes
     setImagemPerdida(null)
@@ -798,21 +811,24 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         if (espessuraRef.current.mm) c.espessura(espessuraRef.current.mm, espessuraRef.current.modo)
         const antes = devolver.current
         devolver.current = null
-        if (antes) {
-          if (antes.posicao) c.irParaPosicao(antes.posicao)
-          c.escolherFerramenta(ferramentaRef.current)
-          if (!antes.linhasVisiveis) c.mostrarLinhas(false)
-          if (antes.invertido) c.inverter(true)
-          if (antes.nitidez) c.nitidez(antes.nitidez)
-          if (antes.suavizacao !== 1) c.suavizar(antes.suavizacao)
-        }
+        // o corte so vale na mesma serie: se a reabertura falhou, a pessoa pode ter escolhido outra
+        if (antes?.posicao && antes.serie === serie) c.irParaPosicao(antes.posicao)
+        const agora = vista.current
+        c.escolherFerramenta(ferramentaRef.current)
+        if (!agora.linhasVisiveis) c.mostrarLinhas(false)
+        if (agora.invertido) c.inverter(true)
+        if (agora.nitidez) c.nitidez(agora.nitidez)
+        if (agora.suavizacao !== 1) c.suavizar(agora.suavizacao)
       } catch (e) {
         const semPermissao = (e as Error).message === 'sem-permissao'
         // RDX-132: com o desenho desligado no navegador, "tente de novo" nao ajudava ninguem
         const motivo = semPermissao ? null : await import('../../lib/estacao/motor').then((m) => m.porQueNaoDesenha()).catch(() => null)
         if (!vivo) return
         if (motivo) setImagemPerdida(motivo)
-        else setErro(semPermissao ? t('erroPermissao') : t('erroCarregar'))
+        else {
+          exameNaoAbriu.current = true
+          setErro(semPermissao ? t('erroPermissao') : t('erroCarregar'))
+        }
       }
     })()
     return () => {
@@ -827,11 +843,19 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   }, [estudo, serie, vezQueAbriu])
 
   // ref: o servidor demora a responder, e vale a tela de quando ele responde
-  const reabrirNaEscalaNova = useRef(() => {})
-  reabrirNaEscalaNova.current = () => aoMudarEscala({
+  const reabrirNaEscalaNova = useRef((_serie: string) => {})
+  // outra serie na tela: nada mudou nela, e a calibrada abre na escala nova quando for escolhida
+  reabrirNaEscalaNova.current = (mudou) => mudou === serie && aoMudarEscala({
     serie, posicao: cena.current?.posicaoNoExame() ?? null, grupoPainel, layout, ativo, painel, ferramenta: ferramentaRef.current,
     linhasVisiveis, infoVisivel, janela, invertido, nitidez, suavizacao, espessura: espessuraRef.current.mm, modo: espessuraRef.current.modo,
   })
+
+  /** a rede caiu ao abrir (RDX-142): pede de novo so o que faltou, no mesmo lugar */
+  function tentarAbrirDeNovo() {
+    setErro('')
+    if (listaNaoVeio.current) setRecarregarSeries((n) => n + 1)
+    if (exameNaoAbriu.current) setVezQueAbriu((n) => n + 1)
+  }
 
   // RDX-103: o navegador nao deixou abrir a imagem (o Chrome libera em uns 2 minutos):
   // reabre sozinha quando der. Se a placa parou com o exame em uso, nao: reabrir repete a
@@ -2016,6 +2040,9 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         {erro && (
           <div role="alert" className={`absolute inset-x-0 top-6 mx-auto w-fit max-w-md rounded-xl px-4 py-3 text-sm text-red-200 ${vidro}`}>
             {erro}
+            {erro === t('erroCarregar') && (
+              <button type="button" onClick={tentarAbrirDeNovo} className={`mt-2 ${BOTAO_PRINCIPAL}`}>{tentarDeNovo}</button>
+            )}
           </div>
         )}
         <AvisoDasMedidas situacao={guardadas.situacao} aoTentar={() => void guardadas.caderno()?.gravarJa()} />
@@ -2646,7 +2673,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
               mmEmUso={volume?.espacamento?.[0] ?? null}
               semEscalaFisica={volume?.semEscalaFisica}
               medidas={medidas}
-              aoMudar={() => reabrirNaEscalaNova.current()}
+              aoMudar={(qual) => reabrirNaEscalaNova.current(qual)}
             />
             <p className="text-[11px] leading-snug text-slate-500">{t('medidasEducacional')}</p>
             <div className="grid grid-cols-2 gap-1.5">
