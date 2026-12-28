@@ -4597,6 +4597,8 @@
       "fino": "Fine 3D",
       "finoDica": "More samples per ray: sharper, slightly slower",
       "simples": "3D shown with less detail, also in photos and videos, to avoid freezing the graphics card.",
+      "foto_esperando": "Improving the 3D detail before the photo…",
+      "foto_escondido": "The 3D view is not on screen. Choose a layout that shows it and try again.",
       "simplesBotao": "Use full quality",
       "simplesDica": "May freeze the graphics card on simpler computers",
       "foto": "3D snapshot (PNG)",
@@ -4840,6 +4842,8 @@
     "medidasEducacional": "Educational use: Rádix measurements are not validated for surgical planning or clinical decisions.",
     "momentos": {
       "dica": "Record the slice that matters: the image of the chosen frame, with plane, slice and position. Only you see it; you can include it in the layout sheet.",
+      "espera_carregando": "Available when the exam finishes loading.",
+      "espera_detalhe3d": "Available when the 3D finishes gaining detail. If it is not on screen, show it or choose another plane.",
       "registrar": "Record this moment",
       "salvarPasta": "Save to Exam folder",
       "salvarPastaDica": "Saves these angles as an item in Exam folder; you can then generate the PDF sheet there.",
