@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 783,
+    "sha": "dcc3dc219a8539f0f5ab3c45a98c706f8e4e8a76",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Revisor separado (agente que não escreveu o código)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os quatro pontos da RDX-193 foram atendidos em EstacaoTrabalho.tsx e useFormaDaEstacao.ts: recolher para a marcação, vale a largura da Estação, o painel volta para o lado em 600 x 360 e o botão de recolher fica na tela em 390 e 480 px. Mas a nova arrumação da barra tem um erro no caso real do celular (exame aberto pelo visualizador): o menu de ações abre cortado pela borda esquerda (1º achado).",
+      "arquitetura": "Um hook pequeno e próprio substitui as classes max-sm do Tailwind; o resto fica no componente que já existia. Sem dependência nova e sem uso do OHIF.",
+      "seguranca": "Só arrumação de tela: li o diff inteiro e não há pedido novo ao servidor, permissão, dado pessoal nem mudança em anonimização.",
+      "desempenho": "O ResizeObserver só muda o estado quando a forma muda. Na Curadoria real, variei a janela de 1300 a 1500 px de largura e de 560 a 760 px de altura: nenhuma troca de atributo da Estação depois de parar, nenhum erro de ResizeObserver ou de 'Maximum update'. O tamanho da Estação vem de fora (h-screen ou fixed), então o painel não realimenta a medida.",
+      "qualidade": "Código claro. Os botões só com ícone têm nome (sonda: nenhum botão da barra sem nome) e o NÃO CALIBRADO continua à vista em 320, 360 e 390 px. Falha: o menu e o aviso de ações continuam presos pela direita (absolute right-0) a um botão que, com a quebra de linha, passou para o canto esquerdo.",
+      "testes": "Executei: tsc sem erro; telas/estacao.test.tsx 119 de 119; bancada nova-tela 7 de 7 e layouts 6 de 6. Com o EstacaoTrabalho.tsx de redesign-ui, falham 2 testes de tela e os 5 novos da bancada: eles provam a mudança. Lacuna: a bancada abre /estacao sem navegação entre imagens nem menu de ações, por isso não viu o erro. Não rodei a suíte inteira do Vitest, o servidor nem as outras bancadas.",
+      "regressoes": "Tela atual (chave desligada): pelo diff, só muda o nome e a dica do botão Voltar. Curadoria real com respostas simuladas, de 1920 x 1000 a 390 x 844: nenhum botão da barra do alto fora da Estação. Ao redimensionar e recolher ou abrir o painel, nenhum elemento do painel nem dos quadros foi recriado, logo o rascunho não se perde por isso; não cheguei a digitar um rascunho de aula na sonda."
+    },
+    "achados": [
+      "IMPEDE: exame aberto pelo visualizador (duas imagens, com navegação, menu de ações e NÃO CALIBRADO), nova tela em 390 x 844 e 360 x 740: a barra quebra em duas linhas, o botão de ações vai para o canto esquerdo e o menu abre de x = -97 a 65. 'Imprimir' aparece em branco e 'Imagens (ZIP)' e 'DICOM (ZIP)' viram o mesmo '(ZIP)'. O aviso de falha 'Não foi possível baixar o arquivo.' fica de x = -190 a 65, quase todo fora da tela. Em 320 px o menu também sai (x = -56). Em 480 px ou mais o menu cabe. Antes do PR, em 390 e 360 px, o botão nem era alcançável: o PR melhora, mas o que ele passa a mostrar não dá para ler. Sugestão: na barra estreita, prender o menu e o aviso à própria barra ou limitar à tela.",
+      "PEDIDO: incluir na bancada um caso em 360 e 390 px com navegação, menu de ações aberto e aviso, conferindo as bordas esquerda e direita.",
+      "MENOR (já existia): com navegação e ações, em 660 e 700 px de largura, 'Tela cheia', 'Recolher o painel' e 'Sair' ficam fora da tela (o último termina em x = 810). É o ponto 4 da tarefa logo acima do limite de 640 px; pelas posições medidas, em 768 px o 'Sair' também não caberia. Vale deixar a barra quebrar linha em qualquer largura da nova tela, ou abrir tarefa.",
+      "MENOR: na Curadoria em 390 x 844, a Estação fica com 288 x 386 e a imagem com 227 x 89, porque a regra põe o painel embaixo quando a altura é maior que a largura, mesmo abaixo de 480 px. Ao lado seria pior; recolher o painel resolve.",
+      "MENOR: na arrumação estreita, a versão das telas e o resumo da série ficam só para leitor de tela."
+    ],
+    "quando": "2026-12-28T13:54:06+00:00"
+  }
+]
