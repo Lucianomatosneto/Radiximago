@@ -63,5 +63,26 @@
       "Menor, não impede: se a pessoa desliga a linha com um desenho pendente e depois usa 'Tentar de novo', a linha é gravada ligada, como em todo desenho novo. A caixa mostra isso, mas o texto não avisa antes."
     ],
     "quando": "2026-12-28T11:52:13+00:00"
+  },
+  {
+    "pr": 778,
+    "sha": "aa5593a5e7394ecb52424d32b055a9bd706285c5",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 778)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os seis itens estão atendidos: aviso do corte guardado até aparecer, campo que volta em toda falha, desenho não salvo que espera por estrutura, reenvio após 422, testes pedidos e item 6 justificado. A justificativa é verdadeira: em segmentacao3d.py a interpolação não conhece a linha, serve ao volume, 3D, secção e extração e não grava pintura; em sonda da primeira revisão, com até 300 formas, a sobra foi de no máximo 1 ponto, e o raio da suavização limita a 2.",
+      "arquitetura": "O pedido não salvo usa a memória comum dos quadros (linhasNaoSalvas), e gravar devolve se gravou. O reenvio em pinturaPendente.ts segue a regra do próprio arquivo de levar a versão esperada. Nenhuma dependência nova. Na junção com a redesign-ui (PR 777), o único conflito foi no README da Workstation, e as duas linhas (RDX-167 e RDX-164) ficaram; as linhas que o PR muda são idênticas às da versão aprovada antes (29d13afa).",
+      "seguranca": "Só telas, textos, documentação e testes: nenhuma rota, permissão ou dado pessoal novo no diff. O reenvio leva versao_esperada e o servidor confere a versão (409) antes da linha (422), lido em segmentacoes_pessoais_router.py.",
+      "desempenho": "Sem consulta nova ao salvar. O reenvio após 422 só se repete se o desenho mudou desde o envio: sem laço sem fim, conferido no código e no teste de duas recusas.",
+      "qualidade": "Falhas aparecem com 'Tentar de novo' e 'Desistir', a linha que vale fica à vista e a não salva aparece em laranja. Textos nos 4 idiomas, lidos no diff.",
+      "testes": "Nesta versão executei pintor-segmentacao, pintura-pendente, gravar-no-volume e i18n: 306 passaram; tsc --noEmit sem erro. As provas de falha foram feitas em 29d13afa, com as mesmas linhas mudadas, e não repetidas: com segmentacao e lib da base falham 10 testes novos, e falham também os das duas falhas seguidas, da troca de nome e do lote quando se retira cada correção. Não executei a bancada com motor real, o servidor nem a suíte inteira; na consulta, as verificações do GitHub deste sha estavam em andamento ou na fila.",
+      "regressoes": "As sondas foram feitas em 29d13afa e não repetidas: três falhas seguidas voltam a 40, 35 salvo depois continua 35 após 'Tentar de novo', e o desenho resiste a ligar, desligar e ver o que está fora. Na junção, a troca de nome mantém as duas mudanças (levar a linha não salva e o aviso de dúvida do PR 777), lidas em PintorSegmentacao.tsx, e os testes dos dois passam juntos."
+    },
+    "achados": [
+      "Menor, não impede: se a pessoa desliga a linha com um desenho pendente e depois usa 'Tentar de novo', a linha é gravada ligada, como em todo desenho novo. A caixa mostra isso, mas o texto não avisa antes.",
+      "Menor, não impede, visto só por leitura: se a resposta da troca de nome se perde e a troca valeu, um desenho de linha ainda não salvo fica guardado no nome antigo e deixa de aparecer, porque renomear só o leva quando a resposta chega."
+    ],
+    "quando": "2026-12-28T11:54:40+00:00"
   }
 ]
