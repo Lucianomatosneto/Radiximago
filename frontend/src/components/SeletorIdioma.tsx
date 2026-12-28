@@ -28,7 +28,7 @@ export default function SeletorIdioma() {
   }
 
   return (
-    <div className="inline-flex items-center gap-0.5 rounded-full border border-white/20 bg-black/60 p-0.5 text-xs shadow-lg backdrop-blur-md">
+    <div className="inline-flex items-center gap-0.5 rounded-full border border-white/20 bg-black/70 p-0.5 text-xs shadow-lg backdrop-blur-md">
       {IDIOMAS_SUPORTADOS.map((idioma) => (
         <button
           key={idioma}

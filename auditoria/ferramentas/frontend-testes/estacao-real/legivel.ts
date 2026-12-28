@@ -49,3 +49,61 @@ export const ilegiveis = (page: Page, raiz: string) => page.locator(raiz).first(
   }
   return [...new Set(ruins)]
 })
+
+/**
+ * O contraste medido nos pontos da tela, para texto sobre degrade ou imagem (RDX-162): tira a foto
+ * sem as letras e compara a cor de cada texto com o que fica atras dele: vale o pior
+ * ponto, fora 5% (as estrelas do fundo do login sao pontos soltos). So conta o que
+ * esta na janela: em tela pequena, rolar e medir de novo.
+ */
+export async function ilegiveisNaFoto(page: Page, raiz: string) {
+  const textos = await page.locator(raiz).first().evaluate((el) => {
+    const lista: { texto: string; cor: string; x: number; y: number; l: number; a: number; minimo: number }[] = []
+    const por = (e: Element, texto: string, s: CSSStyleDeclaration, r: DOMRect) => {
+      if (!texto || r.width < 1 || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || s.webkitTextFillColor === 'rgba(0, 0, 0, 0)' || s.color === 'rgba(0, 0, 0, 0)') return
+      // so o que esta inteiro a vista, sem nada por cima
+      const naFrente = [r.y + 3, r.bottom - 3].every((y) => { const f = document.elementFromPoint(r.x + r.width / 2, y); return !!f && (f === e || e.contains(f) || f.contains(e)) })
+      if (!naFrente) return
+      const grande = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && Number(s.fontWeight) >= 700)
+      lista.push({ texto: texto.slice(0, 40), cor: s.color, x: r.x, y: r.y, l: r.width, a: r.height, minimo: grande ? 3 : 4.5 })
+    }
+    const andar = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    for (let no = andar.nextNode(); no; no = andar.nextNode()) {
+      const pai = no.parentElement!
+      if (pai.closest('svg, style, option, :disabled')) continue
+      const faixa = document.createRange()
+      faixa.selectNodeContents(no)
+      for (const r of faixa.getClientRects()) por(pai, no.textContent!.trim(), getComputedStyle(pai), r)
+    }
+    for (const c of el.querySelectorAll('input')) por(c, c.value ? `${c.id} preenchido` : `${c.id} vazio`, getComputedStyle(c, c.value ? null : '::placeholder'), c.getBoundingClientRect())
+    return lista
+  })
+  const semLetras = await page.addStyleTag({ content: '*, *::placeholder { color: transparent !important; text-shadow: none !important; caret-color: transparent !important } * { animation: none !important; transition: none !important }' })
+  const foto = (await page.screenshot()).toString('base64')
+  await semLetras.evaluate((e) => (e as Element).remove())
+  return page.evaluate(async ({ textos, foto }) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${foto}`
+    await img.decode()
+    const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d', { willReadFrequently: true })!
+    c.drawImage(img, 0, 0)
+    const p = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+    const luz = (v: number[]) => { const [r, g, b] = v.map((x) => (x / 255 <= 0.03928 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+    const escala = img.width / document.documentElement.clientWidth
+    const ruins: string[] = []
+    for (const t of textos) {
+      p.clearRect(0, 0, 1, 1); p.fillStyle = t.cor; p.fillRect(0, 0, 1, 1)
+      const [r, g, b, a] = p.getImageData(0, 0, 1, 1).data
+      const { data } = c.getImageData(Math.round((t.x + 2) * escala), Math.round((t.y + 2) * escala), Math.max(1, Math.round((t.l - 4) * escala)), Math.max(1, Math.round((t.a - 4) * escala)))
+      const razoes: number[] = []
+      for (let i = 0; i < data.length; i += 4) {
+        const f = [data[i], data[i + 1], data[i + 2]]
+        const [x, y] = [luz([r, g, b].map((v, k) => (v * a) / 255 + f[k] * (1 - a / 255))), luz(f)].sort((m, n) => n - m)
+        razoes.push((x + 0.05) / (y + 0.05))
+      }
+      const pior = razoes.sort((m, n) => m - n)[Math.floor(razoes.length * 0.05)]
+      if (pior < t.minimo) ruins.push(`${t.texto}: ${pior.toFixed(2)}`)
+    }
+    return ruins
+  }, { textos, foto })
+}

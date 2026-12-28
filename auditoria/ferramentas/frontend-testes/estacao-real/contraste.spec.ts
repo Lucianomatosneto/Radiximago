@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 import { CALIBRADO, foto } from './apoio'
 import { abrirEstacao } from './apoio-pintura'
-import { ilegiveis } from './legivel'
+import { ilegiveis, ilegiveisNaFoto } from './legivel'
 import { abrirImagemSalva } from './simular'
 
 test.use({ actionTimeout: 60_000, viewport: { width: 1278, height: 808 } })
@@ -49,5 +49,29 @@ for (const tema of ['light', 'dark'] as const) {
     await foto(page, `rdx-161-ficha-${tema}`)
     await ficha.evaluate((el) => el.closest('.fixed, [role="dialog"], aside')!.setAttribute('data-ficha-ensaio', ''))
     expect(await ilegiveis(page, '[data-ficha-ensaio]')).toEqual([])
+  })
+}
+
+// RDX-162: no tema claro, o texto de exemplo dos campos e o link "Conheca" quase nao se liam
+for (const tema of ['light', 'dark'] as const) for (const [width, height] of [[1278, 808], [1920, 1000], [390, 844]] as const) {
+  test(`tema ${tema}, ${width} x ${height}: login com texto, campos e links legíveis`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ colorScheme: tema, reducedMotion: 'reduce' })
+    await page.goto('/login')
+    await page.locator('#email').waitFor()
+    const conferir = async (momento: string) => {
+      for (const fim of [false, true]) {
+        await page.evaluate((f) => window.scrollTo(0, f ? document.documentElement.scrollHeight : 0), fim)
+        if (fim) await expect(page.getByRole('link', { name: 'Conheça o Rádix Imago' })).toBeInViewport({ ratio: 1 })
+        await page.waitForTimeout(400) // a pagina para de rolar e o campo termina a transicao
+        expect.soft(await ilegiveisNaFoto(page, '.tela-login'), `${momento}, ${fim ? 'fim' : 'alto'} da página`).toEqual([])
+      }
+    }
+    await conferir('campos vazios')
+    await foto(page, `rdx-162-login-${tema}-${width}`)
+    await page.locator('#email').fill('ensaio@bancada.example')
+    await page.locator('#senha').fill('ensaio')
+    await page.locator('#senha').blur()
+    await conferir('campos preenchidos')
   })
 }
