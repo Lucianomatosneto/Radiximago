@@ -8,15 +8,19 @@ import { abrirImagemSalva, responder } from './simular'
 const irPara = (page: Page, endereco: string) =>
   page.evaluate((e) => (window as unknown as { next: { router: { push: (e: string) => void } } }).next.router.push(e), endereco)
 /**
- * Sai da Estacao e devolve quanto a tela levou para sair (ms). Aqui leva menos de
+ * Sai da Estacao e escreve quanto a tela levou para sair. Aqui leva menos de
  * 1 s; no GitHub passou varias vezes dos 5 s que o Playwright espera por padrao.
  * Tela presa de verdade continua reprovando, aos 60 s.
  */
 const sair = async (page: Page) => {
   const inicio = Date.now()
-  await irPara(page, '/banco-imagens')
-  await expect(page.locator('[data-estacao]'), 'a Estação não saiu da tela').toHaveCount(0, { timeout: 60_000 })
-  return Date.now() - inicio
+  try {
+    await irPara(page, '/banco-imagens')
+    await expect(page.locator('[data-estacao]'), 'a Estação não saiu da tela').toHaveCount(0, { timeout: 60_000 })
+  } finally {
+    // a cada volta, e tambem quando o teste reprova (RDX-077)
+    console.log(`tempo para sair da Estação: ${Date.now() - inicio} ms`)
+  }
 }
 const temImagem = async (page: Page) => {
   await expect.poll(() => pontosClaros(page, 'axial'), { timeout: 60_000, message: 'axial preto' }).toBeGreaterThan(500)
@@ -53,14 +57,12 @@ test('sair e reabrir 10 vezes sem recarregar a página: nenhum quadro preto', as
   const aoAbrir = await areasVivas(page)
   await page.evaluate(() => { (window as unknown as { mesmaPagina: boolean }).mesmaPagina = true })
   avisos.length = 0 // o motor testa a placa ao ligar
-  const saidas: number[] = []
   for (let vez = 1; vez <= 10; vez++) { // as 20 vezes sao no teste seguinte, pelo caminho completo
-    saidas.push(await sair(page))
+    await sair(page)
     await irPara(page, `/estacao?estudo=${CALIBRADO}`)
     await temImagem(page)
     expect(await areasVivas(page), `áreas abertas na vez ${vez}`).toBeLessThanOrEqual(aoAbrir) // RDX-131: a mesma area e usada de novo
   }
-  console.log(`tempo para sair da Estação (ms): ${saidas.join(' ')}`)
   expect(await page.evaluate(() => (window as unknown as { mesmaPagina?: boolean }).mesmaPagina)).toBe(true)
   expect(avisos).toEqual([]) // RDX-111: nem a liberacao de proposito escreve "context lost"
 })

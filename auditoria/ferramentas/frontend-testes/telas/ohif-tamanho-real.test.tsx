@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { soltarObservadores } from './apoio/ohif'
 
 const SCRIPT = readFileSync(resolve(__dirname, '../../../../ohif/app-config.template.js'), 'utf8')
 const CARTAO_MM = 85.6
@@ -55,6 +56,7 @@ function montar(instancia: Instancia, espacoMundo: number) {
 }
 
 afterEach(() => {
+  soltarObservadores()
   vi.useRealTimers()
   window.localStorage.clear()
   document.body.innerHTML = ''

@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fireEvent } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { soltarObservadores } from './apoio/ohif'
 
 const SCRIPT = readFileSync(resolve(__dirname, '../../../../ohif/app-config.template.js'), 'utf8')
 
@@ -30,6 +31,7 @@ const ouvintes: Ouvinte[] = []
 const ouvintesWin: Ouvinte[] = []
 
 afterEach(() => {
+  soltarObservadores()
   // descarta timers fake pendentes ANTES de voltar aos reais, para nenhum
   // setInterval/setTimeout do script sobreviver ao fim do teste
   vi.clearAllTimers()
@@ -65,6 +67,18 @@ function montar(html: string) {
   espia.mockRestore()
   espiaWin.mockRestore()
 }
+
+it('no fim do teste, nada do script fica marcado para depois', async () => {
+  montar('<p>x</p>')
+  soltarObservadores()
+  vi.clearAllTimers()
+  vi.useRealTimers()
+  const relogio = vi.spyOn(globalThis, 'setTimeout')
+  document.body.innerHTML = '<p>outro teste</p>'
+  await Promise.resolve() // as mudancas da pagina sao avisadas logo depois
+  expect(relogio).not.toHaveBeenCalled()
+  relogio.mockRestore()
+})
 
 describe('OHIF em portugues', () => {
   it('idioma pt-BR, dialogo de acompanhar medidas desligado', () => {
