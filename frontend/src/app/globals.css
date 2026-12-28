@@ -101,7 +101,8 @@
    Tailwind (rgb(var(..) / <alpha-value>)). */
   :root,
   .dark,
-  .light .tela-estacao {
+  .light .tela-estacao,
+  .light .tela-login {
     --rgb-base: 10 12 16;
     --rgb-base-surface: 20 23 28;
     --rgb-base-surface2: 28 32 40;
@@ -439,9 +440,9 @@ html[data-largura="limitada"] .trilha-lista {
   --color-slate-700: rgb(38 43 53);
   --color-base-border: rgb(38 43 53);
 }
-/* RDX-126: so aqui, e nao no login, que tem campos de outra cor */
+/* RDX-126 (Estacao) e RDX-162 (login) */
+.tela-login,
 .tela-estacao {
-  color-scheme: dark;
   /* no tema claro, as cores calculadas no :root sao as de la: aqui, de novo com as escuras */
   --color-base: rgb(var(--rgb-base));
   --color-base-surface2: rgb(var(--rgb-base-surface2));
@@ -456,6 +457,10 @@ html[data-largura="limitada"] .trilha-lista {
   --color-status-warning: rgb(var(--rgb-status-warning));
   --color-status-danger: rgb(var(--rgb-status-danger));
   --color-status-info: rgb(var(--rgb-status-info));
+}
+/* so aqui, e nao no login, que tem campos de outra cor */
+.tela-estacao {
+  color-scheme: dark;
   /* o cinza mais apagado, mais claro que no resto do Radix: 4,5 de contraste tambem dentro dos paineis */
   --rgb-ink-4: 136 150 170;
   --color-ink-4: rgb(136 150 170);
@@ -487,7 +492,8 @@ html[data-largura="limitada"] .trilha-lista {
 
 :root,
 .dark,
-.light .tela-estacao {
+.light .tela-estacao,
+.light .tela-login {
   --vidro-fundo: rgb(var(--rgb-base-surface) / 0.62);
   --vidro-fundo-forte: rgb(var(--rgb-base-surface) / 0.8);
   --vidro-borda: rgb(255 255 255 / 0.08);
@@ -542,7 +548,8 @@ html[data-visual='novo'] {
 
 /* novo + escuro */
 html[data-visual='novo'].dark,
-html[data-visual='novo'].light .tela-estacao {
+html[data-visual='novo'].light .tela-estacao,
+html[data-visual='novo'].light .tela-login {
   --rgb-base: 12 11 18;
   --rgb-base-surface: 22 20 32;
   --rgb-base-surface2: 31 28 44;
