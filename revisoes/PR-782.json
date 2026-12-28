@@ -22,5 +22,28 @@
       "5 (menor): o README da Workstation diz que 'o que é medido em seguida é de quem está agora'; isso não vale na ordem do achado 1."
     ],
     "quando": "2026-12-28T13:26:08+00:00"
+  },
+  {
+    "pr": 782,
+    "sha": "6c2b1ebb3b594605d148965ae8c897215ec89e91",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 782)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os três pontos estão feitos e com teste: a lista atualiza a pessoa confirmada (sessao.ts e buscarLista), 'Sair' volta ao normal, e a tela diz quantas medidas saíram. Os dois impedimentos da revisão anterior foram corrigidos e conferidos por sonda.",
+      "arquitetura": "A ordem das respostas fica só em sessao.ts (pedidosFeitos e anotadoAte), usada pela lista e pelo /auth/me; o caderno conta e MedidasSalvas.tsx mostra. Sem duplicação nem dependência nova.",
+      "seguranca": "Repeti a sonda da troca de conta com resposta atrasada, com a confirmação nova vinda do /auth/me e da lista: a medida do Beto é gravada na conta dele e não vai para a da Ana quando a conta volta. O servidor continua recusando autor_id diferente da sessão (medidas_guardadas.py, 403), por leitura. O aviso traz só a quantidade.",
+      "desempenho": "Dois contadores numéricos e uma passada pelas listas da série em memória; nenhum pedido novo na abertura. Avaliado por leitura, sem medição.",
+      "qualidade": "Código curto, com o motivo comentado; texto neutro e com plural nos 4 idiomas, verdadeiro também sem falha de rede.",
+      "testes": "Executei: medidas-guardadas 38/38, estacao.test.tsx inteiro 117/117, tsc sem erro. Retirei 10 partes da mudança, uma por vez: 8 fazem teste falhar, inclusive a ordem das respostas, ultimaValida, a contagem, o aviso e o setSaindo(false); as 2 exceções estão nos achados 1 e 2. Não executei a suíte inteira, a bancada com motor real, os testes do servidor nem duas abas no servidor real.",
+      "regressoes": "Os testes de quem mais usa sessao.ts (sessao-uma-pergunta, sessao, termo-antes-dos-dados, visualizador-sequencial) passaram: 260/260 junto com medidas-guardadas. A regressão achada na versão anterior não se repete nas sondas."
+    },
+    "achados": [
+      "1 (menor): o silêncio sobre medida de outra pessoa conhecida só é testado para abertura anterior. Falta o caso da série já fechada quando a lista chega: trocar a condição (aoTrocar !== null || !donoDaTela) por 'true' não faz nenhum teste falhar. O código está certo.",
+      "2 (menor): não há teste de que uma resposta atrasada do /auth/me deixa de ser guardada em ultimaValida; trocar 'vale' por resultado.estado === 'valida' não faz nenhum teste falhar.",
+      "3 (menor, raro): se a lista for buscada de novo com a tela aberta (depois de um 409) e a conta já for outra, a contagem inclui medidas já salvas na conta de quem mediu, e o aviso sugere medir de novo sem necessidade. Visto em sonda com servidor simulado; no servidor real, a gravação com a conta trocada recebe 403 e não busca a lista, o que torna o caso raro.",
+      "4 (menor): a descrição do PR ficou desatualizada: diz que medida de outra pessoa conhecida sai sempre sem aviso, mas a que está na tela aberta agora é avisada, e não cita a ordem dos pedidos."
+    ],
+    "quando": "2026-12-28T13:30:16+00:00"
   }
 ]
