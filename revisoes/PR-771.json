@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 771,
+    "sha": "c05487c6935fa0befff00528c7c9308b72dc02b7",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os 5 pontos existem no código e têm teste, mas medir de novo ao encolher faz a placa fraca receber um desenho grande no detalhe total quando o quadro volta a crescer.",
+      "arquitetura": "Reaproveita refinar3d, areaMedida e a Pilula existentes; não cria caminho paralelo nem dependência.",
+      "seguranca": "Só muda telas e motor de imagem no navegador; sem acesso, dado pessoal ou anonimização envolvidos.",
+      "desempenho": "Reprovado: em placa fraca, ir do 2 x 2 ao layout 2 e voltar desenha o 3D grande com 4 vezes mais amostras por raio que o nível em que a medição havia parado; repetiu-se nas 2 idas e voltas medidas no motor real. Na base isso não acontece.",
+      "qualidade": "Código curto e claro; a espera da foto não tem try/finally, e o estado do botão não é zerado ao trocar de série.",
+      "testes": "Os 3 testes novos falham sem a mudança (conferido revertendo o código), mas nenhum confere com que detalhe sai o primeiro desenho quando o quadro volta a crescer; o teste da cena troca o tamanho com a placa já rápida.",
+      "regressoes": "27 testes da bancada (reabrir, layouts, lista-24-12) e 212 de telas e cena passaram, tsc limpo; a escolha manual de qualidade continua sem nova medição. A regressão é a da proteção da placa (RDX-111)."
+    },
+    "achados": [
+      "IMPEDE: cena.ts, redimensionar/medirSeCresceu: o 3D que ganhou a qualidade total no quadro menor é desenhado no quadro maior ainda com esse detalhe, e só depois volta ao leve. Baixar o detalhe antes de soltar o desenho do 3D quando o quadro cresce, com teste que confira o detalhe do primeiro desenho grande.",
+      "Menor: EstacaoTrabalho.tsx, baixarFoto: sem try/finally, se a espera falhar o botão Foto do 3D fica desligado até a Estação ser reaberta (só visto forçando a falha no teste; nenhum caminho real encontrado).",
+      "Menor: ao trocar de série durante a espera, o botão da série nova pode continuar desligado, com o aviso de espera, até a espera antiga acabar (no máximo 15 s).",
+      "Menor: se o 3D sair da tela durante a espera, nada avisa que a foto não saiu; o aviso só existe quando ele já estava escondido no clique (lido no código, não executado).",
+      "Menor: a foto do 3D pedida pela barra ou pelo menu Salvar espera sem aviso se o painel 3D não estiver aberto, e o botão da barra não fica desligado (lido no código)."
+    ],
+    "quando": "2026-12-28T07:57:39+00:00"
+  }
+]
