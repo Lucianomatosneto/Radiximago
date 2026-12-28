@@ -22,5 +22,27 @@
       "5. Menor: o teste da seção prova o efeito (falha se a seção não for pedida de novo), mas não prende a linha 437, a escrita para o 'pintor de outro corte': sem ela o teste passa, porque a linha 1102 também pede a seção quando o contador de gravações sobe. Só falha tirando as duas. Não exige mudança."
     ],
     "quando": "2026-12-28T11:23:24+00:00"
+  },
+  {
+    "pr": 777,
+    "sha": "0ca80adabc976089f980e28a2f783927e11a9e28",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 777)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "O aviso permanece depois da lista relida até a pessoa fechar, as teclas 1 a 9 dizem para esperar e os três testes pedidos existem. Os dois casos falsos da revisão anterior (409 e depois apagar; 404 com 'Raiz' já existente) foram repetidos por sonda e não dizem mais que a troca valeu. Resta um caso raro (achado 1).",
+      "arquitetura": "Usa o estado comum `renomeando`, com o campo `duvida` (pinturaNoQuadro.ts), e o mesmo critério `relerExame` que já decidia reler o exame; sem dependência nova.",
+      "seguranca": "Só telas, textos e testes: nenhuma rota, permissão ou dado novo; os nomes aparecem como texto do React. Não afeta anonimização.",
+      "desempenho": "Por leitura: só buscas simples na lista de estruturas, sem pedido novo ao servidor. Não medi.",
+      "qualidade": "A dúvida só é gravada quando a troca foi enviada e houve 404, 5xx ou falta de resposta; recusas antes do envio não geram mais aviso com nome vazio. Textos nos 4 idiomas com as mesmas variáveis e sem apóstrofo reto; `tsc --noEmit` sem erros.",
+      "testes": "Executei pintor-segmentacao.test.tsx e i18n.test.tsx inteiros: 203 aprovados. Com o componente da versão anterior (de306d53), os 3 casos novos e o de 404 falham, como devem. Na versão anterior conferi que os testes falham com o componente de redesign-ui e que os de Propagar e da seção falham sem o mecanismo que protegem; esses trechos não mudaram. Não rodei a suíte inteira nem a bancada com motor de imagem real.",
+      "regressoes": "Por leitura, radiografia sem efeito (a chave é número e a tecla segue igual). Sonda nos quadros: 502 sem a troca aplicada mantém o campo e o erro na linha. Os testes existentes do arquivo passam."
+    },
+    "achados": [
+      "1. Menor, reproduzido por sonda, não impede: a dúvida continua guardada mesmo depois de a lista relida mostrar que a troca NÃO entrou. Se a troca der 502 sem valer, o campo ficar aberto, surgir depois uma 'Raiz' nova e a pessoa apagar 'Dente 36' deste corte, a tela diz que a troca valeu, o que é falso. Exige vários passos, inclusive apagar por vontade própria, e não perde dado. Correção simples: tirar `duvida` quando a lista relida ainda tiver a estrutura com o nome antigo.",
+      "2. Menor, reproduzido, mesma causa: 502 sem valer e depois a própria pessoa apaga 'Dente 36' do único corte. O aviso sugere que 'outra aba ou pessoa pode ter' mudado ou apagado. A correção do achado 1 resolve.",
+      "3. Menor, já citado: o teste da seção na tela separada prova o efeito, mas passa sem a linha 437, porque o efeito das confirmações também pede a seção. Não exige mudança."
+    ],
+    "quando": "2026-12-28T11:27:53+00:00"
   }
 ]
