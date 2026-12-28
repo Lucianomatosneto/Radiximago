@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Exame artificial com dente inclinado e os 4 lados no mesmo corte reproduz a falta e passa a sair inteiro; ponto a mais corrige tambem os cortes vizinhos, de forma gradual; testes que falham sem a correcao; os testes atuais continuam passando"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Conversa viva 2026-12-28",
+  "reservada_em": "2026-12-28T13:39:14+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-28T13:39:11+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "planejada: Reproduzido em exame artificial: com os 4 lados no mesmo corte, o incisivo sai com 30 a 40% da raiz (Dice 0,69). Causa: na altura em que a coroa e mais larga de lado a lado, ela e fina da frente para tras, e a conta usa essa medida fina na raiz."
+    },
+    {
+      "quando": "2026-12-28T13:39:14+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
