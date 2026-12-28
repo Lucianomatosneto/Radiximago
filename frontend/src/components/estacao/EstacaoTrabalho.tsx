@@ -53,6 +53,7 @@ import {
 import PainelPanoramica from './PainelPanoramica'
 import CalibrarMedidas from './CalibrarMedidas'
 import { AvisosDoAlto, BarraDosModos, SecoesDoModo } from './NovaTela'
+import { useFormaDaEstacao } from './useFormaDaEstacao'
 import { GRUPOS_DO_MODO, gravarNovaTela, lerNovaTela, modoDoGrupo, type ChaveGrupo, type Modo } from '../../lib/estacao/modos'
 import QuedaDaPlaca, { type MotivoDaQueda } from './QuedaDaPlaca'
 import MedidasSalvas, { AvisoDasMedidas } from './MedidasSalvas'
@@ -502,6 +503,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   // letras de orientacao: D/E em portugues; R/L (padrao DICOM) em ingles e espanhol
   const idioma = locale === 'pt' ? 'pt' : 'en'
   const raiz = useRef<HTMLDivElement>(null)
+  const { estreita, painelEmbaixo } = useFormaDaEstacao(raiz)
   const elementos = {
     axial: useRef<HTMLDivElement>(null),
     sagital: useRef<HTMLDivElement>(null),
@@ -901,7 +903,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   useEffect(() => {
     const id = requestAnimationFrame(() => cena.current?.redimensionar())
     return () => cancelAnimationFrame(id)
-  }, [layout, ativo, painel, telaCheia, novaTela])
+  }, [layout, ativo, painel, telaCheia, novaTela, painelEmbaixo])
 
   useEffect(() => {
     // so conta a tela cheia DA ESTACAO (a tela de fora pode ter a dela - BUG-08)
@@ -1092,13 +1094,14 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   }
 
   // RDX-095: o botao de parar fica na secao. Fora dela, na nova tela, os cliques na imagem
-  // continuavam marcando o canal ou a arcada sem nada a vista para parar
+  // continuavam marcando o canal ou a arcada sem nada a vista para parar.
+  // RDX-193: recolher o painel esconde o mesmo botao
   useEffect(() => {
     if (!novaTela) return
-    if (plan.marcandoCanal && grupoPainel !== 'planejamento') marcarCanal(false)
-    if (tracando && grupoPainel !== 'panoramica') setTracando(false)
+    if (plan.marcandoCanal && (!painel || grupoPainel !== 'planejamento')) marcarCanal(false)
+    if (tracando && (!painel || grupoPainel !== 'panoramica')) setTracando(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [novaTela, grupoPainel, plan.marcandoCanal, tracando])
+  }, [novaTela, painel, grupoPainel, plan.marcandoCanal, tracando])
 
   /** implante no cruzamento das linhas, eixo na vertical da tela do quadro ativo */
   function colocarImplante() {
@@ -1614,6 +1617,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       <span className="hidden sm:inline">{t('pintura')}</span>
     </button>
   )
+  // so a nova tela tem arrumacao de celular
+  const compacta = novaTela && estreita
   const numero = (v: number, casas = 2) => v.toFixed(casas).replace('.', locale === 'en' ? '.' : ',')
 
   return (
@@ -1622,9 +1627,11 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       data-estacao
       data-embutida={embutida ? '' : undefined}
       data-nova-tela={novaTela ? '' : undefined}
+      data-painel-embaixo={novaTela && painelEmbaixo ? '' : undefined}
       className={`tela-estacao ${embutida ? 'relative isolate z-0 h-full w-full rounded-2xl' : 'fixed inset-0 z-50'} grid select-none text-slate-200 ${
-        // no celular o painel fica embaixo da imagem: ao lado, sobravam uns 80 px para os quadros (RDX-095)
-        novaTela ? `grid-cols-[44px_minmax(0,1fr)_auto] grid-rows-[40px_34px_minmax(0,1fr)_24px] gap-1 p-1 ${painel ? 'max-sm:grid-rows-[40px_34px_minmax(0,1fr)_38%_24px]' : ''}` : 'grid-cols-[60px_minmax(0,1fr)_auto] grid-rows-[52px_minmax(0,1fr)_30px] gap-2 p-2'
+        // no celular o painel fica embaixo da imagem: ao lado, sobravam uns 80 px para os quadros (RDX-095).
+        // A barra do alto cresce se os botoes nao couberem numa linha: nenhum sai da tela (RDX-193)
+        novaTela ? `grid-cols-[44px_minmax(0,1fr)_auto] gap-1 p-1 ${painel && painelEmbaixo ? 'grid-rows-[minmax(40px,auto)_34px_minmax(0,1fr)_38%_24px]' : 'grid-rows-[minmax(40px,auto)_34px_minmax(0,1fr)_24px]'}` : 'grid-cols-[60px_minmax(0,1fr)_auto] grid-rows-[52px_minmax(0,1fr)_30px] gap-2 p-2'
       }`}
       style={{
         colorScheme: 'dark',
@@ -1632,11 +1639,11 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       }}
     >
       {/* ------------------------------------------------ barra de cima */}
-      <header className={`relative z-30 col-span-3 flex items-center gap-3 rounded-2xl px-3 ${vidro}`}>
+      <header className={`relative z-30 col-span-3 flex items-center rounded-2xl ${compacta ? 'flex-wrap gap-x-0.5 px-1' : 'gap-3 px-3'} ${vidro}`}>
         {!embutida && (
-          <button type="button" onClick={onVoltar} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-slate-300 hover:bg-white/10 hover:text-white">
+          <button type="button" onClick={onVoltar} aria-label={rotuloVoltar ?? t('voltar')} title={rotuloVoltar ?? t('voltar')} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-slate-300 hover:bg-white/10 hover:text-white">
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-            {rotuloVoltar ?? t('voltar')}
+            {!compacta && (rotuloVoltar ?? t('voltar'))}
           </button>
         )}
         {navegacao && (
@@ -1652,8 +1659,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
             </button>
           </div>
         )}
-        <div className="h-6 w-px bg-white/10" />
-        <div className="min-w-0">
+        {!compacta && <div className="h-6 w-px bg-white/10" />}
+        <div className={compacta ? 'sr-only' : 'min-w-0'}>
           <h1 className="flex items-baseline text-sm font-semibold tracking-tight text-white">
             <span className="truncate">{t('titulo')}</span>
             {/* marcador de diagnóstico: versão das telas + se o pincel está disponível */}
@@ -1696,7 +1703,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
             <button type="button" onClick={() => setAcoesAbertas((v) => !v)} aria-expanded={acoesAbertas} data-menu-acoes title={t('acoes')}
               className={`flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs text-slate-300 hover:bg-white/10 hover:text-white min-[1700px]:hidden ${FOCO}`}>
               <Download aria-hidden="true" className="h-4 w-4" />
-              {t('acoesCurto')}
+              <span className={compacta ? 'sr-only' : ''}>{t('acoesCurto')}</span>
               <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
             </button>
             <div role="group" aria-label={t('acoes')}
@@ -1722,9 +1729,11 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         <button type="button" onClick={() => setGuia(0)} aria-label={t('guia.abrir')} title={t('guia.abrir')} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           <HelpCircle aria-hidden="true" className="h-4 w-4" />
         </button>
-        <button type="button" onClick={() => setAtalhos((v) => !v)} aria-pressed={atalhos} aria-label={t('atalhos')} title={`${t('atalhos')} (?)`} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
-          <Keyboard aria-hidden="true" className="h-4 w-4" />
-        </button>
+        {!compacta && ( // no celular nao ha teclado; com teclado, o ? continua abrindo
+          <button type="button" onClick={() => setAtalhos((v) => !v)} aria-pressed={atalhos} aria-label={t('atalhos')} title={`${t('atalhos')} (?)`} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+            <Keyboard aria-hidden="true" className="h-4 w-4" />
+          </button>
+        )}
         <button type="button" onClick={() => void alternarTelaCheia()} aria-label={telaCheia ? t('sairTelaCheia') : t('telaCheia')} title={`${telaCheia ? t('sairTelaCheia') : t('telaCheia')} (F)`} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           {telaCheia ? <Shrink aria-hidden="true" className="h-4 w-4" /> : <Expand aria-hidden="true" className="h-4 w-4" />}
         </button>
@@ -1733,7 +1742,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         </button>
         {!embutida && (
           <>
-            <div className="h-6 w-px bg-white/10" />
+            {!compacta && <div className="h-6 w-px bg-white/10" />}
             <button type="button" onClick={() => void sair()} disabled={saindo} aria-label={t(saindo ? 'saindo' : 'sair')} title={t(saindo ? 'saindo' : 'sair')} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white">
               <LogOut aria-hidden="true" className="h-4 w-4" />
               <span role="status" className={saindo ? '' : 'hidden xl:inline'}>{t(saindo ? 'saindo' : 'sair')}</span>
@@ -2066,7 +2075,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       {/* ------------------------------------------------ painel */}
       {/* recolhido, fica escondido e nao desmontado: uma aula em rascunho ou em
           apresentacao se perdia ao recolher (revisao do PR 689) */}
-      <aside hidden={!painel} aria-label={t('painel')} className={`${novaTela ? 'w-[260px] rounded-xl max-sm:col-span-3 max-sm:w-auto' : 'w-[300px] rounded-2xl'} min-h-0 overflow-y-auto ${vidro}`}>
+      <aside hidden={!painel} aria-label={t('painel')} className={`${novaTela ? `rounded-xl ${painelEmbaixo ? 'col-span-3' : estreita ? 'w-[220px]' : 'w-[260px]'}` : 'w-[300px] rounded-2xl'} min-h-0 overflow-y-auto ${vidro}`}>
           {novaTela ? (
             <SecoesDoModo grupos={modoAtual ? GRUPOS_DO_MODO[modoAtual] : []} atual={grupoPainel} aoEscolher={escolherGrupo} />
           ) : gradeRecolhida ? (
