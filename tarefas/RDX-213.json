@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "testes",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "O teste espera a arrumacao terminar, sem afrouxar os limites, e continua reprovando se a arrumacao de celular nao entrar"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": 792,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Integrar o PR 792 quando pode-integrar liberar",
   "historico": [
     {
       "quando": "2026-12-28T23:02:20+00:00",
@@ -37,6 +37,11 @@
       "quando": "2026-12-28T23:23:56+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "em_testes: Testes locais e da revisao passaram"
+    },
+    {
+      "quando": "2026-12-28T23:23:58+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "em_revisao: Revisao separada aprovada em 6f5c4ccc; faltam verificacoes do GitHub"
     }
   ]
 }
