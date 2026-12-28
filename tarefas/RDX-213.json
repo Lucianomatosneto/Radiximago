@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "testes",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "O teste espera a arrumacao terminar, sem afrouxar os limites, e continua reprovando se a arrumacao de celular nao entrar"
@@ -22,6 +22,11 @@
       "quando": "2026-12-28T23:02:20+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-28T23:08:42+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "planejada: Causa reproduzida: com a arrumacao atrasada 600 ms, o teste antigo da 69 e 279, como no GitHub"
     }
   ]
 }
