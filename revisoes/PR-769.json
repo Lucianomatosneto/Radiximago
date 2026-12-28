@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 769,
+    "sha": "3cd0199b2128116a99e717c62c989f72e16342c7",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Conferidos os sete itens da RDX-095 no último commit: marcação do canal e da arcada para ao sair da seção, Ficha larga a régua, francês com UH e aire, testes do guia e do exercício, celular com o painel embaixo; o atalho com painel fechado foi mantido e justificado no README da Workstation.",
+      "arquitetura": "Usa os estados e funções que já existiam em EstacaoTrabalho.tsx (marcarCanal, setTracando, escolher) e classes do Tailwind; não cria componente nem dependência.",
+      "seguranca": "O commit só mexe em tela, textos, testes e documentação; não toca em servidor, permissão, dados pessoais ou anonimização.",
+      "desempenho": "Um efeito leve, que só age ao mudar de seção ou de marcação; nenhum pedido novo ao servidor, e o teste da bancada confirma que trocar de tela não baixa o exame de novo.",
+      "qualidade": "Mudança pequena e comentada; o que já foi marcado é mantido ao parar, e Esc continua parando a marcação.",
+      "testes": "Com o componente anterior falham os 4 testes de marcação e Ficha e o da bancada em 390 px (69 px de largura, contra mais de 300 exigidos); os 3 testes de comportamento já existente falham quando esse comportamento é quebrado de propósito.",
+      "regressoes": "Suíte das telas inteira verde (3009 testes), tsc sem erro e bancada nova-tela verde; medida a arrumação da tela anterior e da nova entre 390 e 1278 px, e a tela anterior segue marcando fora da seção, como antes."
+    },
+    "achados": [
+      "Menor: recolher o painel (tecla P ou botão do alto) durante a marcação do canal também esconde o botão de parar, e a marcação continua; Esc para. O mesmo vale, pela leitura do código, para a arcada. Convém um aviso com botão de parar sobre a imagem, ou registrar que é de propósito.",
+      "Menor, já existia: a regra do celular olha a largura da janela, não a da Estação. Embutida na Curadoria, que lhe dá metade da tela com a ficha aberta, os quadros continuam estreitos em janelas de 640 px ou mais: numa caixa de 400 px, sobraram 79 px para os quadros.",
+      "Menor: em janela estreita e baixa (600 x 360, celular pequeno deitado), o painel embaixo deixa a área dos quadros com 103 px de altura e o axial com 49 px; ao lado, a altura seria maior. Limitar a regra também pela altura ou pela orientação resolve.",
+      "Menor, já existia: em 390 e 480 px, o botão de recolher o painel fica fora da tela na barra do alto; sem teclado, quem usa celular não consegue dar à imagem o lugar do painel. O teste novo recolhe pela tecla P e não percebe isso."
+    ],
+    "quando": "2026-12-28T06:38:21+00:00"
+  }
+]
