@@ -51,6 +51,8 @@ interface NaFila {
   dados: Rascunho
   alterar: Alterar
   envio: Promise<Segmentacao> | null
+  /** quando saiu o pedido que esta a caminho */
+  saiuEm?: number
   /** `atualizado_em` conhecido da estrutura */
   versao: string | null
   /** exigir essa versao: em todo reenvio, ate a primeira confirmacao */
@@ -64,8 +66,11 @@ interface NaFila {
 const fila = new Map<string, NaFila>()
 /** o que o servidor confirmou nesta pagina; `ordem` e o contador de confirmacoes */
 const confirmadas = new Map<string, { mascara: string; versao: string | null; ordem: number; em: number }>()
-/** estruturas sendo criadas agora: o pintor e remontado a cada corte, e a criacao continua */
-const criacoes = new Set<string>()
+/** estruturas sendo criadas agora: o pintor e remontado a cada corte, e a criacao continua.
+ *  O valor e a hora em que o pedido saiu; null = esperando para tentar de novo */
+const criacoes = new Map<string, number | null>()
+/** o pedido saiu (ou parou, com null). So de quem ainda esta criando */
+const marcarCriacao = (onde: string, saiuEm: number | null) => { if (criacoes.has(onde)) criacoes.set(onde, saiuEm) }
 let salvas = 0
 let seguradas = 0
 let aba = novaAba()
@@ -191,7 +196,7 @@ export function ouvirCriacao(l: LugarDaPintura, f: (fim: FimDaCriacao) => void):
 }
 export async function criarComAviso(l: LugarDaPintura, criar: () => Promise<Segmentacao>): Promise<Segmentacao> {
   const onde = lugar(l)
-  criacoes.add(onde)
+  criacoes.set(onde, Date.now())
   terminadas.delete(onde)
   const soltar = segurarSaida()
   let fim: FimDaCriacao | undefined
@@ -286,6 +291,7 @@ export function criarComTraco(l: LugarDaPintura, t: ComTraco): Promise<Segmentac
           if (status !== undefined && status < 500 && status !== 401) throw e
           falhou = true
           este.situacao = 'insistindo'
+          marcarCriacao(lugar(l), null) // nada a caminho: os cortes nao precisam ceder a vez
           mudou()
           await new Promise<void>((ok) => {
             const seguir = () => { clearTimeout(hora); window.removeEventListener('online', seguir); ok() }
@@ -293,6 +299,8 @@ export function criarComTraco(l: LugarDaPintura, t: ComTraco): Promise<Segmentac
             este.acordar = seguir
             window.addEventListener('online', seguir)
           })
+          marcarCriacao(lugar(l), Date.now())
+          mudou()
         }
       }
     } catch (e) {
@@ -330,9 +338,12 @@ export function pintorAberto(): () => void {
     mudou()
   }
 }
+/** Um salvamento leva poucos segundos. Sem resposta depois disto, os cortes param de esperar por ele (RDX-130) */
+export const PRAZO_DA_VEZ_MS = 15_000
 /** RDX-065: quem baixa imagens cede a internet conforme isto (`motor.ts`) */
 export function usoDaPintura(): 'salvando' | 'aberta' | null {
-  if (criacoes.size > 0 || [...fila.values()].some((i) => i.envio)) return 'salvando'
+  const saidas = [...criacoes.values(), ...[...fila.values()].map((i) => (i.envio && i.saiuEm) || null)]
+  if (saidas.some((em) => em !== null && Date.now() - em < PRAZO_DA_VEZ_MS)) return 'salvando'
   return pintores > 0 ? 'aberta' : null
 }
 /** a hora do ultimo salvamento confirmado entre estas estruturas, nesta pagina */
@@ -423,6 +434,7 @@ async function enviarAteAMaisNova(chave: string, item: NaFila): Promise<Segmenta
       const mascara = dados.mascara
       enviadaAntes = dados.enviada
       dados.enviada = mascara
+      item.saiuEm = Date.now()
       // reenvio puro: a chave de origem ja tem o rascunho
       if (!item.origens.some((g) => g.mascara === mascara)) guardar(dados)
       const resposta = await item.alterar(dados.id, { mascara, ...(item.exigirVersao && item.versao ? { versao_esperada: item.versao } : {}) })
