@@ -25,5 +25,27 @@
       "Limite já declarado pelo autor: se a resposta da troca de nome se perde, a lembrança não acompanha o nome novo, e marcar os pontos de novo pode somar ao dente antigo, como antes do PR."
     ],
     "quando": "2026-12-28T12:59:21+00:00"
+  },
+  {
+    "pr": 780,
+    "sha": "0060f33f43f1305841f6351da5c21aafc2fb0a1e",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 780)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os 7 itens da tarefa estão corrigidos ou cobertos por teste. Os três impedimentos da versão 31cc915c foram resolvidos: teste do 422 na repetição automática, texto e selo no Ctrl+Z repetido, e teste da ligação da troca de nome com a tela.",
+      "arquitetura": "Continua no mecanismo existente (`duvidas`/`oQueEntrou`), com um campo a mais (`entrou`) para distinguir gravação confirmada de gravação em dúvida; o texto da recusa ao desfazer saiu do Dente rápido e ficou no grupo comum (sementes3d.mudouDepois). Sem dependência nova.",
+      "seguranca": "Sem mudança no servidor, em permissão ou em dado pessoal. O servidor continua recusando (409) desfazer um corte cuja versão mudou, conferido em segmentacoes_pessoais_router.py.",
+      "desempenho": "Uma leitura a mais do exame só ao desfazer uma gravação em dúvida ou renomeada. A conferência nova de corte apagado só decodifica corte sem mudança em gravação já confirmada. Lido no código, sem medição.",
+      "qualidade": "Conferido por sonda: textos e selo coerentes com o banco na recusa por pincel, no desfazer repetido e na gravação que não entrou. Textos novos nos 4 idiomas, e nenhuma referência ao texto retirado.",
+      "testes": "Nesta versão: 77 testes passaram (dente-rapido nas telas e na conta, e gravar-no-volume) e `tsc --noEmit` sem erro. Fiz 5 retiradas (`!repetiu`, aviso do selo, texto 'voltou', corte apagado e `setNomeTrocado`), e em todas um teste falhou. As retiradas dos itens 1, 3, 4, 5, 7 e da parte do hook no 6 foram feitas na versão anterior, e essas linhas não mudaram. Em pintor-segmentacao rodei só o teste novo, com a linha retirada; com o código íntegro, ele fica para o GitHub. Não executei a bancada com motor de imagem real, o servidor nem a suíte inteira.",
+      "regressoes": "4 sondas nesta versão, já removidas, sem perda nem mistura: A→B→A e refazer; pincel depois da troca de nome (Ctrl+Z, arrastar e 'Tentar de novo' recusam, pintura intacta); corte que já estava todo pintado antes não causa recusa falsa e volta ao que era; dúvida num dente com outro já gravado; desfazer sem resposta depois da troca de nome, e calcular de novo. Semente em 3D com o mesmo hook: lida no código e coberta pelo teste novo da troca de nome."
+    },
+    "achados": [
+      "Menor: o botão 'Desfazer' de outra estrutura só fica quando a gravação em dúvida não entrou, ou quando o Ctrl+Z é recusado por pintura da pessoa. Se ela entrou e o Ctrl+Z a tira, `voltarAtras` ainda faz `setFeito(null)` sem conferir o nome, e o botão do outro dente some (visto em sonda). A pintura dele não muda. O caso que foi corrigido também não tem teste próprio.",
+      "Limite já declarado pelo autor: se a resposta da troca de nome se perde (RDX-164), a lembrança não acompanha o nome novo, e marcar os pontos de novo pode somar ao dente antigo, como antes do PR.",
+      "Na consulta ao GitHub, ainda rodavam as 5 partes da bancada da Estação, o pytest e o Vitest com build. A integração depende de todas ficarem verdes."
+    ],
+    "quando": "2026-12-28T13:09:38+00:00"
   }
 ]
