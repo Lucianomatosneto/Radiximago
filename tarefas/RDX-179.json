@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Estrutura do tipo Dente abre branca, com sombra, no 3D e na foto; da para trocar a cor do 3D; nos cortes nada muda"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 764,
-  "evidencias": [],
+  "evidencias": [
+    "PR 764 integrado (1847dcd0), revisao aprovada, verificacoes verdes. Telas: 2995 testes. Com o vtk.js real: dente branco na foto, sem ponto estourado"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-28T04:09:23+00:00",
       "quem": "Rodada Radix 2026-12-27 20h",
       "o_que": "em_revisao: 1a revisao pedida"
+    },
+    {
+      "quando": "2026-12-28T04:27:13+00:00",
+      "quem": "Rodada Radix 2026-12-27 20h",
+      "o_que": "concluida: integrada em redesign-ui; ajustes menores na RDX-188; no 3D da tomografia a cor da pintura continua"
     }
   ]
 }
