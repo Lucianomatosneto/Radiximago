@@ -5,18 +5,18 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Desenhar em qualquer dos tres quadros; o limite que vale aparece nos tres; tela e servidor com a mesma conta; todas as ferramentas, a semente em 3D e o Dente rapido respeitam; linhas ja guardadas continuam iguais; migracao so acrescenta, ida e volta testadas; textos nos 4 idiomas"
   ],
   "responsavel": "Conversa viva 2026-12-28",
-  "reservada_em": "2026-12-28T20:39:22+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "Pegar assim que a RDX-200 sair de em_desenvolvimento",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-28T15:41:09+00:00",
@@ -42,6 +42,11 @@
       "quando": "2026-12-28T20:39:22+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-28T21:40:01+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "em_testes: codigo e testes no ramo"
     }
   ]
 }
