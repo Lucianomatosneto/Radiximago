@@ -3206,6 +3206,8 @@
       "salvando": "Enregistrement…",
       "cancelar": "Annuler",
       "tracoACaminho": "Un trait est encore en cours d'enregistrement. Attendez un instant et renommez à nouveau.",
+      "valeu": "La réponse s’est perdue en chemin, mais le changement a été enregistré : « {de} » s’appelle maintenant « {nome} ».",
+      "sumiu": "« {de} » n’est plus dans cet examen. Un autre onglet ou une autre personne l’a peut-être renommée ou supprimée. Vérifiez la liste.",
       "aguarde": "Changement du nom de la structure en cours. Attendez un instant."
     },
     "carregandoLista": "Chargement des structures de cet examen…",

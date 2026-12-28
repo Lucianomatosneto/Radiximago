@@ -1638,8 +1638,16 @@ describe('nos quadros da Estação', () => {
     await act(async () => { await new Promise((ok) => setTimeout(ok, 100)) })
     fireEvent.keyDown(document.body, { key: '1' })
     expect(screen.queryByText('Pintando: Dente 36')).toBeNull()
+    expect(screen.getByText('Carregando este corte. Aguarde um instante para pintar.')).toBeTruthy() // RDX-164: era em silencio
     await act(async () => { soltarLista() })
     await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    expect(screen.queryByText('Carregando este corte. Aguarde um instante para pintar.')).toBeNull()
+    // RDX-164: sem a linha do nome antigo, o aviso da resposta perdida sumia
+    if (resposta) {
+      expect(screen.getByText('A resposta se perdeu no caminho, mas a troca valeu: “Dente 36” agora se chama “Raiz”.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Fechar o aviso' }))
+    }
+    expect(screen.queryByText(/a troca valeu/)).toBeNull()
     for (let i = 0; i < 40 && s.alteracoes().length < 2; i++) {
       fireEvent.keyDown(document.body, { key: '1' })
       tracar('sagital', [[50, 20], [55, 20]])
@@ -1747,18 +1755,56 @@ describe('nos quadros da Estação', () => {
   })
 
   /** a Pintura em tela separada: um pintor so, refeito a cada corte e a cada plano */
-  function TelaSeparada() {
+  function TelaSeparada({ reslice = false }: { reslice?: boolean }) {
     const comum = useComumDaPintura()
     const [onde, setOnde] = useState<{ plano: 'axial' | 'sagital'; corte: number }>({ plano: 'axial', corte: 35 })
     return (
       <>
         <button type="button" onClick={() => setOnde({ plano: 'axial', corte: 36 })}>corte 36</button>
         <button type="button" onClick={() => setOnde({ plano: 'sagital', corte: 35 })}>plano sagital</button>
-        <PintorSegmentacao key={`${onde.plano}:${onde.corte}`} comumDoExame={comum} pessoal curationId={1} orthancReferenceId={55} dentesFicha={[]}
+        <PintorSegmentacao key={`${onde.plano}:${onde.corte}`} comumDoExame={comum} mostrarReslice={reslice} pessoal curationId={1} orthancReferenceId={55} dentesFicha={[]}
           urlImagem={`http://api.teste/reconstrucao/55/plano.png?plano=${onde.plano}&indice=${onde.corte}`} corteTc={onde} />
       </>
     )
   }
+  it('RDX-164: tela separada: quem trocou o nome foi o pintor de outro corte, e a seção é pedida de novo com o nome novo; a tecla 1 avisa enquanto a lista vem', async () => {
+    let itens = [{ ...SEG, plano: 'axial', corte: 35 }]
+    const secoes: string[] = []
+    let [soltar, soltarLista] = [() => {}, () => {}]
+    const espera = new Promise<void>((ok) => { soltar = ok })
+    let lista: Promise<void> | null = null
+    servidor([], {
+      'GET /reconstrucao/55/plano.png?*': { corpo: {} },
+      'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens } }),
+      'GET /segmentacoes/ficha/1/estrutura-reslice?*': (p) => { secoes.push(new URL(p.caminho, 'http://x').searchParams.get('nome') ?? ''); return { corpo: {}, cabecalhos: { 'Content-Type': 'image/png' } } },
+      'PUT /segmentacoes-pessoais/ficha/1/estrutura-nome': () => { itens = itens.map((i) => ({ ...i, nome: 'Raiz' })); return { corpo: { nome: 'Raiz', cortes: 1 } } },
+    })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'PUT') await espera
+      if (String(url).endsWith('/segmentacoes-pessoais/ficha/1') && lista) await lista
+      return direto(url, init)
+    }))
+    montarTela(<TelaSeparada reslice />)
+    const pronta = () => waitFor(() => { expect(document.querySelector('[data-pintura]')).toBeTruthy(); expect(screen.queryByText('Carregando…')).toBeNull() })
+    await pronta()
+    fireEvent.click(await screen.findByRole('button', { name: 'Trocar o nome de Dente 36' }))
+    const campo = screen.getByRole('textbox', { name: 'Novo nome de Dente 36' })
+    fireEvent.change(campo, { target: { value: 'Raiz' } })
+    fireEvent.submit(campo)
+    fireEvent.click(screen.getByRole('button', { name: 'plano sagital' }))
+    await pronta()
+    await waitFor(() => expect(secoes).toContain('Dente 36')) // a troca ainda nao valeu
+    expect(secoes).not.toContain('Raiz')
+    lista = new Promise<void>((ok) => { soltarLista = ok })
+    await act(async () => { soltar(); await new Promise((ok) => setTimeout(ok, 100)) })
+    fireEvent.pointerEnter(document.querySelector('[data-pintura]') as HTMLElement)
+    fireEvent.keyDown(document.body, { key: '1' })
+    expect(screen.getByText('Carregando este corte. Aguarde um instante para pintar.')).toBeTruthy()
+    await act(async () => { soltarLista() })
+    await waitFor(() => expect(secoes).toContain('Raiz'))
+  })
+
   // o que reprovou a 3a versao do PR 718: ao passar o corte no meio da troca, a tela escolhia
   // sozinha uma estrutura e liberava o pincel
   it.each(['corte 36', 'plano sagital'])('tela separada, %s no meio da troca: não pinta; depois, pinta na estrutura com o nome novo', async (mudar) => {
@@ -1798,6 +1844,28 @@ describe('nos quadros da Estação', () => {
       await act(async () => { await new Promise((ok) => setTimeout(ok, 50)) })
     }
     expect(s.alteracoes().map((a) => [a.metodo, (a.corpo as { nome?: string }).nome])).toEqual([['PUT', 'Dente 36'], ['POST', 'Teste 194']])
+  })
+
+  it('RDX-164: a estrutura sumiu do exame durante a troca (outra aba): a tela diz, e o aviso fica', async () => {
+    let itens = [{ ...SEG, plano: 'axial', corte: 35 }]
+    await montarQuadros([], {
+      'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens } }),
+      'PUT /segmentacoes-pessoais/ficha/1/estrutura-nome': () => { itens = []; return { status: 404, corpo: { detail: 'Estrutura não encontrada.' } } },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar o nome de Dente 36' }))
+    const campo = screen.getByRole('textbox', { name: 'Novo nome de Dente 36' })
+    fireEvent.change(campo, { target: { value: 'Raiz' } })
+    fireEvent.submit(campo)
+    expect(await screen.findByText(/^“Dente 36” não está mais neste exame/)).toBeTruthy()
+  })
+
+  it('RDX-164: propagar durante a troca explica, e não grava nos vizinhos com o nome antigo', async () => {
+    const { s, soltar } = await trocaLenta()
+    fireEvent.click(screen.getByRole('button', { name: /Propagar/ }))
+    expect(screen.getAllByText('Trocando o nome da estrutura. Aguarde um instante.').length).toBeGreaterThan(1) // no painel e na imagem
+    await soltar()
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 200)) })
+    expect(s.alteracoes().filter((a) => a.metodo === 'POST')).toHaveLength(0)
   })
 
   it('usar outro quadro durante a troca: o campo, o texto e a recusa continuam à vista', async () => {

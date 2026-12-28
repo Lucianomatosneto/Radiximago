@@ -3206,6 +3206,8 @@
       "salvando": "Guardando…",
       "cancelar": "Cancelar",
       "tracoACaminho": "Un trazo todavía se está guardando. Espere un momento y cambie el nombre de nuevo.",
+      "valeu": "La respuesta se perdió en el camino, pero el cambio se guardó: “{de}” ahora se llama “{nome}”.",
+      "sumiu": "“{de}” ya no está en este examen. Otra pestaña o persona puede haberle cambiado el nombre o haberla borrado. Revise la lista.",
       "aguarde": "Cambiando el nombre de la estructura. Espere un momento."
     },
     "carregandoLista": "Cargando las estructuras de este examen…",
