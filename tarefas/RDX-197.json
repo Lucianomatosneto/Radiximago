@@ -1,0 +1,27 @@
+{
+  "id": "RDX-197",
+  "titulo": "Serie gravada em coronal: ocultar e mostrar as linhas faz o coronal pular de corte",
+  "descricao": "Achado da revisao do PR 775, de antes dele. Numa serie adquirida em coronal, ocultar as linhas, mudar o corte axial e mostrar as linhas de novo leva o coronal de 60 para 101 de 120. Na serie axial nao acontece. Reproduzido no motor real com serie simulada.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "o corte de cada plano fica onde estava ao mostrar as linhas, nas series axial, coronal e sagital, com teste no motor real"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T10:26:21+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
