@@ -2941,7 +2941,8 @@
       "varinha": "Wand",
       "laco": "Lasso",
       "pontos": "Points",
-      "sementes": "Seeds"
+      "sementes": "Seeds",
+      "dente": "Quick tooth"
     },
     "dica": {
       "inteligente": "Smart brush: paints only what has a density similar to where you started — it does not leak into bone or background. Adjust the tolerance.",
@@ -2952,7 +2953,8 @@
       "buracos": "Paints the unpainted gaps inside the structure.",
       "suavizar": "Removes jagged edges and stray dots.",
       "pontos": "Extreme points: click points on the edge of the structure (top, apex, sides — any order) and press Fill. Drag a point to adjust; the paint redoes itself. Backspace removes the last point, Esc finishes.",
-      "sementes": "Mark points inside (green) and outside (red); the computer grows the structure between them"
+      "sementes": "Mark points inside (green) and outside (red); the computer grows the structure between them",
+      "dente": "Quick tooth: mark 6 points, one at a time, and the whole tooth is painted and opened in 3D. It needs the shield line."
     },
     "modoApagando": "Erasing",
     "modoPintando": "Painting",
@@ -3096,6 +3098,61 @@
       "desfazer": "Undo “{nome}” ({n, plural, one {# slice} other {# slices}})",
       "desfeita": "“{nome}” is back to how it was.",
       "duvida": "It was not possible to confirm whether the painting was saved. Check the slices and, if it is missing, try again: repeating does not duplicate anything."
+    },
+    "denteRapido": {
+      "faltaDente": "Quick tooth needs the tooth number. Under New structure, choose Tooth and the number.",
+      "faltaEscudo": "First, draw the shield line around the tooth on the axial view, and check its first and last slices. The points stay inside the line.",
+      "raizes": "Roots to mark",
+      "passo": "Point {n} of {total}: {nome}",
+      "melhorPlano": "Best view: {plano}. You can mark on any of them.",
+      "plano": {
+        "axial": "axial",
+        "sagital": "sagittal",
+        "coronal": "coronal"
+      },
+      "ponto": {
+        "borda": "edge of the crown",
+        "cuspide": "tip of the cusp",
+        "apice": "tip of the root (apex)",
+        "apiceDe": "tip of root {n} of {total} (apex)",
+        "mesial": "mesial",
+        "distal": "distal",
+        "vestibular": "buccal",
+        "lingual": "lingual",
+        "palatino": "palatal"
+      },
+      "onde": {
+        "coroaSuperior": "Upper tooth: the crown is at the bottom. Click right on its tip.",
+        "coroaInferior": "Lower tooth: the crown is at the top. Click right on its tip.",
+        "apiceSuperior": "Upper tooth: the root points up. Click where it ends.",
+        "apiceInferior": "Lower tooth: the root points down. Click where it ends.",
+        "mesial": "The side facing the midline, on the edge of the tooth.",
+        "distal": "The side opposite the mesial one, on the edge of the tooth.",
+        "vestibular": "The lip or cheek side, on the edge of the tooth.",
+        "lingual": "The tongue side, on the edge of the tooth.",
+        "palatino": "The palate side (roof of the mouth), on the edge of the tooth."
+      },
+      "letra": {
+        "coroa": "C",
+        "apice": "A",
+        "mesial": "M",
+        "distal": "D",
+        "vestibular": "B",
+        "lingual": "L",
+        "palatino": "P"
+      },
+      "corrigir": "Something wrong? Drag a point, or click where it went wrong to add an extra point. The tooth is redone automatically.",
+      "calculando": "Calculating the tooth…",
+      "andamento": "Calculation progress",
+      "calcular": "Calculate the tooth",
+      "ver3d": "View in 3D",
+      "recomecar": "Start over",
+      "deAte": "{de} to {ate}",
+      "estimados": "On axial slices {cortes}, the image shows almost no edge: the outline was estimated from the shape of the tooth. Please check it.",
+      "ignorados": "{n, plural, one {# extra point could not be followed} other {# extra points could not be followed}}. Mark closer to the edge of the tooth, or fix it with the brush.",
+      "foraDaLinha": "A point is outside the shield line or its slices. Drag it inside, or enlarge the line.",
+      "juntos": "The points do not form a tooth. Check that crown and root are not swapped and that the sides are not in the same place.",
+      "grande": "The area is too large to calculate. Tighten the shield line around the tooth."
     },
     "propagar": {
       "botao": "Spread ±2 slices",
