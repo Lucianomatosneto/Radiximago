@@ -49,5 +49,27 @@
       "Limite declarado: no Axial dessas séries o corte 1 é o do alto."
     ],
     "quando": "2026-12-28T17:24:09+00:00"
+  },
+  {
+    "pr": 787,
+    "sha": "445ecdad7560942b813559c42d2ce44acad470cc",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Revisor separado (agente que não escreveu o código)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendido no motor real com exames sintéticos: séries coronal e sagital mostram três planos, com nome e numeração certos, e medidas e aulas já guardadas abrem no plano certo. Nesta versão conferi as aulas; planos, medidas, protocolos e implante foram conferidos na 2da4c271, e o código de tela só mudou em duas linhas das aulas desde então.",
+      "arquitetura": "'mostra' diz o plano que cada quadro exibe e quadroQueMostra faz o inverso; o passo da aula ganha um campo opcional dentro do JSON, sem migração. Segue a organização atual.",
+      "seguranca": "O servidor não mudou desde a 2da4c271, em que li aulas_router.py: 'mostra' só aceita três valores ou vazio, e o aluno continua sem receber a geometria da resposta. Sem mudança de permissão ou anonimização.",
+      "desempenho": "Só contas em três itens na tela e um campo curto por passo; nenhum pedido novo ao servidor. Conferido por leitura; tempo não medido.",
+      "qualidade": "estadoAula agora sempre devolve 'mostra' (vazio no 3D e em série axial), e aplicarPassoAula respeita o 3D antes de olhar 'mostra'. Um passo já gravado com a mistura errada também abre no 3D.",
+      "testes": "Nesta versão: estacao.test 129/129, tsc sem erro e sonda própria na bancada 3/3. Desfazendo cada uma das duas correções em separado, um teste falha em cada caso. Na 2da4c271: test_aulas 8/8, estacao-cena e estacao.test 236/236 e bancada linhas, planos, recorte, numeração e medidas-guardadas 28/28 (sem o ensaio de troca de pessoa). Bancada de posição só na primeira versão. Suíte inteira não executada por mim.",
+      "regressoes": "Aula em série axial igual no motor real: os cinco passos antigos abrem no quadro do próprio nome e, atualizados com a tela atual, são gravados com 'mostra' vazio e reabrem no quadro escolhido. Em coronal e sagital, passos antigos, novos e do 3D abrem no lugar certo antes e depois de editar. Exame real de ressonância não testado."
+    },
+    "achados": [
+      "Menor, por leitura: apresentar a aula antes de a tomografia começar a carregar pode escolher o quadro sem saber o que ele mostra. 'Voltar à cena' corrige.",
+      "Encaminhado pelo autor para a RDX-210: 'Restaurar ângulos' e as cores no guia. Não conferi a tarefa na fila.",
+      "Limite declarado: no Axial dessas séries o corte 1 é o do alto, ao contrário da série axial."
+    ],
+    "quando": "2026-12-28T17:29:10+00:00"
   }
 ]
