@@ -66,7 +66,7 @@ const motor = vi.hoisted(() => ({
   passarCorte: vi.fn(),
   irParaCorte: vi.fn(),
   avancarCineCorte: vi.fn(),
-  instancia: null as null | { aoPedirTexto: ((inicial: string, pronto: (t: string) => void) => void) | null },
+  instancia: null as null | { aoPedirTexto: ((inicial: string, pronto: (t: string) => void, editando?: boolean) => void) | null },
   apagarMedidas: vi.fn(),
   foto: vi.fn(() => 'data:image/png;base64,AAAA'),
   capturarRotacoes: vi.fn(async (tomadas: unknown[]) => tomadas.map(() => new Blob(['png'], { type: 'image/png' }))),
@@ -102,7 +102,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
       return motor.abrir(...(args as []))
     }
     fechar() { motor.fechar() }
-    aoPedirTexto: ((inicial: string, pronto: (t: string) => void) => void) | null = null
+    aoPedirTexto: ((inicial: string, pronto: (t: string) => void, editando?: boolean) => void) | null = null
     passarCorte(p: string, d: number) { motor.passarCorte(p, d) }
     irParaCorte(p: string, a: number) { motor.irParaCorte(p, a) }
     posicaoNoExame() { return motor.posicao }
@@ -1843,9 +1843,29 @@ it('seta com texto: o texto e pedido num campo da propria Estacao (sem window.pr
   expect(screen.queryByRole('dialog', { name: 'Texto da seta' })).toBeNull()
   // Esc ou "Sem texto": seta sem texto
   const pronto2 = vi.fn()
-  act(() => motor.instancia!.aoPedirTexto!('antigo', pronto2))
+  act(() => motor.instancia!.aoPedirTexto!('', pronto2))
   fireEvent.keyDown(screen.getByRole('textbox', { name: 'Texto da seta' }), { key: 'Escape' })
   expect(pronto2).toHaveBeenCalledWith('')
+})
+
+it('RDX-092: editar o texto da seta: Cancelar e Esc deixam o texto de antes', async () => {
+  await abrir()
+  for (const desistir of [
+    () => fireEvent.click(screen.getByRole('button', { name: 'Cancelar' })),
+    () => fireEvent.keyDown(screen.getByRole('textbox', { name: 'Texto da seta' }), { key: 'Escape' }),
+  ]) {
+    const pronto = vi.fn()
+    act(() => motor.instancia!.aoPedirTexto!('antigo', pronto, true))
+    expect(screen.queryByRole('button', { name: 'Sem texto' })).toBeNull()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Texto da seta' }), { target: { value: 'outro' } })
+    desistir()
+    expect(pronto.mock.calls).toEqual([['antigo']])
+  }
+  const pronto = vi.fn()
+  act(() => motor.instancia!.aoPedirTexto!('antigo', pronto, true))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Texto da seta' }), { target: { value: 'novo' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(pronto.mock.calls).toEqual([['novo']])
 })
 
 it('tela cheia dentro de outra tela cheia: o botao poe a PROPRIA Estacao em tela cheia', async () => {
@@ -2089,6 +2109,8 @@ it.each(['fechar a tela', 'Sair'])('RDX-036: %s logo depois de medir grava antes
     return original(url, init)
   }))
   if (como === 'Sair') fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+  // RDX-092: enquanto grava, o botao diz o que esta acontecendo e nao aceita outro clique
+  if (como === 'Sair') expect((screen.getByRole('button', { name: 'Salvando e saindo…' }) as HTMLButtonElement).disabled).toBe(true)
   else cleanup()
   await waitFor(() => expect(ordem.length).toBeGreaterThanOrEqual(como === 'Sair' ? 2 : 1), { timeout: 400 })
   expect(ordem[0]).toBe('PUT medidas/serie/1.2.3.1')
@@ -2293,4 +2315,109 @@ it('RDX-039: com a tela anterior, o atalho da régua não muda a seção do pain
   await volumeChegou()
   fireEvent.keyDown(window, { key: 'd' })
   expect(secaoVisivel()).toEqual(['protocolos'])
+})
+
+// ------------------------------------------------------------------ RDX-095: ajustes da nova tela
+it.each([
+  ['o atalho da régua', () => fireEvent.keyDown(window, { key: 'd' })],
+  ['trocar de modo', () => fireEvent.click(modo('Ver'))],
+  ['abrir a Ficha', () => fireEvent.click(screen.getByRole('button', { name: 'Ficha' }))],
+])('RDX-095: %s para a marcação do canal e da arcada, porque o botão de parar sai da vista', async (_n, sair) => {
+  window.localStorage.setItem(NOVA, '1')
+  try {
+    await abrir({ curationId: 7, painelFicha: <p>ficha aqui</p>, podeGerarSerie: true })
+    await volumeChegou()
+    fireEvent.click(modo('Planejar'))
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar canal' }))
+    act(() => motor.clique!([0, 28, 30]))
+    sair()
+    expect(motor.clique).toBeNull()
+    fireEvent.click(modo('Planejar'))
+    expect(screen.getByRole('button', { name: 'Marcar canal' })).toBeTruthy()
+    expect(screen.getByText(/Canal: 1 ponto/)).toBeTruthy() // o que ja foi marcado fica
+
+    fireEvent.click(modo('Reconstruir'))
+    painel('Panorâmica')
+    const tracar = screen.getByRole('button', { name: 'Traçar arcada no axial' })
+    fireEvent.click(tracar)
+    expect(tracar.getAttribute('aria-pressed')).toBe('true')
+    sair()
+    expect(tracar.getAttribute('aria-pressed')).toBe('false')
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})
+
+it('RDX-095: abrir a Ficha larga a régua, como trocar de modo', async () => {
+  window.localStorage.setItem(NOVA, '1')
+  try {
+    await abrir({ curationId: 7, painelFicha: <p>ficha aqui</p> })
+    await volumeChegou()
+    fireEvent.keyDown(window, { key: 'd' })
+    expect(motor.escolherFerramenta).toHaveBeenLastCalledWith('distancia')
+    fireEvent.click(screen.getByRole('button', { name: 'Ficha' }))
+    expect(motor.escolherFerramenta).toHaveBeenLastCalledWith('linhas')
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})
+
+it('RDX-095: com o painel recolhido, o atalho da régua não o abre por cima da imagem', async () => {
+  window.localStorage.setItem(NOVA, '1')
+  try {
+    await abrir()
+    await volumeChegou()
+    fireEvent.keyDown(window, { key: 'p' })
+    fireEvent.keyDown(window, { key: 'd' })
+    expect(screen.queryByRole('complementary', { name: 'Painel de ajustes' })).toBeNull()
+    // a barra mostra a regua ligada mesmo assim
+    expect(screen.getByRole('button', { name: /^Distância.*\(D\)$/ }).getAttribute('aria-pressed')).toBe('true')
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})
+
+it('RDX-095: o guia da nova tela fala do modo Medir', async () => {
+  window.localStorage.setItem(NOVA, '1')
+  try {
+    await abrir()
+    fireEvent.click(screen.getByRole('button', { name: 'Guia rápido' }))
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: 'Próximo' }))
+    expect(screen.getByText(/Escolha o modo Medir, no alto/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Pular o guia' }))
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})
+
+it('RDX-095: recolher e abrir o painel no meio do exercício não perde o passo nem as tentativas', async () => {
+  const base = { layout: 'quatro', quadro: 'axial', janela: 'osso', espessura_mm: 0, modo: 'media', centro: [4, 5, 6] }
+  const aula = { id: 3, titulo: 'Mandíbula', serie_uid: '1.2.3.1', e_dono: false, grupos: [], passos: [
+    { ...base, tipo: 'cena', titulo: 'Canal', texto: 'Veja o canal' },
+    { ...base, tipo: 'pergunta', pergunta: true, titulo: 'Exercício', texto: 'Clique no forame' },
+  ] }
+  servidorFalso({
+    'GET /aulas?serie=1.2.3.1': { corpo: { minhas: [], compartilhadas: [aula] } },
+    'GET /grupos': { status: 403 },
+    'GET /aulas/3': { corpo: aula },
+    'POST /aulas/3/passos/2/responder': { corpo: { acerto: false } },
+  })
+  window.localStorage.setItem(NOVA, '1')
+  try {
+    await abrir()
+    await volumeChegou()
+    fireEvent.click(modo('Ensinar'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Apresentar Mandíbula' }))
+    const dialogo = await screen.findByRole('dialog', { name: 'Apresentação: Mandíbula' })
+    fireEvent.click(within(dialogo).getByRole('button', { name: /Próximo/ }))
+    await waitFor(() => expect(motor.clique).toBeTypeOf('function'))
+    act(() => motor.clique!([1, 2, 3]))
+    await within(dialogo).findByText(/Restam 2 tentativas/)
+    for (let i = 0; i < 2; i++) fireEvent.keyDown(window, { key: 'p' })
+    expect(dialogo.isConnected).toBe(true)
+    expect(within(dialogo).getByText('Passo 2 de 2')).toBeTruthy()
+    expect(within(dialogo).getByText(/Restam 2 tentativas/)).toBeTruthy()
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
 })

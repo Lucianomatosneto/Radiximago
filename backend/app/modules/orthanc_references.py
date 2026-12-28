@@ -176,7 +176,7 @@ def contar_cortes(db, refs: list["OrthancReference"]) -> dict[int, int]:
     return {r.id: (por_serie.get(r.series_instance_uid, 1) if r.em_volume else 1) for r in refs}
 
 
-def propagar_ao_exame(db, ref: "OrthancReference", alcanca=None, **campos) -> None:
+def propagar_ao_exame(db, ref: "OrthancReference", alcanca=None, **campos) -> list["OrthancReference"]:
     """
     Aplica a mesma mudanca (ex.: ativo, destino) aos cortes do exame, para
     ele continuar sendo uma coisa so. Para uma radiografia, so a propria
@@ -185,12 +185,16 @@ def propagar_ao_exame(db, ref: "OrthancReference", alcanca=None, **campos) -> No
     `alcanca(corte)` diz quais cortes a pessoa pode mudar (RDX-184): a mesma
     serie pode ter cortes enviados por pessoas diferentes, e uma nao mexe nos
     da outra. Sem `alcanca`, todos os cortes (administrador e suporte).
+    Devolve os cortes que mudaram.
     """
+    mudaram = []
     for corte in cortes_da_serie(db, ref):
         if alcanca is not None and corte.id != ref.id and not alcanca(corte):
             continue
         for nome, valor in campos.items():
             setattr(corte, nome, valor)
+        mudaram.append(corte)
+    return mudaram
 
 
 def texto_do_exame(cortes: list["OrthancReference"]) -> tuple[str | None, int | None]:

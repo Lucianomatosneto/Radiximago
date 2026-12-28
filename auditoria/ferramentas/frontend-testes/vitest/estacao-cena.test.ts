@@ -1857,6 +1857,16 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
       expect(cena.medidasParaGuardar()).toMatchObject([{ uid: 'nova', texto: 'canal' }])
     })
 
+    it('RDX-092: diz a tela quando o texto e de uma seta nova e quando e uma edicao', async () => {
+      const { cena } = await abrirCena()
+      const pedidos: unknown[][] = []
+      cena.aoPedirTexto = (inicial, _pronto, editando) => { pedidos.push([inicial, editando]) }
+      const seta = grupo('-planos')!.ferramentas.find((f) => f.nome === 'ArrowAnnotate')!.config as unknown as { getTextCallback: (p: () => void) => void; changeTextCallback: (d: object, e: unknown, p: () => void) => void }
+      seta.getTextCallback(() => {})
+      seta.changeTextCallback({ data: { label: 'antigo' } }, null, () => {})
+      expect(pedidos).toEqual([['', false], ['antigo', true]])
+    })
+
     it('leva os 3 planos ao ponto da medida', async () => {
       const { cena } = await abrirCena()
       estado.volume = comEscala(1) as never

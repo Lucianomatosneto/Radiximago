@@ -8,6 +8,7 @@ import uuid
 import pytest
 
 from app.modules.admin_router import contar_imagens_por_situacao
+from app.modules import dados_paciente as dp
 from app.modules.curations import Curation, CurationHistory
 from app.modules.orthanc_references import OrthancReference
 from app.modules.users import UserRole
@@ -37,6 +38,8 @@ def serie(db):
     fichas = [i for (i,) in db.query(Curation.id).filter(Curation.orthanc_reference_id.in_(ids))]
     db.query(CurationHistory).filter(CurationHistory.curation_id.in_(fichas)).delete(synchronize_session=False)
     db.query(Curation).filter(Curation.id.in_(fichas)).delete(synchronize_session=False)
+    db.query(dp.DadosPacienteEnvio).filter(dp.DadosPacienteEnvio.orthanc_reference_id.in_(ids)).delete(
+        synchronize_session=False)
     db.query(OrthancReference).filter(OrthancReference.id.in_(ids)).delete(synchronize_session=False)
     db.commit()
 
@@ -189,3 +192,33 @@ def test_guardar_nao_tira_da_fila_o_corte_que_ja_tem_outra_ficha(client, pessoa,
     cid = client.post(f"/curation/{refs[0].id}", headers=prof.cab, json={"tipo_radiografia": "tomografia"}).json()["curation_id"]
     assert client.post(f"/curation/{cid}/guardar-para-mim", headers=prof.cab).status_code == 200
     assert [d for d, _ in _estado(db, refs)] == ["pessoal", "fila", "pessoal"]
+
+
+# --- dados do paciente informados no envio (RDX-190) ------------------------------
+
+@pytest.mark.parametrize("caminho", ["sugestao", "analise", "retirada"])
+def test_dados_do_envio_somem_em_todo_corte_que_mudou_e_so_neles(client, pessoa, serie, db, caminho):
+    prof, outro, analista = pessoa(UserRole.professor), pessoa(UserRole.professor), pessoa(UserRole.curador)
+    if caminho == "analise":
+        meu = ("analise", {"analise_destinatario_id": analista.id})
+    else:
+        meu = ("pessoal", {})
+    refs = serie((prof, *meu), (prof, *meu), (outro, "pessoal", {}))
+    for ref in refs:
+        db.add(dp.DadosPacienteEnvio(
+            orthanc_reference_id=ref.id, enviado_por_id=ref.enviado_por_id, criado_em=dp.agora(), atualizado_em=dp.agora(),
+            identificacao_cifrada=dp.cifrar_identificacao({"nome": "Paciente Sintetico"}), idade_min=30, idade_max=34))
+    db.commit()
+
+    if caminho == "sugestao":
+        cid = client.post(f"/curation/{refs[0].id}", headers=prof.cab, json={"tipo_radiografia": "tomografia"}).json()["curation_id"]
+        r = client.post(f"/curation/{cid}/enviar-sugestao", headers=prof.cab)
+    elif caminho == "analise":
+        r = client.post(f"/envios/{refs[0].id}/decidir", headers=analista.cab, json={"acao": "fila"})
+    else:
+        r = client.delete(f"/envios/{refs[0].id}", headers=prof.cab)
+    assert r.status_code == 200, r.text
+    db.expire_all()
+    registros = [dp.registro_da_imagem(db, ref.id) for ref in refs]
+    assert [reg.identificacao_cifrada is None for reg in registros] == [True, True, False]
+    assert registros[0].idade_min == 30   # a faixa etaria fica

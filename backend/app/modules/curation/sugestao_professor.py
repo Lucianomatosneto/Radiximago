@@ -22,6 +22,7 @@ from sqlalchemy.sql import func
 from app.core.database import get_db
 from app.modules.auth import exigir_perfis
 from app.modules.curations import Curation, StatusCuradoria
+from app.modules.dados_paciente import anonimizar_das_imagens
 from app.modules.orthanc_references import DestinoImagem, OrthancReference, propagar_ao_exame
 from app.modules.users import User, UserRole
 
@@ -78,14 +79,16 @@ def _rascunho(db: Session, curation_id: int, usuario: User) -> tuple[Curation, O
     return ficha, ref
 
 
-def _mudar_destino(db: Session, ref: OrthancReference, usuario: User, de: DestinoImagem, para: DestinoImagem) -> None:
+def _mudar_destino(db: Session, ref: OrthancReference, usuario: User, de: DestinoImagem,
+                   para: DestinoImagem) -> list[OrthancReference]:
     """RDX-184: o exame do professor muda de lugar inteiro. Ficam onde estao os
     cortes de outra pessoa, os que estao em analise e os que ja tem outra ficha."""
     com_ficha = {i for (i,) in db.query(Curation.orthanc_reference_id)
                  .join(OrthancReference, OrthancReference.id == Curation.orthanc_reference_id)
                  .filter(OrthancReference.series_instance_uid == ref.series_instance_uid)}
-    propagar_ao_exame(db, ref, lambda c: c.enviado_por_id == usuario.id and c.destino == de.value and c.id not in com_ficha,
-                      destino=para.value)
+    return propagar_ao_exame(
+        db, ref, lambda c: c.enviado_por_id == usuario.id and c.destino == de.value and c.id not in com_ficha,
+        destino=para.value)
 
 
 @router.post("/{curation_id}/enviar-sugestao")
@@ -93,7 +96,9 @@ def enviar_sugestao(curation_id: int, usuario: User = Depends(exigir_perfis(User
                     db: Session = Depends(get_db)):
     ficha, ref = _rascunho(db, curation_id, usuario)
     ficha.sugestao_enviada_em = func.now()
-    _mudar_destino(db, ref, usuario, de=DestinoImagem.PESSOAL, para=DestinoImagem.FILA)
+    mudaram = _mudar_destino(db, ref, usuario, de=DestinoImagem.PESSOAL, para=DestinoImagem.FILA)
+    # indo para a curadoria, os dados do paciente do envio sao apagados na hora (RDX-190)
+    anonimizar_das_imagens(db, mudaram, "fila_curadoria", usuario.id)
     _registrar_historico(db, ficha.id, usuario.id, "envio_ao_curador", ficha.status, ficha.status,
                          "Professor enviou a ficha preenchida ao curador.")
     _registrar_auditoria(db, usuario.id, "sugestao_professor_enviada", ficha.id, "sucesso",

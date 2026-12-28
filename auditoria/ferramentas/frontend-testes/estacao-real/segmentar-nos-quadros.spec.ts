@@ -100,24 +100,27 @@ test('RDX-133: a linha de referência não aparece na frente de nenhuma letra', 
   for (const layout of ['1', '2', '3', '4']) {
     await page.keyboard.press(layout)
     await page.waitForTimeout(700)
-    const letras = page.locator('[data-plano]:not([data-plano="tresD"]) [data-letra]:visible')
-    for (let i = 0; i < await letras.count(); i += 1) {
-      const letra = letras.nth(i)
-      const png = (await page.screenshot({ clip: (await letra.boundingBox())! })).toString('base64')
-      // letra branca em fundo escuro: ponto de cor viva e a linha (ou a bolinha dela) passando na frente
-      const coloridos = await page.evaluate(async (b64) => {
-        const img = new Image()
-        img.src = `data:image/png;base64,${b64}`
-        await img.decode()
-        const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d')!
-        c.drawImage(img, 0, 0)
-        const { data } = c.getImageData(0, 0, img.width, img.height)
-        let n = 0
-        for (let k = 0; k < data.length; k += 4) if (Math.max(data[k], data[k + 1], data[k + 2]) - Math.min(data[k], data[k + 1], data[k + 2]) > 110) n += 1
-        return n
-      }, png)
-      expect(coloridos, `layout ${layout}: ${await letra.evaluate((e) => `${e.closest('[data-plano]')!.getAttribute('data-plano')} ${(e as HTMLElement).dataset.letra}`)}`).toBeLessThanOrEqual(2)
-    }
+    // uma foto so por layout: com uma por letra (48), o teste passou dos 4 minutos no GitHub (RDX-077)
+    const png = (await page.screenshot()).toString('base64')
+    // letra branca em fundo escuro: ponto de cor viva e a linha (ou a bolinha dela) passando na frente
+    const letras = await page.evaluate(async (b64) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${b64}`
+      await img.decode()
+      const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d')!
+      c.drawImage(img, 0, 0)
+      return Array.from(document.querySelectorAll<HTMLElement>('[data-plano]:not([data-plano="tresD"]) [data-letra]')).flatMap((letra) => {
+        const r = letra.getBoundingClientRect()
+        if (!r.width || !r.height) return []
+        const [x, y] = [Math.floor(r.left), Math.floor(r.top)]
+        const { data } = c.getImageData(x, y, Math.ceil(r.right) - x, Math.ceil(r.bottom) - y)
+        let coloridos = 0
+        for (let k = 0; k < data.length; k += 4) if (Math.max(data[k], data[k + 1], data[k + 2]) - Math.min(data[k], data[k + 1], data[k + 2]) > 110) coloridos += 1
+        return [{ qual: `${letra.closest('[data-plano]')!.getAttribute('data-plano')} ${letra.dataset.letra}`, coloridos }]
+      })
+    }, png)
+    expect(letras, `layout ${layout}`).toHaveLength(12)
+    expect(letras.filter((l) => l.coloridos > 2), `layout ${layout}`).toEqual([])
   }
 })
 

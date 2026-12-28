@@ -2,7 +2,7 @@
 // RDX-036 (R-02): o caderno de medidas nunca perde nem apaga por engano. O
 // servidor aqui e de mentira, com a mesma regra do de verdade (409 se a versao mudou).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { esquecerSessao } from '../../../../frontend/src/lib/sessao'
+import { esquecerSessao, obterSessaoAtual } from '../../../../frontend/src/lib/sessao'
 import { cadernoDaSerie, esquecerCadernos, haMedidasSoNestaPagina, juntar, mesmaMedida, type MedidaGuardada } from '../../../../frontend/src/lib/estacao/medidasGuardadas'
 
 const m = (uid: string, x = 1, nome = ''): MedidaGuardada => ({
@@ -218,6 +218,88 @@ describe('caderno', () => {
     expect(aoTrocar.mock.calls.flatMap((x) => uids(x[0]))).not.toContain('da-ana')
     expect(uids(servidor.itens)).toEqual(esperado)
     expect(JSON.stringify(servidor.corpos)).not.toContain('segredo')
+  })
+
+  // RDX-092: a lista e a sessao falham na primeira abertura; o que a Ana mediu nao vai para o Beto
+  it.each([true, false])('a rede cai antes da primeira lista (pessoa ja confirmada na pagina=%s): a medida nunca vai para outra conta', async (confirmada) => {
+    if (confirmada) await obterSessaoAtual()
+    await passar(3000) // a resposta da sessao ja nao e reaproveitada
+    servidor.falha = 'rede'
+    const c = cadernoDaSerie('1.2')
+    const fechar = c.abrir(vi.fn())
+    await passar()
+    c.mudar([m('da-ana', 1, 'segredo')])
+    fechar()
+    await passar()
+    expect(c.pendente).toBe(true)
+    Object.assign(servidor, { autor_id: 8, falha: 0 })
+    esquecerSessao()
+    const aoTrocar = vi.fn()
+    c.abrir(aoTrocar)
+    c.mudar([m('do-beto')])
+    await passar(1000)
+    expect(aoTrocar.mock.calls.flatMap((x) => uids(x[0]))).not.toContain('da-ana')
+    expect(uids(servidor.itens)).toEqual(['do-beto'])
+    expect(JSON.stringify(servidor.corpos)).not.toContain('segredo')
+  })
+
+  /** a pessoa entrou nesta pagina: o servidor confirmou quem e */
+  async function entrar(id: number) {
+    esquecerSessao()
+    Object.assign(servidor, { autor_id: id, falha: 0 })
+    await obterSessaoAtual()
+    await passar(3000)
+  }
+  // a Ana ja tinha aberto esta serie; o Beto mede com a lista falhando
+  it.each(['rede', 500] as const)('com a serie ja aberta por outra pessoa e a lista falhando (%s): cada medida fica com quem mediu', async (falha) => {
+    const c = cadernoDaSerie('1.2')
+    await entrar(7)
+    c.abrir(vi.fn())()
+    await passar()
+    await entrar(8)
+    servidor.falha = falha
+    const fechar = c.abrir(vi.fn())
+    await passar()
+    c.mudar([m('do-beto')])
+    fechar()
+    await passar()
+    // o Beto fecha, reabre, e o servidor volta: a medida dele continua dele
+    const reabriu = c.abrir(vi.fn())
+    await entrar(8)
+    window.dispatchEvent(new Event('online'))
+    await passar(1000)
+    expect(uids(servidor.itens)).toEqual(['do-beto'])
+    reabriu()
+    // e a que ele fizer com a lista falhando nao vai para a Ana, que volta depois
+    servidor.falha = falha
+    const outra = c.abrir(vi.fn())
+    await passar()
+    c.mudar([m('segunda-do-beto')])
+    outra()
+    await passar()
+    Object.assign(servidor, { itens: [], versao: 0 })
+    await entrar(7)
+    const daAna = vi.fn()
+    c.abrir(daAna)
+    await passar(10_000)
+    expect(servidor.itens).toEqual([])
+    expect(daAna.mock.calls.flatMap((x) => uids(x[0]))).toEqual([])
+  })
+
+  it('a rede cai antes da primeira lista e volta com a mesma pessoa: nada se perde, tambem reabrindo', async () => {
+    await obterSessaoAtual()
+    await passar(3000)
+    servidor.falha = 'rede'
+    const c = cadernoDaSerie('1.2')
+    const fechar = c.abrir(vi.fn())
+    await passar()
+    c.mudar([m('da-ana')])
+    fechar()
+    await passar()
+    servidor.falha = 0
+    c.abrir(vi.fn())
+    await passar(1000)
+    expect([uids(servidor.itens), c.estado]).toEqual([['da-ana'], 'salvo'])
   })
 
   it('resposta atrasada da pessoa anterior, com a serie ja reaberta por outra: nao aparece', async () => {

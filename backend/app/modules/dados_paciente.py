@@ -162,6 +162,14 @@ def anonimizar_da_imagem(db: Session, ref_id: int, motivo: str, usuario_id: int 
     return anonimizar(db, registro, motivo, usuario_id) if registro else False
 
 
+def anonimizar_das_imagens(db: Session, refs: list, motivo: str, usuario_id: int | None) -> int:
+    """O mesmo, para os cortes de um exame (RDX-190). Devolve quantos registros foram apagados."""
+    registros = (db.query(DadosPacienteEnvio)
+                 .filter(DadosPacienteEnvio.orthanc_reference_id.in_([r.id for r in refs]),
+                         DadosPacienteEnvio.identificacao_cifrada.isnot(None)).all())
+    return sum(anonimizar(db, registro, motivo, usuario_id) for registro in registros)
+
+
 def anonimizar_vencidos(db: Session) -> int:
     """Identificacao sem movimento ha mais de DIAS_GUARDAR_IDENTIFICACAO dias."""
     limite = agora() - timedelta(days=DIAS_GUARDAR_IDENTIFICACAO)

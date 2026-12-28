@@ -634,6 +634,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   function alternarFicha() {
     setPainel(!(painel && grupoPainel === 'ficha'))
     setGrupoPainel('ficha')
+    if (medindo) escolher('linhas') // como ao trocar de modo (RDX-095)
   }
   // planejamento educacional (Onda 3, itens 5 e 7): canal e implante virtual
   const [plan, setPlan] = useState<Omit<EstadoPlanejamento, 'folga'>>({
@@ -780,7 +781,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         minha = c
         cena.current?.fechar()
         cena.current = c
-        c.aoPedirTexto = (inicial, pronto) => setTextoSeta({ valor: inicial, pronto })
+        c.aoPedirTexto = (inicial, pronto, editando) => setTextoSeta({ valor: inicial, pronto, antes: editando ? inicial : null })
         await c.abrir(estudo, serie, {
           axial: elementos.axial.current!,
           sagital: elementos.sagital.current!,
@@ -984,10 +985,10 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
 
   const [confirmarApagarTodas, setConfirmarApagarTodas] = useState(false)
   // BUG-14: texto da "Seta com texto" num campo dentro da Estacao
-  const [textoSeta, setTextoSeta] = useState<{ valor: string; pronto: (texto: string) => void } | null>(null)
+  const [textoSeta, setTextoSeta] = useState<{ valor: string; pronto: (texto: string) => void; /** editando: o texto de antes, para o Cancelar */ antes: string | null } | null>(null)
   function terminarTextoSeta(confirmar: boolean) {
     if (!textoSeta) return
-    textoSeta.pronto(confirmar ? textoSeta.valor.trim().slice(0, 80) : '')
+    textoSeta.pronto(confirmar ? textoSeta.valor.trim().slice(0, 80) : textoSeta.antes ?? '')
     setTextoSeta(null)
   }
 
@@ -1062,6 +1063,15 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     mudarPlan({ marcandoCanal: ligar })
     cena.current?.capturarClique?.(ligar ? (mundo) => setPlan((p) => ({ ...p, canal: [...p.canal, mundo] })) : null)
   }
+
+  // RDX-095: o botao de parar fica na secao. Fora dela, na nova tela, os cliques na imagem
+  // continuavam marcando o canal ou a arcada sem nada a vista para parar
+  useEffect(() => {
+    if (!novaTela) return
+    if (plan.marcandoCanal && grupoPainel !== 'planejamento') marcarCanal(false)
+    if (tracando && grupoPainel !== 'panoramica') setTracando(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [novaTela, grupoPainel, plan.marcandoCanal, tracando])
 
   /** implante no cruzamento das linhas, eixo na vertical da tela do quadro ativo */
   function colocarImplante() {
@@ -1214,11 +1224,14 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   }
 
   // "Sair": o mesmo da Topbar (a Estacao ocupa a tela inteira, sem a Topbar)
+  const [saindo, setSaindo] = useState(false)
   async function sair() {
+    setSaindo(true)
     // depois de sair nao da mais para gravar (RDX-036): espera o que falta, por pouco tempo
     await Promise.race([guardadas.caderno()?.gravarJa(), new Promise((ok) => setTimeout(ok, 4000))])
     cena.current?.fechar()
     await sairDoSistema()
+    setSaindo(false) // se a pessoa escolheu ficar, na pergunta do navegador
   }
 
   // ETAPA 1b + PASTA PESSOAL (01/12/2026): gera os cortes paralelos ao plano
@@ -1573,7 +1586,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       data-embutida={embutida ? '' : undefined}
       data-nova-tela={novaTela ? '' : undefined}
       className={`tela-estacao ${embutida ? 'relative isolate z-0 h-full w-full rounded-2xl' : 'fixed inset-0 z-50'} grid select-none text-slate-200 ${
-        novaTela ? 'grid-cols-[44px_minmax(0,1fr)_auto] grid-rows-[40px_34px_minmax(0,1fr)_24px] gap-1 p-1' : 'grid-cols-[60px_minmax(0,1fr)_auto] grid-rows-[52px_minmax(0,1fr)_30px] gap-2 p-2'
+        // no celular o painel fica embaixo da imagem: ao lado, sobravam uns 80 px para os quadros (RDX-095)
+        novaTela ? `grid-cols-[44px_minmax(0,1fr)_auto] grid-rows-[40px_34px_minmax(0,1fr)_24px] gap-1 p-1 ${painel ? 'max-sm:grid-rows-[40px_34px_minmax(0,1fr)_38%_24px]' : ''}` : 'grid-cols-[60px_minmax(0,1fr)_auto] grid-rows-[52px_minmax(0,1fr)_30px] gap-2 p-2'
       }`}
       style={{
         colorScheme: 'dark',
@@ -1683,9 +1697,9 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         {!embutida && (
           <>
             <div className="h-6 w-px bg-white/10" />
-            <button type="button" onClick={() => void sair()} aria-label={t('sair')} title={t('sair')} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white">
+            <button type="button" onClick={() => void sair()} disabled={saindo} aria-label={t(saindo ? 'saindo' : 'sair')} title={t(saindo ? 'saindo' : 'sair')} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white">
               <LogOut aria-hidden="true" className="h-4 w-4" />
-              <span className="hidden xl:inline">{t('sair')}</span>
+              <span role="status" className={saindo ? '' : 'hidden xl:inline'}>{t(saindo ? 'saindo' : 'sair')}</span>
             </button>
           </>
         )}
@@ -1764,8 +1778,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                 placeholder={t('textoSeta.exemplo')} className={`mt-1.5 ${CAMPO}`} />
             </label>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => terminarTextoSeta(false)} className={BOTAO_SECUNDARIO}>{t('textoSeta.semTexto')}</button>
-              <button type="submit" className={BOTAO_PRINCIPAL}>{t('textoSeta.ok')}</button>
+              <button type="button" onClick={() => terminarTextoSeta(false)} className={BOTAO_SECUNDARIO}>{t(textoSeta.antes === null ? 'textoSeta.semTexto' : 'textoSeta.cancelar')}</button>
+              <button type="submit" className={BOTAO_PRINCIPAL}>{t(textoSeta.antes === null ? 'textoSeta.ok' : 'textoSeta.salvar')}</button>
             </div>
           </form>
         </div>
@@ -2012,7 +2026,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       {/* ------------------------------------------------ painel */}
       {/* recolhido, fica escondido e nao desmontado: uma aula em rascunho ou em
           apresentacao se perdia ao recolher (revisao do PR 689) */}
-      <aside hidden={!painel} aria-label={t('painel')} className={`${novaTela ? 'w-[260px] rounded-xl' : 'w-[300px] rounded-2xl'} min-h-0 overflow-y-auto ${vidro}`}>
+      <aside hidden={!painel} aria-label={t('painel')} className={`${novaTela ? 'w-[260px] rounded-xl max-sm:col-span-3 max-sm:w-auto' : 'w-[300px] rounded-2xl'} min-h-0 overflow-y-auto ${vidro}`}>
           {novaTela ? (
             <SecoesDoModo grupos={modoAtual ? GRUPOS_DO_MODO[modoAtual] : []} atual={grupoPainel} aoEscolher={escolherGrupo} />
           ) : gradeRecolhida ? (
