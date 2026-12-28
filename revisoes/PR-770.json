@@ -21,5 +21,27 @@
       "Menor: na área da ficha, a estrutura procurada depois de uma resposta perdida é reconhecida por nome, corte e desenho iguais, sem conferir quem a criou. Antes, um engano só a adotava; agora a apagaria. É raro, mas convém conferir a autoria antes de apagar."
     ],
     "quando": "2026-12-28T07:13:47+00:00"
+  },
+  {
+    "pr": 770,
+    "sha": "76ba36865519308eb014baf363dda506a053c028",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os itens da tarefa e os dois defeitos da revisão anterior estão corrigidos nos casos refeitos, mas a nova anotação de 'desfez tudo' ainda pode apagar em silêncio o desenho de outra estrutura.",
+      "arquitetura": "Segue a organização atual: a regra fica em pinturaPendente.ts e a tela só informa se a pessoa esvaziou o desenho e como apagar.",
+      "seguranca": "Sem acesso novo nem dado exposto: o servidor confere a permissão ao apagar; na ficha, a estrutura achada na lista não é mais apagada, porque pode ser de um colega.",
+      "desempenho": "Normal sem custo relevante; com o apagar falhando sempre (500), foram 5 tentativas e 12 leituras da lista em 3 minutos nos dois quadros, com espera crescente.",
+      "qualidade": "A marca esvaziou é uma só por quadro e não é limpa quando a criação termina, mas é consultada também no reenvio de outra estrutura.",
+      "testes": "Contra a base, 7 testes do PR falham, e os 3 novos falham contra a versão anterior do PR; os 258 dos dois arquivos passam. Nenhum cobre duas estruturas recusadas no mesmo corte com uma delas desfeita.",
+      "regressoes": "Uma, reproduzida com o componente real e ausente na base: perda silenciosa de desenho recusado. A bancada segmentar-nos-quadros passou (10 de 10)."
+    },
+    "achados": [
+      "IMPEDE: PintorSegmentacao.tsx, marca esvaziou. A é recusada e fica no aviso; no mesmo corte a pessoa pinta B e desfaz tudo enquanto B é criada; depois clica em 'Tentar de novo' e A é recusada outra vez. A marca deixada por B vale para A: o desenho de A é esquecido, sem aviso nem confirmação ao sair. Na base, o aviso ficava.",
+      "Menor: se o apagar falhar em repetição depois da desistência, a tela relê o exame a cada tentativa, e isso tira os pontos marcados e o histórico de desfazer de quem já trabalha em outra estrutura. Bastaria reler quando apagar der certo ou for recusado de vez.",
+      "Menor: se o apagar for recusado pelo servidor, ou se na ficha a estrutura for achada na lista, ela volta à tela, mas nenhum texto explica por que o que foi descartado continua lá."
+    ],
+    "quando": "2026-12-28T07:25:38+00:00"
   }
 ]
