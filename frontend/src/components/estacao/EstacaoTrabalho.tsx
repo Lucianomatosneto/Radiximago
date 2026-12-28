@@ -1221,6 +1221,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     await Promise.race([guardadas.caderno()?.gravarJa(), new Promise((ok) => setTimeout(ok, 4000))])
     cena.current?.fechar()
     await sairDoSistema()
+    setSaindo(false) // se a pessoa escolheu ficar, na pergunta do navegador
   }
 
   // ETAPA 1b + PASTA PESSOAL (01/12/2026): gera os cortes paralelos ao plano

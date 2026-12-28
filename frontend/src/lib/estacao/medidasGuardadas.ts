@@ -109,12 +109,16 @@ export class CadernoDeMedidas {
   estado: EstadoDasMedidas = 'abrindo'
   autor = ''
   salvaEm: Date | null = null
+  /** de quem e a ultima lista confirmada (`base`) */
   private autorId = 0
+  /** de quem e o que esta sendo medido nesta abertura; 0 = ainda nao se sabe (RDX-092) */
+  private donoDaTela = 0
   /** a ultima lista confirmada pelo servidor; null = ainda nao chegou */
   private base: { itens: MedidaGuardada[]; versao: number } | null = null
   private atual: MedidaGuardada[] = []
-  /** da ultima vez que a serie foi aberta: fora da tela ate se saber quem esta com a sessao */
-  private aConferir: MedidaGuardada[] = []
+  /** das outras vezes que a serie foi aberta, cada uma com o seu dono: fora da tela ate se saber
+   *  quem esta com a sessao */
+  private aConferir: { dono: number; itens: MedidaGuardada[] }[] = []
   private precisaBuscar = true
   private guardarAnterior = false
   private aoTrocar: ((itens: MedidaGuardada[]) => void) | null = null
@@ -147,15 +151,12 @@ export class CadernoDeMedidas {
   /** A tela abriu a serie: busca a lista e avisa, agora e sempre que ela mudar por fora. */
   abrir(aoTrocar: (itens: MedidaGuardada[]) => void): () => void {
     this.haviaPendente = this.sumiria // serie so na pagina: ate o servidor responder, vale a duvida
-    this.aConferir = [...this.aConferir, ...this.atual]
+    if (this.atual.length > 0) this.aConferir.push({ dono: this.donoDaTela, itens: this.atual })
     this.atual = []
     this.aoTrocar = aoTrocar
-    // RDX-092: a rede pode cair antes de a lista chegar. A pessoa que o servidor ja confirmou nesta
-    // pagina e a dona do que for medido, para nada ir para quem entrar depois
-    if (!this.autorId && this.aConferir.length === 0) {
-      this.autorId = ultimaPessoaConfirmada() ?? 0
-      if (this.autorId) this.telaConhecida = aoTrocar
-    }
+    // a rede pode cair antes de a lista chegar: a dona do que for medido agora e a pessoa que o
+    // servidor ja confirmou nesta pagina
+    this.donoDaTela = ultimaPessoaConfirmada() ?? 0
     this.precisaBuscar = true
     this.autor = ''
     this.mudarEstado('abrindo')
@@ -238,9 +239,10 @@ export class CadernoDeMedidas {
     } catch (e) {
       const semLista = this.precisaBuscar
       if (semLista && e instanceof ErroDoServidor && e.status === 404 && (await this.valerSoNaPagina())) return
-      if (semLista && !this.autorId) {
+      if (semLista && !this.donoDaTela) {
+        const daVez = this.aoTrocar
         const s = await obterSessaoAtual()
-        if (s.estado === 'valida') this.autorId ||= s.sessao.id
+        if (s.estado === 'valida' && daVez && daVez === this.aoTrocar) this.donoDaTela ||= s.sessao.id
       }
       // recusa ao GRAVAR (sessao caida, dado recusado): insistir nao resolve
       if (!semLista && !passageira(e) && (e as ErroDoServidor).status !== 409) return this.mudarEstado('erro')
@@ -263,17 +265,15 @@ export class CadernoDeMedidas {
   /** Agora se sabe de quem e a sessao: devolve o que ficou da vez anterior, se for dela. */
   private reconhecer(id: number, nome: string, lista?: Lista) {
     const naTela = this.atual
-    const semDono = !this.autorId && this.aConferir.length > 0
-    if (semDono) this.atual = naTela // nunca se soube de quem era o que ficou da vez anterior: nao vai para ninguem
-    else if (this.autorId && this.autorId !== id) {
-      // nada de uma pessoa passa para a outra. O que foi feito desde que a serie
-      // reabriu e de quem esta agora; sem reabrir, nao da para saber: sai
-      this.base = null
-      if (!this.aoTrocar || this.aoTrocar === this.telaConhecida) this.atual = []
-    } else this.atual = [...this.aConferir.filter((m) => !naTela.some((x) => x.uid === m.uid)), ...naTela]
+    // Nada de uma pessoa passa para a outra: so volta o que foi medido por quem esta agora. O que
+    // nunca teve dono conhecido fica so se a tela em que foi medido continua aberta
+    const daPessoa = this.donoDaTela ? this.donoDaTela === id : this.aoTrocar !== null
+    const minhas = porUid(this.aConferir.filter((l) => l.dono === id).flatMap((l) => l.itens))
+    if (daPessoa) naTela.forEach((m) => { minhas.delete(m.uid); minhas.set(m.uid, m) })
+    this.atual = [...minhas.values()]
     this.aConferir = []
-    this.telaConhecida = this.aoTrocar
-    this.autorId = id
+    if (this.autorId !== id) this.base = null
+    this.donoDaTela = this.autorId = id
     this.autor = nome
     if (lista) {
       this.atual = juntar(this.base?.itens ?? [], this.atual, lista.itens)
@@ -282,9 +282,6 @@ export class CadernoDeMedidas {
     }
     if (!mesmaLista(this.atual, naTela)) this.aoTrocar?.(this.atual)
   }
-  /** a tela (abertura) em que a pessoa ja foi conferida */
-  private telaConhecida: unknown = null
-
   private async buscarLista() {
     const daVez = this.aoTrocar
     const l = await pedir<Lista>(encodeURIComponent(this.serie))

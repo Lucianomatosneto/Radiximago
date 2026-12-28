@@ -243,6 +243,49 @@ describe('caderno', () => {
     expect(JSON.stringify(servidor.corpos)).not.toContain('segredo')
   })
 
+  /** a pessoa entrou nesta pagina: o servidor confirmou quem e */
+  async function entrar(id: number) {
+    esquecerSessao()
+    Object.assign(servidor, { autor_id: id, falha: 0 })
+    await obterSessaoAtual()
+    await passar(3000)
+  }
+  // a Ana ja tinha aberto esta serie; o Beto mede com a lista falhando
+  it.each(['rede', 500] as const)('com a serie ja aberta por outra pessoa e a lista falhando (%s): cada medida fica com quem mediu', async (falha) => {
+    const c = cadernoDaSerie('1.2')
+    await entrar(7)
+    c.abrir(vi.fn())()
+    await passar()
+    await entrar(8)
+    servidor.falha = falha
+    const fechar = c.abrir(vi.fn())
+    await passar()
+    c.mudar([m('do-beto')])
+    fechar()
+    await passar()
+    // o Beto fecha, reabre, e o servidor volta: a medida dele continua dele
+    const reabriu = c.abrir(vi.fn())
+    await entrar(8)
+    window.dispatchEvent(new Event('online'))
+    await passar(1000)
+    expect(uids(servidor.itens)).toEqual(['do-beto'])
+    reabriu()
+    // e a que ele fizer com a lista falhando nao vai para a Ana, que volta depois
+    servidor.falha = falha
+    const outra = c.abrir(vi.fn())
+    await passar()
+    c.mudar([m('segunda-do-beto')])
+    outra()
+    await passar()
+    Object.assign(servidor, { itens: [], versao: 0 })
+    await entrar(7)
+    const daAna = vi.fn()
+    c.abrir(daAna)
+    await passar(10_000)
+    expect(servidor.itens).toEqual([])
+    expect(daAna.mock.calls.flatMap((x) => uids(x[0]))).toEqual([])
+  })
+
   it('a rede cai antes da primeira lista e volta com a mesma pessoa: nada se perde, tambem reabrindo', async () => {
     await obterSessaoAtual()
     await passar(3000)
