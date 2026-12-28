@@ -44,5 +44,26 @@
       "Menor (por leitura): ao refazer o dente, a saída do anterior atualiza a hora do selo enquanto o novo ainda está a caminho, então o selo pode dizer 'Salvo às…' por instantes. O painel da ferramenta mostra 'Salvando…'. Antes o selo também não mostrava o lote a caminho, mas a hora não mudava."
     ],
     "quando": "2026-12-28T11:06:35+00:00"
+  },
+  {
+    "pr": 776,
+    "sha": "f55b5c8852b127dee87aa878188c8e505026c881",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 776)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os cinco casos da RDX-146 estão corrigidos, com teste: cancelar a semente ou o dente que falhou limpa o selo, Propagar conta no selo, há teste de Desfazer, dos avisos no alto e de zoomPintura, a barra fica acima da letra e um só ponto dentro usa semDirecao.",
+      "arquitetura": "A falha fica por ficha, camada e ferramenta em pinturaPendente.ts (lotesParados); useGravarNoVolume.tsx decide, pelo contador largadas, se o lote ainda tem dono. Sem dependência nova nem segundo mecanismo.",
+      "seguranca": "Li a mudança em frontend/src: sem rota, permissão, dado pessoal, segredo ou campo novo guardado no navegador.",
+      "desempenho": "Um Map pequeno e um contador por ferramenta. Conferido por leitura; não medi tempo.",
+      "qualidade": "Conferi por leitura os caminhos de comATelaParada: sucesso, recusa, resposta perdida, falha antes de enviar, Desfazer, lote largado no meio e tela fechada. Em todos, a falha fica com a ferramenta que ainda tem o lote, ou vira falha comum que a próxima gravação substitui.",
+      "testes": "Nesta versão executei pintor-segmentacao, dente-rapido e vitest/pintura (6 arquivos, 256 passaram) e tsc sem erro. Retirei 5 regras, uma a uma (largadas, limpeza ao fechar, l.parado, erro à frente de Propagar, falha por ferramenta), e em todas algum teste falhou. A bancada real escala.spec.ts (4 passaram) e os testes de sementes3d, texto-sobre-imagem e curadoria-marcar-tomografia rodaram na versão anterior, ebdc4330; esta versão não mudou esses arquivos nem o código da escala e da conta das sementes. Não rodei a suíte inteira nem testei no sistema publicado.",
+      "regressoes": "As duas regressões apontadas antes foram corrigidas: a falha de uma ferramenta apagada pela outra, e o selo preso por falha tardia. PinturaNosQuadros é o único que usa as duas ferramentas, e os testes de pintura, sementes e dente rápido executados continuam passando. A limpeza ao fechar não depende mais da ficha; conferi que a curadoria e o VisualizadorSequencial remontam a Estação a cada ficha (key com curationId)."
+    },
+    "achados": [
+      "Menor (já existia, por leitura): 'Desfazer' sem resposta seguido de outra prévia da semente tira o botão Desfazer e deixa 'Não foi salvo' até a próxima gravação.",
+      "Menor (por leitura): ao refazer o dente, o selo pode dizer 'Salvo às…' com a hora em que o anterior saiu enquanto o novo ainda está a caminho; o painel da ferramenta mostra 'Salvando…' nesse tempo."
+    ],
+    "quando": "2026-12-28T11:12:43+00:00"
   }
 ]
