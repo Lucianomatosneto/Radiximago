@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Desenhar em qualquer dos tres quadros; o limite que vale aparece nos tres; tela e servidor com a mesma conta; todas as ferramentas, a semente em 3D e o Dente rapido respeitam; linhas ja guardadas continuam iguais; migracao so acrescenta, ida e volta testadas; textos nos 4 idiomas"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 790,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -47,6 +47,11 @@
       "quando": "2026-12-28T21:40:01+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "em_testes: codigo e testes no ramo"
+    },
+    {
+      "quando": "2026-12-28T21:40:04+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "em_revisao: PR 790 aberto; revisao separada pedida"
     }
   ]
 }
