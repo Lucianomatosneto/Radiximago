@@ -44,6 +44,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
+from sqlalchemy import and_
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
 
@@ -467,7 +468,7 @@ def marcar_vistas(usuario: User = Depends(obter_usuario_atual), db: Session = De
 def meus_envios(usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
     refs = (db.query(OrthancReference)
             .filter(OrthancReference.enviado_por_id == usuario.id, OrthancReference.ativo.is_(True))
-            .filter(filtro_exame_unico())
+            .filter(filtro_exame_unico(lambda c: and_(c.enviado_por_id == usuario.id, c.ativo.is_(True))))
             .order_by(OrthancReference.id.desc()).limit(500).all())
     return {"itens": [_item(db, r) for r in refs]}
 
@@ -514,7 +515,10 @@ def para_analisar(usuario: User = Depends(exigir_perfis(*PERFIS_QUE_ANALISAM)), 
             .filter(OrthancReference.destino == DestinoImagem.ANALISE.value,
                     OrthancReference.analise_destinatario_id == usuario.id,
                     OrthancReference.ativo.is_(True))
-            .filter(filtro_exame_unico())
+            # cada pessoa que pediu a analise e um item (a decisao vale para os cortes dela)
+            .filter(filtro_exame_unico(lambda c: and_(
+                c.destino == DestinoImagem.ANALISE.value, c.analise_destinatario_id == usuario.id,
+                c.ativo.is_(True)), separar_por_dono=True))
             .order_by(OrthancReference.analise_em.asc()).limit(500).all())
     return {"itens": [_item(db, r) for r in refs]}
 
@@ -544,8 +548,9 @@ def pedir_analise(imagem_id: int, pedido: PedidoAnalise, usuario: User = Depends
     if ref.destino != DestinoImagem.PESSOAL.value:
         raise HTTPException(status_code=409, detail="So uma imagem sua que nao esta na fila nem em analise pode ser enviada.")
     pessoa = _analista_valido(db, pedido.analista_id, usuario)
-    # exame em volume: todos os cortes seguem juntos (18/11/2026)
-    propagar_ao_exame(db, ref, destino=DestinoImagem.ANALISE.value, analise_destinatario_id=pessoa.id,
+    # exame em volume: os cortes desta pessoa que estao so com ela seguem juntos
+    propagar_ao_exame(db, ref, lambda c: c.enviado_por_id == usuario.id and c.destino == DestinoImagem.PESSOAL.value,
+                      destino=DestinoImagem.ANALISE.value, analise_destinatario_id=pessoa.id,
                       analise_nota=_nota(pedido.nota), analise_em=func.now(), devolucao_nota=None)
     _auditar(db, usuario, "imagem_enviada_analise", ref, f"para usuario_id={pessoa.id}")
     db.commit()
@@ -565,8 +570,13 @@ def decidir_analise(imagem_id: int, decisao: Decisao,
     if ref.destino != DestinoImagem.ANALISE.value or ref.analise_destinatario_id != usuario.id:
         raise HTTPException(status_code=404, detail="Imagem nao encontrada na sua lista para analisar.")
     nota = _nota(decisao.nota)
+
+    def mesmo_pedido(corte: OrthancReference) -> bool:
+        return (corte.destino == DestinoImagem.ANALISE.value and corte.analise_destinatario_id == usuario.id
+                and corte.enviado_por_id == ref.enviado_por_id)
+
     if decisao.acao == "fila":
-        propagar_ao_exame(db, ref, destino=DestinoImagem.FILA.value)
+        propagar_ao_exame(db, ref, mesmo_pedido, destino=DestinoImagem.FILA.value)
         _auditar(db, usuario, "imagem_analise_para_fila", ref, "colocada na fila de curadoria")
         # ponto 14 (29/11/2026): indo para a curadoria, os dados do paciente
         # sao apagados na hora (ficam faixa etaria, sexo e o termo cifrado)
@@ -575,7 +585,7 @@ def decidir_analise(imagem_id: int, decisao: Decisao,
     else:
         if not nota:
             raise HTTPException(status_code=422, detail="Escreva um recado dizendo por que a imagem foi devolvida.")
-        propagar_ao_exame(db, ref, destino=DestinoImagem.PESSOAL.value, devolucao_nota=nota)
+        propagar_ao_exame(db, ref, mesmo_pedido, destino=DestinoImagem.PESSOAL.value, devolucao_nota=nota)
         # o prazo de 30 dias dos dados do paciente recomeca na devolucao
         registro = dados_paciente.registro_da_imagem(db, ref.id)
         if registro and registro.identificacao_cifrada is not None:
@@ -593,9 +603,10 @@ def retirar_imagem(imagem_id: int, usuario: User = Depends(obter_usuario_atual),
     ref = _buscar(db, imagem_id)
     if ref.enviado_por_id != usuario.id:
         raise HTTPException(status_code=404, detail="Imagem nao encontrada.")
-    if ref.destino not in (DestinoImagem.PESSOAL.value, DestinoImagem.ANALISE.value):
+    retiraveis = (DestinoImagem.PESSOAL.value, DestinoImagem.ANALISE.value)
+    if ref.destino not in retiraveis:
         raise HTTPException(status_code=409, detail="Imagem na fila de curadoria nao pode ser retirada por aqui.")
-    propagar_ao_exame(db, ref, ativo=False)
+    propagar_ao_exame(db, ref, lambda c: c.enviado_por_id == usuario.id and c.destino in retiraveis, ativo=False)
     _auditar(db, usuario, "imagem_pessoal_retirada", ref, f"retirada pelo dono (desativada; destino={ref.destino})")
     dados_paciente.anonimizar_da_imagem(db, ref.id, "retirada_pelo_dono", usuario.id)
     db.commit()

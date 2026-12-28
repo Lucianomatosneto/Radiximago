@@ -94,6 +94,13 @@ def criar_curadoria(
         )
         db.commit()
         return _resposta_criacao(ja_existe, "Sugestao do professor aberta.")
+    # RDX-184: o rascunho que o professor ainda nao enviou e so dele; o curador
+    # nao assume (a fila ja nao o mostra). Administrador continua como antes.
+    if ja_existe and e_rascunho_do_professor(ja_existe) and _perfil_de(usuario) == "curador":
+        raise HTTPException(
+            status_code=409,
+            detail="O professor que enviou esta imagem ainda esta preenchendo a ficha. Ela aparece na fila quando ele enviar.",
+        )
     # 23/11/2026: o proprio curador reabre a ficha que deixou em andamento
     # (a fila mostra essas fichas para continuar)
     if ja_existe and not professor and ja_existe.curador_id == usuario.id and ja_existe.status in STATUS_EDITAVEIS:

@@ -281,23 +281,25 @@ def listar_imagens(
     mesmos acabaram de enviar - mas nao gerenciam a ingestao/remocao de
     imagens de terceiros.
     """
-    consulta = db.query(OrthancReference).filter(OrthancReference.ativo == True)
     # 01/11/2026 (QA com perfil professor - decisao do Luciano): o PROFESSOR
     # ve so as imagens que ELE enviou (minimo necessario). 08/11/2026 (etapa
     # B): quem enviou passou a ficar na propria imagem (enviado_por_id); o
     # CURADOR ve a fila de curadoria e as imagens que mandaram para ele
     # analisar - imagens "so para mim" de estudantes nao aparecem para ele.
-    if usuario.perfil == UserRole.professor:
-        consulta = consulta.filter(OrthancReference.enviado_por_id == usuario.id)
-    elif usuario.perfil == UserRole.curador:
-        consulta = consulta.filter(or_(
-            OrthancReference.destino == DestinoImagem.FILA.value,
-            OrthancReference.enviado_por_id == usuario.id,
-            and_(OrthancReference.destino == DestinoImagem.ANALISE.value,
-                 OrthancReference.analise_destinatario_id == usuario.id),
-        ))
-    # tomografia (18/11/2026): um exame = uma linha (o primeiro corte)
-    imagens = consulta.filter(filtro_exame_unico()).order_by(OrthancReference.id).all()
+    def nesta_lista(corte):
+        if usuario.perfil == UserRole.professor:
+            return and_(corte.ativo.is_(True), corte.enviado_por_id == usuario.id)
+        if usuario.perfil == UserRole.curador:
+            return and_(corte.ativo.is_(True), or_(
+                corte.destino == DestinoImagem.FILA.value,
+                corte.enviado_por_id == usuario.id,
+                and_(corte.destino == DestinoImagem.ANALISE.value, corte.analise_destinatario_id == usuario.id),
+            ))
+        return corte.ativo.is_(True)
+
+    # tomografia (18/11/2026): um exame = uma linha
+    imagens = (db.query(OrthancReference).filter(nesta_lista(OrthancReference), filtro_exame_unico(nesta_lista))
+               .order_by(OrthancReference.id).all())
     cortes = contar_cortes(db, imagens)
 
     ids = [imagem.id for imagem in imagens]

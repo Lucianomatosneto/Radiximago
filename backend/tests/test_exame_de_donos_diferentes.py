@@ -1,0 +1,165 @@
+"""
+RDX-184: a mesma tomografia pode ter cortes enviados por pessoas diferentes.
+Cada acao alcanca so os cortes que a pessoa pode mudar, e o corte de outra
+pessoa nao esconde o exame de quem deve ve-lo. Dados sinteticos, sem Orthanc.
+"""
+import uuid
+
+import pytest
+
+from app.modules.admin_router import contar_imagens_por_situacao
+from app.modules.curations import Curation, CurationHistory
+from app.modules.orthanc_references import OrthancReference
+from app.modules.users import UserRole
+from tests.conftest import cabecalho_auth, obter_token
+
+
+@pytest.fixture()
+def serie(db):
+    """serie((dono, destino, campos), ...) -> cortes da mesma tomografia, na ordem de chegada."""
+    ids: list[int] = []
+
+    def _nova(*cortes):
+        m = uuid.uuid4().hex[:12]
+        refs = [OrthancReference(
+            orthanc_id=f"donos-{m}-{n}", study_instance_uid=f"2.25.{m}", series_instance_uid=f"serie-{m}",
+            resource_type="instance", em_volume=True, enquadramento="sem_borda", texto_na_imagem="sem_texto",
+            enviado_por_id=dono.id if dono else None, destino=destino, **campos,
+        ) for n, (dono, destino, campos) in enumerate(cortes)]
+        for ref in refs:   # um por vez: a ordem de chegada e a do id
+            db.add(ref)
+            db.commit()
+            ids.append(ref.id)
+        return refs
+
+    yield _nova
+    db.rollback()
+    fichas = [i for (i,) in db.query(Curation.id).filter(Curation.orthanc_reference_id.in_(ids))]
+    db.query(CurationHistory).filter(CurationHistory.curation_id.in_(fichas)).delete(synchronize_session=False)
+    db.query(Curation).filter(Curation.id.in_(fichas)).delete(synchronize_session=False)
+    db.query(OrthancReference).filter(OrthancReference.id.in_(ids)).delete(synchronize_session=False)
+    db.commit()
+
+
+@pytest.fixture()
+def pessoa(client, criar_usuario):
+    def _nova(perfil):
+        client.app.state.limiter.reset()
+        u = criar_usuario(perfil=perfil)
+        u.cab = cabecalho_auth(obter_token(client, u.email))
+        return u
+    return _nova
+
+
+def _estado(db, refs):
+    db.expire_all()
+    return [(r.destino, r.ativo) for r in refs]
+
+
+def _na_fila(client, curador, refs):
+    r = client.get("/curation/pending", params={"limit": 200}, headers=curador.cab)
+    assert r.status_code == 200, r.text
+    ids = {x.id for x in refs}
+    return [i["orthanc_reference_id"] for i in r.json()["itens"] if i["orthanc_reference_id"] in ids]
+
+
+# --- o que cada acao alcanca -----------------------------------------------------
+
+def test_retirar_tira_so_os_cortes_da_pessoa(client, pessoa, serie, db):
+    a, b = pessoa(UserRole.professor), pessoa(UserRole.professor)
+    refs = serie((a, "pessoal", {}), (a, "pessoal", {}), (a, "fila", {}), (b, "pessoal", {}), (b, "fila", {}))
+    r = client.delete(f"/envios/{refs[0].id}", headers=a.cab)
+    assert r.status_code == 200, r.text
+    # o corte da propria pessoa que ja esta na fila tambem nao pode ser retirado por aqui
+    assert [ativo for _, ativo in _estado(db, refs)] == [False, False, True, True, True]
+
+
+def test_pedir_analise_leva_so_os_cortes_da_pessoa(client, pessoa, serie, db):
+    a, b, analista = pessoa(UserRole.professor), pessoa(UserRole.professor), pessoa(UserRole.curador)
+    refs = serie((a, "pessoal", {}), (b, "pessoal", {}), (a, "pessoal", {}), (a, "fila", {}))
+    r = client.post(f"/envios/{refs[0].id}/analise", headers=a.cab, json={"analista_id": analista.id})
+    assert r.status_code == 200, r.text
+    assert [d for d, _ in _estado(db, refs)] == ["analise", "pessoal", "analise", "fila"]
+    assert refs[1].analise_destinatario_id is None
+
+
+@pytest.mark.parametrize("acao,destino", [("fila", "fila"), ("devolver", "pessoal")])
+def test_decidir_alcanca_so_o_pedido_decidido(client, pessoa, serie, db, acao, destino):
+    a, b = pessoa(UserRole.professor), pessoa(UserRole.professor)
+    analista, outro = pessoa(UserRole.curador), pessoa(UserRole.curador)
+    com = {"analise_destinatario_id": analista.id}
+    refs = serie((a, "analise", com), (a, "analise", com), (b, "pessoal", {}), (b, "analise", com),
+                 (b, "analise", {"analise_destinatario_id": outro.id}))
+    r = client.post(f"/envios/{refs[0].id}/decidir", headers=analista.cab, json={"acao": acao, "nota": "recado"})
+    assert r.status_code == 200, r.text
+    assert [d for d, _ in _estado(db, refs)] == [destino, destino, "pessoal", "analise", "analise"]
+    assert refs[2].devolucao_nota is None and refs[3].devolucao_nota is None
+
+
+def test_administrador_continua_mudando_o_exame_inteiro(client, pessoa, serie, db):
+    a, b, adm = pessoa(UserRole.professor), pessoa(UserRole.professor), pessoa(UserRole.administrador)
+    refs = serie((a, "fila", {}), (b, "pessoal", {}))
+    assert client.patch(f"/images/{refs[0].id}/deactivate", headers=adm.cab).status_code == 200
+    assert [ativo for _, ativo in _estado(db, refs)] == [False, False]
+
+
+# --- o corte alheio nao esconde o exame ------------------------------------------
+
+def test_cada_pessoa_ve_o_exame_nas_proprias_listas(client, pessoa, serie):
+    a, b, analista = pessoa(UserRole.professor), pessoa(UserRole.professor), pessoa(UserRole.curador)
+    com = {"analise_destinatario_id": analista.id}
+    refs = serie((a, "pessoal", {}), (a, "analise", com), (a, "analise", com), (b, "analise", com), (b, "analise", com))
+    ids = {r.id for r in refs}
+
+    def lista(rota, quem):
+        r = client.get(rota, headers=quem.cab)
+        assert r.status_code == 200, r.text
+        itens = r.json()["itens"] if isinstance(r.json(), dict) else r.json()
+        return [i["id"] for i in itens if i["id"] in ids]
+
+    assert lista("/envios/meus", a) == [refs[0].id]
+    assert lista("/envios/meus", b) == [refs[3].id]
+    assert sorted(lista("/envios/para-analisar", analista)) == [refs[1].id, refs[3].id]   # um por pedido
+    assert lista("/images/", b) == [refs[3].id]
+    assert lista("/images/", analista) == [refs[1].id]
+
+
+def test_corte_pessoal_ou_retirado_de_outro_nao_tira_o_exame_da_fila(client, pessoa, serie, db):
+    a, b, curador = pessoa(UserRole.professor), pessoa(UserRole.professor), pessoa(UserRole.curador)
+    antes = contar_imagens_por_situacao(db)["por_situacao"]["sem_ficha"]
+    refs = serie((a, "pessoal", {}), (a, "fila", {"ativo": False}), (b, "fila", {}), (b, "fila", {}))
+    assert _na_fila(client, curador, refs) == [refs[2].id]
+    db.rollback()
+    assert contar_imagens_por_situacao(db)["por_situacao"]["sem_ficha"] == antes + 1   # o painel bate com a fila
+
+
+def test_a_ficha_comecada_continua_na_fila_quando_chega_corte_anterior(client, pessoa, serie, db):
+    """O outro dono coloca na fila um corte que chegou antes: o exame nao ganha segunda ficha."""
+    a, b, curador = pessoa(UserRole.professor), pessoa(UserRole.professor), pessoa(UserRole.curador)
+    refs = serie((a, "pessoal", {}), (b, "fila", {}), (b, "fila", {}))
+    r = client.post(f"/curation/{refs[1].id}", headers=curador.cab, json={"tipo_radiografia": "tomografia"})
+    assert r.status_code == 200, r.text
+    refs[0].destino = "fila"
+    db.commit()
+    assert _na_fila(client, curador, refs) == [refs[1].id]
+    # ficha encerrada: o exame sai da fila, e o corte anterior nao volta como exame novo
+    ficha = db.get(Curation, r.json()["curation_id"])
+    ficha.status = "descartada"
+    db.commit()
+    assert _na_fila(client, curador, refs) == []
+
+
+# --- rascunho do professor -------------------------------------------------------
+
+def test_curador_nao_assume_rascunho_que_o_professor_nao_enviou(client, pessoa, serie, db):
+    prof, curador = pessoa(UserRole.professor), pessoa(UserRole.curador)
+    (ref,) = serie((prof, "fila", {}))
+    cid = client.post(f"/curation/{ref.id}", headers=prof.cab, json={"tipo_radiografia": "tomografia"}).json()["curation_id"]
+    r = client.post(f"/curation/{ref.id}", headers=curador.cab, json={"tipo_radiografia": "tomografia"})
+    assert r.status_code == 409, r.text
+    db.expire_all()
+    assert db.get(Curation, cid).curador_id is None
+    # depois de enviada, o curador assume como sempre
+    assert client.post(f"/curation/{cid}/enviar-sugestao", headers=prof.cab).status_code == 200
+    r = client.post(f"/curation/{ref.id}", headers=curador.cab, json={"tipo_radiografia": "tomografia"})
+    assert r.status_code == 200 and r.json()["curation_id"] == cid
