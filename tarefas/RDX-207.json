@@ -1,0 +1,27 @@
+{
+  "id": "RDX-207",
+  "titulo": "Dente rapido: pontos e raizes guardados com a estrutura, e remarcar troca a pintura antiga",
+  "descricao": "Teste do Luciano na v212, itens 3 e 4. Confirmado no codigo: os pontos vivem so em useDenteRapido (useState), e a lembranca do que foi gravado vive so em useGravarNoVolume (gravadas). Ao reabrir, os dois somem: a tela pede o ponto 1 de novo, e a gravacao nova se soma a antiga. Direcao: guardar no servidor, por estrutura e area pessoal, os pontos, o numero de raizes e o que cada gravacao mudou, com a mesma dona da linha escudo (acompanha renomear, apagar, recuperar e publicar). Migracao so acrescenta.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Reabrir mostra os pontos e as raizes; arrastar um ponto depois de reabrir troca a pintura antiga, sem sobra; retoque manual nunca e apagado sem aviso; ida e volta da migracao testadas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T15:58:16+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
