@@ -22,5 +22,26 @@
       "Fora deste PR: em fr.json, 'caixaDesenharDica' ainda diz 'la région du 3D'."
     ],
     "quando": "2026-12-28T13:19:07+00:00"
+  },
+  {
+    "pr": 781,
+    "sha": "b39b025a9e19db4e2df89da5574e6ef1f32b18b5",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 781)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Avaliei os dois commits da RDX-188 (b306f6c9 e b39b025a); a base é o PR 780, aprovado em revisão própria no sha 0060f33f. Os 5 achados da tarefa estão tratados: sombra medida no miolo, plurais e nomes livres em ehDente, teste dos dados antes da cena, 'Couleur de la 3D' e nomes diferentes para o grupo e o campo de cor. A correção do apóstrofo em publicadoOk é extra, pequena e certa.",
+      "arquitetura": "A lista é a constante NAO_E_DENTE ao lado de ehDente, em lib/segmentacao3d.ts, sem dependência nova nem repetição; ehDente só é usada em Estrutura3d.tsx, para a cor de abrir.",
+      "seguranca": "Os commits da tarefa só tocam telas, textos, testes e o README da workstation: nada de servidor, acesso, dados, anonimização ou arquivo de imagem. Os dados dos testes são sintéticos.",
+      "desempenho": "A expressão regular é montada uma vez, no carregamento do módulo, e testada contra um nome curto. Trocar a cor continua sem remontar o 3D (o teste de tela confere).",
+      "qualidade": "Mandíbula e maxila agora só valem no começo do nome, com comentário que explica o motivo. Textos corretos nos 4 idiomas, e o resto de 'du 3D' em fr.json foi corrigido.",
+      "testes": "Nesta versão executei os 3 arquivos mexidos (63 testes, passam) e tsc sem erro. Com o segmentacao3d.ts da versão anterior, o teste de ehDente falha (para em 'Abcesso'); sem 'pronta' nas dependências, falha o teste dos dados antes da cena. A bancada cor-do-3d com motor real rodei na versão anterior (b306f6c9): passou, e com o dente chapado de propósito o ensaio novo falhou e o antigo passou. Não a repeti, porque o ensaio, a cena e a tela Estrutura3d não mudaram desde então. Não rodei a suíte inteira nem leitor de tela de verdade.",
+      "regressoes": "Repeti a sonda com cerca de 38 nomes de dente nos 4 idiomas: 'Molar mandibular', 'Mandibular first molar', 'Primeiro molar da mandíbula' e 'Incisivo central da maxila' voltaram a abrir brancos. Só 'Outro molar', 'Otro diente' e 'Molar com cárie' abrem na cor da pintura. O efeito é só a cor inicial, que se troca com um clique; não muda pintura, medida, STL nem o que foi salvo."
+    },
+    "achados": [
+      "Menor: 'Outro molar', 'Otro diente' e 'Molar com cárie', com número de dente, abrem na cor da pintura. Casos raros ou discutíveis.",
+      "Menor: 'Crista óssea', 'Cavidade' e 'Reabsorciones' ainda abrem brancos com número de dente. A lista nunca será completa; a saída definitiva seria guardar o tipo escolhido ao criar."
+    ],
+    "quando": "2026-12-28T13:20:25+00:00"
   }
 ]
