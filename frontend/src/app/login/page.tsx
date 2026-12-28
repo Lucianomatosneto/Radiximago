@@ -322,11 +322,11 @@ export default function LoginPage() {
           <div className="mt-[42vh] lg:hidden" aria-hidden="true" />
 
           {codigosRecuperacao ? (
-            <div className="mt-8 max-w-[430px] lg:mt-10">
+            <div className={`mt-8 max-w-[430px] lg:mt-10 ${fundoNoCelular}`}>
               <CodigosRecuperacao codigos={codigosRecuperacao} aoContinuar={() => irParaInicio(perfilFinal)} variante="escura" trocados={codigosTrocados} />
             </div>
           ) : etapa ? (
-            <form method="post" onSubmit={enviarCodigo} noValidate className="mt-8 flex max-w-[430px] flex-col gap-4 lg:mt-10" style={sombraTexto}>
+            <form method="post" onSubmit={enviarCodigo} noValidate className={`mt-8 flex max-w-[430px] flex-col gap-4 lg:mt-10 ${fundoNoCelular}`} style={sombraTexto}>
               <p className="text-lg font-semibold text-white">
                 {etapa.tipo === 'cadastro' ? tSF('tituloCadastro') : tSF('tituloCodigo')}
               </p>
@@ -421,15 +421,15 @@ export default function LoginPage() {
 
               {/* 18/12/2026: os tres links lado a lado, abaixo do botao Entrar */}
               <div className={`mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] ${fundoNoCelular}`}>
-                <Link href="/solicitar-acesso" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>{t('primeiroAcesso')}</Link>
-                <Link href="/instituicao/cadastro" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>{t('cadastrarInstituicao')}</Link>
-                <Link href="/esqueci-senha" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>{t('esqueciSenha')}</Link>
+                <Link href="/solicitar-acesso" className="text-blue-300 hover:text-blue-200 hover:underline" style={sombraTexto}>{t('primeiroAcesso')}</Link>
+                <Link href="/instituicao/cadastro" className="text-blue-300 hover:text-blue-200 hover:underline" style={sombraTexto}>{t('cadastrarInstituicao')}</Link>
+                <Link href="/esqueci-senha" className="text-blue-300 hover:text-blue-200 hover:underline" style={sombraTexto}>{t('esqueciSenha')}</Link>
               </div>
             </form>
           )}
 
           {/* 18/12/2026: "Conheca" na base da coluna (preenche a metade esquerda) */}
-          <Link href="/conheca" className={`group inline-flex items-center gap-2 self-start text-[14px] font-medium text-brand-300 transition hover:text-brand-hover max-lg:mt-3 ${fundoNoCelular}`} style={sombraTexto}>
+          <Link href="/conheca" className={`group inline-flex items-center gap-2 self-start text-[14px] font-medium text-blue-300 transition hover:text-blue-200 max-lg:mt-3 ${fundoNoCelular}`} style={sombraTexto}>
             {t('conhecaRadix')}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true">
               <path d="M5 12h14M13 6l6 6-6 6" />

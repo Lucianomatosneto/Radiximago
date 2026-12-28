@@ -548,7 +548,8 @@ html[data-visual='novo'] {
 
 /* novo + escuro */
 html[data-visual='novo'].dark,
-html[data-visual='novo'].light .tela-estacao {
+html[data-visual='novo'].light .tela-estacao,
+html[data-visual='novo'].light .tela-login {
   --rgb-base: 12 11 18;
   --rgb-base-surface: 22 20 32;
   --rgb-base-surface2: 31 28 44;

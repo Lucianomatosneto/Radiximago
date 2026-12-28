@@ -109,4 +109,4 @@ Os testes estão em `auditoria/ferramentas/frontend-testes/telas/sidebar.test.ts
 
 A tela de login é escura nos dois temas. O grupo `.tela-login`, em `globals.css`, repete as cores do modo escuro; sem isso, campos e links vinham do tema claro.
 No celular e no tablet o globo passa por trás dos textos, e por isso eles têm um fundo escuro próprio (`fundoNoCelular`).
-O contraste é medido nos pontos da tela (`ilegiveisNaFoto`, na bancada): 4,5 em todo texto, ou 3 em texto grande, fora 5% dos pontos, por causa das estrelas do fundo. O nome RADIX IMAGO, que é degradê, não entra na conta.
+O contraste é medido nos pontos da tela (`ilegiveisNaFoto`, na bancada): 4,5, ou 3 em texto grande, na entrada, no código, no cadastro do aplicativo e nos códigos de recuperação, fora 5% dos pontos, por causa das estrelas do fundo. O nome RADIX IMAGO, que é degradê, e botão desligado não entram na conta.

@@ -33,7 +33,7 @@ export function CampoCodigo({
   const t = useTranslations('SegundoFator')
   const cor =
     variante === 'escura'
-      ? 'border-slate-600 bg-transparent text-white placeholder:text-slate-500 focus:border-brand-300'
+      ? 'border-slate-600 bg-transparent text-white placeholder:text-slate-400 focus:border-brand-300'
       : 'border-base-border bg-base-surface2 text-slate-100 focus:border-brand'
   return (
     <div>

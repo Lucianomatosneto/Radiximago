@@ -58,14 +58,16 @@ export const ilegiveis = (page: Page, raiz: string) => page.locator(raiz).first(
  */
 export async function ilegiveisNaFoto(page: Page, raiz: string) {
   const textos = await page.locator(raiz).first().evaluate((el) => {
-    const lista: { texto: string; cor: string; x: number; y: number; l: number; a: number; minimo: number }[] = []
+    const lista: { texto: string; cor: string; opaco: number; x: number; y: number; l: number; a: number; minimo: number }[] = []
     const por = (e: Element, texto: string, s: CSSStyleDeclaration, r: DOMRect) => {
       if (!texto || r.width < 1 || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || s.webkitTextFillColor === 'rgba(0, 0, 0, 0)' || s.color === 'rgba(0, 0, 0, 0)') return
       // so o que esta inteiro a vista, sem nada por cima
       const naFrente = [r.y + 3, r.bottom - 3].every((y) => { const f = document.elementFromPoint(r.x + r.width / 2, y); return !!f && (f === e || e.contains(f) || f.contains(e)) })
       if (!naFrente) return
+      let opaco = 1
+      for (let p: Element | null = e; p; p = p.parentElement) opaco *= Number(getComputedStyle(p).opacity)
       const grande = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && Number(s.fontWeight) >= 700)
-      lista.push({ texto: texto.slice(0, 40), cor: s.color, x: r.x, y: r.y, l: r.width, a: r.height, minimo: grande ? 3 : 4.5 })
+      lista.push({ texto: texto.slice(0, 40), cor: s.color, opaco, x: r.x, y: r.y, l: r.width, a: r.height, minimo: grande ? 3 : 4.5 })
     }
     const andar = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
     for (let no = andar.nextNode(); no; no = andar.nextNode()) {
@@ -78,6 +80,7 @@ export async function ilegiveisNaFoto(page: Page, raiz: string) {
     for (const c of el.querySelectorAll('input')) por(c, c.value ? `${c.id} preenchido` : `${c.id} vazio`, getComputedStyle(c, c.value ? null : '::placeholder'), c.getBoundingClientRect())
     return lista
   })
+  if (textos.length === 0) return ['nenhum texto a vista: nada foi medido']
   const semLetras = await page.addStyleTag({ content: '*, *::placeholder { color: transparent !important; text-shadow: none !important; caret-color: transparent !important } * { animation: none !important; transition: none !important }' })
   const foto = (await page.screenshot()).toString('base64')
   await semLetras.evaluate((e) => (e as Element).remove())
@@ -93,7 +96,8 @@ export async function ilegiveisNaFoto(page: Page, raiz: string) {
     const ruins: string[] = []
     for (const t of textos) {
       p.clearRect(0, 0, 1, 1); p.fillStyle = t.cor; p.fillRect(0, 0, 1, 1)
-      const [r, g, b, a] = p.getImageData(0, 0, 1, 1).data
+      const [r, g, b, alfa] = p.getImageData(0, 0, 1, 1).data
+      const a = alfa * t.opaco
       const { data } = c.getImageData(Math.round((t.x + 2) * escala), Math.round((t.y + 2) * escala), Math.max(1, Math.round((t.l - 4) * escala)), Math.max(1, Math.round((t.a - 4) * escala)))
       const razoes: number[] = []
       for (let i = 0; i < data.length; i += 4) {
