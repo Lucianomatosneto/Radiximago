@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "os cinco casos corrigidos ou justificados, com teste"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 776,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-28T10:46:28+00:00",
       "quem": "Rodada Radix 2026-12-28 06h",
       "o_que": "em_testes: codigo e testes no ramo tarefa/rdx-146-selo-e-letras"
+    },
+    {
+      "quando": "2026-12-28T10:46:33+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "em_revisao: PR 776 aberto; revisao separada pedida"
     }
   ]
 }
