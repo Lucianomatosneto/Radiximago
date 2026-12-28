@@ -1,0 +1,27 @@
+{
+  "id": "RDX-192",
+  "titulo": "Medidas: a lista tambem confirma a pessoa da pagina, e aviso ao descartar",
+  "descricao": "Achados menores da revisao do PR 768: (1) a pessoa informada pela lista de medidas deve atualizar ultimaPessoaConfirmada (sessao.ts), senao, com a conta trocada em outra aba, o que for medido antes de a lista chegar sai da tela; (2) teste do botao Sair voltando ao normal quando a pessoa fica na pagina; (3) dizer na tela quando uma medida sem dono e descartada.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "os tres pontos com teste ou justificados"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T06:03:33+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
