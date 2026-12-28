@@ -1874,6 +1874,7 @@ function PintorSegmentacaoImpl({
     const trocar = <E extends { nome: string }>(e: E): E => (chaveDaEstrutura(e.nome) === qual ? { ...e, nome: novo } : e)
     setMudandoInteira(true)
     setRenomeando({ qual, texto: novo, salvando: true })
+    const jaHavia = gruposTc.some((g) => g.chave === chaveDaEstrutura(novo))
     let enviou = false
     let relerExame = true
     try {
@@ -1895,11 +1896,11 @@ function PintorSegmentacaoImpl({
       }
       setRenomeando(null)
     } catch (e) {
-      setRenomeando({ qual, de: nome, texto: novo, erro: (e as Error).message })
       // sem resposta, o nome pode ter mudado no servidor: a pessoa escolhe de novo, na lista que vem
       // (404: ela ja mudou em outra aba)
       const status = (e as { status?: number }).status ?? 500
       relerExame = enviou && (status >= 500 || status === 404)
+      setRenomeando({ qual, texto: novo, erro: (e as Error).message, ...(relerExame ? { duvida: { de: nome, podeTerValido: status >= 500 && !jaHavia } } : {}) })
       if (relerExame) setEscolhida((atual) => (atual && chaveDaEstrutura(atual.nome) === qual ? null : atual))
     } finally {
       if (relerExame) estruturaMudouInteira(novo) // prende a pintura ate a lista nova chegar
@@ -1951,8 +1952,8 @@ function PintorSegmentacaoImpl({
   const dentesOrdenados = [...dentesFicha, ...TODOS_OS_DENTES.filter((d) => !dentesFicha.includes(d))]
   const ativo = segs.find((s) => s.id === ativoId) ?? null
   const listadas = segs.filter((s) => s.id !== POR_CRIAR)
-  /** a troca de nome falhou, e a estrutura com o nome antigo nao esta mais no exame */
-  const trocaSemLinha = renomeando?.erro && !renomeando.salvando && conhecido && typeof renomeando.qual === 'string' && !gruposTc.some((g) => g.chave === renomeando.qual) ? renomeando : null
+  /** a troca de nome ficou em duvida, e a estrutura com o nome antigo nao esta mais no exame */
+  const trocaSemLinha = renomeando?.erro && renomeando.duvida && !renomeando.salvando && conhecido && typeof renomeando.qual === 'string' && !gruposTc.some((g) => g.chave === renomeando.qual) ? renomeando : null
   /** a que "+ Criar" encontraria pronta no exame */
   const jaExiste = planoTc ? gruposTc.find((g) => g.chave === chaveDaEstrutura(nomeParaCriar())) : undefined
 
@@ -2630,9 +2631,9 @@ function PintorSegmentacaoImpl({
               })}
             </ul>
             {/* RDX-164: a lista relida ja nao tem a linha com o nome antigo, onde o aviso estava */}
-            {trocaSemLinha && (
+            {trocaSemLinha?.duvida && (
               <div role="alert" className="flex items-start gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/10 px-2 py-1 text-ink">
-                <p className="grow">{t(gruposTc.some((g) => g.chave === chaveDaEstrutura(trocaSemLinha.texto)) ? 'nome.valeu' : 'nome.sumiu', { de: trocaSemLinha.de ?? '', nome: trocaSemLinha.texto })}</p>
+                <p className="grow">{t(trocaSemLinha.duvida.podeTerValido && gruposTc.some((g) => g.chave === chaveDaEstrutura(trocaSemLinha.texto)) ? 'nome.valeu' : 'nome.sumiu', { de: trocaSemLinha.duvida.de, nome: trocaSemLinha.texto })}</p>
                 <button type="button" onClick={() => setRenomeando(null)} aria-label={fecharAviso} title={fecharAviso} className="px-1 text-slate-500 hover:text-ink">✕</button>
               </div>
             )}

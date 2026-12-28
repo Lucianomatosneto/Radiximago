@@ -1644,10 +1644,10 @@ describe('nos quadros da Estação', () => {
     expect(screen.queryByText('Carregando este corte. Aguarde um instante para pintar.')).toBeNull()
     // RDX-164: sem a linha do nome antigo, o aviso da resposta perdida sumia
     if (resposta) {
-      expect(screen.getByText('A resposta se perdeu no caminho, mas a troca valeu: “Dente 36” agora se chama “Raiz”.')).toBeTruthy()
+      expect(screen.getByText(_caso.startsWith('sem resposta') ? 'A resposta se perdeu no caminho, mas a troca valeu: “Dente 36” agora se chama “Raiz”.' : /^“Dente 36” não está mais neste exame/)).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: 'Fechar o aviso' }))
     }
-    expect(screen.queryByText(/a troca valeu/)).toBeNull()
+    expect(screen.queryByText(/a troca valeu|não está mais/)).toBeNull()
     for (let i = 0; i < 40 && s.alteracoes().length < 2; i++) {
       fireEvent.keyDown(document.body, { key: '1' })
       tracar('sagital', [[50, 20], [55, 20]])
@@ -1857,6 +1857,27 @@ describe('nos quadros da Estação', () => {
     fireEvent.change(campo, { target: { value: 'Raiz' } })
     fireEvent.submit(campo)
     expect(await screen.findByText(/^“Dente 36” não está mais neste exame/)).toBeTruthy()
+  })
+
+  // revisao do PR 777: "Raiz" ja existia, e a tela dizia que a troca tinha valido
+  it.each([['404: outra aba apagou', 404, true], ['sem resposta: outra aba apagou', 502, true], ['recusada (409), e depois ela sai do exame', 409, false]])('RDX-164: já havia outra com o nome novo, %s: não diz que a troca valeu', async (_c, status, avisa) => {
+    let itens = [{ ...SEG, plano: 'axial', corte: 35 }, { ...SEG, id: 8, nome: 'Raiz', plano: 'axial', corte: 35 }]
+    await montarQuadros([], {
+      'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens } }),
+      'PUT /segmentacoes-pessoais/ficha/1/estrutura-nome': () => { if (avisa) itens = itens.slice(1); return { status, corpo: { detail: 'Não deu.' } } },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar o nome de Dente 36' }))
+    const campo = screen.getByRole('textbox', { name: 'Novo nome de Dente 36' })
+    fireEvent.change(campo, { target: { value: 'Raiz' } })
+    fireEvent.submit(campo)
+    if (!avisa) {
+      expect(await screen.findByText('Não deu.')).toBeTruthy()
+      itens = itens.slice(1)
+      await act(async () => { conferirExameDeNovo() })
+    }
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Novo nome de Dente 36' })).toBeNull())
+    expect(screen.queryByText(/a troca valeu/)).toBeNull()
+    expect(screen.queryAllByText(/não está mais neste exame/)).toHaveLength(avisa ? 1 : 0)
   })
 
   it('RDX-164: propagar durante a troca explica, e não grava nos vizinhos com o nome antigo', async () => {
