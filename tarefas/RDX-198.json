@@ -1,0 +1,27 @@
+{
+  "id": "RDX-198",
+  "titulo": "Troca de nome em duvida: esquecer a duvida quando a lista ainda traz o nome antigo",
+  "descricao": "Achado menor da revisao do PR 777. A troca da 502 sem valer, o campo fica aberto, surge outra estrutura com o nome novo e a pessoa apaga a antiga: a tela diz que a troca valeu. Tirar o campo duvida quando a lista relida ainda tiver a estrutura com o nome antigo.",
+  "prioridade": "P4",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "o caso nao diz que a troca valeu, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T11:27:55+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
