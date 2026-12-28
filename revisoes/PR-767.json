@@ -49,5 +49,33 @@
       "Menor: na simulação sem a correção, só ohif-portugues deixou erro; nos outros 5 arquivos o apoio é preventivo, e só ohif-portugues tem teste que cobra a limpeza."
     ],
     "quando": "2026-12-28T05:53:43+00:00"
+  },
+  {
+    "pr": 767,
+    "sha": "b65d32eec46a880399a606dbbeef8ff398dd92c0",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Causa conferida com medição própria na bancada (desenho por software): 7 cópias do 3D somaram 3,5 s, a maior com 1,7 s, e as 4 maiores pausas da página (0,5 a 1,7 s) são quase só isso; os 49 desenhos dos planos somaram 0,7 s, o maior com 0,03 s. O travamento não foi reduzido, foi justificado, como o critério permite. O tempo sai também na reprovação. A nova versão acrescenta só o conserto da verificação de telas que reprovou o sha anterior: o registro do GitHub aponta tratar e traduzir, as duas funções que os observadores do script do OHIF agendam para 150 ms depois. Esta versão junta redesign-ui e reduz o teste das letras (RDX-133) a uma foto por layout, porque o registro do GitHub mostra as duas tentativas estourando os 4 minutos na foto.",
+      "arquitetura": "Só testes e uma linha do README: sair() em reabrir.spec.ts, o apoio telas/apoio/ohif.ts nos 6 arquivos que executam o script e o teste RDX-133. A diferença para redesign-ui são 10 arquivos, todos do PR, sem resto da junção.",
+      "seguranca": "Sem efeito: não toca em servidor, dados, acesso ou anonimização; o texto escrito é só um número de milissegundos.",
+      "desempenho": "Nenhum código do sistema mudou; o teste RDX-133 faz 4 fotos em vez de 48 e levou 10 s aqui, contra 14 s do anterior.",
+      "qualidade": "try/finally simples, e o erro original do Playwright continua aparecendo inteiro; o apoio de 21 linhas explica a causa e guarda só os observadores criados depois dele, soltos no começo do afterEach.",
+      "testes": "Com a 3ª saída impedida de propósito, a versão nova escreveu os três tempos (o último, 6003 ms) e a anterior não escreveu nenhum; com o prazo do teste inteiro estourado no meio da saída, o tempo também saiu. O teste das 10 vezes passou. Apoio do OHIF: sem desligar os observadores, o teste novo falha (setTimeout chamado 2 vezes); simulando o ambiente desmontado, surgem 22 erros 'document is not defined', de tratar e traduzir, e nenhum com a correção. Os 85 testes dos 6 arquivos passam. RDX-133: com a LETRA como era antes da correção original, o novo e o anterior reprovam; com as letras atrás das linhas ou uma bolinha posta sobre a letra, também acusa. Agora exige as 12 letras em cada layout.",
+      "regressoes": "Conferidos os outros usos de sair() no arquivo: nenhum lia o valor devolvido, e o relógio simulado da página não altera a conta, feita fora dela. Desses, só o teste das 10 vezes foi executado. Os 6 arquivos que executam o script usam o apoio; segunda-opiniao-visualizador só lê o texto dele. O waitFor da Testing Library continuou respondendo à mudança da página com o apoio carregado. Refeita a junção: o único conflito foi no README, resolvido mantendo as linhas dos dois lados; fora dele, só o teste RDX-133 foi editado, e ele passou no sha exato, aqui e no GitHub."
+    },
+    "achados": [
+      "Menor: a justificativa do README poderia ser mais exata. As pausas longas (0,5, 0,4, 0,9 e 1,7 s) vêm em sequência depois da carga e coincidem com os passos que levam o 3D da versão leve à qualidade total (RDX-111). O último passou do teto previsto de 1,5 s (1,7 s aqui; 2,7 s no README). Vale uma tarefa para avaliar esse teto.",
+      "Menor: ao abrir, os planos de fato aparecem antes do 3D (conferido), mas porque o 3D só desenha no fim da carga; a RDX-154, citada no README, trata da troca de layout.",
+      "Menor: a medição com placa de vídeo, pedida na descrição da tarefa, não foi feita; o README diz isso. Convém registrar como pendência própria ao encerrar.",
+      "Menor: os números variam com a máquina (3,5 s aqui, 6,3 s no README); a proporção e a conclusão são as mesmas.",
+      "Menor: o script da medição não ficou no repositório; repetir a conta exige refazê-lo a partir da descrição no README.",
+      "Menor: o comentário 'Aqui leva menos de 1 s' vale para as 10 saídas da execução normal (46 a 995 ms), mas em outra execução uma saída levou 2,7 s.",
+      "Menor: na simulação sem a correção, só ohif-portugues deixou erro; nos outros 5 arquivos o apoio é preventivo, e só ohif-portugues tem teste que cobra a limpeza.",
+      "Menor: o teste RDX-133 ficou sem folga. A letra de baixo do coronal, no layout 2, conta 2 pontos coloridos, que é o limite (4 execuções iguais aqui); no teste anterior eram 0 em todas. O recorte novo arredonda para fora e pega a borda da letra. Se um dia reprovar sem motivo, arredondar para dentro.",
+      "Menor, anterior ao PR: na posição inicial nenhuma bolinha fica sobre uma letra; o teste só as acusaria se mudassem de lugar."
+    ],
+    "quando": "2026-12-28T06:56:33+00:00"
   }
 ]
