@@ -74,6 +74,11 @@ let ultimaValida: { quando: number; resultado: ResultadoSessao } | null = null
 // muda a cada esquecerSessao(): uma pergunta feita ANTES da mudanca (entrar no
 // sistema, aceitar um termo) nao serve para quem pergunta DEPOIS dela
 let mudancas = 0
+// a ultima pessoa que o servidor confirmou nesta pagina, sem prazo: serve para saber de quem e o que
+// ainda nao foi gravado (RDX-092), nunca para liberar nada
+let pessoaConfirmada: number | null = null
+/** id da ultima pessoa confirmada nesta pagina; null logo depois de entrar ou sem resposta nenhuma */
+export const ultimaPessoaConfirmada = () => pessoaConfirmada
 
 export function obterSessaoAtual(): Promise<ResultadoSessao> {
   if (ultimaValida && Date.now() - ultimaValida.quando < VALE_MS) return Promise.resolve(ultimaValida.resultado)
@@ -81,7 +86,10 @@ export function obterSessaoAtual(): Promise<ResultadoSessao> {
     const daVez = mudancas
     const pergunta: Promise<ResultadoSessao> = perguntarSessao()
       .then((resultado) => {
-        if (daVez === mudancas) ultimaValida = resultado.estado === 'valida' ? { quando: Date.now(), resultado } : null
+        if (daVez === mudancas) {
+          ultimaValida = resultado.estado === 'valida' ? { quando: Date.now(), resultado } : null
+          if (resultado.estado === 'valida') pessoaConfirmada = resultado.sessao.id
+        }
         return resultado
       })
       .finally(() => {
@@ -99,6 +107,7 @@ export function obterSessaoAtual(): Promise<ResultadoSessao> {
 export function esquecerSessao(): void {
   ultimaValida = null
   perguntaNoAr = null
+  pessoaConfirmada = null
   mudancas += 1
 }
 

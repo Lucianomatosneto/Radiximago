@@ -66,7 +66,7 @@ const motor = vi.hoisted(() => ({
   passarCorte: vi.fn(),
   irParaCorte: vi.fn(),
   avancarCineCorte: vi.fn(),
-  instancia: null as null | { aoPedirTexto: ((inicial: string, pronto: (t: string) => void) => void) | null },
+  instancia: null as null | { aoPedirTexto: ((inicial: string, pronto: (t: string) => void, editando?: boolean) => void) | null },
   apagarMedidas: vi.fn(),
   foto: vi.fn(() => 'data:image/png;base64,AAAA'),
   capturarRotacoes: vi.fn(async (tomadas: unknown[]) => tomadas.map(() => new Blob(['png'], { type: 'image/png' }))),
@@ -102,7 +102,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
       return motor.abrir(...(args as []))
     }
     fechar() { motor.fechar() }
-    aoPedirTexto: ((inicial: string, pronto: (t: string) => void) => void) | null = null
+    aoPedirTexto: ((inicial: string, pronto: (t: string) => void, editando?: boolean) => void) | null = null
     passarCorte(p: string, d: number) { motor.passarCorte(p, d) }
     irParaCorte(p: string, a: number) { motor.irParaCorte(p, a) }
     posicaoNoExame() { return motor.posicao }
@@ -1843,9 +1843,29 @@ it('seta com texto: o texto e pedido num campo da propria Estacao (sem window.pr
   expect(screen.queryByRole('dialog', { name: 'Texto da seta' })).toBeNull()
   // Esc ou "Sem texto": seta sem texto
   const pronto2 = vi.fn()
-  act(() => motor.instancia!.aoPedirTexto!('antigo', pronto2))
+  act(() => motor.instancia!.aoPedirTexto!('', pronto2))
   fireEvent.keyDown(screen.getByRole('textbox', { name: 'Texto da seta' }), { key: 'Escape' })
   expect(pronto2).toHaveBeenCalledWith('')
+})
+
+it('RDX-092: editar o texto da seta: Cancelar e Esc deixam o texto de antes', async () => {
+  await abrir()
+  for (const desistir of [
+    () => fireEvent.click(screen.getByRole('button', { name: 'Cancelar' })),
+    () => fireEvent.keyDown(screen.getByRole('textbox', { name: 'Texto da seta' }), { key: 'Escape' }),
+  ]) {
+    const pronto = vi.fn()
+    act(() => motor.instancia!.aoPedirTexto!('antigo', pronto, true))
+    expect(screen.queryByRole('button', { name: 'Sem texto' })).toBeNull()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Texto da seta' }), { target: { value: 'outro' } })
+    desistir()
+    expect(pronto.mock.calls).toEqual([['antigo']])
+  }
+  const pronto = vi.fn()
+  act(() => motor.instancia!.aoPedirTexto!('antigo', pronto, true))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Texto da seta' }), { target: { value: 'novo' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(pronto.mock.calls).toEqual([['novo']])
 })
 
 it('tela cheia dentro de outra tela cheia: o botao poe a PROPRIA Estacao em tela cheia', async () => {
@@ -2089,6 +2109,8 @@ it.each(['fechar a tela', 'Sair'])('RDX-036: %s logo depois de medir grava antes
     return original(url, init)
   }))
   if (como === 'Sair') fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+  // RDX-092: enquanto grava, o botao diz o que esta acontecendo e nao aceita outro clique
+  if (como === 'Sair') expect((screen.getByRole('button', { name: 'Salvando e saindo…' }) as HTMLButtonElement).disabled).toBe(true)
   else cleanup()
   await waitFor(() => expect(ordem.length).toBeGreaterThanOrEqual(como === 'Sair' ? 2 : 1), { timeout: 400 })
   expect(ordem[0]).toBe('PUT medidas/serie/1.2.3.1')

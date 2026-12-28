@@ -20,7 +20,7 @@
  *    com algo pendente pede confirmacao. Nada disto vai para o armazenamento do
  *    navegador (docs/SEGURANCA.md, ASVS 14.3.3).
  */
-import { obterSessaoAtual } from '../sessao'
+import { obterSessaoAtual, ultimaPessoaConfirmada } from '../sessao'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 
@@ -150,6 +150,12 @@ export class CadernoDeMedidas {
     this.aConferir = [...this.aConferir, ...this.atual]
     this.atual = []
     this.aoTrocar = aoTrocar
+    // RDX-092: a rede pode cair antes de a lista chegar. A pessoa que o servidor ja confirmou nesta
+    // pagina e a dona do que for medido, para nada ir para quem entrar depois
+    if (!this.autorId && this.aConferir.length === 0) {
+      this.autorId = ultimaPessoaConfirmada() ?? 0
+      if (this.autorId) this.telaConhecida = aoTrocar
+    }
     this.precisaBuscar = true
     this.autor = ''
     this.mudarEstado('abrindo')
@@ -257,7 +263,9 @@ export class CadernoDeMedidas {
   /** Agora se sabe de quem e a sessao: devolve o que ficou da vez anterior, se for dela. */
   private reconhecer(id: number, nome: string, lista?: Lista) {
     const naTela = this.atual
-    if (this.autorId && this.autorId !== id) {
+    const semDono = !this.autorId && this.aConferir.length > 0
+    if (semDono) this.atual = naTela // nunca se soube de quem era o que ficou da vez anterior: nao vai para ninguem
+    else if (this.autorId && this.autorId !== id) {
       // nada de uma pessoa passa para a outra. O que foi feito desde que a serie
       // reabriu e de quem esta agora; sem reabrir, nao da para saber: sai
       this.base = null

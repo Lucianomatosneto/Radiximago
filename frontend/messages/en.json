@@ -4520,6 +4520,7 @@
     "abrirNaEstacao": "Workstation",
     "abrirNaEstacaoDica": "Open the Workstation (the CT screen: full-resolution planes, rotating lines, 3D, measurements and personal folder)",
     "sair": "Sign out",
+    "saindo": "Saving and signing out…",
     "gerar": {
       "dica": "Rotate the lines until the plane is aligned with the structure (e.g. the long axis of the tooth). Slices are parallel to the active view plane ({plano}), from \"From\" to \"To\" (in mm, from the centre), with the thickness and mode chosen above.",
       "de": "From (mm)",
@@ -5216,7 +5217,9 @@
       "titulo": "Arrow text",
       "exemplo": "E.g.: mandibular canal",
       "semTexto": "No text",
-      "ok": "Add"
+      "ok": "Add",
+      "cancelar": "Cancel",
+      "salvar": "Save"
     },
     "larguraNivel": "W {l} · L {n}",
     "voxelDica": "Size of each tomography \"cube\" (voxel) in millimetres (side × side × height). All measurements are based on it.",

@@ -614,11 +614,11 @@ export class Cena {
           }
           this.responderSeta = responder
           this.textoAberto = { seta: this.uidEmDesenho() }
-          this.pedirTextoDaSeta('', responder)
+          this.pedirTextoDaSeta('', responder, false)
         },
         changeTextCallback: (dados: { data?: { text?: string; label?: string } }, _evento: unknown, pronto: (texto: string) => void) => {
           this.textoAberto = {}
-          this.pedirTextoDaSeta(textoDaSeta(dados?.data), (texto) => { pronto(texto); this.terminarTexto() })
+          this.pedirTextoDaSeta(textoDaSeta(dados?.data), (texto) => { pronto(texto); this.terminarTexto() }, true)
         },
       })
       else planos.addTool(FERRAMENTAS[n])
@@ -720,7 +720,7 @@ export class Cena {
   }
 
   /** quem mostra o campo do texto da seta (a tela da Estacao); sem ele, seta sem texto */
-  aoPedirTexto: ((inicial: string, pronto: (texto: string) => void) => void) | null = null
+  aoPedirTexto: ((inicial: string, pronto: (texto: string) => void, editando: boolean) => void) | null = null
   /** o campo do texto da seta esta aberto: responde uma vez so ('' = sem a seta) */
   private responderSeta: ((texto: string) => void) | null = null
   /** o campo do texto esta aberto. O motor ja encerrou o desenho, mas a seta nova
@@ -730,8 +730,8 @@ export class Cena {
     this.textoAberto = null
     if (!this.fechada && !this.trocarMedidas()) this.avisarMedidas()
   }
-  private pedirTextoDaSeta(inicial: string, pronto: (texto: string) => void) {
-    if (this.aoPedirTexto) this.aoPedirTexto(inicial, pronto)
+  private pedirTextoDaSeta(inicial: string, pronto: (texto: string) => void, editando: boolean) {
+    if (this.aoPedirTexto) this.aoPedirTexto(inicial, pronto, editando)
     else pronto(inicial)
   }
 
