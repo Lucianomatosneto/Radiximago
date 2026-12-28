@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-177"
   ],
@@ -15,7 +15,7 @@
     "Textos nos 4 idiomas"
   ],
   "responsavel": "Rodada Radix 2026-12-27 20h",
-  "reservada_em": "2026-12-28T03:40:26+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 763,
@@ -66,6 +66,11 @@
       "quando": "2026-12-28T03:40:26+00:00",
       "quem": "Rodada Radix 2026-12-27 20h",
       "o_que": "em_desenvolvimento: 2a revisao reprovou ae0e2c54: conferencia que falha depois do envio, e atalhos com o painel Atalhos aberto. Correcao em andamento"
+    },
+    {
+      "quando": "2026-12-28T03:47:28+00:00",
+      "quem": "Rodada Radix 2026-12-27 20h",
+      "o_que": "em_testes: Achados da 2a revisao corrigidos, com teste; 3a revisao"
     }
   ]
 }
