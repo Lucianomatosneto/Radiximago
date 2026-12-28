@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 775,
+    "sha": "0c66231ea0207d83391d1294bc0a67173785980f",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 775)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os quatro itens e os dois criterios estao atendidos na abertura e na reabertura, mas o botao tambem aparece quando so a lista de series falha com o exame aberto, e ali nao tenta nada: apaga o aviso.",
+      "arquitetura": "Segue o padrao de refs que ja existia e reaproveita BOTAO_PRINCIPAL e Comum.tentarDeNovo. Sem dependencia nova.",
+      "seguranca": "So estado de tela; nenhuma rota, permissao ou dado novo. Sem permissao, o botao nao aparece.",
+      "desempenho": "Algumas chamadas ao motor ao fim de cada abertura, so quando o valor difere do padrao. Nao medi tempos.",
+      "qualidade": "tentarAbrirDeNovo decide por !series.length e exameNaoAbriu; falta o caso em que a lista falhou e ja havia series.",
+      "testes": "telas/estacao.test.tsx 114 de 114 e tsc sem erro; com o arquivo de redesign-ui os 6 testes RDX-142 falham. Falta o caso do achado 1, reproduzido com sonda.",
+      "regressoes": "Bancada com motor real e duas series: troca com imagem invertida e linhas ocultas manteve imagem e botao de acordo. Passaram calibracao-guiada e segmentar-nos-quadros. Nao ensaiei nitidez, suavizacao e Recarregar imagem no motor real."
+    },
+    "achados": [
+      "Tentar de novo nao tenta nada quando a lista de series falha com o exame ja aberto (motivo da reprovacao).",
+      "O aviso diz Tente de novo e o botao repete.",
+      "Ja existia: em serie gravada em coronal, ocultar as linhas, mudar o axial e mostrar de novo faz o coronal pular de 60 para 101 de 120."
+    ],
+    "quando": "2026-12-28T10:25:20+00:00"
+  }
+]
