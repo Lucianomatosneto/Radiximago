@@ -340,10 +340,14 @@ export function pintorAberto(): () => void {
 }
 /** Um salvamento leva poucos segundos. Sem resposta depois disto, os cortes param de esperar por ele (RDX-130) */
 export const PRAZO_DA_VEZ_MS = 15_000
+/** quanto falta para os cortes pararem de esperar pelo ultimo pedido que saiu */
+export function restoDaVezMs(): number {
+  const saidas = [...criacoes.values(), ...[...fila.values()].map((i) => (i.envio && i.saiuEm) || null)]
+  return Math.max(0, ...saidas.map((em) => (em === null ? 0 : em + PRAZO_DA_VEZ_MS - Date.now())))
+}
 /** RDX-065: quem baixa imagens cede a internet conforme isto (`motor.ts`) */
 export function usoDaPintura(): 'salvando' | 'aberta' | null {
-  const saidas = [...criacoes.values(), ...[...fila.values()].map((i) => (i.envio && i.saiuEm) || null)]
-  if (saidas.some((em) => em !== null && Date.now() - em < PRAZO_DA_VEZ_MS)) return 'salvando'
+  if (restoDaVezMs() > 0) return 'salvando'
   return pintores > 0 ? 'aberta' : null
 }
 /** a hora do ultimo salvamento confirmado entre estas estruturas, nesta pagina */
@@ -445,7 +449,11 @@ async function enviarAteAMaisNova(chave: string, item: NaFila): Promise<Segmenta
       confirmadas.set(chave, { mascara, versao: item.versao, ordem: salvas, em: Date.now() })
       espera = PRIMEIRA_ESPERA_MS
       if (fila.get(chave) !== item) return resposta // apagada ou descartada no meio
-      if (dados.mascara !== mascara) continue
+      if (dados.mascara !== mascara) {
+        item.saiuEm = Date.now()
+        mudou() // o traco que esperava atras deste tambem passa na frente dos cortes
+        continue
+      }
       fila.delete(chave)
       remover(`${chave}:${aba}`)
       item.origens.forEach(removerOrigem)

@@ -19,7 +19,7 @@ import * as core from '@cornerstonejs/core'
 import * as tools from '@cornerstonejs/tools'
 import { criarLinhasRadix } from './linhas'
 import { cabecalhosCorte } from './cabecalhos'
-import { PRAZO_DA_VEZ_MS, ouvirPintura, usoDaPintura } from '../pinturaPendente'
+import { ouvirPintura, restoDaVezMs, usoDaPintura } from '../pinturaPendente'
 import { anotarPasso, anotarPlaca, contarMotores, contasDosMotores } from './diagnosticoPlaca'
 import dicomImageLoader from '@cornerstonejs/dicom-image-loader'
 import { registerDefaultProviders } from '@cornerstonejs/metadata'
@@ -73,7 +73,7 @@ function darAVezAPintura() {
   clearTimeout(conferir)
   const uso = usoDaPintura()
   // salvamento sem resposta: ninguem avisa quando o prazo dele passa
-  if (uso === 'salvando') conferir = setTimeout(darAVezAPintura, PRAZO_DA_VEZ_MS + 100)
+  if (uso === 'salvando') conferir = setTimeout(darAVezAPintura, restoDaVezMs() + 50)
   const n = uso ? PEDIDOS_COM_PINTURA[uso] : PEDIDOS_SIMULTANEOS
   if (n < limiteAtual) limitarPedidos(n)
   else if (n > limiteAtual) soltar = setTimeout(() => {

@@ -252,8 +252,10 @@ it('RDX-065: com a pintura aberta os cortes cedem a internet, e mais ainda duran
     expect(await criada).toBe('falhou')
     fecharDois()
     fecharDois() // repetir nao conta duas vezes
+    falso.acordarFila.mockClear()
     await vi.advanceTimersByTimeAsync(1000)
     expect(limite()).toBe(16)
+    expect(falso.acordarFila).toHaveBeenCalledTimes(1) // e a fila sabe que pode pedir os 16
   } finally {
     vi.unstubAllGlobals()
     vi.useRealTimers()
@@ -273,15 +275,20 @@ it('RDX-130: salvamento sem resposta, ou esperando para tentar de novo, nao segu
     const d = { usuario: 1, ficha: 2, camada: 'pessoal' as const, id: 9 }
     const salvo = salvarPintura(d, 'm', { confirmada: null, versao: null }, () => new Promise((ok) => { responder = ok }))
     await vi.advanceTimersByTimeAsync(14_000)
+    pintorAberto()() // trocar de corte remonta o pintor: o prazo nao recomeca
     expect(limite()).toBe(1)
     await vi.advanceTimersByTimeAsync(2000)
     expect(limite()).toBe(4)
-    // um traco novo atras do travado recomeca o prazo quando sai
+    // um traco novo atras do travado passa na frente quando sai
     void salvarPintura(d, 'n', { confirmada: null, versao: null }, vi.fn())
+    expect(limite()).toBe(4)
     responder({ id: 9 } as never)
     await vi.advanceTimersByTimeAsync(0)
+    expect(limite()).toBe(1)
     responder({ id: 9 } as never)
     await salvo
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(limite()).toBe(4)
 
     // a criacao que falhou: entre uma tentativa e outra nao ha nada a caminho
     let tentativa!: { falhar: (e: Error) => void; certo: (s: never) => void }
