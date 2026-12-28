@@ -43,7 +43,7 @@ ESTUDO = "1.2.826.0.1.3680043.8.498.999.1"
 SERIE = "1.2.826.0.1.3680043.8.498.999.2"
 
 
-def _corte(k: int, modalidade="CT") -> bytes:
+def _corte(k: int, modalidade="CT", marca: tuple[int, int] | None = None) -> bytes:
     meta = FileMetaDataset()
     meta.MediaStorageSOPClassUID = CTImageStorage
     meta.MediaStorageSOPInstanceUID = generate_uid()
@@ -66,6 +66,8 @@ def _corte(k: int, modalidade="CT") -> bytes:
     if 10 <= k < 30:
         yy, xx = np.mgrid[0:LINHAS, 0:COLUNAS]
         img[(yy - 20) ** 2 + (xx - 35) ** 2 <= 9] = 2524  # "dente" 1500 HU
+        if marca:  # (coluna, linha): bem mais clara que o dente
+            img[(yy - marca[1]) ** 2 + (xx - marca[0]) ** 2 <= 9] = 4024
     ds.PixelData = img.tobytes()
     buf = io.BytesIO()
     ds.save_as(buf, enforce_file_format=True)
@@ -222,6 +224,24 @@ def test_panoramica_diz_o_lado_do_paciente(client, criar_usuario, tomografia, or
     e2, d2 = (letra(c) for c in cantos(b))
     assert np.array_equal(d1, d2) and np.array_equal(e1, e2) and not np.array_equal(d1, e1)
     assert e1[0].all() and not d1[0].all()  # o alto do E e uma reta inteira; o do D e arredondado
+
+
+@pytest.mark.parametrize("coluna, linha, lado", [(50, 28, "E"), (20, 28, "D")])
+@pytest.mark.parametrize("invertida", [False, True])
+def test_marca_so_de_um_lado_fica_do_lado_da_letra(client, criar_usuario, tomografia, orthanc_falso, monkeypatch, coluna, linha, lado, invertida):
+    """RDX-128: o conteudo da imagem, e nao so a letra. As colunas do axial crescem para a esquerda do
+    paciente: a marca da coluna 50 (de 70) e do lado esquerdo e tem de sair na metade que leva o E."""
+    monkeypatch.setattr(orthanc_client, "obter_arquivo_instancia",
+                        lambda oid: _corte(int(oid.split("-")[1]), marca=(coluna, linha)))
+    r = _gerar(client, _cab(client, criar_usuario), tomografia, pontos_px=PONTOS[::-1] if invertida else PONTOS)
+    assert r.status_code == 201, r.text
+    ds = dcmread(io.BytesIO(orthanc_falso[0]))
+    meio = ds.pixel_array[ds.Rows // 3: 2 * ds.Rows // 3].astype(float)  # sem as letras, que ficam no alto
+    marca = int(meio.mean(axis=0).argmax())
+    assert abs(marca - ds.Columns / 2) > ds.Columns / 8  # fora do centro: o teste diz mesmo o lado
+    # PatientOrientation diz para onde crescem as colunas: L = a direita da imagem e a esquerda do paciente
+    direita_da_imagem = {"L": "E", "R": "D"}[ds.PatientOrientation[0]]
+    assert (marca > ds.Columns / 2) == (direita_da_imagem == lado)
 
 
 @pytest.mark.parametrize("perfil", [UserRole.estudante, UserRole.professor, UserRole.suporte, UserRole.pesquisador])
