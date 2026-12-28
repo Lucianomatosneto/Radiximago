@@ -711,8 +711,10 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao({ classe: 'tela-estacao' }) // pergunta com o tema escuro da Estacao
 
   // ---------------------------------------------------------------- series
+  const listaNaoVeio = useRef(false)
   useEffect(() => {
     let vivo = true
+    listaNaoVeio.current = false
     import('../../lib/estacao/dados')
       .then(({ listarSeries, eVolume }) => listarSeries(estudo).then((todas) => ({ todas, eVolume })))
       .then(({ todas, eVolume }) => {
@@ -722,7 +724,11 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         if (!volumes.length) setErro(t('erroSemVolume'))
         else if (!serie || !volumes.some((s) => s.uid === serie)) setSerie(volumes[0].uid)
       })
-      .catch((e: Error) => vivo && setErro(e.message === 'sem-permissao' ? t('erroPermissao') : t('erroCarregar')))
+      .catch((e: Error) => {
+        if (!vivo) return
+        listaNaoVeio.current = true
+        setErro(e.message === 'sem-permissao' ? t('erroPermissao') : t('erroCarregar'))
+      })
     return () => {
       vivo = false
     }
@@ -847,7 +853,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   /** a rede caiu ao abrir (RDX-142): pede de novo so o que faltou, no mesmo lugar */
   function tentarAbrirDeNovo() {
     setErro('')
-    if (!series.length) setRecarregarSeries((n) => n + 1)
+    if (listaNaoVeio.current) setRecarregarSeries((n) => n + 1)
     if (exameNaoAbriu.current) setVezQueAbriu((n) => n + 1)
   }
 
