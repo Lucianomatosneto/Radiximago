@@ -428,10 +428,25 @@ const ERRO_NORMAL = 2
 /** queda de tom, em dois voxels, que ja e a borda do dente, e nao o contato com o vizinho */
 const QUEDA_DA_BORDA = 28
 
+/** O tom da dentina deste dente: o do meio, entre os do miolo da forma. A polpa e o esmalte sao minoria. */
+function tomDaDentina(forma: Forma, tons: Uint8Array, c: Caixa3d, e: Mm): number {
+  const quantos = new Uint32Array(256)
+  let total = 0
+  // um a cada dois, nas tres direcoes: e so uma mediana
+  for (let k = 0; k < c.cortes; k += 2) for (let j = 0; j < c.linhas; j += 2) for (let x = 0; x < c.colunas; x += 2) {
+    if (forma.lado([(c.coluna + x) * e[0], (c.linha + j) * e[1], (c.corte + k) * e[2]]) !== DENTRO) continue
+    quantos[tons[x + c.colunas * (j + c.linhas * k)]]++
+    total++
+  }
+  let tom = 0
+  for (let soma = quantos[0]; soma < total / 2; soma += quantos[tom]) tom++
+  return tom
+}
+
 /** Os quatro lados sao um guia (RDX-206): um clique 4 voxels para dentro tirava ate um terco da
  *  raiz. Na linha que une cada par de lados, cada ponto vai para a borda da imagem que estiver
  *  perto dele. Sem borda clara (dois dentes encostados), o ponto fica onde a pessoa marcou. */
-function ladosNaBorda(m: MarcasDoDente, tons: Uint8Array, noTubo: Uint8Array, c: Caixa3d, e: Mm): MarcasDoDente {
+function ladosNaBorda(m: MarcasDoDente, daDentina: number, tons: Uint8Array, noTubo: Uint8Array, c: Caixa3d, e: Mm): MarcasDoDente {
   const passo = Math.min(...e)
   const naBorda = (p: Voxel, oposto: Voxel): Voxel => {
     const linha: Mm = [(p.coluna - oposto.coluna) * e[0], (p.linha - oposto.linha) * e[1], (p.corte - oposto.corte) * e[2]]
@@ -449,8 +464,6 @@ function ladosNaBorda(m: MarcasDoDente, tons: Uint8Array, noTubo: Uint8Array, c:
     }
     const longe = Math.ceil((PERTO_DO_LADO * largura) / passo) + 1
     const perfil = Array.from({ length: 2 * longe + 1 }, (_, i) => tom((i - longe) * passo))
-    // tres lugares: o primeiro pode cair na polpa, que e escura
-    const daDentina = Math.max(...perfil.slice(0, 3).map((v) => v ?? 0))
     let [melhor, quanto] = [0, 0]
     for (let i = 3; i < perfil.length - 1; i++) {
       const [antes, aqui, depois] = [perfil[i - 1], perfil[i], perfil[i + 1]]
@@ -488,8 +501,9 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
   }
   const tons = paraTons(alisar(valores, c))
   aoAndar?.(0.15)
-  const forma = formaEsperada(ladosNaBorda(marcas, tons, noTubo, c, e), e) ?? formaEsperada(marcas, e)
-  if (!forma) throw new Error('juntos') // caixaDoDente ja recusou estes pontos
+  const marcada = formaEsperada(marcas, e)
+  if (!marcada) throw new Error('juntos') // caixaDoDente ja recusou estes pontos
+  const forma = formaEsperada(ladosNaBorda(marcas, tomDaDentina(marcada, tons, c, e), tons, noTubo, c, e), e) ?? marcada
   const extras = (marcas.extras ?? []).map((p) => ({ ...p, raio: forma.raioDoExtra }))
   const miolo: number[] = []
   for (let k = 0, i = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let x = 0; x < nx; x++, i++) {
