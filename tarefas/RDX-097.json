@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "bloqueada",
   "depende_de": [
     "RDX-040"
   ],
@@ -44,6 +44,11 @@
       "quando": "2026-12-28T07:02:33+00:00",
       "quem": "Rodada Radix 2026-12-28 01h",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-28T07:35:40+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "bloqueada: 3 versoes reprovadas (PR 770 em rascunho, sem integrar). Os 5 pontos da tarefa e as perdas apontadas estao resolvidos com teste, menos um caso raro: o apagar chega ao servidor, a resposta se perde, e a tentativa seguinte nao rele o exame. Correcao ja testada pelo revisor, em criarComTraco (pinturaPendente.ts): marcar 'apagando' antes de t.apagar e, na volta, se a estrutura nao for mais achada, chamar conferirExameDeNovo; incluir o teste REV12. Destravar: o Luciano liberar mais uma tentativa, a partir do ramo tarefa/rdx-097-desenhos-recusados."
     }
   ]
 }
