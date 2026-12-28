@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "os 5 pontos com teste"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 771,
-  "evidencias": [],
+  "evidencias": [
+    "PR 771, sha 1789db89; os 5 pontos com teste; bancada do revisor: 37 passaram, com placa fraca simulada em 3 densidades de tela; revisao separada aprovada na 2a versao"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-28T07:42:23+00:00",
       "quem": "Rodada Radix 2026-12-28 01h",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-28T08:39:55+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "concluida: integrado em redesign-ui; nao publicado"
     }
   ]
 }
