@@ -687,7 +687,7 @@ def marcar_canal(
         )
         enviados = [orthanc_client.enviar_instancia(gerar_instancia(
             pano_ds, desenho_canal.panoramica_com_canal(pano, pedido.tracados), passo, uid_pano, numero,
-            "RADIX - Panorâmica com canal (TC)", 1, derivacao,
+            "RADIX - Panorâmica com canal (TC)", 1, derivacao, lados=lados_da_curva(params.get("pontos_px") or []),
         ))["ID"]]
         for i, oid in enumerate(rec.instancias_orthanc[1:1 + rec.total_cortes], start=1):
             corte = _ler_derivada(oid)
