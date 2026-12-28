@@ -20,5 +20,26 @@
       "Ja existia: em serie gravada em coronal, ocultar as linhas, mudar o axial e mostrar de novo faz o coronal pular de 60 para 101 de 120."
     ],
     "quando": "2026-12-28T10:25:20+00:00"
+  },
+  {
+    "pr": 775,
+    "sha": "f235b6fbc0714070b25fcd562bdf9a1b0ed786c2",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 775)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os quatro itens e os dois critérios da tarefa estão atendidos no código. O defeito da revisão anterior foi corrigido: com o exame aberto e só a lista de séries perdida, 'Tentar de novo' pede a lista e não reabre o exame (conferido com sonda no vitest).",
+      "arquitetura": "A diferença é uma ref (listaNaoVeio) no efeito das séries de EstacaoTrabalho.tsx, no mesmo padrão de exameNaoAbriu. Sem dependência nova.",
+      "seguranca": "Lida a diferença inteira: só estado de tela. Nenhuma rota, permissão ou dado novo; sem permissão, o botão continua sem aparecer (teste do PR).",
+      "desempenho": "A correção só faz um pedido da lista quando ela faltou. Não medi tempos.",
+      "qualidade": "listaNaoVeio é ligada na falha e desligada a cada novo pedido; tentarAbrirDeNovo agora pede só o que faltou, como diz o comentário.",
+      "testes": "Executei telas/estacao.test.tsx: 114 passam e 1 FALHA, justamente o teste novo da correção ('gerou a série e a lista não veio'). Falhou em todas as 11 execuções (sozinho, no grupo RDX-142 e no arquivo inteiro): há dois botões 'Tentar de novo' na tela e findByRole exige um só. Restringindo a busca ao aviso, numa cópia temporária, ele passa 3 de 3, e falha se a correção for retirada. npx tsc --noEmit sem erro. Não rodei a suíte inteira nem consegui ler as verificações do GitHub.",
+      "regressoes": "A diferença não toca na abertura da cena, por isso não repeti a bancada. Na versão 0c66231e, com motor real, passaram a troca de série com imagem invertida e linhas ocultas, a queda da rede ao trocar de série, calibracao-guiada e segmentar-nos-quadros (12 testes). Não ensaiei no motor real a nitidez, a suavização, nem Recarregar imagem com filtros ligados."
+    },
+    "achados": [
+      "1 (motivo da reprovação): o teste novo da correção falha sempre. O outro botão 'Tentar de novo' da tela é de outro aviso, que aparece no cenário do teste. Correção: buscar o botão dentro do aviso 'Não foi possível carregar as imagens' (within no role=alert desse texto) e, no fim, conferir que esse aviso sumiu, em vez de exigir que não haja nenhum botão com o nome. O código da tela não precisa mudar.",
+      "2 (menor, mantido por decisão do autor): o aviso diz 'Tente de novo.' e o botão repete 'Tentar de novo'."
+    ],
+    "quando": "2026-12-28T10:31:24+00:00"
   }
 ]
