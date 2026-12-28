@@ -2562,6 +2562,7 @@ it.each([
   ['o atalho da régua', () => fireEvent.keyDown(window, { key: 'd' })],
   ['trocar de modo', () => fireEvent.click(modo('Ver'))],
   ['abrir a Ficha', () => fireEvent.click(screen.getByRole('button', { name: 'Ficha' }))],
+  ['recolher o painel (RDX-193)', () => fireEvent.keyDown(window, { key: 'p' })],
 ])('RDX-095: %s para a marcação do canal e da arcada, porque o botão de parar sai da vista', async (_n, sair) => {
   window.localStorage.setItem(NOVA, '1')
   try {
@@ -2584,6 +2585,25 @@ it.each([
     sair()
     expect(tracar.getAttribute('aria-pressed')).toBe('false')
   } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})
+
+// RDX-193: vale o tamanho da Estacao, nao o da janela (1024 x 768 neste ambiente)
+it.each([
+  ['embutida e estreita numa janela larga', 390, 700, true],
+  ['larga', 900, 700, false],
+  ['celular deitado: embaixo sobraria so uma faixa de imagem', 600, 360, false],
+])('RDX-193: %s (%i x %i) → painel embaixo: %s', async (_n, largura, altura, embaixo) => {
+  const medida = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return (this.hasAttribute('data-estacao') ? new DOMRect(0, 0, largura, altura) : new DOMRect()) as DOMRect
+  })
+  window.localStorage.setItem(NOVA, '1')
+  try {
+    await abrir({ embutida: true })
+    expect(document.querySelector('[data-estacao]')!.hasAttribute('data-painel-embaixo')).toBe(embaixo)
+  } finally {
+    medida.mockRestore()
     window.localStorage.removeItem(NOVA)
   }
 })

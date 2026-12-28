@@ -109,3 +109,40 @@ test('no celular, o painel fica embaixo e a imagem usa a largura toda', async ({
   expect(rodape.y + rodape.height).toBeLessThanOrEqual(844)
   expect(rodape.height).toBeLessThan(40)
 })
+
+// RDX-193: nenhum botao da barra do alto sai da tela, e a imagem nao vira uma faixa
+for (const [width, height] of [[360, 740], [390, 844], [480, 800], [600, 360]] as const) {
+  test(`RDX-193: em ${width} x ${height}, os botoes do alto e a imagem cabem`, async ({ page }) => {
+    await abrir(page)
+    await trocar(page)
+    await page.setViewportSize({ width, height })
+    const painel = page.getByRole('complementary', { name: 'Painel de ajustes' })
+    if (!(await painel.isVisible())) await page.locator('[data-modo="ver"]').click()
+    await expect(painel).toBeVisible()
+    const fora = () => page.evaluate(() => [...document.querySelectorAll('[data-estacao] > header button')]
+      .filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.left < 0 || r.right > window.innerWidth) })
+      .map((b) => b.getAttribute('aria-label') ?? b.textContent))
+    await expect.poll(fora).toEqual([])
+    const q = (await page.locator('[data-estacao] > main').boundingBox())!
+    expect(q.height).toBeGreaterThan(height * 0.4)
+    expect(q.width).toBeGreaterThan(280)
+    await semDeformar(page, `${width} x ${height}`)
+    await foto(page, `rdx-193-${width}x${height}`)
+    await page.getByRole('button', { name: 'Recolher o painel' }).click()
+    await expect(painel).toBeHidden()
+    await semDeformar(page, 'painel recolhido')
+  })
+}
+
+test('RDX-193: Estação estreita dentro de uma janela larga usa a arrumação de celular', async ({ page }) => {
+  await abrir(page)
+  await trocar(page)
+  const painel = page.getByRole('complementary', { name: 'Painel de ajustes' })
+  if (!(await painel.isVisible())) await page.locator('[data-modo="ver"]').click()
+  await page.locator('[data-estacao]').evaluate((e: HTMLElement) => { e.style.right = 'auto'; e.style.width = '420px' })
+  const quadros = page.locator('[data-estacao] > main')
+  await expect.poll(async () => (await quadros.boundingBox())!.width).toBeGreaterThan(330)
+  const [q, p] = [(await quadros.boundingBox())!, (await painel.boundingBox())!]
+  expect(p.y).toBeGreaterThanOrEqual(q.y + q.height)
+  await semDeformar(page, 'estreita numa janela larga')
+})
