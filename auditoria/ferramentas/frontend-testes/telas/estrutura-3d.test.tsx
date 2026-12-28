@@ -18,6 +18,7 @@ import { montarTela, servidorFalso } from './apoio/montar'
 const cena = vi.hoisted(() => ({
   mostrar: vi.fn(() => ({ triangulos: 1234, tamanhoMm: [20.04, 24, 79.5] })),
   opacidade: vi.fn(),
+  cor: vi.fn(),
   vista: vi.fn(),
   redimensionar: vi.fn(),
   foto: vi.fn(async () => 'data:image/png;base64,AAAA'),
@@ -177,6 +178,30 @@ describe('estrutura em 3D', () => {
       expect(fechou).not.toHaveBeenCalled()
       fireEvent.keyDown(document.body, { key: 'Escape' })
       expect(fechou).toHaveBeenCalledTimes(1)
+    })
+
+    // RDX-179
+    it('dente abre branco, outra estrutura na cor da pintura; dá para trocar, sem remontar o 3D', async () => {
+      servidorFalso({ 'GET /segmentacoes/ficha/1/estrutura3d?*': { corpo: { ...DADOS, cor: '#e69f00' } } })
+      const { unmount } = montarTela(<Estrutura3d curationId={1} nome="Dente 36" onFechar={() => undefined} />)
+      await screen.findByText('Superfície com 1234 triângulos')
+      expect(cena.cor).toHaveBeenLastCalledWith('#f2efe6')
+      expect(screen.getByRole('button', { name: 'Branca' }).getAttribute('aria-pressed')).toBe('true')
+      const montagens = cena.mostrar.mock.calls.length
+      fireEvent.click(screen.getByRole('button', { name: 'A da pintura' }))
+      expect(cena.cor).toHaveBeenLastCalledWith('#e69f00')
+      fireEvent.change(screen.getByLabelText('Cor do 3D', { selector: 'input' }), { target: { value: '#00ff00' } })
+      expect(cena.cor).toHaveBeenLastCalledWith('#00ff00')
+      expect(cena.mostrar).toHaveBeenCalledTimes(montagens)
+      // continua a escolhida ao atualizar
+      fireEvent.click(screen.getByRole('button', { name: 'Atualizar o 3D' }))
+      await waitFor(() => expect(cena.mostrar.mock.calls.length).toBeGreaterThan(montagens))
+      expect(cena.cor).toHaveBeenLastCalledWith('#00ff00')
+      unmount()
+      servidorFalso({ 'GET /segmentacoes/ficha/1/estrutura3d?*': { corpo: { ...DADOS, nome: 'Canal radicular 36', cor: '#e69f00' } } })
+      montarTela(<Estrutura3d curationId={1} nome="Canal radicular 36" onFechar={() => undefined} />)
+      await screen.findByText('Superfície com 1234 triângulos')
+      expect(cena.cor).toHaveBeenLastCalledWith('#e69f00')
     })
 
     // RDX-178: a janela abre sozinha, com o foco ainda atras. A Estacao trocava de ferramenta por baixo

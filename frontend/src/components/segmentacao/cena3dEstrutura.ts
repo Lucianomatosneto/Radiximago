@@ -45,6 +45,8 @@ const VISTAS: Record<Vista3d, { de: [number, number, number]; cima: [number, num
 export interface Cena3dEstrutura {
   mostrar(e: Estrutura3d, opcoes: { suavizar: boolean }): { triangulos: number; tamanhoMm: [number, number, number] | null }
   opacidade(valor: number): void
+  /** a cor do 3D e da foto (#rrggbb); a pintura nos cortes nao muda */
+  cor(hex: string): void
   vista(v: Vista3d): void
   redimensionar(): void
   /** PNG da tela (data URL) */
@@ -98,7 +100,9 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
   const mapper = vtkMapper.newInstance()
   const ator = vtkActor.newInstance()
   ator.setMapper(mapper)
-  ator.getProperty().setSpecular(0.3)
+  // luz contida: com brilho forte, o meio do dente branco estourava e o relevo sumia (RDX-179)
+  ator.getProperty().setDiffuse(0.9)
+  ator.getProperty().setSpecular(0.08)
   ator.getProperty().setSpecularPower(20)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let superficie: any = null
@@ -138,7 +142,6 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
         superficie = cubos
       }
       mapper.setInputConnection(superficie.getOutputPort())
-      ator.getProperty().setColor(...corRgb(e.cor))
       if (!noPalco) {
         renderer.addActor(ator)
         noPalco = true
@@ -154,6 +157,10 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
     },
     opacidade(valor) {
       ator.getProperty().setOpacity(Math.min(1, Math.max(0.1, valor)))
+      renderWindow.render()
+    },
+    cor(hex) {
+      ator.getProperty().setColor(...corRgb(hex))
       renderWindow.render()
     },
     vista,

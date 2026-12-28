@@ -3014,7 +3014,7 @@
       "salvar": "Save the result",
       "baixarStl": "Download 3D model (STL)",
       "foto": "3D snapshot (PNG)",
-      "stlDica": "The STL is in millimetres, in the same position as the original CT: it opens in 3D and 3D-printing software.",
+      "stlDica": "The STL is in millimetres, in the same position as the original CT: it opens in 3D and 3D-printing software. STL files do not store color.",
       "tamanho": "Fits in a box of {x} × {y} × {z} mm",
       "stlBaixado": "STL downloaded: {arquivo}",
       "semEscala": {
@@ -3038,7 +3038,10 @@
       "publicar": "Publish {nome} to the collection",
       "publicarDica": "Publish {nome} to the official collection (everyone sees it); your personal copy is kept",
       "publicando": "publishing…",
-      "publicadoOk": "'{nome}' published to the collection ({total})"
+      "publicadoOk": "'{nome}' published to the collection ({total})",
+      "cor": "3D color",
+      "corBranca": "White",
+      "corDaPintura": "Paint color"
     },
     "limiar": {
       "titulo": "Density (HU)",

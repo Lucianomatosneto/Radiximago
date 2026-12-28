@@ -19,7 +19,7 @@ import { createPortal } from 'react-dom'
 import { useLugarDaJanela } from '../useLugarDaJanela'
 import { useFormatter, useTranslations } from 'next-intl'
 import { Box, Camera, Download, RefreshCw, X } from 'lucide-react'
-import { buscarEstrutura3d, nomeArquivo3d, type Estrutura3d as Dados3d } from '../../lib/segmentacao3d'
+import { BRANCO_DO_DENTE, buscarEstrutura3d, ehDente, nomeArquivo3d, type Estrutura3d as Dados3d } from '../../lib/segmentacao3d'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import type { Cena3dEstrutura, Vista3d } from './cena3dEstrutura'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, FOCO, FUNDO, VIDRO } from '../estacao/estilo'
@@ -50,6 +50,8 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
   const [interpolar, setInterpolar] = useState(true)
   const [suavizar, setSuavizar] = useState(true)
   const [opacidade, setOpacidade] = useState(1)
+  /** RDX-179: null = a de abrir (dente, branco; o resto, a cor da pintura) */
+  const [corEscolhida, setCor] = useState<string | null>(null)
   const [triangulos, setTriangulos] = useState(0)
   const [tamanhoMm, setTamanhoMm] = useState<[number, number, number] | null>(null)
   const [versao, setVersao] = useState(0)
@@ -96,6 +98,10 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
       vivo = false
     }
   }, [curationId, nome, interpolar, versao, pessoal])
+
+  const cor = corEscolhida ?? (dados && ehDente(dados) ? BRANCO_DO_DENTE : dados?.cor ?? BRANCO_DO_DENTE)
+  // antes da superficie, e separado dela: trocar a cor nao remonta o 3D
+  useEffect(() => { if (dados) cenaRef.current?.cor(cor) }, [cor, dados, pronta])
 
   useEffect(() => {
     if (!pronta || !dados || !cenaRef.current) return
@@ -215,6 +221,19 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
               {t('opacidade', { pct: Math.round(opacidade * 100) })}
               <input type="range" min={10} max={100} value={Math.round(opacidade * 100)} onChange={(e) => setOpacidade(Number(e.target.value) / 100)} className="w-full accent-brand" />
             </label>
+            {dados && (
+              <div role="group" aria-label={t('cor')} className="flex flex-wrap items-center gap-1.5">
+                <label className="flex flex-1 items-center gap-2 text-slate-300">
+                  {t('cor')}
+                  <input type="color" value={cor} onChange={(e) => setCor(e.target.value)} className={`h-6 w-9 cursor-pointer rounded border border-white/20 bg-transparent p-0.5 ${FOCO}`} />
+                </label>
+                {[['corBranca', BRANCO_DO_DENTE], ['corDaPintura', dados.cor]].map(([texto, valor]) => (
+                  <button key={texto} type="button" aria-pressed={cor === valor} onClick={() => setCor(valor)} className={`rounded-lg px-2 py-1 ${cor === valor ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
+                    {t(texto as 'corBranca' | 'corDaPintura')}
+                  </button>
+                ))}
+              </div>
+            )}
             <label className="flex items-start gap-2 text-slate-300">
               <input type="checkbox" checked={interpolar} onChange={(e) => setInterpolar(e.target.checked)} className="mt-0.5 accent-brand" />
               <span>{t('interpolar')}</span>
