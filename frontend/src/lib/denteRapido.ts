@@ -436,12 +436,12 @@ function ladosNaBorda(m: MarcasDoDente, tons: Uint8Array, noTubo: Uint8Array, c:
   const naBorda = (p: Voxel, oposto: Voxel): Voxel => {
     const linha: Mm = [(p.coluna - oposto.coluna) * e[0], (p.linha - oposto.linha) * e[1], (p.corte - oposto.corte) * e[2]]
     const [largura, para] = [Math.hypot(...linha), unitario(linha)]
-    // tres linhas lado a lado e tres cortes: o grao de um voxel nao decide
-    const deLado = Math.abs(para[0]) > Math.abs(para[1]) ? [0, 1] : [1, 0]
+    // tres linhas lado a lado, em esquadro com esta, e tres cortes: o grao de um voxel nao decide
+    const deLado = [-para[1], para[0]]
     const tom = (t: number): number | null => {
       let soma = 0
       for (const k of [-1, 0, 1]) for (const z of [-1, 0, 1]) {
-        const i = lugarNaCaixa({ coluna: Math.round(p.coluna + (t * para[0]) / e[0]) + k * deLado[0], linha: Math.round(p.linha + (t * para[1]) / e[1]) + k * deLado[1], corte: Math.round(p.corte + (t * para[2]) / e[2]) + z }, c)
+        const i = lugarNaCaixa({ coluna: Math.round(p.coluna + (t * para[0] + k * passo * deLado[0]) / e[0]), linha: Math.round(p.linha + (t * para[1] + k * passo * deLado[1]) / e[1]), corte: Math.round(p.corte + (t * para[2]) / e[2]) + z }, c)
         if (i < 0 || !noTubo[i]) return null
         soma += tons[i]
       }
@@ -456,6 +456,11 @@ function ladosNaBorda(m: MarcasDoDente, tons: Uint8Array, noTubo: Uint8Array, c:
       const [antes, aqui, depois] = [perfil[i - 1], perfil[i], perfil[i + 1]]
       if (antes === null || aqui === null || depois === null) continue // fora da linha escudo
       const [atras, adiante] = [perfil.slice(i - 3, i), perfil.slice(i + 1, i + 4)].map((v) => v.filter((x) => x !== null))
+      // O tom cai e volta antes do clique: e o canal ou a polpa, com a dentina dos dois lados. So e um
+      // vao entre dois dentes, com o clique ja no vizinho, se antes dele vem o esmalte
+      const voltou = perfil.slice(i + 1, longe + 1).some((v) => v !== null && v >= daDentina - BORDA)
+      const temEsmalte = perfil.slice(0, i).some((v) => v !== null && v >= daDentina + BORDA)
+      if (voltou && !temEsmalte) continue
       // a borda desce abaixo do tom de dentro; do esmalte para a dentina (a do vizinho, ali) nao e borda
       const queda = Math.min(...adiante) < daDentina - QUEDA_DA_BORDA && antes - depois >= QUEDA_DA_BORDA ? antes - depois : 0
       // dois dentes encostados: o vale raso entre os dois esmaltes. Vale fundo e um vao, e a borda vem antes

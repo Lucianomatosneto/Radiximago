@@ -232,6 +232,20 @@ describe('dente rápido na boca sintética', () => {
     }
   }, 120_000)
 
+  // Revisao do PR 788: o ponto certo ia para o canal, 7 voxels para dentro (Dice de 0,84 para 0,41)
+  it.each(TIPOS)('%s com os lados marcados certos, mas na raiz: o canal não é tomado como borda', (tipo) => {
+    for (const osso of ['comum', 'parecido', 'casca'] as const) for (const inclina of [[0.1, -0.15], [0.1, -0.4]] as [number, number][]) {
+      const b = boca(tipo, { osso, grao: 150, inclina })
+      const { coroa, mesial } = b.marcas
+      const { ponta } = comoNaTela(b)
+      for (const v of [0.45, 0.5, 0.55, 0.6]) {
+        const marcas = ladosNoMesmoCorte(b, b.marcas, Math.round(coroa.corte + (ponta - coroa.corte) * v) - mesial.corte)
+        // um pouco abaixo do pior medido
+        expect(dice(b, calcularDente(pedidoDe(b, marcas))), `osso ${osso}, inclinado ${inclina}, altura ${v}`).toBeGreaterThan(tipo === 'preMolarInferior' ? 0.76 : 0.85)
+      }
+    }
+  }, 120_000)
+
   // o esmalte continua no do dente vizinho, sem borda, e ia para ele: faltavam ate 19% da coroa
   it.each(TIPOS)('%s encostado nos vizinhos: a coroa sai com o esmalte dos lados, e sem o do vizinho', (tipo) => {
     for (const inclina of [[0.1, -0.15], [0.1, -0.4], [0.1, 0.4]] as [number, number][]) {
