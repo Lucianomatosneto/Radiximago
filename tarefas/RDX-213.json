@@ -1,0 +1,27 @@
+{
+  "id": "RDX-213",
+  "titulo": "Teste da nova tela no celular mede antes de a tela se arrumar",
+  "descricao": "A parte estacao-3 da bancada falhou em 28/12 nos PRs 788, 789 (duas vezes) e 791, em nova-tela.spec.ts:89 e :115: largura 69 (esperado >300) e 279 (esperado >280). O teste muda o tamanho da janela e le a largura uma vez so, antes de o ResizeObserver de useFormaDaEstacao trocar a arrumacao. Os 3 PRs integrados passaram em nova execucao. Conferir se a tela sempre chega a largura certa.",
+  "prioridade": "P2",
+  "categoria": "testes",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "O teste espera a arrumacao terminar, sem afrouxar os limites, e continua reprovando se a arrumacao de celular nao entrar"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T23:02:20+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
