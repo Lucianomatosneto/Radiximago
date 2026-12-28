@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "testes",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "O teste espera a arrumacao terminar, sem afrouxar os limites, e continua reprovando se a arrumacao de celular nao entrar"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Conversa viva 2026-12-28",
+  "reservada_em": "2026-12-28T23:08:44+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-28T23:08:42+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "planejada: Causa reproduzida: com a arrumacao atrasada 600 ms, o teste antigo da 69 e 279, como no GitHub"
+    },
+    {
+      "quando": "2026-12-28T23:08:44+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
