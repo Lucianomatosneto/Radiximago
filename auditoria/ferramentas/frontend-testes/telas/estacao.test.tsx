@@ -253,6 +253,14 @@ it('serie com cortes inclinados: o 1o quadro se chama "Plano da série"', async 
   expect(within(screen.getByRole('region', { name: 'Axial' })).getByText('Plano da série')).toBeTruthy()
 })
 
+it('RDX-200: em série gravada em coronal, cada quadro tem o nome do plano que mostra', async () => {
+  await abrir()
+  await volumeChegou({ nativo: true, mostra: { axial: 'coronal', sagital: 'sagital', coronal: 'axial' } })
+  const quadro = (nome: string) => screen.getByRole('region', { name: nome }).getAttribute('data-plano')
+  expect([quadro('Coronal'), quadro('Sagital'), quadro('Axial')]).toEqual(['axial', 'sagital', 'coronal'])
+  expect(within(screen.getByRole('region', { name: 'Coronal' })).getByText('Plano da série')).toBeTruthy()
+})
+
 it('barra de rolagem dos cortes: aparece no quadro 2D e vai direto ao corte (14/12)', async () => {
   await abrir()
   await volumeChegou({ nativo: true })

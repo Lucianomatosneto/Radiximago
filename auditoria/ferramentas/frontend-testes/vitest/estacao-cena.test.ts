@@ -266,7 +266,7 @@ vi.mock('../../../../frontend/src/lib/estacao/calibracao', () => ({
   buscarEscala: vi.fn(async () => ({ calibracao: null, confirmada: null })),
 }))
 
-import { Cena, contaParaFrente, cortesInclinados, girar, type Plano } from '../../../../frontend/src/lib/estacao/cena'
+import { Cena, contaParaFrente, cortesInclinados, planosDosQuadros, girar, type Plano } from '../../../../frontend/src/lib/estacao/cena'
 import { carregarSerie } from '../../../../frontend/src/lib/estacao/dados'
 import { buscarEscala } from '../../../../frontend/src/lib/estacao/calibracao'
 
@@ -416,6 +416,48 @@ describe('abrir', () => {
     await volumeCompleto()
     expect(ouvintes.aoVolume.mock.calls.at(-1)![0].nativo).toBe(true)
     estado.planos = {}
+  })
+
+  // RDX-200: em serie gravada em coronal, dois quadros mostravam o coronal e nenhum o axial
+  it.each([
+    ['coronal', [1, 0, 0, 0, 0, -1, 0, 1, 0], { sagital: 'sagittal', coronal: 'axial' }],
+    ['sagital', [0, 1, 0, 0, 0, -1, 1, 0, 0], { sagital: 'coronal', coronal: 'axial' }],
+    ['axial inclinada', [1, 0, 0, 0, 0.8, 0.6, 0, -0.6, 0.8], { sagital: 'sagittal', coronal: 'coronal' }],
+  ])('serie gravada em %s: os quadros mostram tres planos diferentes', async (_n, direcao, esperado) => {
+    estado.planos['wadors:a'] = { rowCosines: direcao.slice(0, 3), columnCosines: direcao.slice(3, 6) }
+    estado.direcao = direcao as never
+    try {
+      await abrirCena()
+      expect(estado.orientacoes).toMatchObject({ axial: 'acquisition', ...esperado })
+    } finally {
+      estado.planos = {}
+      estado.direcao = undefined
+    }
+  })
+
+  it('RDX-200: medida ou marca guardada antes abre no quadro que hoje mostra o plano dela', async () => {
+    estado.planos['wadors:a'] = { rowCosines: [1, 0, 0], columnCosines: [0, 0, -1] }
+    estado.direcao = [1, 0, 0, 0, 0, -1, 0, 1, 0] as never
+    try {
+      const { cena } = await abrirCena()
+      const interno = cena as unknown as { normaisIniciais: Record<string, number[]> }
+      interno.normaisIniciais = { axial: [0, -1, 0], sagital: [1, 0, 0], coronal: [0, 0, -1] }
+      expect(cena.quadroDoGuardado('coronal', [0, -1, 0])).toBe('axial') // feita quando ele mostrava o coronal
+      expect(cena.quadroDoGuardado('coronal', [0, 0, 1])).toBe('coronal')
+      expect(cena.quadroDoGuardado('sagital', [0.9, 0.1, 0])).toBe('sagital')
+      expect(cena.quadroDoGuardado('sagital', null)).toBe('sagital')
+    } finally {
+      estado.planos = {}
+      estado.direcao = undefined
+    }
+    const axial = await abrirCena()
+    expect(axial.cena.quadroDoGuardado('coronal', [0, 0, 1])).toBe('coronal') // serie axial: nada muda
+  })
+
+  it('planosDosQuadros: imagem deitada ou direcao que repetiria um plano', () => {
+    expect(planosDosQuadros([0, 0, -1], [1, 0, 0], [0, 1, 0])).toEqual({ axial: 'coronal', sagital: 'axial', coronal: 'sagital' })
+    const r = Math.SQRT1_2 // 45 graus: linha e passo caem no mesmo plano
+    expect(planosDosQuadros([r, r, 0], [0, 0, -1], [r, -r, 0])).toEqual({ axial: 'axial', sagital: 'sagital', coronal: 'coronal' })
   })
 
   it('cortesInclinados: axial reto ou sem metadados = nao', () => {
