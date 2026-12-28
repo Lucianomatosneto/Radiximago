@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "planejada",
+  "estado": "backlog",
   "depende_de": [],
   "criterios": [
     "Desenhar em qualquer dos tres quadros; o limite que vale aparece nos tres; tela e servidor com a mesma conta; todas as ferramentas, a semente em 3D e o Dente rapido respeitam; linhas ja guardadas continuam iguais; migracao so acrescenta, ida e volta testadas; textos nos 4 idiomas"
@@ -27,6 +27,11 @@
       "quando": "2026-12-28T15:41:12+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "planejada: pedido do Luciano"
+    },
+    {
+      "quando": "2026-12-28T15:41:35+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "backlog: volta so para anotar o desenho tecnico"
     }
   ]
 }
