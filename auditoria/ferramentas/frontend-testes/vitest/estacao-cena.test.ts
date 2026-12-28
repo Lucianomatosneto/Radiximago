@@ -1462,6 +1462,15 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     expect(ouvintes.aoCursor).not.toHaveBeenCalled()
   })
 
+  it('RDX-148: sem tamanho de pixel, o cursor diz coluna, linha e corte em px, e nao mm', async () => {
+    estado.escalaFisica = false
+    estado.volume = { ...volumeSintetico(), imageData: { worldToIndex: (m: number[]) => [m[0] * 2, m[1] * 2, 3], indexToWorld: (i: number[]) => i } } as never
+    const { ouvintes, els } = await abrirCena()
+    await volumeCompleto()
+    els.axial.dispatchEvent(new MouseEvent('mousemove', { clientX: 100, clientY: 20 }))
+    expect(ouvintes.aoCursor.mock.calls.at(-1)![0]).toMatch(/^20 · 4 · 3 px {2}\| {2}1040/)
+  })
+
   it.each([[false, ' (não calibrado)'], [true, ''], [null, '']])('N1-04: com a escala confirmada=%s, os mm sobre a imagem, na lista e no cursor', async (confirmada, marca) => {
     vi.mocked(buscarEscala).mockResolvedValueOnce({ calibracao: null, confirmada })
     const { cena, ouvintes, els } = await abrirCena()

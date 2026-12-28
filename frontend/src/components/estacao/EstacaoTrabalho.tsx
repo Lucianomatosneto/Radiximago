@@ -2003,7 +2003,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                   {i.inclinacao !== null && i.inclinacao !== undefined && i.inclinacao !== 0 && <><br />∠ {numero(i.inclinacao, 1)}°</>}
                   {/* A3 (13/12/2026): série e volume (matriz · voxel · escala) sobre a imagem */}
                   {volume?.dimensoes && volume.espacamento && (
-                    <><br />{volume.dimensoes.join('×')} · {comEscala(`${numero(Math.min(...volume.espacamento), 2)} mm`, volume.escalaConfirmada)} · {volume.escala?.emHu ? 'HU' : t('escalaPropria')}</>
+                    <><br />{volume.dimensoes.join('×')} · {volume.semEscalaFisica ? t('pixelSemTamanho') : comEscala(`${numero(Math.min(...volume.espacamento), 2)} mm`, volume.escalaConfirmada)} · {volume.escala?.emHu ? 'HU' : t('escalaPropria')}</>
                   )}
                 </span>
               )}
@@ -2137,7 +2137,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                 <dt className="text-slate-400">{t('matriz')}</dt>
                 <dd className="text-right font-mono text-slate-200">{volume.dimensoes.join(' × ')}</dd>
                 <dt className="text-slate-400" title={t('voxelDica')}>{t('voxel')}</dt>
-                <dd className="text-right font-mono text-slate-200">{comEscala(`${volume.espacamento.map((e) => numero(e, 2)).join(' × ')} mm`, volume.escalaConfirmada)}</dd>
+                <dd className="text-right font-mono text-slate-200">{volume.semEscalaFisica ? t('pixelSemTamanho') : comEscala(`${volume.espacamento.map((e) => numero(e, 2)).join(' × ')} mm`, volume.escalaConfirmada)}</dd>
                 <dt className="text-slate-400" title={t('escalaDica')}>{t('escala')}</dt>
                 <dd className="text-right text-slate-200">{volume.escala?.emHu ? 'HU' : t('escalaPropria')}</dd>
               </dl>
@@ -2699,7 +2699,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                     </div>
                     {perfilAberto === m.uid && (() => {
                       const perfil = cena.current?.perfilDaMedida?.(m.uid)
-                      return perfil ? <PerfilDensidade comprimentoMm={perfil.comprimentoMm} pontos={perfil.pontos} calibrado={volume?.escalaConfirmada} />
+                      return perfil ? <PerfilDensidade comprimentoMm={perfil.comprimentoMm} pontos={perfil.pontos} calibrado={volume?.escalaConfirmada} emPixels={volume?.semEscalaFisica} />
                         : <p className="text-[11px] text-slate-500">{t('perfil.sem')}</p>
                     })()}
                     </li>
@@ -2759,7 +2759,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
               {volume.reduzido ? t('qualidadeReduzida') : t(detalhe3d === 'simples' ? 'qualidade3dSimples' : 'qualidadeTotal')}
             </span>
           )}
-          {volume?.espacamento && <span>{comEscala(t('voxelCurto', { mm: numero(Math.min(...volume.espacamento), 2) }), volume.escalaConfirmada)}</span>}
+          {volume?.espacamento && <span>{volume.semEscalaFisica ? t('pixelSemTamanho') : comEscala(t('voxelCurto', { mm: numero(Math.min(...volume.espacamento), 2) }), volume.escalaConfirmada)}</span>}
         </span>
       </footer>
       {/* ---- MODO PINTURA (21/12/2026): cobre a Estação com o pintor pessoal ---- */}

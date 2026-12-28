@@ -2296,8 +2296,12 @@ export class Cena {
           const valor = v.getIntensityFromWorld(mundo)
           if (typeof valor !== 'number' || Number.isNaN(valor)) return
           const hu = this.escala ? Math.round(paraHu(this.escala, valor)) : null
+          // sem o tamanho do pixel nao ha posicao em mm: coluna, linha e corte do volume (RDX-148)
+          const onde = this.estadoVolume.semEscalaFisica
+            ? `${(this.volumeAberto()?.imageData?.worldToIndex([...mundo]) ?? []).map((c) => Math.round(c)).join(' · ')} px`
+            : comMarca(`${mundo.map((c) => c.toFixed(1)).join(' · ')} mm`, this.marca())
           this.ouvintes.aoCursor?.(
-            `${comMarca(`${mundo.map((c) => c.toFixed(1)).join(' · ')} mm`, this.marca())}  |  ${Math.round(valor)}${hu !== null ? (this.escala?.emHu ? ' HU' : ` (≈ ${hu} HU)`) : ''}`,
+            `${onde}  |  ${Math.round(valor)}${hu !== null ? (this.escala?.emHu ? ' HU' : ` (≈ ${hu} HU)`) : ''}`,
           )
         } catch { /* fora do volume */ }
       }

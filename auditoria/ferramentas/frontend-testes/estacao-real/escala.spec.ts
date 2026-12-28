@@ -52,4 +52,14 @@ test('RDX-057: exame sem tamanho de pixel abre; na mesma altura mede em px, e de
   await tracar('sagital', [0.4, 0.4], [0.4, 0.6])
   await expect(textos('sagital').filter({ hasText: 'sem escala: calibre o exame' })).toHaveCount(1)
   await foto(page, 'rdx-057-sem-escala')
+  // RDX-148: nem o voxel, nem a posicao do mouse, nem o perfil dizem mm
+  const c = (await page.locator('[data-plano="axial"]').boundingBox())!
+  await page.mouse.move(c.x + c.width * 0.45, c.y + c.height * 0.55)
+  const rodape = page.getByRole('contentinfo')
+  await expect(rodape).toContainText(/\d+ · \d+ · 4[01] px {1,2}\|/)
+  await expect(rodape).not.toContainText('mm')
+  await expect(page.locator('[data-plano="axial"]')).toContainText('pixel sem tamanho no arquivo')
+  await page.getByRole('group', { name: 'Funções do painel' }).getByRole('button', { name: 'Medidas' }).click()
+  await page.getByRole('button', { name: /perfil/i }).first().click()
+  await expect(page.getByRole('img', { name: /^Densidade ao longo de [\d.]+,\d px$/ })).toBeVisible()
 })

@@ -4510,6 +4510,7 @@
     "qualidadeTotal": "Resolução total · sem redução",
     "qualidade3dSimples": "3D com menos detalhe",
     "qualidadeReduzida": "Volume reduzido pela placa de vídeo (memória insuficiente)",
+    "pixelSemTamanho": "pixel sem tamanho no arquivo",
     "voxelCurto": "voxel {mm} mm",
     "voltarLinhas": "Voltar às linhas",
     "mouseDica": "Mouse: esquerdo = ferramenta escolhida · direito = janela · meio = mover · roda = cortes · Ctrl + roda = zoom · duplo clique = ampliar o quadro. No 3D: esquerdo gira, roda dá zoom.",
@@ -5086,10 +5087,10 @@
       "abrir": "Perfil de densidade da medida {n}",
       "dica": "Gráfico da densidade (HU) ao longo da linha: mostra corticais e osso medular",
       "sem": "Perfil indisponível para esta medida.",
-      "grafico": "Densidade ao longo de {mm} mm",
+      "grafico": "Densidade ao longo de {medida}",
       "limiar": "Limiar:",
       "resumo": "Mín {menor} · Máx {maior} · Média {media} HU",
-      "acima": "Acima de {limiar} HU: {mm} mm em {trechos, plural, one {# trecho} other {# trechos}}",
+      "acima": "Acima de {limiar} HU: {medida} em {trechos, plural, one {# trecho} other {# trechos}}",
       "aviso": "Uso educacional: na tomografia de feixe cônico os HU são aproximados."
     },
     "planejamento": {
