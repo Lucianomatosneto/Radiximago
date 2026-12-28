@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Em arcadas sinteticas, dente superior, inferior e molar saem inteiros, sem sair da linha escudo nem dos cortes dela; Dice registrado, tambem com raiz e osso de tons iguais",
@@ -15,9 +15,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 762,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Esperar revisao e as 7 verificacoes; depois integrar e seguir para a RDX-178",
   "historico": [
     {
       "quando": "2026-12-27T15:52:51+00:00",
@@ -38,6 +38,11 @@
       "quando": "2026-12-28T00:04:22+00:00",
       "quem": "Rodada Radix 2026-12-27 20h",
       "o_que": "em_testes: PR 762 aberto, ramo tarefa/rdx-177-conta-dente-rapido; suite das telas rodando"
+    },
+    {
+      "quando": "2026-12-28T00:04:24+00:00",
+      "quem": "Rodada Radix 2026-12-27 20h",
+      "o_que": "em_revisao: Revisao separada pedida para 05556af3"
     }
   ]
 }
