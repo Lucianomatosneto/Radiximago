@@ -571,6 +571,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   const [volume, setVolume] = useState<EstadoVolume | null>(null)
   // RDX-200: em serie gravada em coronal ou sagital, o quadro mostra outro plano do corpo
   const planoMostrado = (p: Plano): Plano => (p === 'tresD' ? p : volume?.mostra?.[p] ?? p)
+  /** o inverso: o quadro que mostra aquele plano do corpo */
+  const quadroQueMostra = (p: Plano): Plano => (volume?.mostra && p !== 'tresD' ? (['axial', 'sagital', 'coronal'] as const).find((q) => volume.mostra![q] === p) ?? p : p)
   const nomeDoPlano = (p: Plano) => t(`plano.${planoMostrado(p)}`)
   const [medidas, setMedidas] = useState<Medida[]>([])
   const [cursor, setCursor] = useState('')
@@ -1039,7 +1041,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   function aplicarProtocolo(p: Protocolo) {
     setProtocolo(p.chave)
     setLayout(p.layout)
-    setAtivo(p.ativo)
+    setAtivo(quadroQueMostra(p.ativo))
     aplicarJanela(p.janela)
     mudarEspessura(p.espessuraMm, p.modo)
     escolher(p.ferramenta)
@@ -1048,12 +1050,15 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
 
   // AULA GUIADA (05/12/2026, Onda 2): o estado da tela vira um passo e volta
   function estadoAula(): EstadoTela {
-    return { layout, quadro: ativo, janela, espessura_mm: espessura, modo }
+    const plano = planoMostrado(ativo)
+    return { layout, quadro: ativo, ...(volume?.mostra && volume.mostra.axial !== 'axial' && plano !== 'tresD' && { mostra: plano }), janela, espessura_mm: espessura, modo }
   }
 
   function aplicarPassoAula(p: PassoAula) {
     setLayout(p.layout)
-    setAtivo(p.quadro)
+    // passo de antes da RDX-200, em serie coronal ou sagital: o 1o quadro ja mostrava os cortes
+    // gravados, e os outros, o plano do proprio nome
+    setAtivo(p.mostra ? quadroQueMostra(p.mostra) : p.quadro === 'axial' ? 'axial' : quadroQueMostra(p.quadro))
     aplicarJanela(p.janela)
     mudarEspessura(p.espessura_mm, p.modo)
     // depois do layout montar os quadros
@@ -1112,7 +1117,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   /** implante no cruzamento das linhas, eixo na vertical da tela do quadro ativo */
   function colocarImplante() {
     const centro = cena.current?.centroDasLinhas()
-    const plano = cena.current?.planoAtual(ativo === 'tresD' ? 'coronal' : ativo)
+    const plano = cena.current?.planoAtual(ativo === 'tresD' ? quadroQueMostra('coronal') : ativo)
     if (!centro || !plano) return
     mudarPlan({ implante: { centro, eixo: plano.cima.map((v) => -v), diametroMm: plan.diametroMm, comprimentoMm: plan.comprimentoMm } })
   }

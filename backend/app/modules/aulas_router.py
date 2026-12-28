@@ -119,6 +119,9 @@ class Passo(BaseModel):
     texto: str = Field("", max_length=TEXTO_MAX)
     layout: Literal["quatro", "principal", "tres", "um"] = "quatro"
     quadro: Literal["axial", "sagital", "coronal", "tresD"] = "axial"  # quadro ativo
+    # RDX-200: o plano do corpo que o quadro mostrava, em serie gravada em coronal ou sagital.
+    # None = serie axial, ou passo de antes, em que o nome do quadro era o do plano
+    mostra: Optional[Literal["axial", "sagital", "coronal"]] = None
     janela: Literal["osso", "partesMoles", "dentes", "implante", "original"] = "osso"
     espessura_mm: float = Field(0.0, ge=0, le=20)
     modo: Literal["mip", "media", "minip"] = "media"
