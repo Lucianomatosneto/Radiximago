@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 779,
+    "sha": "1b5f48cc65e3508c68c7cbd15089e7ed3ac2438a",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 779)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-171 atendida: nome inteiro nas duas listas e lixeira junto do 3D e do Publicar. RDX-183 (1): a afirmação é verdadeira por leitura e histórico: `restaurando.current = null` no ramo em que já há pintura (PintorSegmentacao.tsx, linha 904) veio no commit 3c496862, já em redesign-ui. (2): a justificativa confere com a ordenação por chave, linha 2043. (3) incompleta: vale para pincel, laço e linha escudo, mas não para o arraste de um ponto na ferramenta Pontos, fora dos quadros.",
+      "arquitetura": "Mudança pequena, no componente certo e no padrão de fila que desce, da RDX-170. Porém a condição nova não segue a definição de traço em andamento que o próprio arquivo usa em `recarregar` (linha 1049), que inclui `pontoArrastado.current !== null`.",
+      "seguranca": "Lido o commit inteiro: só aparência e tecla na tela, mais testes e uma linha de documentação; não toca acesso, dados pessoais, anonimização nem servidor.",
+      "desempenho": "Lido: uma comparação a mais ao apertar H e um elemento a mais por linha da lista; nenhuma consulta nova. Não foi medido.",
+      "qualidade": "Código claro, e `npx tsc --noEmit` sem erro. O caso do ponto arrastado falha sem aviso: a correção da pessoa não é aplicada.",
+      "testes": "Executados: pintor-segmentacao.test.tsx (185 passaram) e a bancada nome-da-estrutura (2 passaram). Sem a correção do H, o teste RDX-183 falha; com o componente de antes, o RDX-171 da bancada falha (26 px cortados). Falta teste do H com ponto arrastado, e nenhum teste do PR cobre a lixeira. Suíte inteira não executada.",
+      "regressoes": "Sondas temporárias que passaram: H durante o traço e mantido depois de soltar (pincel e laço) esconde na repetição da tecla e volta ao soltar; toque cancelado não deixa H preso; nos quadros (axial e sagital, simulados) H não esconde no traço e funciona depois. O quadro coronal não foi testado à parte: usa o mesmo código. Os testes RDX-174 seguem passando. Na bancada em português, larguras 1024, 1278 e 1920, nenhum botão saiu da linha."
+    },
+    "achados": [
+      "MOTIVO DA REPROVAÇÃO. Fora dos quadros, ferramenta Pontos com a área já preenchida: apertar H enquanto arrasta um ponto ainda esconde a pintura e, se o botão for solto com H apertado, a correção não é aplicada nem avisada. `aoSoltar` chama `preencherPontos`, e `podePintar` recusa em silêncio porque `escondendo` está ligado. Medido em sonda: com H, a área ficou em 396 pixels depois do arraste; sem H, o mesmo arraste levou a 643. O ponto aparece no lugar novo, e a pintura fica a antiga. O defeito já existia antes deste PR, mas está dentro do ponto (3), na linha alterada, e o README afirma que H não esconde a pintura no meio de um traço. Correção sugerida: incluir `pontoArrastado.current !== null` na condição de `esconderAteSoltar`, com teste que confira que a área muda.",
+      "Menor: a lixeira que caía sozinha não tem teste. Em sonda na bancada, trocando os textos dos botões na tela, a estrutura antiga a deixava sozinha com 'Continuar aqui' + 'Publicar' (texto em português, de fora dos quadros); a nova, em nenhum dos 5 pares testados, com textos em português, inglês e francês. As telas não foram abertas de fato em outro idioma: a preparação da bancada depende de textos em português.",
+      "Menor: o ponto (1) não tem teste próprio, e a linha do README não diz que ele já estava corrigido. Não consegui ler a descrição do PR; se a justificativa não estiver lá, registre-a na fila. Não reproduzi o travamento antigo."
+    ],
+    "quando": "2026-12-28T12:15:41+00:00"
+  }
+]
