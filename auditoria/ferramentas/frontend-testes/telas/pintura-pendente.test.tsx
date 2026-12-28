@@ -9,7 +9,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
-import { conferirPendentes, criacaoFalhando, criandoEstrutura, criarComTraco, desistirDaPintura, esquecerPendentesDaMemoria, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo } from '../../../../frontend/src/lib/pinturaPendente'
+import { conferirPendentes, criacaoFalhando, criandoEstrutura, criarComTraco, desistirDaPintura, esquecerPendentesDaMemoria, pinturasComFalha, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo } from '../../../../frontend/src/lib/pinturaPendente'
 import { apagarSegmentacaoPessoal, publicarSegmentacaoPessoal } from '../../../../frontend/src/lib/segmentacoes'
 import MarcadorTomografia from '../../../../frontend/src/components/curadoria/MarcadorTomografia'
 import AvisoPinturaPendente from '../../../../frontend/src/components/AvisoPinturaPendente'
@@ -1386,7 +1386,7 @@ describe('criar já com a pintura', () => {
   it('a resposta se perdeu no caminho: acha a que já foi criada, e não cria outra', async () => {
     sessao(3)
     const criar = vi.fn().mockRejectedValue(falha())
-    const fim = criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar: criar, procurar: async () => nova })
+    const fim = criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar: criar, procurar: async () => nova, apagar: vi.fn() })
     await vi.advanceTimersByTimeAsync(0)
     expect(criacaoFalhando(lugar)).toBe('insistindo')
     expect(criandoEstrutura(lugar)).toBe(true) // continua, mesmo que o corte seja fechado
@@ -1402,11 +1402,11 @@ describe('criar já com a pintura', () => {
   it('sessão vencida: espera a mesma pessoa voltar; com outra pessoa, não grava', async () => {
     sessao(3)
     const criar = vi.fn().mockRejectedValueOnce(falha(401)).mockResolvedValue(nova)
-    const fim = criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar: criar, procurar: async () => undefined })
+    const fim = criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar: criar, procurar: async () => undefined, apagar: vi.fn() })
     await vi.advanceTimersByTimeAsync(5000)
     await expect(fim).resolves.toBe(nova)
     const deOutra = vi.fn().mockRejectedValue(falha(503))
-    const outra = expect(criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar: deOutra, procurar: async () => undefined })).rejects.toThrow('outra pessoa')
+    const outra = expect(criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar: deOutra, procurar: async () => undefined, apagar: vi.fn() })).rejects.toThrow('outra pessoa')
     await vi.advanceTimersByTimeAsync(0)
     sessao(4)
     await vi.advanceTimersByTimeAsync(5000)
@@ -1414,9 +1414,65 @@ describe('criar já com a pintura', () => {
     expect(deOutra).toHaveBeenCalledTimes(1)
   })
 
+  // RDX-097
+  const recusado = () => pinturasComFalha().map((f) => f.porCriar)
+  it('dois recusados: descartar o segundo enquanto o primeiro é reenviado não o cria', async () => {
+    sessao(3)
+    const tracar = (corte: string, criar: () => Promise<never>) =>
+      criarComTraco({ ...lugar, corte }, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar, procurar: async () => undefined, apagar: vi.fn() }).catch(() => undefined)
+    let chegar = (_n: never) => {}
+    const primeiro = vi.fn().mockRejectedValueOnce(falha(422)).mockImplementation(() => new Promise((ok) => { chegar = ok }))
+    const segundo = vi.fn().mockRejectedValueOnce(falha(422)).mockResolvedValue(nova)
+    await tracar('axial:5', primeiro)
+    await tracar('axial:6', segundo)
+    expect(recusado()).toHaveLength(2)
+    const tentando = tentarDeNovo(true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(primeiro).toHaveBeenCalledTimes(2)
+    desistirDaPintura(pinturasComFalha()[0])
+    chegar(nova)
+    await tentando
+    expect(segundo).toHaveBeenCalledTimes(1)
+    expect(recusado()).toEqual([])
+  })
+
+  it('dois recusados e a rede cai no primeiro: outro clique tenta o segundo, uma vez só', async () => {
+    sessao(3)
+    const tracar = (corte: string, criar: () => Promise<never>) =>
+      criarComTraco({ ...lugar, corte }, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar, procurar: async () => undefined, apagar: vi.fn() }).catch(() => undefined)
+    const primeiro = vi.fn().mockRejectedValueOnce(falha(422)).mockRejectedValueOnce(falha()).mockRejectedValueOnce(falha()).mockResolvedValue(nova)
+    const segundo = vi.fn().mockRejectedValueOnce(falha(422)).mockResolvedValue(nova)
+    await tracar('axial:5', primeiro)
+    await tracar('axial:6', segundo)
+    void tentarDeNovo(true)
+    await vi.advanceTimersByTimeAsync(0)
+    void tentarDeNovo(true)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(segundo).toHaveBeenCalledTimes(2) // a recusada e uma nova: duas novas criariam duas estruturas
+    expect(recusado()).toEqual([])
+  })
+
+  it.each(['o pedido já a caminho', 'a resposta perdida antes'])('desistir com %s: a estrutura que nasceu mesmo assim é apagada', async (caso) => {
+    sessao(3)
+    let chegar = (_n: never) => {}
+    const criar = vi.fn().mockRejectedValueOnce(falha()).mockImplementation(() => new Promise((ok) => { chegar = ok }))
+    const apagar = vi.fn().mockResolvedValue(undefined)
+    const perdida = caso === 'a resposta perdida antes'
+    const fim = expect(criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar, procurar: async () => (perdida ? nova : undefined), apagar })).rejects.toThrow('desistiu')
+    await vi.advanceTimersByTimeAsync(0)
+    const [aviso] = pinturasComFalha()
+    if (!perdida) await vi.advanceTimersByTimeAsync(5000)
+    desistirDaPintura(aviso)
+    chegar(nova)
+    await fim
+    expect(apagar.mock.calls).toEqual([[9, perdida]])
+    expect(criar).toHaveBeenCalledTimes(perdida ? 1 : 2)
+    expect(recusado()).toEqual([])
+  })
+
   it('recusa do servidor não é repetida', async () => {
     const criar = vi.fn().mockRejectedValue(falha(422))
-    await expect(criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar: criar, procurar: async () => undefined })).rejects.toThrow('falhou')
+    await expect(criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar: criar, procurar: async () => undefined, apagar: vi.fn() })).rejects.toThrow('falhou')
     expect(criar).toHaveBeenCalledTimes(1)
   })
 })

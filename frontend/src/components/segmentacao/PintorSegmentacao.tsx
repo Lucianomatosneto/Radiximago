@@ -941,24 +941,32 @@ function PintorSegmentacaoImpl({
   const numeroDe = (id: number) => (id === POR_CRIAR ? nasceu.current ?? id : id)
   const trocouDeNumero = useRef(false)
   const pintouDurante = useRef(false)
+  /** a pessoa desfez tudo enquanto a estrutura nascia (a tela relida nao conta) */
+  const esvaziou = useRef(false)
   const restaurando = useRef<string | null>(null)
+  const ativoAgora = useRef(ativoId)
+  ativoAgora.current = ativoId
   /** o 1o traco da estrutura neste corte: cria com ele, e insiste se a rede falhar.
    *  Da para continuar pintando enquanto isso: o que vier vai logo depois. */
   async function criarDoTraco() {
-    if (criadaPorMim.current) { pintouDurante.current = true; return }
     const mascara = mascaras.current.get(POR_CRIAR)
+    if (criadaPorMim.current) { pintouDurante.current = true; esvaziou.current = !!mascara && contar(mascara) === 0; return }
     const vazia = segsRef.current.find((s) => s.id === POR_CRIAR)
     if (!mascara || !vazia || !corteTc) return
     if (contar(mascara) === 0) { esquecerRecusado(aqui, vazia.nome); return } // so apagou, ou desfez: nada a guardar
     const { nome, dente, cor } = vazia
     criadaPorMim.current = true
     pintouDurante.current = false
+    esvaziou.current = false
     try {
       const nova = await criarComTraco(aqui, {
         usuario: dono.current.usuario,
         nome,
         mascara: () => pngDaMascara(mascaras.current.get(POR_CRIAR) ?? mascara),
         criar: (png) => apiSeg.criar(curationId, { nome, dente, cor, mascara: png, plano: corteTc.plano, corte: corteTc.corte }),
+        // na area da ficha, a achada na lista pode ser de um colega: fica, e a tela a mostra
+        apagar: async (id, achada) => { if (pessoal || !achada) await apiSeg.apagar(id) },
+        esvaziou: () => esvaziou.current,
         procurar: async (png) => {
           const enviada = await decodificar(png, w, h)
           for (const s of await apiSeg.listar(curationId)) {
@@ -976,18 +984,22 @@ function PintorSegmentacaoImpl({
       if (varinha.current?.id === POR_CRIAR) varinha.current.id = nova.id
       escudo.mandadas.current.set(nova.id, escudo.mandadas.current.get(POR_CRIAR) ?? new Uint8Array(w * h))
       nasceu.current = nova.id
-      trocouDeNumero.current = true
       confirmadas.current.set(nova.id, nova.mascara)
       anotarVersao(nova)
       setTodasTc((lista) => [...lista.filter((s) => s.id !== nova.id), nova])
       setSegs((lista) => [...lista.filter((s) => s.id !== nova.id && s.id !== POR_CRIAR), nova])
-      setAtivoId(nova.id)
+      // com outra ja escolhida, trocar aqui por um instante apagava os pontos marcados nela
+      if (ativoAgora.current === POR_CRIAR) {
+        trocouDeNumero.current = true
+        setAtivoId(nova.id)
+      }
       if (pintouDurante.current) salvar(nova.id)
     } catch (e) {
       // recusada: o traco continua na tela, e o aviso geral mostra o motivo (pinturaPendente)
       void talvezPelaLinha(e)
     } finally {
       criadaPorMim.current = false
+      esvaziou.current = false
     }
   }
 
