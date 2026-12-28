@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "medida sem dono conhecido nunca e gravada na conta de outra pessoa, com teste; Sair mostra que esta salvando; editar o texto da seta pode ser cancelado"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 768,
-  "evidencias": [],
+  "evidencias": [
+    "PR 768, sha e14a5ee1; 7 testes novos falham sem a mudanca; 800 sequencias aleatorias do revisor sem perda nem mistura; revisao separada aprovada na 2a versao"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-28T05:53:54+00:00",
       "quem": "Rodada Radix 2026-12-28 01h",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-28T06:22:59+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "concluida: integrado em redesign-ui; nao publicado"
     }
   ]
 }
