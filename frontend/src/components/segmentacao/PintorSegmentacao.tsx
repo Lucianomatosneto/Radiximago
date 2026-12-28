@@ -1623,7 +1623,7 @@ function PintorSegmentacaoImpl({
       const alvo = ev.target as HTMLElement | null
       if (quadro ? !noComando || medindo || !quadro.temTeclado() || !!alvo?.closest?.('[role="dialog"]') : !dentro.current && !temTeclado?.(alvo)) return
       if (digitando(alvo)) return
-      if (janelaPorCima(areaRef.current)) return // o 3D do dente rapido abre sozinho, com o foco ainda no quadro
+      if (janelaPorCima(areaRef.current, !!quadro)) return // o 3D do dente rapido abre sozinho, com o foco ainda no quadro
       // com o mouse fora da imagem: na ficha, so desfazer e refazer; as outras teclas podem ser da
       // voz e da barra de salvar. Espaco (arrastar) so faz sentido sobre a imagem
       if (!quadro && !dentro.current && (ev.key === ' ' || !(pessoal || ((ev.ctrlKey || ev.metaKey) && /^[zy]$/i.test(ev.key))))) return

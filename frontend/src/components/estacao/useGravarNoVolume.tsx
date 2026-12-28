@@ -65,13 +65,15 @@ export function useGravarNoVolume({ curationId, comum }: { curationId: number; c
   const [, setApagada] = useComum(comum, 'apagada', null)
   /** "Desfazer" ficou sem resposta: pode ja ter valido */
   const desfezSemResposta = useRef(false)
-  /** uma gravacao ficou sem resposta: pode ter entrado, e a proxima nao pode so somar a ela */
-  const duvida = useRef<ParaGravar | null>(null)
-  /** a estrutura em que a pessoa pintou depois da gravacao: refazer apagaria, ou somaria ao, trabalho dela */
-  const pintouDepois = useRef<string | null>(null)
+  /** por estrutura: a gravacao que ficou sem resposta. Pode ter entrado, e a proxima nao pode so somar a ela */
+  const duvidas = useRef(new Map<string, ParaGravar>())
+  /** por estrutura: a ultima gravacao, para refazer mesmo depois de passar por outro dente */
+  const gravadas = useRef(new Map<string, CorteDoLote[]>())
+  /** as estruturas em que a pessoa pintou depois da gravacao: refazer apagaria, ou somaria ao, trabalho dela */
+  const pintouDepois = useRef(new Set<string>())
   // a gravacao pode comecar sozinha, segundos depois do clique (dente rapido): vale o de agora
-  const agora = useRef({ conflitos, mudandoInteira, renomeando, gravandoEscudo, feito })
-  agora.current = { conflitos, mudandoInteira, renomeando, gravandoEscudo, feito }
+  const agora = useRef({ conflitos, mudandoInteira, renomeando, gravandoEscudo })
+  agora.current = { conflitos, mudandoInteira, renomeando, gravandoEscudo }
 
   /** o traco que ainda esta a caminho do servidor chega antes; depois, `gravar` */
   async function comATelaParada(nome: string, gravar: (enviando: () => void) => Promise<void>, desfazendo = false): Promise<boolean> {
@@ -125,12 +127,14 @@ export function useGravarNoVolume({ curationId, comum }: { curationId: number; c
     } catch (e) {
       if ((e as { status?: number }).status === 409) { // mudou depois: insistir nao adianta
         setFeito(null)
-        pintouDepois.current = chaveDaEstrutura(nome)
+        gravadas.current.delete(chaveDaEstrutura(nome))
+        pintouDepois.current.add(chaveDaEstrutura(nome))
       }
       if (semCerteza(e)) desfezSemResposta.current = true
       throw e
     }
     desfezSemResposta.current = false
+    gravadas.current.delete(chaveDaEstrutura(nome))
     setFeito(null)
   }
 
@@ -151,7 +155,7 @@ export function useGravarNoVolume({ curationId, comum }: { curationId: number; c
       const [era, esta] = [antes?.get(corte), depois.get(corte)]
       if (!esta || esta.mascara === era?.mascara) continue
       if (!(await ehSoma(esta.mascara, era?.mascara, mascara, largura, altura))) { // tem traco da pessoa
-        pintouDepois.current = chaveDaEstrutura(nome)
+        pintouDepois.current.add(chaveDaEstrutura(nome))
         return []
       }
       itens.push({ id: esta.id, versao: esta.atualizado_em ?? '', anterior: era?.mascara ?? null })
@@ -164,11 +168,9 @@ export function useGravarNoVolume({ curationId, comum }: { curationId: number; c
   async function tirarAnterior(previa: ParaGravar, largura: number, altura: number, enviando: () => void): Promise<boolean> {
     const { nome } = previa.estrutura
     const chave = chaveDaEstrutura(nome)
-    if (duvida.current === previa) return false // a mesma, outra vez: `antes` ja trata
-    const { feito: anterior } = agora.current
-    let itens = anterior && chaveDaEstrutura(anterior.nome) === chave ? anterior.itens : []
-    if (duvida.current && chaveDaEstrutura(duvida.current.estrutura.nome) === chave) itens = await oQueEntrou(duvida.current, largura, altura)
-    if (pintouDepois.current !== chave && itens.length > 0) {
+    const duvida = duvidas.current.get(chave)
+    const itens = duvida ? await oQueEntrou(duvida, largura, altura) : gravadas.current.get(chave) ?? []
+    if (!pintouDepois.current.has(chave) && itens.length > 0) {
       enviando()
       try {
         await voltarAtras(nome, itens)
@@ -176,12 +178,13 @@ export function useGravarNoVolume({ curationId, comum }: { curationId: number; c
         if ((e as { status?: number }).status !== 409) throw e
       }
     }
-    if (pintouDepois.current === chave) {
+    if (pintouDepois.current.has(chave)) {
       const todas = await insistir(() => listarSegmentacoesPessoais(curationId, PRAZO_DO_LOTE_MS))
       if (todas.some((s) => chaveDaEstrutura(s.nome) === chave && s.pixels !== 0)) throw new PintouDepois(t('denteRapido.pintouDepois'))
-      pintouDepois.current = null // ela apagou a estrutura: nao ha mais o que preservar
+      pintouDepois.current.delete(chave) // ela apagou a estrutura: nao ha mais o que preservar
     }
-    duvida.current = null
+    duvidas.current.delete(chave)
+    previa.antes = undefined // daqui em diante, e uma gravacao nova
     return itens.length > 0
   }
 
@@ -216,25 +219,30 @@ export function useGravarNoVolume({ curationId, comum }: { curationId: number; c
     let repetiu = false
     enviando()
     let itens: CorteDoLote[]
+    // ate a ultima resposta, pode ter entrado sem a tela saber
+    const chave = chaveDaEstrutura(nome)
+    const jaHavia = duvidas.current.has(chave)
+    duvidas.current.set(chave, previa)
     try {
       itens = await insistir((tentativa) => { repetiu = tentativa > 0; return pintarVariosCortes(curationId, { nome, dente, cor, cortes }) })
+      // A resposta que se perdeu dizia o que havia antes. Sem ela, compara: senao, "Desfazer" sumiria
+      if (repetiu || deOutraVez) {
+        const depois = await insistir(pinturas)
+        itens = []
+        for (const { corte } of cortes) {
+          const [era, ficou] = [antes.get(corte), depois.get(corte)]
+          if (!ficou || ficou.mascara === era?.mascara) continue
+          itens.push({ id: ficou.id, versao: ficou.atualizado_em ?? '', anterior: era?.mascara ?? null })
+        }
+      }
     } catch (e) {
-      if (semCerteza(e)) duvida.current = previa
+      if (!semCerteza(e) && !repetiu && !jaHavia) duvidas.current.delete(chave) // recusou: nada entrou
       if (saiu) (e as Error).message += ` ${t('denteRapido.anteriorSaiu')}`
       throw e
     }
-    // A resposta que se perdeu dizia o que havia antes. Sem ela, compara: senao, "Desfazer" sumiria
-    if (repetiu || deOutraVez) {
-      const depois = await insistir(pinturas)
-      itens = []
-      for (const { corte } of cortes) {
-        const [era, ficou] = [antes.get(corte), depois.get(corte)]
-        if (!ficou || ficou.mascara === era?.mascara) continue
-        itens.push({ id: ficou.id, versao: ficou.atualizado_em ?? '', anterior: era?.mascara ?? null })
-      }
-    }
     desfezSemResposta.current = false
-    duvida.current = null
+    duvidas.current.delete(chave)
+    if (itens.length > 0) gravadas.current.set(chave, itens)
     setFeito(itens.length > 0 ? { nome, itens } : null)
     setRecado({ texto: itens.length > 0 ? t('sementes3d.gravada', { nome, n: itens.length }) : t('sementes3d.jaEstava', { nome }) })
   })

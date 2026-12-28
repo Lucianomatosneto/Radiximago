@@ -2474,6 +2474,18 @@ describe('nos quadros da Estação', () => {
     })
   })
 
+  // RDX-178: o 3D do dente rapido abre sozinho. A lista de atalhos da Estacao deixa pintar com ela aberta
+  it.each([['true', 'Pincel'], [null, 'Varinha']])('com uma janela aberta por cima (aria-modal: %s), a tecla W deixa a ferramenta em %s', async (modal, fica) => {
+    await montarQuadros()
+    const janela = document.body.appendChild(document.createElement('div'))
+    janela.setAttribute('role', 'dialog')
+    if (modal) janela.setAttribute('aria-modal', modal)
+    fireEvent.click(screen.getByRole('button', { name: /^Pincel\s*B$/ }))
+    fireEvent.keyDown(document.body, { key: 'w' })
+    expect(screen.getByRole('button', { name: new RegExp(`^${fica}\\s*[BW]$`) }).getAttribute('aria-pressed')).toBe('true')
+    janela.remove()
+  })
+
   // RDX-107: a secao do servidor fica por baixo da pintura, com o traco dentro. Ctrl+Z tirava
   // o traco da pintura, e ele continuava na tela ate a secao nova chegar
   it('Ctrl+Z tira o traço também da seção que veio do servidor, na hora; a seção nova volta inteira', async () => {
