@@ -53,10 +53,14 @@ test('RDX-057: exame sem tamanho de pixel abre; na mesma altura mede em px, e de
   await expect(textos('sagital').filter({ hasText: 'sem escala: calibre o exame' })).toHaveCount(1)
   await foto(page, 'rdx-057-sem-escala')
   // RDX-148: nem o voxel, nem a posicao do mouse, nem o perfil dizem mm
-  const c = (await page.locator('[data-plano="axial"]').boundingBox())!
-  await page.mouse.move(c.x + c.width * 0.45, c.y + c.height * 0.55)
   const rodape = page.getByRole('contentinfo')
-  await expect(rodape).toContainText(/\d+ · \d+ · 4[01] px {1,2}\|/)
+  // cortes longe do meio: o numero do rodape e o do quadro em que o mouse esta
+  for (const [plano, corte, texto] of [['axial', 5, /\d+ · \d+ px · 5\/80 /], ['sagital', 8, /8 · \d+ px · \d+\/80 /], ['coronal', 11, /\d+ · 11 px · \d+\/80 /]] as const) {
+    await irParaCorte(page, plano, corte)
+    const c = (await page.locator(`[data-plano="${plano}"]`).boundingBox())!
+    await page.mouse.move(c.x + c.width * 0.45, c.y + c.height * 0.55)
+    await expect(rodape, plano).toContainText(texto)
+  }
   await expect(rodape).not.toContainText('mm')
   await expect(page.locator('[data-plano="axial"]')).toContainText('pixel sem tamanho no arquivo')
   await page.getByRole('group', { name: 'Funções do painel' }).getByRole('button', { name: 'Medidas' }).click()

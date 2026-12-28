@@ -1462,13 +1462,14 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     expect(ouvintes.aoCursor).not.toHaveBeenCalled()
   })
 
-  it('RDX-148: sem tamanho de pixel, o cursor diz coluna, linha e corte em px, e nao mm', async () => {
+  // revisao do PR 773: o corte do cursor tem de ser o do quadro, nas duas ordens de gravacao
+  it.each([['de baixo para cima', 1, 4], ['de cima para baixo', -1, 77]])('RDX-148: sem tamanho de pixel, o cursor diz os cortes que os quadros mostram, e nao mm (gravado %s)', async (_n, sobe, axial) => {
     estado.escalaFisica = false
-    estado.volume = { ...volumeSintetico(), imageData: { worldToIndex: (m: number[]) => [m[0] * 2, m[1] * 2, 3], indexToWorld: (i: number[]) => i } } as never
+    estado.volume = { ...volumeSintetico(), dimensions: [100, 90, 80], imageData: { worldToIndex: (m: number[]) => [m[0] * 2, m[1] * 2, 3], indexToWorld: (i: number[]) => [i[0], i[1], i[2] * sobe] } } as never
     const { ouvintes, els } = await abrirCena()
     await volumeCompleto()
     els.axial.dispatchEvent(new MouseEvent('mousemove', { clientX: 100, clientY: 20 }))
-    expect(ouvintes.aoCursor.mock.calls.at(-1)![0]).toMatch(/^20 · 4 · 3 px {2}\| {2}1040/)
+    expect(ouvintes.aoCursor.mock.calls.at(-1)![0]).toMatch(new RegExp(`^21 · 5 px · ${axial}/80 {2}\\| {2}1040`))
   })
 
   it.each([[false, ' (não calibrado)'], [true, ''], [null, '']])('N1-04: com a escala confirmada=%s, os mm sobre a imagem, na lista e no cursor', async (confirmada, marca) => {
