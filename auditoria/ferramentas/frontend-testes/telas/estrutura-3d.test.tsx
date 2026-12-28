@@ -119,6 +119,23 @@ describe('estrutura em 3D', () => {
     expect(screen.getByRole('status').textContent).toBe('STL baixado: radix-imago-ficha-1-dente-36-3d.stl')
   })
 
+  // RDX-188
+  it('os dados chegam antes da cena: a cor e o 3D entram quando ela fica pronta', async () => {
+    let abrirCena!: () => void
+    const espera = new Promise<void>((ok) => { abrirCena = ok })
+    vi.resetModules()
+    vi.doMock('../../../../frontend/src/components/segmentacao/cena3dEstrutura', async () => { await espera; return { criarCena3dEstrutura: () => cena } })
+    servidorFalso({ 'GET /segmentacoes/ficha/1/estrutura3d?*': { corpo: DADOS } })
+    montarTela(<Estrutura3d curationId={1} nome="Dente 36" onFechar={() => undefined} />)
+    expect(await screen.findByRole('group', { name: 'Cor do 3D' })).toBeTruthy() // os dados ja estao na tela
+    expect(cena.cor).not.toHaveBeenCalled()
+    expect(cena.mostrar).not.toHaveBeenCalled()
+    abrirCena()
+    await screen.findByText('Superfície com 1234 triângulos')
+    expect(cena.cor).toHaveBeenLastCalledWith('#f2efe6')
+    expect(cena.cor.mock.invocationCallOrder[0]).toBeLessThan(cena.mostrar.mock.invocationCallOrder[0])
+  })
+
   describe('exame não calibrado (RDX-173)', () => {
     async function pedirStl(aoCalibrar?: () => void) {
       const usuario = userEvent.setup()
@@ -202,23 +219,6 @@ describe('estrutura em 3D', () => {
       montarTela(<Estrutura3d curationId={1} nome="Canal radicular 36" onFechar={() => undefined} />)
       await screen.findByText('Superfície com 1234 triângulos')
       expect(cena.cor).toHaveBeenLastCalledWith('#e69f00')
-    })
-
-    // RDX-188
-    it('os dados chegam antes da cena: a cor e o 3D entram quando ela fica pronta', async () => {
-      let abrirCena!: () => void
-      const espera = new Promise<void>((ok) => { abrirCena = ok })
-      vi.resetModules()
-      vi.doMock('../../../../frontend/src/components/segmentacao/cena3dEstrutura', async () => { await espera; return { criarCena3dEstrutura: () => cena } })
-      servidorFalso({ 'GET /segmentacoes/ficha/1/estrutura3d?*': { corpo: DADOS } })
-      montarTela(<Estrutura3d curationId={1} nome="Dente 36" onFechar={() => undefined} />)
-      expect(await screen.findByRole('group', { name: 'Cor do 3D' })).toBeTruthy() // os dados ja estao na tela
-      expect(cena.cor).not.toHaveBeenCalled()
-      expect(cena.mostrar).not.toHaveBeenCalled()
-      abrirCena()
-      await screen.findByText('Superfície com 1234 triângulos')
-      expect(cena.cor).toHaveBeenLastCalledWith('#f2efe6')
-      expect(cena.cor.mock.invocationCallOrder[0]).toBeLessThan(cena.mostrar.mock.invocationCallOrder[0])
     })
 
     // RDX-178: a janela abre sozinha, com o foco ainda atras. A Estacao trocava de ferramenta por baixo

@@ -129,8 +129,9 @@ const NAO_E_DENTE = new RegExp(`\\b(${[
   'caries?', 'cavit(y|ies)', 'seios?', 'sinus(es)?', 'senos?', 'nervos?', 'nervios?', 'nerves?', 'nerfs?',
   'cistos?', 'cysts?', 'quistes?', 'kystes?', 'abscess(o|os|es)?', 'abscesos?', 'abces', 'fraturas?', 'fracturas?', 'fractures?',
   'enxertos?', 'grafts?', 'injertos?', 'greff(e|es|on|ons)', 'pinos?', 'posts?', 'pernos?', 'parafusos?', 'screws?', 'tornillos?',
-  'forames?', 'foram(en|ens|ina)', 'mandibul(a|e|ar)', 'maxilas?', 'gengivas?', 'gingiva', 'encias?', 'gencives?',
-].join('|')})\\b`)
+  'forames?', 'foram(en|ens|ina)', 'gengivas?', 'gingiva', 'encias?', 'gencives?',
+  'abcessos?', 'conduits?', 'camaras?', 'chambres?', 'granulomas?', 'granulomes?', 'reabsorcao', 'resorptions?', 'reabsorcion', 'ligament(o|s|os)?', 'proteses?', 'protesis', 'prosthes[ie]s', 'protheses?',
+].join('|')})\\b|^(mandibula|maxila|maxilar|mandible|maxilla|mandibule|maxillaire)\\b`) // os do fim, so no comeco: "molar da mandibula" e um dente
 export function ehDente({ nome, dente }: { nome: string; dente: number | null }): boolean {
   const n = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
   if (/^(dentes?|tooth|teeth|dientes?|dents?)\b/.test(n)) return true

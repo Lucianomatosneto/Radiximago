@@ -4601,7 +4601,7 @@
       "recorteAte": "Découpage du côté {lado} (fin)",
       "recorteDica": "Chaque ligne coupe le volume d’un côté à l’autre du patient. Seule la 3D change ; les plans restent entiers.",
       "caixaDesenhar": "Dessiner la boîte",
-      "caixaDesenharDica": "Activez et faites glisser la souris sur un cadre 2D pour dessiner la boîte qui délimite la région du 3D.",
+      "caixaDesenharDica": "Activez et faites glisser la souris sur un cadre 2D pour dessiner la boîte qui délimite la région de la 3D.",
       "caixaDesenharAtiva": "Mode boîte activé : faites glisser la souris sur un cadre 2D (Axial, Sagittal ou Coronal) pour délimiter la région.",
       "caixaDesenharQuadro": "Dessiner la boîte de découpage sur le cadre {plano}",
       "semRecorte": "Sans découpage",
