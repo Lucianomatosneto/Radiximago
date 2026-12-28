@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "causa identificada com medicao; travamento reduzido ou justificado; tempos registrados mesmo quando o teste reprova"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 767,
-  "evidencias": [],
+  "evidencias": [
+    "PR 767, sha b65d32ee: causa medida (desenho do 3D por software, 8 desenhos, 6,3 s; planos ate 0,05 s por vez); tempo de cada saida sempre escrito; dois testes que reprovavam ao acaso no GitHub corrigidos; revisao separada aprovada. Falta medir com placa de video"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-28T05:40:21+00:00",
       "quem": "Rodada Radix 2026-12-28 01h",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-28T06:56:39+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "concluida: integrado em redesign-ui; nao publicado"
     }
   ]
 }
