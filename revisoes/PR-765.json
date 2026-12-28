@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 765,
+    "sha": "db497587981cccb628e69697722944eaa6fc5441",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Retirar, pedir analise, decidir e desativar alcancam os cortes certos; guardar e enviar a sugestao (sugestao_professor.py) ainda mudam um corte so.",
+      "arquitetura": "Funcoes comuns em orthanc_references.py com o escopo de quem chama; sugestao_professor.py grava o destino direto.",
+      "seguranca": "Recusas conferidas por perfil; porem exame guardado so para o professor passa a aparecer na fila do curador.",
+      "desempenho": "100 series de 400 cortes: 0,027 s, contra 0,44 s antes.",
+      "qualidade": "Clara; o texto da regra 1.9 nao previa o rascunho do professor.",
+      "testes": "8 dos 9 falham sem a mudanca; nenhum cobre guardar ou enviar com varios cortes.",
+      "regressoes": "320 testes ligados passam; cenario proprio achou a regressao do guardar."
+    },
+    "achados": [
+      "Impede: guardar-para-mim deixa os outros cortes na fila, e o exame reaparece.",
+      "Impede: enviar-sugestao leva so o corte da ficha.",
+      "Corrigir ou registrar: rascunho de um professor no primeiro corte esconde o exame de outra pessoa.",
+      "Menor: duas fichas no mesmo exame ainda sao possiveis (RDX-073).",
+      "Menor: escrever a excecao do administrador na regra.",
+      "Menor: total de cortes conta a serie toda."
+    ],
+    "quando": "2026-12-28T05:02:40+00:00"
+  }
+]
