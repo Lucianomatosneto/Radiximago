@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Em arcadas sinteticas, dente superior, inferior e molar saem inteiros, sem sair da linha escudo nem dos cortes dela; Dice registrado, tambem com raiz e osso de tons iguais",
@@ -68,6 +68,11 @@
       "quando": "2026-12-28T02:09:20+00:00",
       "quem": "Rodada Radix 2026-12-27 20h",
       "o_que": "em_testes: 2a revisao reprovou 741f935d (dois pontos a mais viravam pedaco solto); corrigido com teste, 32 testes passam; 3a revisao"
+    },
+    {
+      "quando": "2026-12-28T02:09:22+00:00",
+      "quem": "Rodada Radix 2026-12-27 20h",
+      "o_que": "em_revisao: 2a revisao reprovou 741f935d (dois pontos a mais viravam pedaco solto); corrigido com teste, 32 testes passam; 3a revisao"
     }
   ]
 }
