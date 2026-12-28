@@ -284,6 +284,7 @@ it('RDX-200: aula em série gravada em coronal abre no plano certo, também a gu
     { ...base, titulo: 'Antiga no coronal', quadro: 'coronal' },
     { ...base, titulo: 'Antiga no plano da serie', quadro: 'axial', mostra: null },
     { ...base, titulo: 'Nova no axial', quadro: 'coronal', mostra: 'axial' },
+    { ...base, titulo: 'No 3D', quadro: 'tresD', mostra: 'axial' },
   ] }
   servidorFalso({
     'GET /aulas?serie=1.2.3.1': { corpo: { minhas: [], compartilhadas: [aula] } },
@@ -303,6 +304,9 @@ it('RDX-200: aula em série gravada em coronal abre no plano certo, também a gu
   fireEvent.click(screen.getByRole('button', { name: 'Próximo' }))
   await screen.findByText('Nova no axial')
   expect(ativo()).toBe('Axial')
+  fireEvent.click(screen.getByRole('button', { name: 'Próximo' }))
+  await screen.findByText('No 3D')
+  expect(ativo()).toBe('3D')
 })
 
 it('RDX-200: implante com o 3D ativo nasce na vertical do Coronal, e a cena nova da aula leva o plano mostrado', async () => {
@@ -324,10 +328,15 @@ it('RDX-200: implante com o 3D ativo nasce na vertical do Coronal, e a cena nova
   fireEvent.change(screen.getByLabelText('Título da aula'), { target: { value: 'T' } })
   fireEvent.pointerDown(screen.getByRole('region', { name: 'Axial' }))
   fireEvent.click(screen.getByRole('button', { name: '+ Esta cena' }))
+  fireEvent.click(screen.getByRole('button', { name: '+ Esta cena' }))
+  // o 2o passo passa a ser do 3D: o plano de antes nao pode ficar nele
+  fireEvent.pointerDown(screen.getByRole('region', { name: '3D' }))
+  fireEvent.click(screen.getAllByRole('button', { name: /tela atual/ }).at(-1)!)
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
   expect(await screen.findByText('Aula salva.')).toBeTruthy()
   const corpo = s.pedidos.find((p) => p.metodo === 'POST' && p.caminho === '/aulas')!.corpo as { passos: Record<string, unknown>[] }
   expect(corpo.passos[0]).toMatchObject({ quadro: 'coronal', mostra: 'axial' })
+  expect(corpo.passos[1]).toMatchObject({ quadro: 'tresD', mostra: null })
 })
 
 it('barra de rolagem dos cortes: aparece no quadro 2D e vai direto ao corte (14/12)', async () => {

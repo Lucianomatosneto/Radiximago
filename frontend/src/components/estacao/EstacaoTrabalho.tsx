@@ -1051,14 +1051,15 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   // AULA GUIADA (05/12/2026, Onda 2): o estado da tela vira um passo e volta
   function estadoAula(): EstadoTela {
     const plano = planoMostrado(ativo)
-    return { layout, quadro: ativo, ...(volume?.mostra && volume.mostra.axial !== 'axial' && plano !== 'tresD' && { mostra: plano }), janela, espessura_mm: espessura, modo }
+    // sempre com `mostra`: "Usar a tela atual" junta os campos, e o valor antigo ficava
+    return { layout, quadro: ativo, mostra: volume?.mostra && volume.mostra.axial !== 'axial' && plano !== 'tresD' ? plano : null, janela, espessura_mm: espessura, modo }
   }
 
   function aplicarPassoAula(p: PassoAula) {
     setLayout(p.layout)
     // passo de antes da RDX-200, em serie coronal ou sagital: o 1o quadro ja mostrava os cortes
     // gravados, e os outros, o plano do proprio nome
-    setAtivo(p.mostra ? quadroQueMostra(p.mostra) : p.quadro === 'axial' ? 'axial' : quadroQueMostra(p.quadro))
+    setAtivo(p.mostra && p.quadro !== 'tresD' ? quadroQueMostra(p.mostra) : p.quadro === 'axial' ? 'axial' : quadroQueMostra(p.quadro))
     aplicarJanela(p.janela)
     mudarEspessura(p.espessura_mm, p.modo)
     // depois do layout montar os quadros
