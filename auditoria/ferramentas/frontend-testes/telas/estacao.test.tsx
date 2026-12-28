@@ -483,6 +483,22 @@ it('medidas: escala do DICOM, aviso sem Pixel Spacing e uso educacional (Documen
   expect(screen.getByRole('alert').textContent).toMatch(/NÃO têm escala garantida/)
 })
 
+it('RDX-148: exame sem tamanho de pixel: perfil em px, e nenhum voxel em mm', async () => {
+  await abrir()
+  await volumeChegou({ semEscalaFisica: true, escalaConfirmada: false, dimensoes: [512, 512, 400], espacamento: [0.5, 1, 1] })
+  act(() => motor.callbacks!.aoQuadro('axial', { corte: 64, total: 128, zoom: 1, largura: 3000, nivel: 900 }))
+  act(() => motor.callbacks!.aoMedidas([{ uid: 'm1', tipo: 'distancia', texto: '3,00 px', plano: 'axial', valorMm: 3 }]))
+  painel('Medidas')
+  fireEvent.click(screen.getByRole('button', { name: /perfil/i }))
+  expect(screen.getByRole('img', { name: 'Densidade ao longo de 3,0 px' })).toBeTruthy()
+  expect(screen.getByText(/^Acima de 700 HU: [\d,]+ px em 1 trecho$/)).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Axial' }).textContent).toContain('512×512×400 · pixel sem tamanho no arquivo')
+  expect(screen.getByRole('contentinfo').textContent).toContain('pixel sem tamanho no arquivo')
+  expect(screen.getByRole('contentinfo').textContent).not.toMatch(/voxel \d|\d mm/)
+  painel('Série')
+  expect(screen.getByText('Voxel').nextElementSibling!.textContent).toBe('pixel sem tamanho no arquivo')
+})
+
 it('espessura do corte e modo de projecao', async () => {
   await abrir()
   painel('Espessura')

@@ -2296,8 +2296,12 @@ export class Cena {
           const valor = v.getIntensityFromWorld(mundo)
           if (typeof valor !== 'number' || Number.isNaN(valor)) return
           const hu = this.escala ? Math.round(paraHu(this.escala, valor)) : null
+          // sem o tamanho do pixel nao ha posicao em mm (RDX-148)
+          const onde = this.estadoVolume.semEscalaFisica
+            ? this.posicaoEmCortes([...mundo])
+            : comMarca(`${mundo.map((c) => c.toFixed(1)).join(' · ')} mm`, this.marca())
           this.ouvintes.aoCursor?.(
-            `${comMarca(`${mundo.map((c) => c.toFixed(1)).join(' · ')} mm`, this.marca())}  |  ${Math.round(valor)}${hu !== null ? (this.escala?.emHu ? ' HU' : ` (≈ ${hu} HU)`) : ''}`,
+            `${onde}  |  ${Math.round(valor)}${hu !== null ? (this.escala?.emHu ? ' HU' : ` (≈ ${hu} HU)`) : ''}`,
           )
         } catch { /* fora do volume */ }
       }
@@ -2360,6 +2364,14 @@ export class Cena {
   }
 
   /** o numero do corte (o mostrado no quadro) de um ponto; null se a medida foi feita com as linhas giradas */
+  /** "60 · 59 px · 5/80": o ponto nos mesmos numeros que o sagital, o coronal e o axial mostram */
+  private posicaoEmCortes(mundo: number[]): string {
+    const v = this.volumeAberto()
+    const indice = v?.imageData?.worldToIndex(mundo)
+    const n = (p: Plano2d) => (indice && this.corteDoPonto(p, indice, mundo, this.direcaoDoQuadro(p))) || '—'
+    const total = this.estadoVolume.nativo ? this.faixasAoAbrir.axial?.total : v?.dimensions[2] // o do quadro muda com as linhas giradas
+    return `${n('sagital')} · ${n('coronal')} px · ${n('axial')}/${total ?? '—'}`
+  }
   private corteDoPonto(plano: Plano2d, indice: number[], mundo: number[], normal: number[]): number | null {
     const v = this.volumeAberto()
     const reta = this.direcaoDoQuadro(plano)

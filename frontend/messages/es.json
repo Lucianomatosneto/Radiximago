@@ -4510,6 +4510,7 @@
     "qualidadeTotal": "Resolución total · sin reducción",
     "qualidade3dSimples": "3D con menos detalle",
     "qualidadeReduzida": "Volumen reducido por la tarjeta de video (memoria insuficiente)",
+    "pixelSemTamanho": "píxel sin tamaño en el archivo",
     "voxelCurto": "vóxel {mm} mm",
     "voltarLinhas": "Volver a las líneas",
     "mouseDica": "Ratón: izquierdo = herramienta elegida · derecho = ventana · medio = mover · rueda = cortes · Ctrl + rueda = zoom · doble clic = ampliar el cuadro. En el 3D: izquierdo gira, la rueda hace zoom.",
@@ -5086,10 +5087,10 @@
       "abrir": "Perfil de densidad de la medida {n}",
       "dica": "Gráfico de densidad (HU) a lo largo de la línea: muestra corticales y hueso medular",
       "sem": "Perfil no disponible para esta medida.",
-      "grafico": "Densidad a lo largo de {mm} mm",
+      "grafico": "Densidad a lo largo de {medida}",
       "limiar": "Umbral:",
       "resumo": "Mín {menor} · Máx {maior} · Media {media} HU",
-      "acima": "Sobre {limiar} HU: {mm} mm en {trechos, plural, one {# tramo} other {# tramos}}",
+      "acima": "Sobre {limiar} HU: {medida} en {trechos, plural, one {# tramo} other {# tramos}}",
       "aviso": "Uso educativo: en la tomografía de haz cónico los HU son aproximados."
     },
     "planejamento": {

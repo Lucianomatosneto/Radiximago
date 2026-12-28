@@ -4510,6 +4510,7 @@
     "qualidadeTotal": "Full resolution · no reduction",
     "qualidade3dSimples": "3D with less detail",
     "qualidadeReduzida": "Volume reduced by the graphics card (not enough memory)",
+    "pixelSemTamanho": "pixel size missing from the file",
     "voxelCurto": "voxel {mm} mm",
     "voltarLinhas": "Back to lines",
     "mouseDica": "Mouse: left = chosen tool · right = window · middle = pan · wheel = slices · Ctrl + wheel = zoom · double click = enlarge viewport. In 3D: left rotates, wheel zooms.",
@@ -5086,10 +5087,10 @@
       "abrir": "Density profile of measurement {n}",
       "dica": "Density (HU) along the line: shows cortical and medullary bone",
       "sem": "Profile unavailable for this measurement.",
-      "grafico": "Density along {mm} mm",
+      "grafico": "Density along {medida}",
       "limiar": "Threshold:",
       "resumo": "Min {menor} · Max {maior} · Mean {media} HU",
-      "acima": "Above {limiar} HU: {mm} mm in {trechos, plural, one {# segment} other {# segments}}",
+      "acima": "Above {limiar} HU: {medida} in {trechos, plural, one {# segment} other {# segments}}",
       "aviso": "Educational use: CBCT HU values are approximate."
     },
     "planejamento": {

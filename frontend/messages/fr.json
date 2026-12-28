@@ -4510,6 +4510,7 @@
     "qualidadeTotal": "Résolution totale · sans réduction",
     "qualidade3dSimples": "3D moins détaillée",
     "qualidadeReduzida": "Volume réduit par la carte graphique (mémoire insuffisante)",
+    "pixelSemTamanho": "taille du pixel absente du fichier",
     "voxelCurto": "voxel {mm} mm",
     "voltarLinhas": "Revenir aux lignes",
     "mouseDica": "Souris : gauche = outil choisi · droit = fenêtre · milieu = déplacer · molette = coupes · Ctrl + molette = zoom · double clic = agrandir le cadre. En 3D : gauche fait pivoter, la molette zoome.",
@@ -5086,10 +5087,10 @@
       "abrir": "Profil de densité de la mesure {n}",
       "dica": "Graphique de densité (UH) le long de la ligne : montre les corticales et l’os spongieux",
       "sem": "Profil non disponible pour cette mesure.",
-      "grafico": "Densité le long de {mm} mm",
+      "grafico": "Densité le long de {medida}",
       "limiar": "Seuil :",
       "resumo": "Min {menor} · Max {maior} · Moyenne {media} UH",
-      "acima": "Au-dessus de {limiar} UH : {mm} mm en {trechos, plural, one {# segment} other {# segments}}",
+      "acima": "Au-dessus de {limiar} UH : {medida} en {trechos, plural, one {# segment} other {# segments}}",
       "aviso": "Usage éducatif : en tomographie à faisceau conique, les UH sont approximatives."
     },
     "planejamento": {
