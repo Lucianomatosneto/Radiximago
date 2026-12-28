@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Sem escala, perfil, voxel e cursor no plano do corte saem em px, ou nao aparecem; teste que falha sem a correcao"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 773,
-  "evidencias": [],
+  "evidencias": [
+    "PR 773, sha 37498b63; 3 testes novos falham sem a mudanca; bancada em cortes longe do meio; revisor conferiu 66 de 66 leituras em cada ordem de gravacao; revisao separada aprovada"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-28T08:50:14+00:00",
       "quem": "Rodada Radix 2026-12-28 01h",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-28T09:30:04+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "concluida: integrado em redesign-ui; nao publicado"
     }
   ]
 }
