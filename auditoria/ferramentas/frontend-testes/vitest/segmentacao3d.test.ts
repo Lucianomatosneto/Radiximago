@@ -121,6 +121,11 @@ describe('lib/segmentacao3d', () => {
     expect(ehDente({ nome: 'Teste rápido', dente: 11 })).toBe(true) // nome livre
     expect(['Dentina', 'Raiz', 'Osso'].some((nome) => ehDente({ nome, dente: null }))).toBe(false)
     expect(ehDente({ nome: 'Polpa', dente: 11 })).toBe(false)
+    // RDX-188: plurais e nomes livres de outras estruturas com numero de dente abriam brancos
+    for (const nome of ['Lesões 11', 'Restaurações', 'Implantes 11', 'Root canals 11', 'Canaux radiculaires', 'Lesiones', 'Cárie 36', 'Seio maxilar', 'Nervo alveolar inferior', 'Maxillary sinus', 'Caries', 'Enxerto ósseo', 'Cisto periapical', 'Pino intrarradicular', 'Greffe osseuse', 'Quiste', 'Abcesso', 'Conduit radiculaire', 'Câmara pulpar', 'Granuloma', 'Mandíbula', 'Maxila']) {
+      expect(ehDente({ nome, dente: 11 }), nome).toBe(false)
+    }
+    for (const nome of ['Dentes 11 e 12', 'Teeth 11', 'Incisivo central', 'Raiz mesial', 'Coroa', 'Molar', 'Teste 194', 'Postura', 'Molar mandibular', 'Mandibular first molar', 'Primeiro molar da mandíbula', 'Incisivo central da maxila']) expect(ehDente({ nome, dente: 11 }), nome).toBe(true)
   })
 
   it('nome de arquivo sem acento nem simbolo', () => {

@@ -179,7 +179,7 @@ vi.mock('../../../../frontend/src/components/curadoria/MarcadorTomografia', () =
 }))
 
 const publicada = vi.hoisted(() => ({ versao: null as string | null }))
-import { esquecerCadernos } from '../../../../frontend/src/lib/estacao/medidasGuardadas'
+import { cadernoDaSerie, esquecerCadernos } from '../../../../frontend/src/lib/estacao/medidasGuardadas'
 const placa = vi.hoisted(() => ({ desenha: false, motivo: null as null | 'recusou' | 'semWebgl' }))
 vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({ navegadorDesenha: () => placa.desenha, porQueNaoDesenha: () => placa.motivo }))
 vi.mock('../../../../frontend/src/lib/versao', () => ({ get VERSAO_PUBLICADA() { return publicada.versao } }))
@@ -2327,6 +2327,35 @@ it.each(['fechar a tela', 'Sair'])('RDX-036: %s logo depois de medir grava antes
   expect(ordem[0]).toBe('PUT medidas/serie/1.2.3.1')
   if (como === 'Sair') expect(ordem[1]).toBe('POST auth/logout')
   expect(s.itens).toMatchObject([{ uid: 'm1' }])
+})
+
+it('RDX-192: a pessoa escolheu ficar, na pergunta do navegador: "Sair" volta ao normal', async () => {
+  servidorDeMedidas([])
+  await abrir()
+  await volumeChegou()
+  const ir = vi.fn() // o navegador perguntou, e ela ficou: a pagina nao muda
+  const local = window.location
+  Object.defineProperty(window, 'location', { configurable: true, value: { ...local, href: local.href, replace: ir } })
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+    expect((screen.getByRole('button', { name: 'Salvando e saindo…' }) as HTMLButtonElement).disabled).toBe(true)
+    await waitFor(() => expect(ir).toHaveBeenCalledWith('/login'))
+    expect((await screen.findByRole('button', { name: 'Sair' }) as HTMLButtonElement).disabled).toBe(false)
+  } finally {
+    Object.defineProperty(window, 'location', { configurable: true, value: local })
+  }
+})
+
+it('RDX-192: medida que saiu da tela por não se saber de quem é: a tela diz, até a pessoa fechar', async () => {
+  servidorDeMedidas([])
+  const caderno = cadernoDaSerie('1.2.3.1')
+  caderno.descartadas = 2
+  await abrir()
+  await volumeChegou()
+  const aviso = await screen.findByText(/^2 medidas saíram da tela: não deu para confirmar quem mediu/)
+  expect(aviso.closest('[role="alert"]')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Fechar o aviso' }))
+  expect(screen.queryByText(/saíram da tela/)).toBeNull()
 })
 
 // ------------------------------------------------------------------ RDX-038: nova tela (chave workstation_v2)

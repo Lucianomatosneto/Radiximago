@@ -3038,8 +3038,9 @@
       "publicar": "Publish {nome} to the collection",
       "publicarDica": "Publish {nome} to the official collection (everyone sees it); your personal copy is kept",
       "publicando": "publishing…",
-      "publicadoOk": "'{nome}' published to the collection ({total})",
+      "publicadoOk": "“{nome}” published to the collection ({total})",
       "cor": "3D color",
+      "corOutra": "Choose another color",
       "corBranca": "White",
       "corDaPintura": "Paint color"
     },
@@ -5387,6 +5388,7 @@
         "cheio": "Limit of 200 measurements per series: the latest ones were not saved. Delete some.",
         "soNaPagina": "Measurements on this series are not kept: they disappear when the page is closed."
       },
+      "descartadas": "{n, plural, one {1 measurement was removed from the screen} other {# measurements were removed from the screen}}: there was no way to confirm who took them. If needed, measure again.",
       "salvoAs": "Measurements saved at {hora, time, short}",
       "autor": "Only you can see these measurements. Author: {nome}.",
       "tentar": "Try again",

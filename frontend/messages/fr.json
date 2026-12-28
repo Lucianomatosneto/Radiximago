@@ -3038,8 +3038,9 @@
       "publicar": "Publier {nome} dans le fonds",
       "publicarDica": "Publier {nome} dans le fonds officiel (tout le monde le voit) ; votre copie personnelle est conservée",
       "publicando": "publication…",
-      "publicadoOk": "'{nome}' publiée dans le fonds ({total})",
-      "cor": "Couleur du 3D",
+      "publicadoOk": "« {nome} » publiée dans le fonds ({total})",
+      "cor": "Couleur de la 3D",
+      "corOutra": "Choisir une autre couleur",
       "corBranca": "Blanche",
       "corDaPintura": "Celle de la peinture"
     },
@@ -4600,7 +4601,7 @@
       "recorteAte": "Découpage du côté {lado} (fin)",
       "recorteDica": "Chaque ligne coupe le volume d’un côté à l’autre du patient. Seule la 3D change ; les plans restent entiers.",
       "caixaDesenhar": "Dessiner la boîte",
-      "caixaDesenharDica": "Activez et faites glisser la souris sur un cadre 2D pour dessiner la boîte qui délimite la région du 3D.",
+      "caixaDesenharDica": "Activez et faites glisser la souris sur un cadre 2D pour dessiner la boîte qui délimite la région de la 3D.",
       "caixaDesenharAtiva": "Mode boîte activé : faites glisser la souris sur un cadre 2D (Axial, Sagittal ou Coronal) pour délimiter la région.",
       "caixaDesenharQuadro": "Dessiner la boîte de découpage sur le cadre {plano}",
       "semRecorte": "Sans découpage",
@@ -5387,6 +5388,7 @@
         "cheio": "Limite de 200 mesures par série : les dernières n’ont pas été enregistrées. Supprimez-en quelques-unes.",
         "soNaPagina": "Dans cette série, les mesures ne sont pas conservées : elles disparaissent à la fermeture de la page."
       },
+      "descartadas": "{n, plural, one {1 mesure a été retirée de l’écran} other {# mesures ont été retirées de l’écran}} : impossible de confirmer qui a mesuré. Si besoin, mesurez à nouveau.",
       "salvoAs": "Mesures enregistrées à {hora, time, short}",
       "autor": "Vous seul voyez ces mesures. Auteur : {nome}.",
       "tentar": "Réessayer",

@@ -3038,8 +3038,9 @@
       "publicar": "Publicar {nome} no acervo",
       "publicarDica": "Publicar {nome} no acervo oficial (todos verão); sua cópia pessoal é mantida",
       "publicando": "publicando…",
-      "publicadoOk": "'{nome}' publicada no acervo ({total})",
+      "publicadoOk": "“{nome}” publicada no acervo ({total})",
       "cor": "Cor do 3D",
+      "corOutra": "Escolher outra cor",
       "corBranca": "Branca",
       "corDaPintura": "A da pintura"
     },
@@ -5387,6 +5388,7 @@
         "cheio": "Limite de 200 medidas por série: as últimas não foram salvas. Apague algumas.",
         "soNaPagina": "Nesta série as medidas não ficam guardadas: elas somem ao fechar a página."
       },
+      "descartadas": "{n, plural, one {1 medida saiu da tela} other {# medidas saíram da tela}}: não deu para confirmar quem mediu. Se precisar, meça de novo.",
       "salvoAs": "Medidas salvas às {hora, time, short}",
       "autor": "Só você vê estas medidas. Autor: {nome}.",
       "tentar": "Tentar de novo",
