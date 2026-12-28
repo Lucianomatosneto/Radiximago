@@ -40,7 +40,7 @@ export interface Regiao3d {
   voxels: number
   /** chegou longe demais: pela ponta, pode estar cortada; pelos lados, deve ter vazado.
    *  `tirou`: conteve um vazamento sem ter certeza de que lado esta a coroa (RDX-136) */
-  aviso: 'cortada' | 'vazou' | 'tirou' | null
+  aviso: 'cortada' | 'vazou' | 'tirou' | 'semDirecao' | null
 }
 
 /** folga em volta dos pontos: o quanto a estrutura pode passar deles. Com voxel muito
@@ -442,7 +442,9 @@ function crescer(tons: Uint8Array, { caixa, exame, espacamento, pontos }: Pedido
     const { naPonta } = longeDaLinha(emMm({ coluna: x + caixa.coluna, linha: y + caixa.linha, corte: z + caixa.corte }, espacamento), trechos)
     chegou[naPonta ? 'ponta' : 'lados']++
   }
-  const aviso = chegou.lados > chegou.ponta ? 'vazou' : chegou.ponta > 0 ? 'cortada' : null
+  // com um so ponto dentro nao ha linha: ponta e lado sao a mesma coisa (RDX-146)
+  const semDirecao = trechos.every(([a, b]) => distancia(a, b) === 0) && chegou.ponta + chegou.lados > 0
+  const aviso = semDirecao ? 'semDirecao' : chegou.lados > chegou.ponta ? 'vazou' : chegou.ponta > 0 ? 'cortada' : null
   return { caixa, mascara, voxels, aviso }
 }
 

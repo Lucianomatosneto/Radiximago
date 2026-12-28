@@ -5,11 +5,11 @@
  * parados, nova tentativa quando a rede cai e um "Desfazer" so para tudo. Usado pela semente
  * em 3D e pelo dente rapido (RDX-178).
  */
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { codificar, decodificarOuNulo } from '../../lib/mascaraPng'
 import { useComum, type Comum, type EstruturaEscolhida } from '../../lib/pinturaNoQuadro'
-import { avisarLoteGravado, avisarLoteNaoEnviado, segurarSaida, temPinturaACaminho } from '../../lib/pinturaPendente'
+import { avisarGravadaPorFora, avisarLoteGravado, avisarLoteNaoEnviado, esquecerLoteParado, segurarSaida, temPinturaACaminho, type FerramentaDeLote } from '../../lib/pinturaPendente'
 import { tirarNovosDeFora, tuboNoCorte } from '../../lib/linhaEscudo'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
 import { desfazerVariosCortes, listarSegmentacoesPessoais, pintarVariosCortes, PRAZO_DO_LOTE_MS, tamanhoDaMascara, type CorteDoLote, type Escudo, type Segmentacao } from '../../lib/segmentacoes'
@@ -53,7 +53,7 @@ export interface ParaGravar {
 }
 interface CorteDaRegiao { plano: 'axial'; corte: number; mascara: string }
 
-export function useGravarNoVolume({ curationId, comum }: { curationId: number; comum: Comum }) {
+export function useGravarNoVolume({ curationId, comum, quem }: { curationId: number; comum: Comum; quem: FerramentaDeLote }) {
   const t = useTranslations('Segmentacao')
   const [fase, setFase] = useState<'livre' | 'calculando' | 'gravando'>('livre')
   const [recado, setRecado] = useState<{ texto: string; falha?: boolean; dica?: boolean } | null>(null)
@@ -75,6 +75,14 @@ export function useGravarNoVolume({ curationId, comum }: { curationId: number; c
   const agora = useRef({ conflitos, mudandoInteira, renomeando, gravandoEscudo })
   agora.current = { conflitos, mudandoInteira, renomeando, gravandoEscudo }
 
+  /** quantas vezes a pessoa largou o lote: se foi durante a gravacao, a falha ja nao e da ferramenta */
+  const largadas = useRef(0)
+  /** a pessoa largou o que nao entrou: o selo nao pode continuar dizendo "Nao foi salvo" */
+  const desistir = () => { largadas.current += 1; esquecerLoteParado({ ficha: curationId, camada: 'pessoal' }, quem) }
+  const aoFechar = useRef(desistir)
+  aoFechar.current = desistir
+  useEffect(() => () => aoFechar.current(), [])
+
   /** o traco que ainda esta a caminho do servidor chega antes; depois, `gravar` */
   async function comATelaParada(nome: string, gravar: (enviando: () => void) => Promise<void>, desfazendo = false): Promise<boolean> {
     if (agora.current.conflitos.length > 0) { setRecado({ texto: t('pendente.escolha') }); return false }
@@ -84,6 +92,7 @@ export function useGravarNoVolume({ curationId, comum }: { curationId: number; c
     setFase('gravando')
     let soltar: (() => void) | undefined
     let enviou = false
+    const largadasAntes = largadas.current
     /** null = o servidor recusou, e tudo ficou como estava */
     let certo: boolean | null = false
     try {
@@ -101,10 +110,11 @@ export function useGravarNoVolume({ curationId, comum }: { curationId: number; c
       // Tambem na falha: a resposta pode ter se perdido depois de gravar, e pintar sobre
       // o desenho velho apagaria o que entrou. Os quadros so voltam a aceitar traco
       // quando a lista nova chegar.
+      const dono = desfazendo || largadas.current !== largadasAntes ? undefined : quem
       if (enviou) {
         setApagada({ chave: chaveDaEstrutura(nome) }) // a secao dela nos outros planos tambem mudou
-        avisarLoteGravado({ ficha: curationId, camada: 'pessoal' }, certo)
-      } else if (!desfazendo && certo !== null) avisarLoteNaoEnviado({ ficha: curationId, camada: 'pessoal' }) // falhou antes: sem rede, por exemplo
+        avisarLoteGravado({ ficha: curationId, camada: 'pessoal' }, certo, dono)
+      } else if (!desfazendo && certo !== null) avisarLoteNaoEnviado({ ficha: curationId, camada: 'pessoal' }, dono) // falhou antes: sem rede, por exemplo
       soltar?.()
       setFase('livre')
     }
@@ -174,6 +184,7 @@ export function useGravarNoVolume({ curationId, comum }: { curationId: number; c
       enviando()
       try {
         await voltarAtras(nome, itens)
+        avisarGravadaPorFora({ ficha: curationId, camada: 'pessoal' }) // vale mesmo que a gravacao nova falhe
       } catch (e) {
         if ((e as { status?: number }).status !== 409) throw e
       }
@@ -260,5 +271,5 @@ export function useGravarNoVolume({ curationId, comum }: { curationId: number; c
     </div>
   )
 
-  return { fase, setFase, recado, setRecado, feito, setFeito, gravar, desfazer, resultado }
+  return { fase, setFase, recado, setRecado, feito, setFeito, gravar, desistir, desfazer, resultado }
 }

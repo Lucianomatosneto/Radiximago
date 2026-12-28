@@ -35,7 +35,7 @@ import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rot
 import { pixelDoIndice } from './arcada'
 import { Historico } from './historico'
 import { PONTOS_POR_TIPO, juntar, type MedidaGuardada, type TipoMedida } from './medidasGuardadas'
-import { apoioDoTexto, encostarBarra, escalaCabe, tamanhoDaBarra } from './textoSobreImagem'
+import { apoioDoTexto, alturaDaBarra, encostarBarra, escalaCabe, tamanhoDaBarra } from './textoSobreImagem'
 import { aplicarAngulos, capturarAngulos, type FotoAngulos } from './foto-angulos'
 import { MARCA_DO_VIDEO, tamanhoDoVideo, type FormatoVideo } from './video'
 import {
@@ -696,7 +696,7 @@ export class Cena {
     type Barra = {
       _getTextLines?: (mm: number) => string[]
       computeScaleSize?: (largura: number, altura: number, lugar: string) => number
-      computeCanvasScaleCoordinates?: (tela: { width: number }, ...a: unknown[]) => Ponto[]
+      computeCanvasScaleCoordinates?: (tela: { width: number; height?: number }, ...a: unknown[]) => Ponto[]
       renderAnnotation?: (quadro: { viewport: { element: HTMLElement; canvasToWorld: (p: Ponto) => number[] } }, ...a: unknown[]) => unknown
     }
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos) as unknown as { getToolInstance?: (nome: string) => Barra | undefined } | undefined
@@ -705,9 +705,9 @@ export class Cena {
     if (!barra || typeof texto !== 'function' || typeof lugar !== 'function') return
     const comMarca = () => !!this.marca()
     barra._getTextLines = (mm) => [...texto.call(barra, mm), ...(comMarca() ? [this.marca()] : [])]
-    // sobe a barra o bastante para a segunda linha caber, e da lugar ao texto na largura (RDX-120)
+    // altura (RDX-146) e lugar para o texto na largura (RDX-120)
     barra.computeCanvasScaleCoordinates = (tela, ...a) =>
-      encostarBarra(lugar.call(barra, tela, ...a), tela?.width ?? Infinity, comMarca()).map(([x, y]) => [x, comMarca() ? y - 14 : y] as Ponto)
+      encostarBarra(lugar.call(barra, tela, ...a), tela?.width ?? Infinity, comMarca()).map(([x, y]) => [x, alturaDaBarra(y, tela?.height ?? Infinity, comMarca())] as Ponto)
     if (typeof tamanho !== 'function' || typeof desenhar !== 'function') return
     let [larguraPx, mm] = [0, 0]
     barra.renderAnnotation = (quadro, ...a) => {

@@ -52,7 +52,7 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
   const [previa, setPrevia] = useState<Previa | null>(null)
   /** ha pontos novos: a previa na tela e a da conta anterior */
   const [corrigindo, setCorrigindo] = useState(false)
-  const { fase, setFase, recado, setRecado, setFeito, gravar, resultado } = useGravarNoVolume({ curationId, comum })
+  const { fase, setFase, recado, setRecado, setFeito, gravar, desistir, resultado } = useGravarNoVolume({ curationId, comum, quem: 'semente' })
   const [semDentro, setSemDentro] = useComum(comum, 'semDentro', true)
   const [escolhida] = useComum(comum, 'estrutura', null)
   const [escudos] = useComum(comum, 'escudos', [])
@@ -71,7 +71,12 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
   // RDX-157: a linha escudo dela. Mudou a linha, a previa era da anterior
   const escudo = escudos.find((e) => e.ligada && chaveDaEstrutura(e.nome) === chave)
   const qualEscudo = escudo && JSON.stringify([escudo.pontos, escudo.corte_inicial, escudo.corte_final])
-  useEffect(() => { largarConta(); setPrevia(null); setCorrigindo(false) }, [chave, qualEscudo])
+  function largarPrevia() {
+    if (previa) desistir()
+    setPrevia(null)
+    setCorrigindo(false)
+  }
+  useEffect(() => { largarConta(); largarPrevia() }, [chave, qualEscudo])
 
   function mudarPontos(novos: typeof pontos) {
     setPontos(novos)
@@ -103,6 +108,7 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
     const porCorte = regiao.caixa.colunas * regiao.caixa.linhas
     let cortes = 0
     for (let k = 0; k < regiao.caixa.cortes; k++) if (regiao.mascara.subarray(k * porCorte, (k + 1) * porCorte).includes(1)) cortes++
+    desistir() // a previa nova toma o lugar da que nao entrou
     setPrevia({ regiao, exame: lido.exame, estrutura, cortes, segurou: segurou > 0 })
     setCorrigindo(false)
     setFeito(null)
@@ -150,7 +156,7 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
           <div className="flex flex-wrap gap-1.5">
             <button type="button" onClick={() => void aceitar()} disabled={parado || corrigindo} className={`${principal} basis-full`}>{t(fase === 'gravando' ? 'salvamento.salvando' : 'sementes3d.aceitar')}</button>
             <button type="button" onClick={() => setCorrigindo(true)} disabled={parado || corrigindo} className={`${botao} flex-1`}>{t('sementes3d.corrigir')}</button>
-            <button type="button" onClick={() => { setPrevia(null); setCorrigindo(false); setRecado(null) }} disabled={parado} className={`${botao} flex-1`}>{t('sementes.cancelar')}</button>
+            <button type="button" onClick={() => { largarPrevia(); setRecado(null) }} disabled={parado} className={`${botao} flex-1`}>{t('sementes.cancelar')}</button>
           </div>
         </div>
       )}
