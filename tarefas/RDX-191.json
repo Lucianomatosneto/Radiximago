@@ -1,0 +1,27 @@
+{
+  "id": "RDX-191",
+  "titulo": "3D: rever o teto de 1,5 s da melhora de detalhe",
+  "descricao": "Achado da revisao do PR 767. Na bancada (desenho por software), o ultimo passo que leva o 3D da versao leve a qualidade total prendeu a pagina por 1,7 a 2,7 s, acima do teto previsto de 1,5 s (subirDetalhe, em cena.ts). Medir e prever melhor o custo do ultimo passo.",
+  "prioridade": "P4",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "ultimo passo dentro do teto na bancada, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T05:46:38+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
