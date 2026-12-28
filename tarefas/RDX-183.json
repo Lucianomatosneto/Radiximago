@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "os tres pontos corrigidos com teste ou justificados"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 779,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-28T12:00:11+00:00",
       "quem": "Rodada Radix 2026-12-28 06h",
       "o_que": "em_testes: codigo e testes no ramo tarefa/rdx-171-183-painel-da-pintura"
+    },
+    {
+      "quando": "2026-12-28T12:00:15+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "em_revisao: PR 779 aberto; revisao separada pedida"
     }
   ]
 }
