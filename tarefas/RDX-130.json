@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "a carga volta a 16 pedidos mesmo com um corte travado, com teste"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 774,
-  "evidencias": [],
+  "evidencias": [
+    "7 verificacoes verdes e revisao separada aprovada; bancada: sem a correcao a carga para em 21 de 80 cortes, com ela termina"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-28T09:59:19+00:00",
       "quem": "Rodada Radix 2026-12-28 06h",
       "o_que": "em_revisao: PR 774 aberto; revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-28T10:29:57+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "concluida: PR 774 integrado em redesign-ui, sha 5a262f8c3f771175c565d92f14b3c5f6fc0ce965"
     }
   ]
 }
