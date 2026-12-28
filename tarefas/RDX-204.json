@@ -1,0 +1,27 @@
+{
+  "id": "RDX-204",
+  "titulo": "Login em 320 px: o nome RADIX IMAGO sai cortado a direita",
+  "descricao": "Achado da revisao do PR 786, de antes dele.",
+  "prioridade": "P4",
+  "categoria": "frontend",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "o nome cabe inteiro em 320 px, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T15:39:19+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
