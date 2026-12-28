@@ -66,6 +66,8 @@ export interface ParaGravar extends Enviada {
   pontosDoDente?: PontosDoDente
   /** o que a pessoa escolheu para esta: "Tentar de novo" repete a escolha */
   modo?: Modo
+  /** `trocar`: o que havia na estrutura quando a pessoa mandou tirar */
+  aTirar?: Segmentacao[]
 }
 interface CorteDaRegiao { plano: 'axial'; corte: number; mascara: string }
 
@@ -241,6 +243,26 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
     return itens.length > 0
   }
 
+  /** A escolha de trocar vale para a pintura que a pessoa viu. A tentativa anterior pode ter
+   *  entrado, e ela ter retocado o dente novo: ai, pergunta de novo. */
+  async function conferirATroca(previa: ParaGravar, largura: number, altura: number) {
+    const chave = chaveDaEstrutura(previa.estrutura.nome)
+    const atual = (await insistir(() => listarSegmentacoesPessoais(curationId, PRAZO_DO_LOTE_MS))).filter((s) => chaveDaEstrutura(s.nome) === chave && s.pixels !== 0)
+    const { aTirar, enviados = [] } = previa
+    previa.aTirar = atual
+    if (!aTirar) return
+    const igual = atual.length === aTirar.length && atual.every((s) => aTirar.some((x) => x.id === s.id && x.mascara === s.mascara))
+    if (igual) { previa.aTirar = aTirar; return }
+    const entrou = atual.length === enviados.length && (await Promise.all(atual.map(async (s) => {
+      const enviada = s.plano === 'axial' ? enviados.find((c) => c.corte === s.corte) : undefined
+      return !!enviada && ehSoma(s.mascara, undefined, enviada.mascara, largura, altura)
+    }))).every(Boolean)
+    if (entrou) return
+    previa.aTirar = undefined
+    pintouDepois.current.add(chave)
+    throw new PintouDepois(t('denteRapido.pintouDepois'), { podeSomar: false })
+  }
+
   /** Grava a regiao na estrutura (ver `Modo`). false = nao gravou; o recado diz por que, e
    *  `pergunta` diz o que a pessoa pode escolher. */
   const gravar = (previa: ParaGravar, escudo: Escudo | undefined) => comATelaParada(previa.estrutura.nome, async (enviando) => {
@@ -257,6 +279,7 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
     }
     const chave = chaveDaEstrutura(previa.estrutura.nome)
     if (modo === 'somar' && previa.pontosDoDente) escolheuSomar.current.add(chave)
+    if (modo === 'trocar') await conferirATroca(previa, largura, altura)
     const saiu = modo === 'refazer' && await tirarAnterior(previa, enviando)
     try {
       await enviar(previa, cortes, largura, altura, enviando, modo === 'trocar')

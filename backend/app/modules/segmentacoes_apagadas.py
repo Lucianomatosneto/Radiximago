@@ -231,5 +231,5 @@ def recuperar_estrutura(db: Session, ficha: Curation, dono_id: int | None, lote:
         db.delete(g)
     devolver_com_a_recuperada(db, area, guardadas[0].nome, lote)
     if dono_id is not None:
-        devolver_dente_com_a_recuperada(db, area, guardadas[0].nome, lote)
+        devolver_dente_com_a_recuperada(db, area, guardadas[0].nome, lote, any(_chave(s.nome) == _chave(guardadas[0].nome) for s in atuais))
     return guardadas[0].nome, len(guardadas)

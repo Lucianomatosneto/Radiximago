@@ -789,6 +789,27 @@ describe('Dente rápido nas telas', () => {
     expect(banco.some((l) => l.id === 900)).toBe(false)
   }, 40_000)
 
+  // 2a revisao do PR 789
+  it.each([['retocou o dente novo', true], ['não mexeu em nada', false]])('"Trocar" entrou, mas a resposta se perdeu, e a pessoa %s: só pergunta de novo se houver retoque', async (_c, retocou) => {
+    banco = [{ id: 900, nome: 'Dente 11', plano: 'axial', corte: 2, mascara: 'm1,2,3', atualizado_em: 'v0', pixels: 3 }]
+    let falhas = 3
+    const t = abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => { const itens = gravar(p.corpo as Lote); return falhas-- > 0 ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : { corpo: { itens } } } } })
+    for (const v of seis()) await clicar(v)
+    fireEvent.click(await screen.findByRole('button', { name: 'Trocar a pintura' }))
+    await waitFor(() => expect(botao('Tentar de novo').disabled).toBe(false), { timeout: 15_000 })
+    if (retocou) comOPincel()
+    const era = JSON.stringify(banco)
+    fireEvent.click(botao('Tentar de novo'))
+    if (!retocou) { await waitFor(() => expect(janela()).toBeTruthy()); return }
+    await waitFor(() => expect(botao('Trocar a pintura')).toBeTruthy())
+    expect(t.alteracoes()).toHaveLength(3)
+    expect(JSON.stringify(banco)).toBe(era)
+    // agora sabendo do retoque
+    fireEvent.click(botao('Trocar a pintura'))
+    await waitFor(() => expect(janela()).toBeTruthy())
+    expect(noBanco()).toBe(ultimoEnvio.reduce((n, c) => n + lugares(c.mascara).length, 0))
+  }, 40_000)
+
   it('os pontos guardados não chegaram: marca de novo, e o dente antigo sai', async () => {
     abrir()
     await denteProntoEFechado()

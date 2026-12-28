@@ -169,6 +169,16 @@ def test_pontos_de_uma_que_saiu_nao_passam_para_a_renomeada(exame, client, db):
     assert db.query(DenteDaEstrutura).filter(DenteDaEstrutura.dono_id == exame.usuario.id).count() == 0
 
 
+def test_recuperar_traz_os_pontos_dela_e_nao_os_de_um_dente_desfeito(exame, client):
+    exame.lote(dente_rapido={"pontos": [*PONTOS, A_MAIS], "raizes": 2})
+    client.delete(f"{exame.base}/estrutura", params={"nome": "Dente 11"}, headers=exame.cabecalho)
+    exame.desfazer(exame.lote().json()["itens"])
+    lote = client.get(f"{exame.base}/apagadas", headers=exame.cabecalho).json()["itens"][0]["lote"]
+    client.post(f"{exame.base}/apagadas/{lote}/recuperar", headers=exame.cabecalho)
+    [d] = exame.dentes()
+    assert d["raizes"] == 2 and len(d["pontos"]) == 7 and len(d["itens"]) == 3
+
+
 def test_so_o_dono_ve(exame, client, criar_usuario):
     exame.lote()
     _, outro = _user(client, criar_usuario, UserRole.curador)

@@ -183,12 +183,16 @@ def guardar_dente_com_a_apagada(db: Session, area: Area, nome: str, lote: str | 
         d.apagada_lote = lote
 
 
-def devolver_dente_com_a_recuperada(db: Session, area: Area, nome: str, lote: str) -> None:
-    """Se a estrutura ja ganhou outro dente enquanto isso, vale o novo."""
+def devolver_dente_com_a_recuperada(db: Session, area: Area, nome: str, lote: str, refeita: bool) -> None:
+    """`refeita`: a estrutura ganhou outra pintura enquanto isso, e valem os pontos dela. Sem
+    pintura, os que sobraram sao de um dente desfeito."""
     guardado = db.query(DenteDaEstrutura).filter(_da_area(area), DenteDaEstrutura.apagada_lote == lote).first()
     if guardado is None:
         return
-    if dente_da_estrutura(db, area, nome) is not None:
+    atual = dente_da_estrutura(db, area, nome)
+    if atual is not None and refeita:
         db.delete(guardado)
-    else:
-        guardado.apagada_lote = None
+        return
+    if atual is not None:
+        db.delete(atual)
+    guardado.apagada_lote = None
