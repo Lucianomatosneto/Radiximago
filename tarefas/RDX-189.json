@@ -1,0 +1,27 @@
+{
+  "id": "RDX-189",
+  "titulo": "Lista de marcacao do professor: tomografia como um item so",
+  "descricao": "Achado da revisao do PR 765. /curation/professor/fila mostra um item por corte; depois de enviar a sugestao por um corte, os outros continuam na lista. Usar filtro_exame_unico. Conferir junto a RDX-073, que mexe na mesma lista.",
+  "prioridade": "P3",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "cada tomografia aparece uma vez na lista do professor e sai dela depois de enviada; teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T05:08:35+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
