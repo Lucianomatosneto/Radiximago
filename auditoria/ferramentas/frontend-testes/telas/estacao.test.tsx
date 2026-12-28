@@ -2316,3 +2316,108 @@ it('RDX-039: com a tela anterior, o atalho da régua não muda a seção do pain
   fireEvent.keyDown(window, { key: 'd' })
   expect(secaoVisivel()).toEqual(['protocolos'])
 })
+
+// ------------------------------------------------------------------ RDX-095: ajustes da nova tela
+it.each([
+  ['o atalho da régua', () => fireEvent.keyDown(window, { key: 'd' })],
+  ['trocar de modo', () => fireEvent.click(modo('Ver'))],
+  ['abrir a Ficha', () => fireEvent.click(screen.getByRole('button', { name: 'Ficha' }))],
+])('RDX-095: %s para a marcação do canal e da arcada, porque o botão de parar sai da vista', async (_n, sair) => {
+  window.localStorage.setItem(NOVA, '1')
+  try {
+    await abrir({ curationId: 7, painelFicha: <p>ficha aqui</p>, podeGerarSerie: true })
+    await volumeChegou()
+    fireEvent.click(modo('Planejar'))
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar canal' }))
+    act(() => motor.clique!([0, 28, 30]))
+    sair()
+    expect(motor.clique).toBeNull()
+    fireEvent.click(modo('Planejar'))
+    expect(screen.getByRole('button', { name: 'Marcar canal' })).toBeTruthy()
+    expect(screen.getByText(/Canal: 1 ponto/)).toBeTruthy() // o que ja foi marcado fica
+
+    fireEvent.click(modo('Reconstruir'))
+    painel('Panorâmica')
+    const tracar = screen.getByRole('button', { name: 'Traçar arcada no axial' })
+    fireEvent.click(tracar)
+    expect(tracar.getAttribute('aria-pressed')).toBe('true')
+    sair()
+    expect(tracar.getAttribute('aria-pressed')).toBe('false')
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})
+
+it('RDX-095: abrir a Ficha larga a régua, como trocar de modo', async () => {
+  window.localStorage.setItem(NOVA, '1')
+  try {
+    await abrir({ curationId: 7, painelFicha: <p>ficha aqui</p> })
+    await volumeChegou()
+    fireEvent.keyDown(window, { key: 'd' })
+    expect(motor.escolherFerramenta).toHaveBeenLastCalledWith('distancia')
+    fireEvent.click(screen.getByRole('button', { name: 'Ficha' }))
+    expect(motor.escolherFerramenta).toHaveBeenLastCalledWith('linhas')
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})
+
+it('RDX-095: com o painel recolhido, o atalho da régua não o abre por cima da imagem', async () => {
+  window.localStorage.setItem(NOVA, '1')
+  try {
+    await abrir()
+    await volumeChegou()
+    fireEvent.keyDown(window, { key: 'p' })
+    fireEvent.keyDown(window, { key: 'd' })
+    expect(screen.queryByRole('complementary', { name: 'Painel de ajustes' })).toBeNull()
+    // a barra mostra a regua ligada mesmo assim
+    expect(screen.getByRole('button', { name: /^Distância.*\(D\)$/ }).getAttribute('aria-pressed')).toBe('true')
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})
+
+it('RDX-095: o guia da nova tela fala do modo Medir', async () => {
+  window.localStorage.setItem(NOVA, '1')
+  try {
+    await abrir()
+    fireEvent.click(screen.getByRole('button', { name: 'Guia rápido' }))
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: 'Próximo' }))
+    expect(screen.getByText(/Escolha o modo Medir, no alto/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Pular o guia' }))
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})
+
+it('RDX-095: recolher e abrir o painel no meio do exercício não perde o passo nem as tentativas', async () => {
+  const base = { layout: 'quatro', quadro: 'axial', janela: 'osso', espessura_mm: 0, modo: 'media', centro: [4, 5, 6] }
+  const aula = { id: 3, titulo: 'Mandíbula', serie_uid: '1.2.3.1', e_dono: false, grupos: [], passos: [
+    { ...base, tipo: 'cena', titulo: 'Canal', texto: 'Veja o canal' },
+    { ...base, tipo: 'pergunta', pergunta: true, titulo: 'Exercício', texto: 'Clique no forame' },
+  ] }
+  servidorFalso({
+    'GET /aulas?serie=1.2.3.1': { corpo: { minhas: [], compartilhadas: [aula] } },
+    'GET /grupos': { status: 403 },
+    'GET /aulas/3': { corpo: aula },
+    'POST /aulas/3/passos/2/responder': { corpo: { acerto: false } },
+  })
+  window.localStorage.setItem(NOVA, '1')
+  try {
+    await abrir()
+    await volumeChegou()
+    fireEvent.click(modo('Ensinar'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Apresentar Mandíbula' }))
+    const dialogo = await screen.findByRole('dialog', { name: 'Apresentação: Mandíbula' })
+    fireEvent.click(within(dialogo).getByRole('button', { name: /Próximo/ }))
+    await waitFor(() => expect(motor.clique).toBeTypeOf('function'))
+    act(() => motor.clique!([1, 2, 3]))
+    await within(dialogo).findByText(/Restam 2 tentativas/)
+    for (let i = 0; i < 2; i++) fireEvent.keyDown(window, { key: 'p' })
+    expect(dialogo.isConnected).toBe(true)
+    expect(within(dialogo).getByText('Passo 2 de 2')).toBeTruthy()
+    expect(within(dialogo).getByText(/Restam 2 tentativas/)).toBeTruthy()
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})
