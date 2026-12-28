@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Desenhar em qualquer dos tres quadros; o limite que vale aparece nos tres; tela e servidor com a mesma conta; todas as ferramentas, a semente em 3D e o Dente rapido respeitam; linhas ja guardadas continuam iguais; migracao so acrescenta, ida e volta testadas; textos nos 4 idiomas"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Pegar assim que a RDX-200 sair de em_desenvolvimento",
   "historico": [
     {
       "quando": "2026-12-28T15:41:09+00:00",
@@ -32,6 +32,11 @@
       "quando": "2026-12-28T15:41:35+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "backlog: volta so para anotar o desenho tecnico"
+    },
+    {
+      "quando": "2026-12-28T15:41:37+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "planejada: Desenho tecnico. (1) Banco: colunas JSON sagital e coronal, nulas, em segmentacoes_escudos; pontos em fracao da imagem daquele plano, com o corte axial de cima primeiro. (2) Conta: o voxel vale se esta dentro de todas as linhas desenhadas e dos cortes; no servidor em tubo_no_corte, na tela em tuboNoCorte, com casos novos em tests/dados/linha_escudo.json; a altura do sagital e do coronal e arredondada ao corte axial, para os tres planos darem o mesmo volume. (3) Comecar pelo sagital: o axial guardado vira a imagem inteira. (4) PUT: campo nao enviado mantem o que ha, nulo retira. (5) Quem usa o contorno axial como se valesse em todo corte precisa mudar: segurarRegiao, caixaDoDente e calcularDente, o pedido de useDenteRapido ao segundo plano, qualEscudo (useSementes3d e useDenteRapido), resumo de talvezPelaLinha e copiar_escudo. (6) Tela: comecarLinha sem a recusa fora do axial; painel com o estado e o apagar de cada plano; o limite que vale desenhado nos tres; no Dente rapido, sugerir axial e sagital."
     }
   ]
 }
