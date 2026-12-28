@@ -69,11 +69,16 @@ export async function abrirEstacao(page: Page, serie = `${CALIBRADO}.1`, novaTel
     if (pedido.method() === 'POST' && pedido.url().endsWith('/lote')) {
       const { cortes, ...estrutura } = pedido.postDataJSON() as Omit<Guardada, 'plano' | 'corte' | 'mascara'> & { cortes: Pick<Guardada, 'plano' | 'corte' | 'mascara'>[] }
       const itens = cortes.map((c) => {
-        const s = { ...estrutura, ...c, id: guardadas.length + 1, curation_id: 101, largura: LADO, altura: LADO, atualizado_em: new Date().toISOString() } as Guardada
+        const s = { ...estrutura, ...c, id: Math.max(0, ...guardadas.map((x) => x.id)) + 1, curation_id: 101, largura: LADO, altura: LADO, atualizado_em: new Date().toISOString() } as Guardada
         guardadas.push(s)
         return { id: s.id, versao: s.atualizado_em, anterior: null }
       })
       return responder(r, { itens })
+    }
+    if (pedido.method() === 'POST' && pedido.url().endsWith('/lote/desfazer')) {
+      const { itens } = pedido.postDataJSON() as { itens: { id: number }[] }
+      guardadas.splice(0, guardadas.length, ...guardadas.filter((s) => !itens.some((i) => i.id === s.id)))
+      return responder(r, { desfeitos: itens.length })
     }
     if (pedido.method() === 'POST') {
       const dados = pedido.postDataJSON() as Guardada

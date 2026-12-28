@@ -94,7 +94,7 @@ import { noCorte, useComum, type Comum, type EstruturaEscolhida, type PintorNoQu
  * mascara (1 bit) e registra na auditoria. A radiografia nao e alterada.
  */
 
-export type Ferramenta = 'pontos' | 'pincel' | 'inteligente' | 'varinha' | 'laco' | 'sementes'
+export type Ferramenta = 'pontos' | 'pincel' | 'inteligente' | 'varinha' | 'laco' | 'sementes' | 'dente'
 export interface Ponto {
   x: number
   y: number
@@ -267,6 +267,8 @@ function PintorSegmentacaoImpl({
   // estrutura no corte aberto e para ve-la em 3D
   const [todasTc, setTodasTc] = useComum(comum, 'todasTc', [])
   const [ver3d, setVer3d] = useState<string | null>(null)
+  /** RDX-178: um ponto do dente rapido esta sendo arrastado */
+  const arrastandoDente = useRef(false)
   // PR 3 (curador): publicar a própria pintura pessoal no acervo oficial
   const [publicando, setPublicando] = useState<string | null>(null)
   const [recadoPublicar, setRecadoPublicar] = useState('')
@@ -1150,6 +1152,7 @@ function PintorSegmentacaoImpl({
   function desfazerAcao() {
     if (cancelarSementes.current) return // espera a conta das sementes
     if (ferramenta === 'sementes' && no3d?.tirarUltimo()) return
+    if (ferramenta === 'dente' && quadro?.dente?.voltar()) return
     if (ferramenta === 'pontos' && pontos.length > 0) {
       tirarUltimoPonto()
       return
@@ -1197,6 +1200,15 @@ function PintorSegmentacaoImpl({
         // o ponto e do volume: nao precisa esperar a pintura deste corte carregar
         const p = naMascara(ev.clientX, ev.clientY)
         if (p) no3d.marcar(corteTc.plano, corteTc.corte, p.x / w, p.y / h, semDentro)
+        return
+      }
+      if (ferramenta === 'dente' && !medindo) {
+        if (quadro.sementes3d?.gravando) { setAviso(t('quadros.aguarde')); return }
+        const [p, r] = [naMascara(ev.clientX, ev.clientY), caixaRef.current?.getBoundingClientRect()]
+        if (!p || !r || !corteTc || !quadro.dente?.pressionar(corteTc.plano, corteTc.corte, p.x / w, p.y / h, { largura: r.width, altura: r.height })) return
+        ev.currentTarget.setPointerCapture(ev.pointerId)
+        prenderCorte()
+        arrastandoDente.current = true
         return
       }
       if (carregando || !cinza.current) { setAviso(t('quadros.aguarde')); return }
@@ -1290,6 +1302,10 @@ function PintorSegmentacaoImpl({
     }
     const p = naMascara(ev.clientX, ev.clientY)
     if (!p) return
+    if (arrastandoDente.current && corteTc) {
+      quadro?.dente?.arrastar(corteTc.plano, corteTc.corte, p.x / w, p.y / h)
+      return
+    }
     if (linhaNova) {
       const ultimo = linhaNova[linhaNova.length - 1]
       if (Math.hypot(p.x - ultimo.x, p.y - ultimo.y) >= 0.5) setLinhaNova([...linhaNova, { x: p.x, y: p.y }])
@@ -1322,6 +1338,11 @@ function PintorSegmentacaoImpl({
     }
   }
   function soltarTraco(cancelou: boolean) {
+    if (arrastandoDente.current) {
+      arrastandoDente.current = false
+      quadro?.dente?.soltar(cancelou)
+      return
+    }
     if (arrasto.current) {
       arrasto.current = null
       return
@@ -1602,7 +1623,7 @@ function PintorSegmentacaoImpl({
       const alvo = ev.target as HTMLElement | null
       if (quadro ? !noComando || medindo || !quadro.temTeclado() || !!alvo?.closest?.('[role="dialog"]') : !dentro.current && !temTeclado?.(alvo)) return
       if (digitando(alvo)) return
-      if (!quadro && janelaPorCima(areaRef.current)) return
+      if (janelaPorCima(areaRef.current, !!quadro)) return // o 3D do dente rapido abre sozinho, com o foco ainda no quadro
       // com o mouse fora da imagem: na ficha, so desfazer e refazer; as outras teclas podem ser da
       // voz e da barra de salvar. Espaco (arrastar) so faz sentido sobre a imagem
       if (!quadro && !dentro.current && (ev.key === ' ' || !(pessoal || ((ev.ctrlKey || ev.metaKey) && /^[zy]$/i.test(ev.key))))) return
@@ -1656,6 +1677,7 @@ function PintorSegmentacaoImpl({
         w: () => escolher('varinha'),
         l: () => escolher('laco'),
         g: () => { if (podeVolumetria) escolher('sementes') },
+        n: () => { if (quadro?.dente) escolher('dente') },
         e: alternarApagar,
         c: () => setContorno((v) => !v),
         h: esconderAteSoltar,
@@ -1987,6 +2009,7 @@ function PintorSegmentacaoImpl({
     { id: 'laco', icone: '➰', tecla: 'L' },
     // precisão (Workstation): segmentação assistida por sementes
     ...(podeVolumetria ? [{ id: 'sementes' as const, icone: '🌱', tecla: 'G' }] : []),
+    ...(quadro?.dente ? [{ id: 'dente' as const, icone: '🦷', tecla: 'N' }] : []),
   ]
   const chip = (ligado: boolean) =>
     `rounded-lg border px-2 py-1 text-xs font-semibold transition ${
@@ -2066,6 +2089,7 @@ function PintorSegmentacaoImpl({
               ))}
             </div>
             {corteTc && !escondendo && quadro?.sementes3d?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto, comPontos: em3d && ferramenta === 'sementes' })}
+            {corteTc && !escondendo && ferramenta === 'dente' && quadro?.dente?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto })}
             {corteTc && (linhaNova || escudo.escudo) && (
               <ContornoDoEscudo escudo={escudo.escudo} desenho={linhaNova} plano={corteTc.plano} corte={corteTc.corte} largura={w} altura={h} porPonto={porPonto} />
             )}
@@ -2371,7 +2395,9 @@ function PintorSegmentacaoImpl({
               {(em3d || quadro.sementes3d.temPrevia) && quadro.sementes3d.controles}
             </div>
           )}
+          {ferramenta === 'dente' && quadro?.dente && <div className="space-y-1.5 rounded-lg border border-brand/40 bg-brand/5 p-2">{quadro.dente.controles}</div>}
           {quadro?.sementes3d?.resultado}
+          {quadro?.dente?.resultado}
           {ferramenta === 'sementes' && !no3d && (
             <div className="space-y-1.5 rounded-lg border border-brand/40 bg-brand/5 p-2">
               <div className="flex gap-1.5">

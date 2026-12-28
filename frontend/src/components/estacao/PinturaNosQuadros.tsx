@@ -16,7 +16,8 @@ import { useTranslations } from 'next-intl'
 import type { Cena, Encaixe, Plano, Plano2d } from '../../lib/estacao/cena'
 import type { GeometriaTomografia } from '../../lib/tomografia'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
-import { useComumDaPintura, type Comum, type Sementes3d } from '../../lib/pinturaNoQuadro'
+import { useComumDaPintura, type Comum, type DenteRapido, type Sementes3d } from '../../lib/pinturaNoQuadro'
+import { useDenteRapido } from './useDenteRapido'
 import { useSementes3d } from './useSementes3d'
 import PintorSegmentacao from '../segmentacao/PintorSegmentacao'
 
@@ -41,6 +42,7 @@ interface DoQuadro {
   painel: HTMLElement | null
   comum: Comum
   sementes3d: Sementes3d | undefined
+  dente: DenteRapido | undefined
   temTeclado: () => boolean
   curationId: number
   refId: number
@@ -49,7 +51,7 @@ interface DoQuadro {
   aoCalibrar?: () => void
 }
 
-function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, aoAtivar, painel, comum, sementes3d, temTeclado, curationId, refId, podePublicar, podeVolumetria, aoCalibrar }: DoQuadro) {
+function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, aoAtivar, painel, comum, sementes3d, dente, temTeclado, curationId, refId, podePublicar, podeVolumetria, aoCalibrar }: DoQuadro) {
   const t = useTranslations('Segmentacao')
   const camada = useRef<HTMLDivElement>(null)
   const ocupado = useRef(false)
@@ -119,7 +121,7 @@ function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, a
           mostrarReslice={podeVolumetria}
           medindo={!pincel}
           aoEscolherFerramenta={aoPegarPincel}
-          quadro={{ encaixe: noCorte ? encaixe : null, painel, comum, sementes3d, temTeclado, ocupado, mover, zoom }}
+          quadro={{ encaixe: noCorte ? encaixe : null, painel, comum, sementes3d, dente, temTeclado, ocupado, mover, zoom }}
         />
       )}
       {!encaixe && painel && (
@@ -156,7 +158,10 @@ export default function PinturaNosQuadros({ ligada, serie, refId, curationId, el
 }) {
   const t = useTranslations('Segmentacao')
   const comum = useComumDaPintura()
-  const sementes3d = useSementes3d({ cena, curationId, comum })
+  const daSemente = useSementes3d({ cena, curationId, comum })
+  const dente = useDenteRapido({ cena, curationId, comum, aoCalibrar })
+  // qualquer uma das duas gravando varios cortes para a pintura
+  const sementes3d = { ...daSemente, gravando: daSemente.gravando || dente.gravando }
   const [painel, setPainel] = useState<HTMLElement | null>(null)
   const [geo, setGeo] = useState<Pick<GeometriaTomografia, 'serie_uid'> | 'falhou' | null>(null)
   const ultimo = useRef<Plano2d>('axial')
@@ -192,11 +197,12 @@ export default function PinturaNosQuadros({ ligada, serie, refId, curationId, el
       {visiveis.length === 0 && <p role="status" className="text-xs text-slate-300">{t('quadros.semPlano')}</p>}
       {espesso && <p role="note" className="mb-2 rounded-lg border border-amber-300/40 bg-amber-300/10 px-2 py-1 text-[11px] text-amber-100">{t('quadros.espesso')}</p>}
       <div ref={setPainel} data-painel-pintura />
+      {podeVolumetria && dente.janela}
       {PLANOS_DE_PINTAR.filter((p) => visiveis.includes(p)).map((p) => {
         const elemento = elementos[p].current
         return elemento && (
           <CamadaDoQuadro key={p} plano={p} elemento={elemento} cena={cena} corte={cortes[p]} pincel={pincel} aoPegarPincel={aoPegarPincel} aoAtivar={aoAtivar}
-            painel={p === noComando ? painel : null} comum={comum} sementes3d={podeVolumetria ? sementes3d : undefined} temTeclado={temTeclado}
+            painel={p === noComando ? painel : null} comum={comum} sementes3d={podeVolumetria ? sementes3d : undefined} dente={podeVolumetria ? dente : undefined} temTeclado={temTeclado}
             curationId={curationId} refId={refId} podePublicar={podePublicar} podeVolumetria={podeVolumetria} aoCalibrar={aoCalibrar} />
         )
       })}

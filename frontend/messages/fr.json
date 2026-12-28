@@ -2941,7 +2941,8 @@
       "varinha": "Baguette",
       "laco": "Lasso",
       "pontos": "Points",
-      "sementes": "Graines"
+      "sementes": "Graines",
+      "dente": "Dent rapide"
     },
     "dica": {
       "inteligente": "Pinceau intelligent : peint seulement ce qui a une densité proche du point de départ — il ne déborde ni sur l’os ni sur le fond. Ajustez la tolérance.",
@@ -2952,7 +2953,8 @@
       "buracos": "Peint les espaces restés sans peinture à l’intérieur de la structure.",
       "suavizar": "Retire les dentelures du bord et les petits points isolés.",
       "pontos": "Points aux extrémités : cliquez sur des points du bord de la structure (couronne, apex, côtés — dans n’importe quel ordre) et appuyez sur Remplir. Faites glisser un point pour ajuster ; la peinture se refait seule. Retour arrière efface le dernier point, Échap termine.",
-      "sementes": "Marquez des points à l’intérieur (vert) et à l’extérieur (rouge) ; l’ordinateur fait croître la structure entre eux"
+      "sementes": "Marquez des points à l’intérieur (vert) et à l’extérieur (rouge) ; l’ordinateur fait croître la structure entre eux",
+      "dente": "Dent rapide : marquez 6 points, un à la fois, et la dent entière est peinte et ouverte en 3D. La ligne bouclier est nécessaire."
     },
     "modoApagando": "Effacement",
     "modoPintando": "Peinture",
@@ -3096,6 +3098,63 @@
       "desfazer": "Annuler « {nome} » ({n, plural, one {# coupe} other {# coupes}})",
       "desfeita": "« {nome} » est revenue à son état précédent.",
       "duvida": "Impossible de confirmer si la peinture a été enregistrée. Vérifiez les coupes et, si elle manque, réessayez : répéter ne crée pas de doublon."
+    },
+    "denteRapido": {
+      "faltaDente": "Dent rapide a besoin du numéro de la dent. Dans Nouvelle structure, choisissez Dent et le numéro.",
+      "faltaEscudo": "D’abord, dessinez la ligne bouclier autour de la dent, sur l’axial, et vérifiez sa première et sa dernière coupe. Les points restent dans la ligne.",
+      "raizes": "Racines à marquer",
+      "passo": "Point {n} sur {total} : {nome}",
+      "melhorPlano": "Meilleur plan : {plano}. Vous pouvez marquer sur n’importe lequel.",
+      "plano": {
+        "axial": "axial",
+        "sagital": "sagittal",
+        "coronal": "coronal"
+      },
+      "ponto": {
+        "borda": "bord de la couronne",
+        "cuspide": "pointe de la cuspide",
+        "apice": "pointe de la racine (apex)",
+        "apiceDe": "pointe de la racine {n} sur {total} (apex)",
+        "mesial": "mésial",
+        "distal": "distal",
+        "vestibular": "vestibulaire",
+        "lingual": "lingual",
+        "palatino": "palatin"
+      },
+      "onde": {
+        "coroaSuperior": "Dent du haut : la couronne est en bas. Cliquez juste sur sa pointe.",
+        "coroaInferior": "Dent du bas : la couronne est en haut. Cliquez juste sur sa pointe.",
+        "apiceSuperior": "Dent du haut : la racine pointe vers le haut. Cliquez là où elle se termine.",
+        "apiceInferior": "Dent du bas : la racine pointe vers le bas. Cliquez là où elle se termine.",
+        "mesial": "Le côté tourné vers la ligne médiane, au bord de la dent.",
+        "distal": "Le côté opposé au mésial, au bord de la dent.",
+        "vestibular": "Le côté de la lèvre ou de la joue, au bord de la dent.",
+        "lingual": "Le côté de la langue, au bord de la dent.",
+        "palatino": "Le côté du palais, au bord de la dent."
+      },
+      "letra": {
+        "coroa": "C",
+        "apice": "A",
+        "mesial": "M",
+        "distal": "D",
+        "vestibular": "V",
+        "lingual": "L",
+        "palatino": "P"
+      },
+      "corrigir": "Une erreur ? Faites glisser un point, ou cliquez à l’endroit de l’erreur pour ajouter un point. La dent se refait toute seule.",
+      "calculando": "Calcul de la dent…",
+      "andamento": "Avancement du calcul",
+      "calcular": "Calculer la dent",
+      "ver3d": "Voir en 3D",
+      "recomecar": "Recommencer",
+      "deAte": "{de} à {ate}",
+      "estimados": "Sur les coupes axiales {cortes}, l’image ne montre presque pas de bord : le contour a été estimé d’après la forme de la dent. Vérifiez-le.",
+      "ignorados": "{n, plural, one {# point ajouté n’a pas pu être suivi} other {# points ajoutés n’ont pas pu être suivis}}. Marquez plus près du bord de la dent, ou corrigez au pinceau.",
+      "foraDaLinha": "Un point est hors de la ligne bouclier ou de ses coupes. Faites-le glisser à l’intérieur, ou agrandissez la ligne.",
+      "juntos": "Les points ne forment pas une dent. Vérifiez que la couronne et la racine ne sont pas inversées et que les côtés ne sont pas au même endroit.",
+      "grande": "La zone est trop grande pour le calcul. Resserrez la ligne bouclier autour de la dent.",
+      "pintouDepois": "Vous avez peint sur cette dent après Dent rapide. Pour ne pas perdre ni mélanger votre travail, elle n’est pas refaite : rien n’a changé. Continuez au pinceau ou, pour recommencer, supprimez la structure avec la corbeille et calculez.",
+      "anteriorSaiu": "La dent calculée auparavant avait déjà été retirée. Cliquez sur Réessayer."
     },
     "propagar": {
       "botao": "Propager ±2 coupes",

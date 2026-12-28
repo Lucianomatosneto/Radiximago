@@ -41,6 +41,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
   const formato = useFormatter()
   const comEscala = useMarcaDeEscala()
   const areaRef = useRef<HTMLDivElement>(null)
+  const janelaRef = useRef<HTMLDivElement>(null)
   const cenaRef = useRef<Cena3dEstrutura | null>(null)
   const [pronta, setPronta] = useState(false)
   const [dados, setDados] = useState<Dados3d | null>(null)
@@ -110,11 +111,23 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
 
   useEffect(() => {
     function tecla(e: KeyboardEvent) {
+      // as teclas sao desta janela: a Estacao, por baixo, trocava de ferramenta (o Esc a levava
+      // para "Linhas"). O que o navegador faz com elas (Tab, setas do controle) continua
+      e.stopPropagation()
       if (e.key === 'Escape') aoEsc.current()
     }
-    window.addEventListener('keydown', tecla)
-    return () => window.removeEventListener('keydown', tecla)
+    window.addEventListener('keydown', tecla, true)
+    return () => window.removeEventListener('keydown', tecla, true)
   }, [])
+
+  // o foco vem para a janela e, ao fechar, volta para onde estava
+  const temLugar = !!lugar
+  useEffect(() => {
+    if (!temLugar) return
+    const antes = document.activeElement as HTMLElement | null
+    janelaRef.current?.focus()
+    return () => { if (antes?.isConnected) antes.focus() }
+  }, [temLugar])
 
   // o aviso fica no fim do painel, que rola; ao sair dele, o foco volta ao botao
   useEffect(() => {
@@ -146,7 +159,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
 
   if (!lugar) return null
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={t('titulo', { nome })} className="tela-estacao fixed inset-0 z-[70] flex flex-col text-slate-100" style={{ background: FUNDO }}>
+    <div ref={janelaRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('titulo', { nome })} className="tela-estacao outline-none fixed inset-0 z-[70] flex flex-col text-slate-100" style={{ background: FUNDO }}>
       <header className={`m-2 flex items-center gap-3 rounded-xl px-4 py-2 ${VIDRO}`}>
         <Box className="h-5 w-5 text-brand-300" aria-hidden="true" />
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{t('titulo', { nome })}</h2>

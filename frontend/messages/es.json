@@ -2941,7 +2941,8 @@
       "varinha": "Varita",
       "laco": "Lazo",
       "pontos": "Puntos",
-      "sementes": "Semillas"
+      "sementes": "Semillas",
+      "dente": "Diente rápido"
     },
     "dica": {
       "inteligente": "Pincel inteligente: pinta solo lo que tiene densidad parecida al punto donde empezó — no se escapa al hueso ni al fondo. Ajuste la tolerancia.",
@@ -2952,7 +2953,8 @@
       "buracos": "Pinta los espacios que quedaron sin pintura dentro de la estructura.",
       "suavizar": "Quita el dentado del borde y los puntitos sueltos.",
       "pontos": "Puntos en los extremos: haga clic en puntos del borde de la estructura (corona, ápice, lados — en cualquier orden) y presione Rellenar. Arrastre un punto para ajustar; la pintura se rehace sola. Retroceso borra el último punto, Esc concluye.",
-      "sementes": "Marca puntos dentro (verde) y fuera (rojo); el ordenador hace crecer la estructura entre ellos"
+      "sementes": "Marca puntos dentro (verde) y fuera (rojo); el ordenador hace crecer la estructura entre ellos",
+      "dente": "Diente rápido: marque 6 puntos, uno cada vez, y el diente entero se pinta y se abre en 3D. Necesita la línea escudo."
     },
     "modoApagando": "Borrando",
     "modoPintando": "Pintando",
@@ -3096,6 +3098,63 @@
       "desfazer": "Deshacer “{nome}” ({n, plural, one {# corte} other {# cortes}})",
       "desfeita": "“{nome}” volvió a como estaba antes.",
       "duvida": "No se pudo confirmar si la pintura se guardó. Revise los cortes y, si falta, inténtelo de nuevo: repetir no duplica nada."
+    },
+    "denteRapido": {
+      "faltaDente": "El Diente rápido necesita el número del diente. En Nueva estructura, elija Diente y el número.",
+      "faltaEscudo": "Antes, dibuje la línea escudo alrededor del diente, en el axial, y revise su primer y su último corte. Los puntos quedan dentro de la línea.",
+      "raizes": "Raíces por marcar",
+      "passo": "Punto {n} de {total}: {nome}",
+      "melhorPlano": "Mejor plano: {plano}. Puede marcar en cualquiera.",
+      "plano": {
+        "axial": "axial",
+        "sagital": "sagital",
+        "coronal": "coronal"
+      },
+      "ponto": {
+        "borda": "borde de la corona",
+        "cuspide": "punta de la cúspide",
+        "apice": "punta de la raíz (ápice)",
+        "apiceDe": "punta de la raíz {n} de {total} (ápice)",
+        "mesial": "mesial",
+        "distal": "distal",
+        "vestibular": "vestibular",
+        "lingual": "lingual",
+        "palatino": "palatino"
+      },
+      "onde": {
+        "coroaSuperior": "Diente de arriba: la corona queda abajo. Haga clic justo en su punta.",
+        "coroaInferior": "Diente de abajo: la corona queda arriba. Haga clic justo en su punta.",
+        "apiceSuperior": "Diente de arriba: la raíz apunta hacia arriba. Haga clic donde termina.",
+        "apiceInferior": "Diente de abajo: la raíz apunta hacia abajo. Haga clic donde termina.",
+        "mesial": "El lado hacia la línea media, en el borde del diente.",
+        "distal": "El lado opuesto al mesial, en el borde del diente.",
+        "vestibular": "El lado del labio o de la mejilla, en el borde del diente.",
+        "lingual": "El lado de la lengua, en el borde del diente.",
+        "palatino": "El lado del paladar, en el borde del diente."
+      },
+      "letra": {
+        "coroa": "C",
+        "apice": "A",
+        "mesial": "M",
+        "distal": "D",
+        "vestibular": "V",
+        "lingual": "L",
+        "palatino": "P"
+      },
+      "corrigir": "¿Algo salió mal? Arrastre un punto, o haga clic donde falló para marcar un punto más. El diente se rehace solo.",
+      "calculando": "Calculando el diente…",
+      "andamento": "Avance del cálculo",
+      "calcular": "Calcular el diente",
+      "ver3d": "Ver en 3D",
+      "recomecar": "Empezar de nuevo",
+      "deAte": "{de} a {ate}",
+      "estimados": "En los cortes axiales {cortes} casi no hay borde en la imagen: el contorno se estimó por la forma del diente. Revíselo.",
+      "ignorados": "{n, plural, one {# punto más no pudo atenderse} other {# puntos más no pudieron atenderse}}. Marque más cerca del borde del diente, o corrija con el pincel.",
+      "foraDaLinha": "Hay un punto fuera de la línea escudo o de sus cortes. Arrástrelo hacia dentro, o amplíe la línea.",
+      "juntos": "Los puntos no forman un diente. Revise que la corona y la raíz no estén cambiadas y que los lados no estén en el mismo lugar.",
+      "grande": "El área es demasiado grande para el cálculo. Ajuste la línea escudo alrededor del diente.",
+      "pintouDepois": "Usted pintó en este diente después del Diente rápido. Para no perder ni mezclar su trabajo, no se rehace: nada cambió. Siga con el pincel o, para empezar de nuevo, borre la estructura en la papelera y calcule.",
+      "anteriorSaiu": "El diente calculado antes ya se había retirado. Haga clic en Intentar de nuevo."
     },
     "propagar": {
       "botao": "Propagar ±2 cortes",

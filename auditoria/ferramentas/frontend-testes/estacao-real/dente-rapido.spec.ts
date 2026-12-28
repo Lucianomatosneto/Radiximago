@@ -1,0 +1,147 @@
+// RDX-178: o dente rapido no motor de imagem real. A esfera do exame sintetico faz o papel
+// do dente: 6 cliques nos quadros e a linha escudo tem de pintar no lugar certo, de uma
+// ponta a outra, e abrir o 3D. A qualidade da conta esta em vitest/dente-rapido.test.ts. Arrastar um ponto refaz; um Ctrl+Z tira tudo.
+import { expect, test, type Page } from '@playwright/test'
+import { foto, irParaCorte, medir } from './apoio'
+import { abrirEstacao, CENTRO, CORTES, CORTE_DA_ESFERA, LADO, type Guardada, type P2d } from './apoio-pintura'
+import { ilegiveis } from './legivel'
+import { responder } from './simular'
+
+test.use({ actionTimeout: 60_000, viewport: { width: 1278, height: 987 } })
+const RAIO = 16 // da esfera, em pontos da imagem
+const PLANOS = ['axial', 'sagital', 'coronal'] as const
+
+async function esfera(page: Page, p: P2d) {
+  await expect.poll(() => medir(page, p, 'esfera')).not.toBeNull()
+  const [e, q] = [(await medir(page, p, 'esfera'))!, (await page.locator(`[data-plano="${p}"] canvas`).first().boundingBox())!]
+  return { x: q.x + e.x, y: q.y + e.y, rx: e.largura / 2, ry: e.altura / 2 }
+}
+/** (dx, dy) em raios da esfera, a partir do meio dela */
+const naTela = async (page: Page, p: P2d, dx: number, dy: number): Promise<[number, number]> => { const e = await esfera(page, p); return [e.x + dx * e.rx, e.y + dy * e.ry] }
+
+/** cada mascara gravada, em 0 e 1 */
+const abrirMascaras = (page: Page, guardadas: Guardada[]) => page.evaluate(async (lista) => Promise.all(lista.map(async (src) => {
+  const img = new Image()
+  img.src = src
+  await img.decode()
+  const x = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d')!
+  x.drawImage(img, 0, 0)
+  const { data } = x.getImageData(0, 0, img.width, img.height)
+  return Array.from({ length: img.width * img.height }, (_, i) => (data[i * 4 + 3] > 127 ? 1 : 0))
+})), guardadas.map((s) => s.mascara))
+
+/** A esfera nao afina como uma raiz: do meio para cima, o dente esperado e mais fino que ela, e a
+ *  conta para antes da borda. Por isso: `dentro`, quanto do que foi pintado e esfera; `coroa`, o
+ *  Dice na parte de baixo, onde as duas formas combinam */
+async function conferir(page: Page, guardadas: Guardada[]) {
+  const mascaras = await abrirMascaras(page, guardadas)
+  const conta = (de: number, ate: number) => {
+    let [comum, minha, dela] = [0, 0, 0]
+    for (let k = de; k <= ate; k += 1) {
+      const i = guardadas.findIndex((s) => s.corte === k)
+      for (let j = 0; j < LADO * LADO; j += 1) {
+        const naEsfera = Math.hypot((j % LADO) - CENTRO, Math.floor(j / LADO) - CENTRO, k - CENTRO) <= RAIO
+        const pintou = i >= 0 && mascaras[i][j] === 1
+        dela += naEsfera ? 1 : 0
+        minha += pintou ? 1 : 0
+        comum += naEsfera && pintou ? 1 : 0
+      }
+    }
+    return { comum, minha, dela }
+  }
+  const [tudo, coroa] = [conta(0, CORTES - 1), conta(CENTRO - RAIO + 2, CENTRO - 6)]
+  return { dentro: tudo.comum / tudo.minha, coroa: (2 * coroa.comum) / (coroa.minha + coroa.dela), cortes: guardadas.map((s) => s.corte) }
+}
+/** o 3D do servidor: aqui basta um bloco */
+function bloco() {
+  const [nx, ny, nz] = [12, 14, 24]
+  const bits = Buffer.alloc(Math.ceil((nx * ny * nz) / 8))
+  for (let z = 2; z < nz - 2; z += 1) for (let y = 2; y < ny - 2; y += 1) for (let x = 2; x < nx - 2; x += 1) { const i = x + nx * (y + ny * z); bits[i >> 3] |= 1 << (i & 7) }
+  return { curation_id: 101, nome: 'Dente 11', dente: 11, cor: '#e69f00', cortes_pintados: { axial: 20 }, interpolado: true, dimensoes: [nx, ny, nz], espacamento_mm: [0.5, 0.5, 0.5], origem_mm: [0, 0, 0], voxels_pintados: 1600, volume_mm3: 200, calibrado: true, dados: bits.toString('base64'), grade_paciente_mm: null }
+}
+
+test('6 pontos e a linha escudo: pintado no lugar certo e o 3D aberto; arrastar refaz; um Ctrl+Z tira tudo', async ({ page }) => {
+  const guardadas = await abrirEstacao(page)
+  await page.route('**/ficha/101/estrutura3d**', (r) => responder(r, bloco()))
+  for (const p of PLANOS) await irParaCorte(page, p, CORTE_DA_ESFERA)
+  await page.locator('[data-modo="segmentar"]').click()
+  for (const p of PLANOS) await expect(page.locator(`[data-quadro-pintura="${p}"][data-corte="${CORTE_DA_ESFERA}"] [data-pintura]`)).toBeVisible()
+  const painel = page.locator('[data-painel-pintura]')
+  await painel.getByRole('combobox', { name: 'Dente (FDI)' }).selectOption('11')
+  await painel.getByRole('button', { name: /^\+ Criar/ }).click()
+  await page.keyboard.press('n') // o atalho
+  await expect(painel.getByText(/^Antes, desenhe a linha escudo/)).toBeVisible()
+
+  // a linha escudo, a 1,5 raio do meio da esfera
+  await painel.locator('[data-dente-rapido]').getByRole('button', { name: 'Desenhar a linha' }).click()
+  const e = await esfera(page, 'axial')
+  const canto = (a: number): [number, number] => [e.x + 1.5 * e.rx * Math.cos(a), e.y + 1.5 * e.ry * Math.sin(a)]
+  await page.mouse.move(...canto(0))
+  await page.mouse.down()
+  for (let i = 1; i < 16; i += 1) await page.mouse.move(...canto((i * Math.PI) / 8), { steps: 3 })
+  await page.mouse.up()
+  await expect(page.getByText('Linha escudo salva.')).toBeVisible()
+
+  const pedido = painel.locator('[data-pedido]')
+  await expect(pedido).toContainText('Ponto 1 de 6: borda da coroa')
+  // dente de cima: a coroa embaixo, a raiz em cima
+  await page.mouse.click(...(await naTela(page, 'sagital', 0, 0.96)))
+  await expect(pedido).toContainText('Ponto 2 de 6')
+  await page.mouse.click(...(await naTela(page, 'coronal', 0, -0.96)))
+  await expect(pedido).toContainText('Ponto 3 de 6: mesial')
+  // o axial vai sozinho a altura dos lados: um quarto do caminho da coroa a raiz
+  await expect(page.locator('[data-quadro-pintura="axial"]')).toHaveAttribute('data-corte', /^3[2-4]$/)
+  await foto(page, 'rdx-178-pedindo')
+  expect(await ilegiveis(page, '[data-dente-rapido]')).toEqual([])
+  expect(guardadas).toHaveLength(0)
+  for (const [dx, dy] of [[-0.97, 0], [0.97, 0], [0, -0.97]]) await page.mouse.click(...(await naTela(page, 'axial', dx, dy)))
+  await expect(pedido).toContainText('Ponto 6 de 6: palatino')
+  // cada plano mostra os pontos dos cortes perto dele
+  await expect(page.locator('[data-quadro-pintura="axial"] [data-ponto-dente]')).toHaveCount(3)
+  await expect(page.locator('[data-quadro-pintura="sagital"] [data-ponto-dente="apice"]')).toBeVisible()
+  const ultimo = await naTela(page, 'axial', 0, 0.97)
+  const inicio = Date.now()
+  await page.mouse.click(...ultimo)
+  const janela = page.getByRole('dialog', { name: 'Dente 11 em 3D' })
+  await expect(janela.getByText(/Superfície com [1-9]/)).toBeVisible({ timeout: 60_000 })
+  console.log(`dente rapido: ${Date.now() - inicio} ms do ultimo ponto ao 3D`)
+  expect(Date.now() - inicio).toBeLessThan(process.env.CI ? 60_000 : 10_000)
+  const feito = await conferir(page, guardadas)
+  console.log(`dente rapido: ${(100 * feito.dentro).toFixed(1)}% dentro da esfera, Dice da coroa ${feito.coroa.toFixed(3)}, cortes ${Math.min(...feito.cortes)} a ${Math.max(...feito.cortes)}`)
+  expect(feito.dentro).toBeGreaterThanOrEqual(0.98)
+  expect(feito.coroa).toBeGreaterThanOrEqual(0.93)
+  // de uma ponta a outra da esfera (cortes 24 a 56)
+  expect(Math.min(...feito.cortes)).toBeLessThanOrEqual(CENTRO - RAIO + 3)
+  expect(Math.max(...feito.cortes)).toBeGreaterThanOrEqual(CENTRO + RAIO - 3)
+  await foto(page, 'rdx-178-3d')
+  // com o 3D na frente, o teclado e dele: o Ctrl+Z apagava o dente recem-gravado, por baixo
+  const gravados = guardadas.length
+  for (const tecla of ['b', 'd', 'Control+z']) await page.keyboard.press(tecla)
+  await page.waitForTimeout(500)
+  expect(guardadas).toHaveLength(gravados)
+  await page.keyboard.press('Escape')
+  await expect(janela).toHaveCount(0)
+  // o Esc e so da janela: a ferramenta continua a mesma
+  await expect(painel.getByRole('button', { name: /^Dente rápido/ })).toHaveAttribute('aria-pressed', 'true')
+  await foto(page, 'rdx-178-pronto')
+
+  // arrastar um ponto refaz, sem abrir o 3D por cima
+  const pedidos: string[] = []
+  page.on('request', (q) => { if (q.method() === 'POST' && q.url().includes('/lote')) pedidos.push(q.url().split('/').pop()!) })
+  const alvo = await page.locator('[data-quadro-pintura="axial"] [data-ponto-dente="mesial"] circle').boundingBox()
+  const [x, y] = [alvo!.x + alvo!.width / 2, alvo!.y + alvo!.height / 2]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 6, y, { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(() => pedidos, { timeout: 60_000 }).toEqual(['desfazer', 'lote'])
+  await expect(painel.getByRole('button', { name: 'Ver em 3D' })).toBeVisible()
+  await expect(janela).toHaveCount(0)
+  expect((await conferir(page, guardadas)).dentro).toBeGreaterThanOrEqual(0.98)
+
+  // um Ctrl+Z: tudo sai, e os 6 pontos ficam
+  await page.keyboard.press('Control+z')
+  await expect.poll(() => guardadas.length, { timeout: 60_000 }).toBe(0)
+  await expect(painel.getByRole('button', { name: 'Calcular o dente' })).toBeEnabled()
+  await expect(page.locator('[data-quadro-pintura="axial"] [data-ponto-dente]')).toHaveCount(4)
+})

@@ -20,9 +20,10 @@ export function devolverSetas(alvo: EventTarget | null) {
 
 const aVista = (el: Element) => !el.closest('[hidden]') && (el.checkVisibility?.() ?? true)
 
-/** ha uma janela aberta por cima desta tela? As teclas sao dela, mesmo com o foco ainda atras */
-export function janelaPorCima(tela: Element | null): boolean {
-  return [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].some((j) => j.getAttribute('aria-modal') !== 'false' && !j.contains(tela) && aVista(j))
+/** ha uma janela aberta por cima desta tela? As teclas sao dela, mesmo com o foco ainda atras.
+ *  `soModal`: nao conta o painel que deixa usar a tela com ele aberto (a lista de atalhos da Estacao) */
+export function janelaPorCima(tela: Element | null, soModal = false): boolean {
+  return [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].some((j) => (soModal ? j.getAttribute('aria-modal') === 'true' : j.getAttribute('aria-modal') !== 'false') && !j.contains(tela) && aVista(j))
 }
 
 /** a tela pode continuar montada e escondida (a marcacao recolhida da Curadoria) */

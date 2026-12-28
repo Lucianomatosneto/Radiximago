@@ -1,0 +1,309 @@
+'use client'
+
+/**
+ * DENTE RAPIDO nas telas (RDX-178, pedido do Luciano de 27/12/2026). A tela pede um ponto de
+ * cada vez; no ultimo, calcula o dente inteiro, grava como pintura e abre o 3D. Depois,
+ * arrastar um ponto ou marcar um ponto a mais refaz: a gravacao anterior sai e a nova entra.
+ *
+ * A conta esta em lib/denteRapido.ts. Como na semente em 3D, os pontos ficam aqui, e nao no
+ * pintor, que e remontado a cada corte.
+ */
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
+import type { Cena, Plano2d } from '../../lib/estacao/cena'
+import { caixaDoDente, type RegiaoDoDente } from '../../lib/denteRapido'
+import { useComum, type Comum, type DenteRapido } from '../../lib/pinturaNoQuadro'
+import { corteDosLados, ehIncisivo, ehSuperior, marcasDe, melhorPlano, pedidosDo, raizesDe, type Pedido, type PontoDoDente } from '../../lib/roteiroDoDente'
+import { chaveDaEstrutura } from '../../lib/segmentacao3d'
+import { lugarNoPlano, voxelDoPlano, type Tamanho3d } from '../../lib/sementes3d'
+import { calcularDenteEmSegundoPlano } from '../../lib/sementesEmSegundoPlano'
+import Estrutura3d from '../segmentacao/Estrutura3d'
+import { useGravarNoVolume, type ParaGravar } from './useGravarNoVolume'
+
+/** um ponto marcado a ate tantos cortes daqui aparece apagado, e da para arrastar */
+const CORTES_PERTO = 3
+/** distancia, em pontos da tela, para pegar um ponto ja marcado */
+const PERTO_PX = 10
+const MAX_RAIZES = 3
+
+export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: () => Cena | null; curationId: number; comum: Comum; aoCalibrar?: () => void }): DenteRapido {
+  const t = useTranslations('Segmentacao')
+  const { fase, setFase, recado, setRecado, feito, gravar, desfazer, resultado } = useGravarNoVolume({ curationId, comum })
+  const [pontos, setPontos] = useState<PontoDoDente[]>([])
+  const [exame, setExame] = useState<Tamanho3d | null>(null)
+  const [raizesEscolhidas, setRaizes] = useState<number | null>(null)
+  const [andamento, setAndamento] = useState(0)
+  /** o que a conta avisou: trechos estimados e pontos que ela nao atendeu */
+  const [conferir, setConferir] = useState<Pick<RegiaoDoDente, 'estimados' | 'ignorados'> | null>(null)
+  /** calculada e nao gravada (rede, por exemplo): "Tentar de novo" grava a mesma */
+  const [porGravar, setPorGravar] = useState<ParaGravar | null>(null)
+  /** os pontos mudaram, e o dente na tela e o da conta anterior */
+  const [mudou, setMudou] = useState(false)
+  const [ver3d, setVer3d] = useState<string | null>(null)
+  const [escolhida] = useComum(comum, 'estrutura', null)
+  const [escudos] = useComum(comum, 'escudos', [])
+  const [, setDesenhandoEscudo] = useComum(comum, 'desenhandoEscudo', false)
+  const [semDentro, setSemDentro] = useComum(comum, 'semDentro', true)
+  const [ferramenta] = useComum(comum, 'ferramenta', 'pincel')
+  const [mudandoInteira] = useComum(comum, 'mudandoInteira', false)
+  const conta = useRef<(() => void) | null>(null)
+  const arrastando = useRef<{ i: number; antes: PontoDoDente[]; andou: boolean } | null>(null)
+  // o arrastar chega mais depressa que a tela redesenha
+  const pontosRef = useRef(pontos)
+
+  const chave = escolhida && chaveDaEstrutura(escolhida.nome)
+  const dente = escolhida?.dente ?? null
+  const escudo = escudos.find((e) => e.ligada && chaveDaEstrutura(e.nome) === chave)
+  const qualEscudo = escudo && JSON.stringify([escudo.pontos, escudo.corte_inicial, escudo.corte_final])
+  const raizes = raizesEscolhidas ?? (dente ? raizesDe(dente) : 1)
+  const pedidos = pedidosDo(raizes)
+  const marcados = pontos.filter((p) => p.papel !== 'extra').length
+  const falta: Pedido | undefined = pedidos[marcados]
+
+  function trocarPontos(novos: PontoDoDente[]) {
+    pontosRef.current = novos
+    setPontos(novos)
+  }
+  function largarConta() {
+    const cancelar = conta.current
+    conta.current = null
+    cancelar?.()
+    if (cancelar) setFase('livre')
+  }
+  useEffect(() => () => { conta.current?.(); conta.current = null }, [])
+  // outra estrutura: os pontos eram do outro dente
+  useEffect(() => {
+    largarConta()
+    arrastando.current = null
+    trocarPontos([])
+    setRaizes(null)
+    setConferir(null)
+    setPorGravar(null)
+    setMudou(false)
+    setRecado(null)
+  }, [chave])
+  // mudou a linha escudo: o dente calculado era o da linha anterior
+  useEffect(() => {
+    largarConta()
+    setPorGravar(null)
+    if (pontosRef.current.length > 0) setMudou(true)
+  }, [qualEscudo])
+
+  // a estrutura esta sendo apagada, ou mudando de nome: o resultado nao pode cria-la de novo
+  useEffect(() => { if (mudandoInteira) largarConta() }, [mudandoInteira])
+
+  async function salvar(previa: ParaGravar, abrir: boolean) {
+    setPorGravar(previa)
+    if (!(await gravar(previa, escudo, true))) return
+    setPorGravar(null)
+    if (abrir) setVer3d(previa.estrutura.nome)
+  }
+
+  async function calcular(abrir: boolean) {
+    const marcas = marcasDe(pontosRef.current, raizes)
+    if (!escolhida || !marcas) return
+    if (!escudo) { setRecado({ texto: t('denteRapido.faltaEscudo'), dica: true }); return }
+    setMudou(true) // ate a conta terminar
+    setPorGravar(null)
+    const lido = cena()?.tamanhoDoExame()
+    const caixa = lido && caixaDoDente(marcas, escudo, lido.exame, lido.espacamento)
+    if (typeof caixa === 'string') { setRecado({ texto: t(`denteRapido.${caixa}`), falha: true }); return }
+    const valores = caixa && cena()?.lerCaixa(caixa)
+    if (!lido || !caixa || !valores) { setRecado({ texto: t('sementes3d.semExame'), falha: true }); return }
+    setRecado(null)
+    setAndamento(0)
+    setFase('calculando')
+    const estrutura = escolhida
+    const { pontos: linha, corte_inicial, corte_final, cortes, linhas, colunas } = escudo
+    const esta = calcularDenteEmSegundoPlano({ valores, caixa, exame: lido.exame, espacamento: lido.espacamento, marcas, tubo: { pontos: linha, corte_inicial, corte_final, cortes, linhas, colunas } }, setAndamento)
+    conta.current = esta.cancelar
+    const regiao = await esta.pronto
+    if (conta.current !== esta.cancelar) return
+    conta.current = null
+    setFase('livre')
+    if (!regiao) return
+    if (regiao.voxels === 0) { setRecado({ texto: t('escudo.tudoFora'), falha: true }); return }
+    setConferir({ estimados: regiao.estimados, ignorados: regiao.ignorados })
+    setMudou(false)
+    await salvar({ regiao, exame: lido.exame, estrutura }, abrir)
+  }
+
+  const parado = fase !== 'livre'
+  const dentroDaImagem = (x: number, y: number) => x >= 0 && y >= 0 && x < 1 && y < 1
+  const lados = (plano: Plano2d, e: Tamanho3d) => [plano === 'sagital' ? e.linhas : e.colunas, plano === 'axial' ? e.linhas : e.cortes]
+  const voxelEm = (plano: Plano2d, corte: number, x: number, y: number, e: Tamanho3d) => {
+    const [colunas, linhas] = lados(plano, e)
+    return voxelDoPlano(plano, corte, Math.floor(x * colunas), Math.floor(y * linhas), e)
+  }
+
+  const nomeDo = ({ papel, raiz }: Pedido): string => {
+    if (papel === 'coroa') return t(dente && ehIncisivo(dente) ? 'denteRapido.ponto.borda' : 'denteRapido.ponto.cuspide')
+    if (papel === 'apice') return raizes > 1 ? t('denteRapido.ponto.apiceDe', { n: raiz, total: raizes }) : t('denteRapido.ponto.apice')
+    if (papel === 'lingual') return t(dente && ehSuperior(dente) ? 'denteRapido.ponto.palatino' : 'denteRapido.ponto.lingual')
+    return t(`denteRapido.ponto.${papel}`)
+  }
+  const onde = ({ papel }: Pedido): string => {
+    if (!dente) return ''
+    if (papel === 'coroa' || papel === 'apice') return t(`denteRapido.onde.${papel}${ehSuperior(dente) ? 'Superior' : 'Inferior'}`)
+    if (papel === 'lingual') return t(ehSuperior(dente) ? 'denteRapido.onde.palatino' : 'denteRapido.onde.lingual')
+    return t(`denteRapido.onde.${papel}`)
+  }
+
+  const botao = 'rounded-lg border border-base-border px-2 py-1.5 font-semibold text-ink hover:border-brand-hover disabled:opacity-40'
+  const principal = 'flex-1 rounded-lg bg-brand px-2 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-40'
+  const estimado = conferir?.estimados.map(([de, ate]) => t('denteRapido.deAte', { de: de + 1, ate: ate + 1 })).join(', ')
+
+  function passos(): ReactNode {
+    if (!escolhida || !dente) return <p role="note">{t('denteRapido.faltaDente')}</p>
+    if (!escudo) {
+      return (
+        <div className="space-y-1.5">
+          <p role="note">{t('denteRapido.faltaEscudo')}</p>
+          <button type="button" onClick={() => setDesenhandoEscudo(true)} className={`${principal} w-full`}>{t('escudo.desenhar')}</button>
+        </div>
+      )
+    }
+    const temApice = pontos.some((p) => p.papel === 'apice')
+    return (
+      <>
+        <div role="group" aria-label={t('denteRapido.raizes')} className="flex items-center gap-1.5">
+          <span className="flex-1 text-slate-500">{t('denteRapido.raizes')}</span>
+          {Array.from({ length: MAX_RAIZES }, (_, i) => i + 1).map((n) => (
+            <button key={n} type="button" aria-pressed={raizes === n} disabled={parado || temApice} onClick={() => setRaizes(n)}
+              className={`rounded-lg border px-2.5 py-1 font-semibold disabled:opacity-60 ${raizes === n ? 'border-brand bg-brand/15 text-ink' : 'border-base-border text-ink-2'}`}>{n}</button>
+          ))}
+        </div>
+        {falta ? (
+          <div aria-live="polite" className="space-y-1 rounded-lg border border-amber-500/50 bg-amber-500/10 p-2 text-ink" data-pedido={falta.papel}>
+            <p className="font-semibold">{t('denteRapido.passo', { n: marcados + 1, total: pedidos.length, nome: nomeDo(falta) })}</p>
+            <p>{onde(falta)}</p>
+            <p>{t('denteRapido.melhorPlano', { plano: t(`denteRapido.plano.${melhorPlano(falta.papel, dente)}`) })}</p>
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <p>{t('denteRapido.corrigir')}</p>
+            <div className="flex gap-1.5">
+              {[true, false].map((dentro) => (
+                <button key={String(dentro)} type="button" aria-pressed={semDentro === dentro} onClick={() => setSemDentro(dentro)}
+                  className={`flex-1 rounded-lg border px-2 py-1 font-semibold ${semDentro !== dentro ? 'border-base-border text-ink-2' : dentro ? 'border-green-500 bg-green-500/15 text-green-700 dark:text-green-200' : 'border-red-500 bg-red-500/15 text-red-700 dark:text-red-200'}`}>
+                  ● {t(dentro ? 'sementes.dentro' : 'sementes.fora')}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {fase === 'calculando' && (
+          <div role="status" className="space-y-1 rounded-lg bg-sky-700 px-2 py-1 font-semibold text-white">
+            <p className="flex items-center justify-between gap-2">
+              {t('denteRapido.calculando')}
+              <button type="button" onClick={largarConta} className="underline">{t('sementes.cancelar')}</button>
+            </p>
+            <progress value={andamento} max={1} aria-label={t('denteRapido.andamento')} className="h-1.5 w-full" />
+          </div>
+        )}
+        {fase === 'gravando' && <p role="status" className="font-semibold text-ink">{t('salvamento.salvando')}</p>}
+        {!falta && conferir && !mudou && !parado && (
+          <div role="note" className="space-y-1 text-amber-800 dark:text-amber-200">
+            {estimado && <p>{t('denteRapido.estimados', { cortes: estimado })}</p>}
+            {conferir.ignorados.length > 0 && <p>{t('denteRapido.ignorados', { n: conferir.ignorados.length })}</p>}
+          </div>
+        )}
+        <div className="flex flex-wrap gap-1.5">
+          {!falta && porGravar && <button type="button" onClick={() => void salvar(porGravar, true)} disabled={parado} className={principal}>{t('pendente.tentar')}</button>}
+          {!falta && !porGravar && (mudou || !feito) && <button type="button" onClick={() => void calcular(true)} disabled={parado} className={principal}>{t('denteRapido.calcular')}</button>}
+          {!falta && feito && !mudou && !porGravar && <button type="button" onClick={() => setVer3d(feito.nome)} disabled={parado} className={principal}>{t('denteRapido.ver3d')}</button>}
+          <button type="button" onClick={() => { trocarPontos([]); setConferir(null); setPorGravar(null); setMudou(false); setRecado(null) }} disabled={parado || pontos.length === 0} className={botao}>{t('denteRapido.recomecar')}</button>
+        </div>
+      </>
+    )
+  }
+
+  return {
+    gravando: fase === 'gravando',
+    controles: <div className="space-y-1.5" data-dente-rapido>{passos()}</div>,
+    resultado: resultado(!(recado?.dica && ferramenta !== 'dente')),
+    janela: ver3d && <Estrutura3d curationId={curationId} nome={ver3d} pessoal onFechar={() => setVer3d(null)} aoCalibrar={aoCalibrar} />,
+    pressionar(plano, corte, x, y, porPonto) {
+      const lido = cena()?.tamanhoDoExame()?.exame
+      if (parado || !lido || !dente || !escudo) return false
+      setExame(lido)
+      const [colunas, linhas] = lados(plano, lido)
+      // o ponto mais perto do clique, entre os que aparecem neste corte
+      const perto = pontosRef.current
+        .map((p, i) => ({ i, lugar: lugarNoPlano(plano, p, lido) }))
+        .filter(({ lugar }) => Math.abs(lugar.corte - corte) <= CORTES_PERTO)
+        .map(({ i, lugar }) => ({ i, px: Math.hypot((x - (lugar.u + 0.5) / colunas) * porPonto.largura, (y - (lugar.v + 0.5) / linhas) * porPonto.altura) }))
+        .sort((a, b) => a.px - b.px)[0]
+      if (perto && perto.px <= PERTO_PX) {
+        arrastando.current = { i: perto.i, antes: pontosRef.current, andou: false }
+        return true
+      }
+      if (!dentroDaImagem(x, y)) return false
+      const voxel = voxelEm(plano, corte, x, y, lido)
+      const novos = [...pontosRef.current, falta ? { ...voxel, papel: falta.papel } : { ...voxel, papel: 'extra' as const, dentro: semDentro }]
+      trocarPontos(novos)
+      setRecado(null)
+      if (!falta) { void calcular(false); return false }
+      // os quatro lados sao marcados no axial: leva o quadro a altura em que o dente e mais largo
+      const altura = pedidos[marcados + 1]?.papel === 'mesial' ? corteDosLados(novos) : null
+      if (altura !== null) cena()?.irParaCorte('axial', altura + 1)
+      if (marcados + 1 === pedidos.length) void calcular(true)
+      return false
+    },
+    arrastar(plano, corte, x, y) {
+      const a = arrastando.current
+      if (!a || !exame || !dentroDaImagem(x, y)) return
+      const era = a.antes[a.i]
+      const novo = voxelEm(plano, lugarNoPlano(plano, era, exame).corte, x, y, exame)
+      const atual = pontosRef.current[a.i]
+      if (novo.coluna === atual.coluna && novo.linha === atual.linha && novo.corte === atual.corte) return
+      a.andou = true
+      trocarPontos(pontosRef.current.map((p, i) => (i === a.i ? { ...p, ...novo } : p)))
+    },
+    soltar(cancelou) {
+      const a = arrastando.current
+      arrastando.current = null
+      if (!a?.andou) return
+      if (cancelou) { trocarPontos(a.antes); return }
+      setRecado(null)
+      if (!falta) void calcular(false)
+    },
+    voltar() {
+      if (parado) return true
+      if (feito && chaveDaEstrutura(feito.nome) === chave) { void desfazer(); return true } // a gravacao inteira, de uma vez
+      if (pontosRef.current.length === 0) return false
+      trocarPontos(pontosRef.current.slice(0, -1))
+      setPorGravar(null)
+      setConferir(null)
+      setMudou(true)
+      return true
+    },
+    camada({ plano, corte, largura, altura, porPonto }) {
+      if (!exame) return null
+      const [colunas, linhas] = lados(plano, exame)
+      let raiz = 0
+      return (
+        <svg viewBox={`0 0 ${largura} ${altura}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
+          {pontos.map((p, i) => {
+            if (p.papel === 'apice') raiz += 1
+            const lugar = lugarNoPlano(plano, p, exame)
+            const longe = Math.abs(lugar.corte - corte)
+            if (longe > CORTES_PERTO) return null
+            const [cx, cy] = [((lugar.u + 0.5) * largura) / colunas, ((lugar.v + 0.5) * altura) / linhas]
+            const cor = p.papel !== 'extra' ? '#fbbf24' : p.dentro ? '#22c55e' : '#ef4444'
+            return (
+              <g key={i} data-ponto-dente={p.papel} opacity={longe ? 0.45 : 1}>
+                <circle cx={cx} cy={cy} r={5 / porPonto} fill={cor} stroke="#0b1220" strokeWidth={1.5 / porPonto} />
+                {p.papel !== 'extra' && (
+                  <text x={cx + 8 / porPonto} y={cy + 4 / porPonto} fontSize={12 / porPonto} fontWeight={700} fill="#ffffff" stroke="#0b1220" strokeWidth={3 / porPonto} paintOrder="stroke">
+                    {t(`denteRapido.letra.${p.papel === 'lingual' && dente && ehSuperior(dente) ? 'palatino' : p.papel}`)}{p.papel === 'apice' && raizes > 1 ? raiz : ''}
+                  </text>
+                )}
+              </g>
+            )
+          })}
+        </svg>
+      )
+    },
+  }
+}

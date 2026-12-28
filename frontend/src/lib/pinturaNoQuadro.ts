@@ -80,6 +80,23 @@ export interface Sementes3d {
   resultado: ReactNode
 }
 
+/** DENTE RAPIDO (RDX-178): 6 pontos, um de cada vez, os mesmos nos tres quadros */
+export interface DenteRapido {
+  /** (x, y) em fracao (0 a 1) da imagem do corte; `porPonto`: o tamanho dela na tela. true = pegou
+   *  um ponto ja marcado, e os proximos movimentos o arrastam */
+  pressionar: (plano: Plano2d, corte: number, x: number, y: number, porPonto: { largura: number; altura: number }) => boolean
+  arrastar: (plano: Plano2d, corte: number, x: number, y: number) => void
+  soltar: (cancelou: boolean) => void
+  /** Ctrl+Z: a gravacao inteira, ou o ultimo ponto; false = nao havia o que tirar */
+  voltar: () => boolean
+  gravando: boolean
+  camada: (v: { plano: Plano2d; corte: number; largura: number; altura: number; porPonto: number }) => ReactNode
+  controles: ReactNode
+  resultado: ReactNode
+  /** o 3D que abre sozinho quando o dente fica pronto */
+  janela: ReactNode
+}
+
 export interface PintorNoQuadro {
   /** onde a imagem do corte esta no quadro; null = escondida (corte trocando, linhas giradas) */
   encaixe: Encaixe | null
@@ -87,6 +104,7 @@ export interface PintorNoQuadro {
   painel: HTMLElement | null
   comum: Comum
   sementes3d?: Sementes3d
+  dente?: DenteRapido
   /** a Estacao pode estar dentro de outra tela, que tem os atalhos dela */
   temTeclado: () => boolean
   /** traco em andamento: o corte nao pode mudar */
