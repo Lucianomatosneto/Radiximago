@@ -27,5 +27,30 @@
       "Não verificado: aparelho real, globo girando (medido com movimento reduzido), demais mensagens de erro, aviso de endereço, segundo fator em en/es/fr e login em outros idiomas no tema escuro."
     ],
     "quando": "2026-12-28T15:18:42+00:00"
+  },
+  {
+    "pr": 786,
+    "sha": "c83ed48fb31c0845594c65db96c8b4c56b188150",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (Claude), não escreveu o código",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendido: 93 medições na bancada sem nenhum texto abaixo do mínimo (4,5; 3 em texto grande). Cobrem a entrada em pt/en/es/fr de 320 a 1278 px no tema claro; código, cadastro, códigos de recuperação e senha errada em pt nos dois temas a 390, 768 e 1278 px; e as etapas do segundo fator em en/es/fr a 320, 390 e 1024 px no visual novo claro.",
+      "arquitetura": "Reaproveita fundoNoCelular nas duas etapas e inclui .tela-login na regra do visual novo que a Estação já usava. Sem dependência nova nem componente duplicado.",
+      "seguranca": "Lido o diff inteiro: só cores, classes, documentação e teste. A lógica do login e do segundo fator não mudou. Só respostas simuladas e dados sintéticos.",
+      "desempenho": "Só CSS e classes; nenhuma consulta, imagem ou programa novo na tela. Tempo de carregamento não foi medido.",
+      "qualidade": "Código claro; docs/VISUAL.md agora diz o que é medido e o que fica fora (nome em degradê e botão desligado). npx tsc --noEmit sem erros.",
+      "testes": "contraste.spec.ts: 19 de 19 aprovados. Com as telas da versão anterior (8cbe87f7), falham os 8 testes que cobrem os pontos corrigidos agora (1024x700, francês, duas etapas, Conheça); os 6 testes de entrada da versão anterior já tinham falhado com as telas da base. Também rodados login, i18n, meus-acessos e secao-segundo-fator: 108 aprovados. A suíte inteira não foi rodada.",
+      "regressoes": "Estação sem mudança de cor: nas 16 combinações (claro/escuro, novo/clássico, com e sem data-fundo, em /login e /conheca) todas as variáveis que existiam têm o mesmo valor; a única diferença é a variável nova --color-blue-200, usada só no login. Seletor de idioma em /conheca, tema claro: 5,78 (era 2,55 na base e 1,70 na versão anterior). O violeta do visual novo é igual no login claro e escuro."
+    },
+    "achados": [
+      "Os 4 pontos que impediam na versão 8cbe87f7 foram resolvidos e conferidos: segundo fator no celular, texto de exemplo do código, links a 1024x700 e seletor de idioma em /conheca.",
+      "Conferido: nas etapas do segundo fator nenhum texto passa da borda da tela a 320, 390 e 1024 px em en/es/fr. Etiqueta da área: as 5 cores passam a 1024, 1278 e 1920 px.",
+      "Menor: o teste espera o globo por tempo fixo (1,5 s), não pelo desenho em si; num servidor lento pode medir sem ele e deixar passar um defeito. Não reprova.",
+      "Menor: ilegiveisNaFoto só acusa quando nenhum texto é medido; se parte deles estiver coberta ou fora da janela, continua pulando sem avisar.",
+      "Anterior ao PR, fora do escopo: a 320 px o nome RADIX IMAGO é cortado à direita, nos 4 idiomas. Vale uma tarefa própria.",
+      "Não verificado: aparelho real, globo girando (medido com movimento reduzido), demais mensagens de erro, aviso de endereço e login em en/es/fr no tema escuro."
+    ],
+    "quando": "2026-12-28T15:39:17+00:00"
   }
 ]
