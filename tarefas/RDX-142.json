@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "com a rede caindo ao reabrir, escolher outra serie abre no centro dela",
@@ -16,7 +16,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 775,
-  "evidencias": [],
+  "evidencias": [
+    "7 verificacoes verdes e revisao separada aprovada na 3a versao; 7 testes novos; bancada calibracao-guiada e posicao no motor real"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -43,6 +45,11 @@
       "quando": "2026-12-28T10:12:54+00:00",
       "quem": "Rodada Radix 2026-12-28 06h",
       "o_que": "em_revisao: PR 775 aberto; revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-28T11:00:31+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "concluida: PR 775 integrado em redesign-ui, sha 859320638c3f7e422057a04103ab1222fe8cf9e5"
     }
   ]
 }
