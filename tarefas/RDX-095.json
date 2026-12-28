@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-039"
   ],
@@ -16,7 +16,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 769,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -39,6 +39,11 @@
       "quando": "2026-12-28T06:08:05+00:00",
       "quem": "Rodada Radix 2026-12-28 01h",
       "o_que": "em_testes: PR 769 aberto"
+    },
+    {
+      "quando": "2026-12-28T06:08:07+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "em_revisao: revisao separada pedida"
     }
   ]
 }
