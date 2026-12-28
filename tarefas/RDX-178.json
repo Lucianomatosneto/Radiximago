@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-177"
   ],
@@ -18,9 +18,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 763,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Esperar revisao e verificacoes; integrar; depois RDX-179",
   "historico": [
     {
       "quando": "2026-12-27T15:52:56+00:00",
@@ -41,6 +41,11 @@
       "quando": "2026-12-28T02:56:15+00:00",
       "quem": "Rodada Radix 2026-12-27 20h",
       "o_que": "em_testes: PR 763, ramo tarefa/rdx-178-telas-dente-rapido; bancada com motor real passou aqui"
+    },
+    {
+      "quando": "2026-12-28T02:56:17+00:00",
+      "quem": "Rodada Radix 2026-12-27 20h",
+      "o_que": "em_revisao: 1a revisao pedida para a0468eeb"
     }
   ]
 }
