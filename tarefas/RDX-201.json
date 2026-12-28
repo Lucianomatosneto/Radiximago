@@ -1,0 +1,27 @@
+{
+  "id": "RDX-201",
+  "titulo": "Menu Enviar passa do fim da tela em celular deitado",
+  "descricao": "Achado da revisao do PR 783: em 600 x 360 o submenu Enviar (MenuFlutuante) passa 95 px do fim da tela e as opcoes de baixo nao aparecem.",
+  "prioridade": "P4",
+  "categoria": "frontend",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "em 600 x 360 todas as opcoes do menu ficam ao alcance, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T14:20:45+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
