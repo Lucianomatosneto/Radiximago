@@ -41,5 +41,26 @@
       "2 (menor, mantido por decisão do autor): o aviso diz 'Tente de novo.' e o botão repete 'Tentar de novo'."
     ],
     "quando": "2026-12-28T10:31:24+00:00"
+  },
+  {
+    "pr": 775,
+    "sha": "859320638c3f7e422057a04103ab1222fe8cf9e5",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 775)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os quatro itens e os dois critérios da tarefa estão atendidos: a posição só volta na mesma série; a imagem recebe o que os botões mostram ao terminar de abrir; calibração gravada depois da troca de série não reabre a nova; e o aviso de falha tem 'Tentar de novo', que pede só o que faltou (exame, lista ou os dois).",
+      "arquitetura": "Só EstacaoTrabalho.tsx e CalibrarMedidas.tsx mudam nas telas, com refs no padrão que já existia, BOTAO_PRINCIPAL e Comum.tentarDeNovo. Sem dependência nova. motor.ts e pinturaPendente.ts vêm do PR 774, já integrado, e não fazem parte da diferença deste PR contra redesign-ui.",
+      "seguranca": "Lida a diferença inteira contra redesign-ui: só estado de tela. Nenhuma rota, permissão ou dado novo; sem permissão na lista de séries, o botão não aparece (teste do PR).",
+      "desempenho": "Algumas chamadas ao motor ao fim de cada abertura, só quando o valor difere do padrão; o item (c) evita montar o volume à toa. Não medi antes e depois.",
+      "qualidade": "Código claro e comentado; listaNaoVeio e exameNaoAbriu dizem o que faltou, e os erros continuam visíveis até a pessoa tentar de novo.",
+      "testes": "telas/estacao.test.tsx: 115 de 115, em 3 execuções seguidas; vitest/estacao-motor.test.ts: 12 de 12; npx tsc --noEmit sem erro. Nesta versão, retirar listaNaoVeio faz falhar o teste novo. Na versão 0c66231e, o EstacaoTrabalho.tsx de redesign-ui fez falhar os 6 testes RDX-142 de então, e retirar só a conferência da série fez falhar o do centro da outra série. Não rodei a suíte inteira nem li as verificações do GitHub.",
+      "regressoes": "Com o PR 774 junto, no motor real, passaram calibracao-guiada, posicao e salvar-durante-carga (6 testes). Na versão 0c66231e, também no motor real, passaram segmentar-nos-quadros (pintura nos quadros) e as sondas de troca de série com imagem invertida e linhas ocultas e de queda da rede ao trocar de série; o código da abertura da cena não mudou desde então. Não ensaiei no motor real a nitidez, a suavização, Recarregar imagem com filtros ligados, nem a queda da rede logo após calibrar (esta só no teste simulado)."
+    },
+    "achados": [
+      "Menor, mantido por decisão do autor: o aviso diz 'Tente de novo.' e o botão repete 'Tentar de novo'.",
+      "Já existia, fora do escopo; o coordenador informou que virou tarefa na fila: em série gravada em coronal, ocultar as linhas, mudar o axial e mostrá-las de novo faz o coronal pular (60 para 101 de 120)."
+    ],
+    "quando": "2026-12-28T10:36:42+00:00"
   }
 ]
