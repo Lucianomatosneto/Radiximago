@@ -52,8 +52,9 @@ export default function CalibrarMedidas({
   /** unidade da distancia medida ("px" na radiografia ainda nao calibrada) */
   unidade?: string
   abertaInicial?: boolean
-  /** monta a imagem de novo na escala nova, sem sair da tela (RDX-105) */
-  aoMudar: () => void
+  /** monta a imagem de novo na escala nova, sem sair da tela (RDX-105). Recebe a serie que
+   *  mudou: enquanto o servidor respondia, a pessoa pode ter aberto outra (RDX-142) */
+  aoMudar: (serie: string) => void
 }) {
   const t = useTranslations('Estacao.calibracao')
   const comEscala = useMarcaDeEscala()
@@ -102,7 +103,7 @@ export default function CalibrarMedidas({
       })
       fechar()
       limpar()
-      aoMudar()
+      aoMudar(serie)
     } catch (e) {
       setErro(e instanceof Error && e.message !== 'falha' ? e.message : t('erro'))
     } finally {
@@ -126,7 +127,7 @@ export default function CalibrarMedidas({
       // sem recarregar a pagina (radiografia), o formulario segue para o passo 2
       setRefazer(false)
       limpar()
-      aoMudar()
+      aoMudar(serie)
     } catch (e) {
       setErro(e instanceof Error && e.message !== 'falha' ? e.message : t('erro'))
     } finally {
@@ -139,7 +140,7 @@ export default function CalibrarMedidas({
     setSalvando(true)
     try {
       await desfazerCalibracao(serie)
-      aoMudar()
+      aoMudar(serie)
     } catch {
       setErro(t('erro'))
     } finally {
