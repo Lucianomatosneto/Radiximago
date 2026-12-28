@@ -82,6 +82,10 @@ export async function ilegiveisNaFoto(page: Page, raiz: string) {
   })
   if (textos.length === 0) return ['nenhum texto a vista: nada foi medido']
   const semLetras = await page.addStyleTag({ content: '*, *::placeholder { color: transparent !important; text-shadow: none !important; caret-color: transparent !important } * { animation: none !important; transition: none !important }' })
+  // no GitHub, a tela grande demora a ser redesenhada, e a foto ainda saia com as letras
+  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))))
+  await page.screenshot()
+  await page.waitForTimeout(300)
   const foto = (await page.screenshot()).toString('base64')
   await semLetras.evaluate((e) => (e as Element).remove())
   return page.evaluate(async ({ textos, foto }) => {
