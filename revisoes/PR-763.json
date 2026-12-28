@@ -24,5 +24,30 @@
       "Menor: segmentar-nos-quadros.spec.ts:155 instavel, sem ligacao demonstrada com o PR"
     ],
     "quando": "2026-12-28T03:12:46+00:00"
+  },
+  {
+    "pr": 763,
+    "sha": "ae0e2c54d626df7b98659f6915d0640a5050b1a5",
+    "autor": "Rodada Radix 2026-12-27 20h",
+    "revisor": "Agente revisor separado 763-2",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Caminho principal certo no motor real (6 cliques, 3D em 1,2 s, arrastar refaz, um Ctrl+Z tira tudo), mas resta um caminho em que refazer soma ao dente antigo.",
+      "arquitetura": "Gravacao num so lugar; a semente em 3D chama sem trocar, e nada muda para ela.",
+      "seguranca": "O PR nao muda o servidor; desfazer o lote confere dono, ids e versao de cada corte.",
+      "desempenho": "1156 ms e 1182 ms do ultimo ponto ao 3D na bancada, com exame sintetico.",
+      "qualidade": "Erros tratados e explicados, mas a duvida so e marcada quando o envio falha, e nao quando falha a conferencia depois dele; a trava do teclado atinge o painel Atalhos.",
+      "testes": "309 testes, tsc e bancada 4 de 4; de 7 mutacoes, 3 sobreviveram.",
+      "regressoes": "Atalhos da pintura nos quadros param com o painel Atalhos aberto, comprovado na bancada."
+    },
+    "achados": [
+      "Resposta perdida, repeticao aceita e leitura da lista falhando: refazer soma ao dente antigo",
+      "Com o painel Atalhos aberto, Ctrl+Z e W deixam de ser da pintura nos quadros",
+      "Menor: so a ultima gravacao e lembrada; voltar a um dente anterior e marcar de novo soma",
+      "Menor: Tentar de novo depois de a pessoa corrigir soma ao corte corrigido",
+      "Menor: falta teste do traco da pessoa depois de gravacao sem resposta",
+      "Menor: falta teste de apagar ou renomear que termina antes da conta"
+    ],
+    "quando": "2026-12-28T03:40:23+00:00"
   }
 ]
