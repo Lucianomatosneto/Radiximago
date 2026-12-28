@@ -22,5 +22,26 @@
       "Menor: a foto do 3D pedida pela barra ou pelo menu Salvar espera sem aviso se o painel 3D não estiver aberto, e o botão da barra não fica desligado (lido no código)."
     ],
     "quando": "2026-12-28T07:57:39+00:00"
+  },
+  {
+    "pr": 771,
+    "sha": "1789db898444dc20b516457e78dc10788f04629e",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os 5 pontos estão no código e têm teste; o impedimento da revisão anterior foi resolvido. Resta um caso raro em que a foto não espera o detalhe novo (ver achados).",
+      "arquitetura": "aliviarSeVaiCrescer usa a mesma área medida, o mesmo limite e o mesmo refinar3d; não cria caminho paralelo nem dependência.",
+      "seguranca": "Só muda telas e motor de imagem no navegador; sem acesso, dado pessoal ou anonimização envolvidos.",
+      "desempenho": "Na bancada com placa fraca simulada, todo primeiro desenho do 3D em quadro maior saiu no detalhe leve: ida e volta de layout e telas com 1, 1,5 e 2 pontos por pixel; 3D ampliado (1 e 2); trocas rápidas e janela que cresce (1).",
+      "qualidade": "A espera da foto trata a falha, é zerada na troca de série e avisa quando o 3D sai da tela; código curto e comentado.",
+      "testes": "Com o código da versão anterior falham o teste do quadro que cresce e o da foto; o caso em que o quadro desiste de crescer falha se a marca de detalhe aliviado for ignorada na nova medição.",
+      "regressoes": "37 testes da bancada (reabrir, layouts, lista-24-12, segmentar-nos-quadros) e 214 de telas e cena passaram, tsc limpo; a escolha manual de qualidade continua sem nova medição."
+    },
+    "achados": [
+      "Menor: cena.ts, detalheDo3dPronto: se a medição antiga termina entre aliviarSeVaiCrescer e medirSeCresceu, a espera acaba cedo e a foto pode sair no detalhe leve. Visto no motor real em 1 de 7 tentativas e no teste simulado. Sugestão: continuar esperando enquanto houver detalhe aliviado sem medição nova, com teste.",
+      "Menor: a foto do 3D pedida pela barra ou pelo menu Salvar espera sem aviso se o painel 3D não estiver aberto, e o botão da barra não fica desligado (lido no código)."
+    ],
+    "quando": "2026-12-28T08:39:49+00:00"
   }
 ]
