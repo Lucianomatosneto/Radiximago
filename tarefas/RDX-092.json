@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "medida sem dono conhecido nunca e gravada na conta de outra pessoa, com teste; Sair mostra que esta salvando; editar o texto da seta pode ser cancelado"
@@ -22,6 +22,11 @@
       "quando": "2026-12-23T23:46:41+00:00",
       "quem": "Rodada Radix 2026-12-23 17h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-28T05:46:40+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "planejada: clara"
     }
   ]
 }
