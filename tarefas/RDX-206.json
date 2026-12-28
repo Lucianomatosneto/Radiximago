@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "Nos exames artificiais, ponto 4 voxels para dentro muda a area da raiz em no maximo 15%; esmalte da coroa do molar inteiro acima dos lados; sem piora nos MINIMO atuais; no exame real, 90% ou mais nos cortes 137, 142, 146 e 150 do dente 11"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": 788,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Luciano decide se libera a 4a tentativa; PR 788 fica aberto, ramo tarefa/rdx-206-borda-guia",
   "historico": [
     {
       "quando": "2026-12-28T15:58:12+00:00",
@@ -42,6 +42,11 @@
       "quando": "2026-12-28T16:43:28+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "em_revisao: PR 788 aberto; revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-28T20:04:58+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "bloqueada: 3 versoes reprovadas na revisao (limite de tentativas). Resolvido: clique ate 4 voxels errado, esmalte do molar, canal, polpa larga, pino na altura da tela. Falta: (1) pre-molar com pino de metal e os lados marcados no meio do dente (45 a 52% do caminho): Dice de 0,88 para ate 0,15; o tom da dentina e estimado errado; saida sugerida pelo revisor: com metal perto, nao procurar borda para dentro e deixar o clique. (2) o teste do GitHub passou de 20 min: dividir ou reduzir dente-rapido.test.ts. (3) numeros do limite do clique para fora no texto. Bancada estacao-3 falhou em nova-tela.spec.ts:89 (celular), causa nao investigada."
     }
   ]
 }
