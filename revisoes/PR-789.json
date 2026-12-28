@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 789,
+    "sha": "e79895bb4cd0b535fe47c85004282426c324bc67",
+    "autor": "Conversa viva 2026-12-28",
+    "revisor": "agente revisor separado a74d465eae5923950",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Pontos e raizes voltam, refazer troca sem sobra e o retoque feito na mesma aba e sempre perguntado (conferirATroca; 10 variacoes reproduzidas).",
+      "arquitetura": "Reaproveita ehSoma, insistir e a pergunta; segmentacoes_dentes.py segue o molde da linha escudo; a migracao so cria uma tabela, com ida, volta e ida.",
+      "seguranca": "Outro usuario com estrutura de mesmo nome nao ve os pontos, com teste que prova; auditoria so com nome e contagem; permissao inalterada.",
+      "desempenho": "Uma leitura a mais da lista so ao trocar; avaliado por leitura, sem medir tempo.",
+      "qualidade": "Codigo claro; a conferencia roda antes de qualquer envio.",
+      "testes": "20 no servidor e 51 no arquivo do Dente rapido; mutacoes pegas nas tres rodadas.",
+      "regressoes": "239 testes de pintura no servidor (3 pulados) e 412 de telas passaram; tsc sem erro."
+    },
+    "achados": [
+      "BAIXA: duas abas, retoque entre as tentativas automaticas da troca sai sem pergunta e vai para as apagadas",
+      "BAIXA: a pergunta aparece com a estrutura ja vazia",
+      "BAIXA: trocar, Ctrl+Z e recuperar a antiga traz os pontos do dente novo",
+      "BAIXA: dente retocado com semente desfeita por cima fica com itens vazio",
+      "1a e 2a revisoes reprovadas: trocar virava somar, filtro de densidade sumia, retoque saia sem aviso; corrigidos"
+    ],
+    "quando": "2026-12-28T21:14:11+00:00"
+  }
+]
