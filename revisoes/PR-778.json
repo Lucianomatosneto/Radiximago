@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 778,
+    "sha": "aee8eb0fac88f7f8aa5be693b4a0cf001825dfe3",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 778)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Itens 1, 2 e 5 atendidos (conferido em PintorSegmentacao.tsx, useLinhaEscudo.ts, LinhaEscudo.tsx e nos testes). Item 3 atendido só em parte: o desenho guardado some sem aviso quando a pessoa usa outro controle do mesmo painel (achado 2). Item 4 reenvia na hora, mas sem a versão esperada (achado 1). Item 6: a justificativa é verdadeira. montar_volume e interpolar_axiais (segmentacao3d.py) não conhecem a linha, são usados por segmentacoes_router.py só para volume, 3D, secção e extração, e não gravam a pintura; em até 300 formas sorteadas a sobra foi de no máximo 1 ponto, e o raio da suavização limita a 2.",
+      "arquitetura": "Usa o que já existe (recado comum dos quadros, fila de pinturaPendente.ts, comTelaParada) e não cria dependência. O novo 'continue' em enviarAteAMaisNova contraria a regra escrita no topo do próprio arquivo: todo reenvio depois de uma falha leva a versão esperada.",
+      "seguranca": "Só telas, textos e testes: nenhuma rota, permissão ou dado pessoal novo no diff. O servidor continua conferindo versão (409) antes da linha (422), lido em segmentacoes_pessoais_router.py. O risco encontrado é de integridade da pintura (achado 1).",
+      "desempenho": "Sem consulta nova. O reenvio após 422 só se repete se o desenho mudou desde o envio; com o mesmo desenho ele para, conferido no código e no teste de duas recusas: não há laço sem fim.",
+      "qualidade": "Código curto e claro, e a falha ao gravar a linha agora aparece com 'Tentar de novo'. Pendências: o texto 'O desenho está guardado nesta tela' deixa de ser verdade nos casos do achado 2, e a linha que vale some do axial enquanto a não salva é mostrada (achado 3). Textos presentes nos 4 idiomas, lidos no diff.",
+      "testes": "Executei gravar-no-volume, pintor-segmentacao e pintura-pendente: 256 passaram; tsc --noEmit sem erro. Com a pasta segmentacao da base, os 4 testes dos itens 1 a 3 falham; com pinturaPendente.ts da base, os 2 do item 4 falham; sem a chave nova do campo, o teste do item 2 falha. O teste do aviso (item 1) também passa numa sonda em que só o quadro axial troca de corte. Não repeti a prova do teste do lote. Faltam testes para os achados 1 e 2, que reproduzi com sondas temporárias. Não executei a bancada com motor real, o servidor nem a suíte inteira.",
+      "regressoes": "enviarAteAMaisNova atende toda pintura, não só a com linha escudo. Na sonda, com a base a pintura feita em outra aba é preservada (409); com este PR é sobrescrita e a tela diz 'salvo'. Com 'item.exigirVersao = true' antes do 'continue', a sonda e os 87 testes de pintura-pendente passam."
+    },
+    "achados": [
+      "1. IMPEDE. frontend/src/lib/pinturaPendente.ts, novo catch do 422 em enviarAteAMaisNova: o reenvio sai sem versao_esperada quando o primeiro envio era um traço normal (exigirVersao false). Reproduzido: outra aba, ou outro curador na área da ficha, muda a pintura e a linha; o traço a caminho leva 422; o desenho de agora vai sem versão e apaga em silêncio a pintura da outra aba. Antes do PR, o reenvio levava a versão, recebia 409 e a pintura da outra aba ficava. Correção testada: 'item.exigirVersao = true' antes do 'continue', com um teste em que a versão do servidor mudou.",
+      "2. IMPEDE. useLinhaEscudo.ts, gravar e falar: o desenho não salvo mora no mesmo recado das outras mensagens. Reproduzido com o desenho pendente: clicar no botão que só confere o que está fora, ligar ou desligar a linha, ou mudar o corte final faz o desenho e o 'Tentar de novo' sumirem sem aviso. É a perda que o item 3 pede para evitar, e o texto diz que o desenho está guardado. Pela leitura, gravar a linha de outra estrutura também o apaga, porque o recado é um só. Sugestão: guardar o pedido pendente separado do recado, por estrutura, e só tirá-lo ao salvar, desistir ou desenhar de novo.",
+      "3. Menor. Havendo linha anterior ligada, enquanto o desenho novo espera, a linha que vale some do axial (valeAqui = !desenho em ContornoDoEscudo) e a não salva aparece com o mesmo traço. A pintura continua limitada pela antiga, que não se vê. Reproduzido. Sugestão: mostrar as duas, com traços diferentes.",
+      "4. Menor. Se a resposta se perde depois de o servidor gravar, o exame é relido e a mudança aparece, mas o texto ainda diz 'Continua valendo como estava antes'. Tentar de novo não causa dano, porque manda o mesmo pedido. Visto por leitura, não reproduzido.",
+      "5. Menor. Trocar o nome da estrutura com um desenho pendente o esconde, porque o recado fica com o nome antigo. Visto por leitura, não reproduzido."
+    ],
+    "quando": "2026-12-28T11:41:18+00:00"
+  }
+]
