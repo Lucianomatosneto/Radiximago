@@ -17,7 +17,7 @@ from app.core.database import get_db
 from app.modules.auth import exigir_perfis, PERFIS_CURADORIA, PERFIS_FICHA_LEITURA
 from app.modules.users import User, perfil_texto
 from app.modules.orthanc_references import (
-    DestinoImagem, OrthancReference, contar_cortes, cortes_da_serie, filtro_exame_unico, texto_do_exame,
+    DestinoImagem, OrthancReference, contar_cortes, cortes_da_serie, filtro_exame_unico, no_acervo, texto_do_exame,
     visivel_para,
 )
 from app.modules import orthanc_client
@@ -148,10 +148,10 @@ def listar_pendentes(
     if _perfil(usuario) == "administrador":
         minha_reserva = and_(reserva_ativa_sql, editavel)
     # Tomografia (18/11/2026): um exame em volume entra na fila como UM item -
-    # o primeiro corte que chegou (os demais cortes da mesma serie ficam fora
-    # da fila; a ficha dele vale para o exame inteiro e o visualizador abre
+    # o corte com a ficha ou o primeiro que chegou (os demais ficam fora da
+    # fila; a ficha dele vale para o exame inteiro e o visualizador abre
     # o estudo completo). Radiografias nao sao afetadas (em_volume = falso).
-    nao_e_corte_seguinte = filtro_exame_unico()
+    nao_e_corte_seguinte = filtro_exame_unico(no_acervo)
     if tipo is not None and tipo not in FILTROS_TIPO:
         raise HTTPException(status_code=422, detail="Modalidade desconhecida.")
     # modalidade preliminar (23/11/2026): a sugestao de professor ja tem o

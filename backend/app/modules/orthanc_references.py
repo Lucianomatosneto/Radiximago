@@ -1,6 +1,6 @@
 import enum
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, and_, exists, func as sa_func, text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, and_, func as sa_func, or_, select, text
 from sqlalchemy.orm import aliased, relationship
 from sqlalchemy.sql import func
 from sqlalchemy.orm import Mapped, mapped_column
@@ -128,20 +128,40 @@ def cortes_da_serie(db, ref: "OrthancReference") -> list["OrthancReference"]:
     )
 
 
-def filtro_exame_unico():
+def no_acervo(corte):
+    """Corte ativo e na fila de curadoria: o que a Curadoria e os paineis contam."""
+    return and_(corte.ativo.is_(True), corte.destino == DestinoImagem.FILA.value)
+
+
+def filtro_exame_unico(escopo, separar_por_dono: bool = False):
     """
-    Condicao SQL que deixa de fora os cortes SEGUINTES de um exame em volume
-    (tomografia): cada exame aparece uma vez, pelo primeiro corte que chegou.
+    Condicao SQL para o exame em volume (tomografia) aparecer UMA vez na
+    lista. Fica o corte que ja tem a ficha ou, sem ficha, o primeiro que
+    chegou (o rascunho que o professor ainda nao enviou nao conta como ficha).
     Radiografias nunca sao afetadas. Usada pela fila de curadoria, pelas
     listas de imagens e pelas contagens dos paineis (18/11/2026).
+
+    `escopo` recebe a tabela e devolve quais cortes entram NESTA lista (os
+    da pessoa, os da fila...). RDX-184: sem isso, um corte de outra pessoa,
+    fora da lista, escondia o exame inteiro de quem devia ve-lo.
+    `separar_por_dono`: um item para cada pessoa que enviou cortes do exame.
     """
-    anterior = aliased(OrthancReference)
-    return ~exists().where(and_(
-        OrthancReference.em_volume.is_(True),
-        anterior.em_volume.is_(True),
-        anterior.series_instance_uid == OrthancReference.series_instance_uid,
-        anterior.id < OrthancReference.id,
-    ))
+    from app.modules.curations import Curation
+
+    corte = aliased(OrthancReference)
+    grupo = [corte.series_instance_uid] + ([corte.enviado_por_id] if separar_por_dono else [])
+    tem_ficha = and_(Curation.id.isnot(None),
+                     or_(Curation.sugerida_por_id.is_(None), Curation.sugestao_enviada_em.isnot(None)))
+    # uma leitura so dos cortes da lista; um EXISTS por corte ficou 13 vezes mais lento
+    representantes = (
+        select(corte.id)
+        .outerjoin(Curation, Curation.orthanc_reference_id == corte.id)
+        .where(corte.em_volume.is_(True), corte.series_instance_uid.isnot(None), escopo(corte))
+        .distinct(*grupo)
+        .order_by(*grupo, tem_ficha.desc(), corte.id)
+    )
+    return or_(OrthancReference.em_volume.is_(False), OrthancReference.series_instance_uid.is_(None),
+               OrthancReference.id.in_(representantes))
 
 
 def contar_cortes(db, refs: list["OrthancReference"]) -> dict[int, int]:
@@ -156,14 +176,19 @@ def contar_cortes(db, refs: list["OrthancReference"]) -> dict[int, int]:
     return {r.id: (por_serie.get(r.series_instance_uid, 1) if r.em_volume else 1) for r in refs}
 
 
-def propagar_ao_exame(db, ref: "OrthancReference", **campos) -> None:
+def propagar_ao_exame(db, ref: "OrthancReference", alcanca=None, **campos) -> None:
     """
-    Aplica a mesma mudanca (ex.: ativo, destino) a TODOS os cortes do exame,
-    para o exame continuar sendo uma coisa so: retirar, desativar, mandar
-    para analise ou para a fila valem para todos os cortes. Para uma
-    radiografia, so a propria imagem muda.
+    Aplica a mesma mudanca (ex.: ativo, destino) aos cortes do exame, para
+    ele continuar sendo uma coisa so. Para uma radiografia, so a propria
+    imagem muda.
+
+    `alcanca(corte)` diz quais cortes a pessoa pode mudar (RDX-184): a mesma
+    serie pode ter cortes enviados por pessoas diferentes, e uma nao mexe nos
+    da outra. Sem `alcanca`, todos os cortes (administrador e suporte).
     """
     for corte in cortes_da_serie(db, ref):
+        if alcanca is not None and corte.id != ref.id and not alcanca(corte):
+            continue
         for nome, valor in campos.items():
             setattr(corte, nome, valor)
 

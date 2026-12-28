@@ -13,14 +13,14 @@ from typing import Optional
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import text, func
+from sqlalchemy import and_, text, func
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
 from app.modules.auth import exigir_perfis, PERFIS_ADMIN, PERFIS_CURADORIA
 from app.modules.users import User, UserRole
-from app.modules.orthanc_references import DestinoImagem, OrthancReference, filtro_exame_unico
+from app.modules.orthanc_references import DestinoImagem, OrthancReference, filtro_exame_unico, no_acervo
 from app.modules.audit_logs import AuditLog
 from app.modules.curations import Curation, CurationReview, StatusCuradoria, StatusRevisao, so_fichas_ativas
 
@@ -222,7 +222,7 @@ def contar_imagens_por_situacao(db: Session) -> dict:
         # acervo e inflavam o total e o "aguardando curadoria"; vao a parte.
         .filter(OrthancReference.destino == DestinoImagem.FILA.value)
         # tomografia (18/11/2026): um exame conta UMA vez, nao um por corte
-        .filter(filtro_exame_unico())
+        .filter(filtro_exame_unico(no_acervo))
         .group_by(Curation.status)
         .all()
     )
@@ -232,11 +232,13 @@ def contar_imagens_por_situacao(db: Session) -> dict:
         por_situacao[chave] = por_situacao.get(chave, 0) + total
     total = sum(por_situacao.values())
     desativadas = (db.query(func.count(OrthancReference.id))
-                   .filter(OrthancReference.ativo.is_(False), filtro_exame_unico()).scalar() or 0)
+                   .filter(OrthancReference.ativo.is_(False),
+                           filtro_exame_unico(lambda c: c.ativo.is_(False))).scalar() or 0)
     fora_do_acervo = (db.query(func.count(OrthancReference.id))
                       .filter(OrthancReference.ativo.is_(True),
                               OrthancReference.destino != DestinoImagem.FILA.value,
-                              filtro_exame_unico()).scalar() or 0)
+                              filtro_exame_unico(lambda c: and_(
+                                  c.ativo.is_(True), c.destino != DestinoImagem.FILA.value))).scalar() or 0)
     return {
         "total": total,
         "aguardando_curadoria": por_situacao["sem_ficha"] + por_situacao["pendente"] + por_situacao["em_analise"],
