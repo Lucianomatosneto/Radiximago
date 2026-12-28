@@ -82,6 +82,7 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
   const [mudandoInteira] = useComum(comum, 'mudandoInteira', false)
   const [renomeando] = useComum(comum, 'renomeando', null)
   const [, setApagada] = useComum(comum, 'apagada', null)
+  const [escolhida] = useComum(comum, 'estrutura', null)
   /** as estruturas em que "Desfazer" ficou sem resposta: pode ja ter valido */
   const desfezSemResposta = useRef(new Set<string>())
   /** por estrutura: a gravacao que ficou sem resposta. Pode ter entrado, e a proxima nao pode so somar a ela */
@@ -374,11 +375,13 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
     setFeito((f) => (f && chaveDaEstrutura(f.nome) === de ? { ...f, nome: para } : f))
   }, [nomeTrocado])
 
+  // RDX-208: o "Desfazer" do dente anterior aparecia no novo. O dela volta ao voltar a ela
+  const desta = feito && (quem !== 'dente' || !escolhida || chaveDaEstrutura(feito.nome) === chaveDaEstrutura(escolhida.nome)) ? feito : null
   /** `comRecado`: a dica de uma ferramenta nao fica na tela com outra em uso */
-  const resultado = (comRecado: boolean) => ((recado && comRecado) || feito) && (
+  const resultado = (comRecado: boolean) => ((recado && comRecado) || desta) && (
     <div className="space-y-1.5">
       {recado && comRecado && <p role={recado.falha ? 'alert' : 'status'} className={`rounded-lg border px-2 py-1 ${recado.falha ? 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-200' : 'border-base-border text-ink'}`}>{recado.texto}</p>}
-      {feito && <button type="button" onClick={() => void desfazer()} disabled={fase !== 'livre'} className="w-full rounded-lg border border-base-border px-2 py-1.5 font-semibold text-ink hover:border-brand-hover disabled:opacity-40">{t('sementes3d.desfazer', { nome: feito.nome, n: feito.itens.length })}</button>}
+      {desta && <button type="button" onClick={() => void desfazer()} disabled={fase !== 'livre'} className="w-full rounded-lg border border-base-border px-2 py-1.5 font-semibold text-ink hover:border-brand-hover disabled:opacity-40">{t('sementes3d.desfazer', { nome: desta.nome, n: desta.itens.length })}</button>}
     </div>
   )
 

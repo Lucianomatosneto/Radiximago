@@ -862,7 +862,7 @@ it('Sair: encerra a sessao, desliga o motor e recarrega no login (mesmo sem resp
   try {
     const s = servidorFalso({ 'POST /auth/logout': 'SEM_CONEXAO' })
     await abrir()
-    fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }))
     await waitFor(() => expect(substituir).toHaveBeenCalledWith('/login'))
     expect(s.pedidos.some((p) => p.metodo === 'POST' && p.caminho === '/auth/logout')).toBe(true)
     expect(motor.fechar).toHaveBeenCalled()
@@ -2070,7 +2070,7 @@ it('embutida: sem Voltar e sem Sair; o teclado so vale depois de um clique dentr
   expect(raiz.hasAttribute('data-embutida')).toBe(true)
   expect(raiz.className).not.toMatch(/fixed inset-0/)
   expect(screen.queryByRole('button', { name: /^Voltar/ })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Sair da conta' })).toBeNull()
   const fecharPainel = () => screen.queryByRole('button', { name: 'Recolher o painel' })
   expect(fecharPainel()).toBeTruthy()
   // clique fora (na tela de fora): P nao fecha o painel
@@ -2405,7 +2405,7 @@ it.each(['fechar a tela', 'Sair'])('RDX-036: %s logo depois de medir grava antes
     ordem.push(`${init?.method ?? 'GET'} ${String(url).replace(/^.*?\/(medidas|auth)/, '$1')}`)
     return original(url, init)
   }))
-  if (como === 'Sair') fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+  if (como === 'Sair') fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }))
   // RDX-092: enquanto grava, o botao diz o que esta acontecendo e nao aceita outro clique
   if (como === 'Sair') expect((screen.getByRole('button', { name: 'Salvando e saindo…' }) as HTMLButtonElement).disabled).toBe(true)
   else cleanup()
@@ -2423,10 +2423,10 @@ it('RDX-192: a pessoa escolheu ficar, na pergunta do navegador: "Sair" volta ao 
   const local = window.location
   Object.defineProperty(window, 'location', { configurable: true, value: { ...local, href: local.href, replace: ir } })
   try {
-    fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }))
     expect((screen.getByRole('button', { name: 'Salvando e saindo…' }) as HTMLButtonElement).disabled).toBe(true)
     await waitFor(() => expect(ir).toHaveBeenCalledWith('/login'))
-    expect((await screen.findByRole('button', { name: 'Sair' }) as HTMLButtonElement).disabled).toBe(false)
+    expect((await screen.findByRole('button', { name: 'Sair da conta' }) as HTMLButtonElement).disabled).toBe(false)
   } finally {
     Object.defineProperty(window, 'location', { configurable: true, value: local })
   }

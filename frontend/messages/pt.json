@@ -3295,7 +3295,8 @@
       "planoComLinha": "{plano}: desenhada",
       "planoSemLinha": "{plano}: sem linha",
       "apagarDoPlano": "Apagar a linha do {plano}"
-    }
+    },
+    "carregandoTinta": "Carregando a pintura…"
   },
   "BuscaTermos": {
     "tipo": {
@@ -4541,7 +4542,7 @@
     "erroEstudo": "Endereço sem o estudo da tomografia.",
     "abrirNaEstacao": "Estação de trabalho",
     "abrirNaEstacaoDica": "Abrir a Estação de trabalho (tela própria da tomografia: planos em resolução total, linhas que giram, 3D, medidas e pasta pessoal)",
-    "sair": "Sair",
+    "sair": "Sair da conta",
     "saindo": "Salvando e saindo…",
     "gerar": {
       "dica": "Gire as linhas até o plano ficar alinhado com a estrutura (ex.: longo eixo do dente). Os cortes saem paralelos ao plano do quadro ativo ({plano}), de \"De\" até \"Até\" (em mm, a partir do centro), com a espessura e o modo escolhidos acima.",

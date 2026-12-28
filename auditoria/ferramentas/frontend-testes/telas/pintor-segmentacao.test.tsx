@@ -1488,6 +1488,38 @@ describe('nos quadros da Estação', () => {
     expect(daTela()).toEqual([])
   })
 
+  // RDX-209, teste do Luciano na v212: pular para um corte distante mostrava a imagem sem tinta por 0,7 a 3 s
+  const previa = () => document.querySelector('[data-camada-pintura="axial"] [data-previa-da-tinta]') as HTMLElement | null
+  /** o servidor so responde quando mandarem */
+  async function comServidorPreso(itens: unknown[]) {
+    await montarQuadros(itens, {}, { reslice: true })
+    const direto = globalThis.fetch
+    let soltar = () => {}
+    const espera = new Promise<void>((ok) => { soltar = ok })
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => { if (/segmentacoes/.test(String(url))) await espera; return direto(url, init) }))
+    return { soltar: () => act(async () => { soltar(); await new Promise((ok) => setTimeout(ok, 50)) }) }
+  }
+  it('RDX-209: o corte já pintado neste plano abre com a tinta, antes de o servidor responder', async () => {
+    const s = await comServidorPreso([{ ...SEG, id: 9, nome: 'Dente', plano: 'axial', corte: 36, cor: '#56b4e9' }])
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    await waitFor(() => expect(previa()).toBeTruthy())
+    expect(previa()!.style.maskImage || previa()!.style.webkitMaskImage).toContain(SEG.mascara)
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 400)) })
+    // com tinta a vista no axial, o aviso e so do sagital
+    expect(camadaDo('axial').parentElement!.querySelector('[data-carregando-tinta]')).toBeNull()
+    await s.soltar()
+    await waitFor(() => expect(previa()).toBeNull()) // agora e o desenho de verdade
+    expect(document.querySelector('[data-camada-pintura="axial"] canvas')).toBeTruthy()
+  })
+  it('RDX-209: sem a tinta em mãos, avisa que está carregando; quando chega, o aviso sai', async () => {
+    const s = await comServidorPreso([{ ...SEG, id: 9, nome: 'Dente', plano: 'coronal', corte: 3 }])
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    expect(document.querySelector('[data-carregando-tinta]')).toBeNull() // espera curta nao avisa
+    await waitFor(() => expect(screen.getAllByText('Carregando a pintura…').length).toBeGreaterThan(0))
+    expect(previa()).toBeNull()
+    await s.soltar()
+  })
+
   it('RDX-180: a seção guardada que o servidor não confirma sai da tela', async () => {
     let recusar = false
     const daTela = () => [...document.querySelectorAll('[data-camada-pintura="axial"] [data-secao]')].length
