@@ -21,5 +21,28 @@
       "Menor: a barra de escala continua em cm com 'não calibrado' e a espessura do corte continua em mm sem marca; já era assim e está fora do critério da tarefa."
     ],
     "quando": "2026-12-28T08:57:24+00:00"
+  },
+  {
+    "pr": 773,
+    "sha": "c3fee0069992435391f7fb1d4a461e27e639291b",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Sem escala, perfil e cursor saem em px e o voxel some dos três lugares; o rodapé agora dá o corte que o quadro mostra: na bancada, 66 de 66 leituras certas em cada ordem de gravação, nos três planos.",
+      "arquitetura": "posicaoEmCortes, em cena.ts, usa a mesma conta das medidas (corteDoPonto), sem contagem nova.",
+      "seguranca": "Só telas e textos: não muda acesso, dados pessoais, anonimização nem servidor.",
+      "desempenho": "Uma conversão de coordenada e três contas simples por movimento do mouse, só no exame sem escala.",
+      "qualidade": "tsc sem erro e textos nos 4 idiomas; posição sem valor aparece como traço. O comentário de corteDoPonto ficou separado da função dele.",
+      "testes": "Os 2 casos do cursor (duas ordens de gravação) falham com o cena.ts da versão anterior e passam agora; 224 testes de tela passaram e a bancada escala, com cortes longe do meio, também.",
+      "regressoes": "Exame com escala segue em mm na bancada; série inclinada 12 graus nas duas ordens e série coronal, sem escala, dão 66 de 66; com as linhas giradas, o rodapé continua na contagem do exame reto."
+    },
+    "achados": [
+      "Não impede: em exame pouco inclinado (testado com 2 graus), o axial do quadro e o do rodapé diferem (quadro 5/88, rodapé 1/80) e o coronal difere em 1. O rodapé dá o corte do arquivo e o quadro, um corte reto calculado. No axial é o limite já registrado na RDX-075; o README da RDX-148 deveria citar essa exceção, também para o coronal, porque diz 'os números que os quadros mostram'.",
+      "Não impede: com as linhas giradas, o quadro mostra outra contagem (por exemplo 34/115) e o rodapé segue a do exame reto (17/80). É coerente, mas a tela não explica; vale uma dica nos três números.",
+      "Menor: posicaoEmCortes foi posta entre o comentário de corteDoPonto e a própria função; mover o comentário.",
+      "Confere, da revisão anterior (o servidor não mudou): reconstrução feita sem tamanho de pixel continua 'não calibrado' depois de calibrar e conferir a origem (RDX-071). Falta no repositório um teste desse caso exato."
+    ],
+    "quando": "2026-12-28T09:10:30+00:00"
   }
 ]
