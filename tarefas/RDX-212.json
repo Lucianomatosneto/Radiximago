@@ -1,0 +1,27 @@
+{
+  "id": "RDX-212",
+  "titulo": "Aviso da tinta: ajustes menores da revisao do PR 791",
+  "descricao": "(1) o teste 'com a tinta do corte ja na tela' precisa esperar uns 500 ms a mais; (2) estrutura escondida pintada no corte cala o aviso de outra (falta !oculta(s)); (3) documentar que a previa nao aparece logo depois do primeiro traco de um corte.",
+  "prioridade": "P4",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Testes que falham antes"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T22:50:38+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
