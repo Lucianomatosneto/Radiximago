@@ -344,6 +344,119 @@ it('RDX-105: calibrar monta o volume de novo sem sair da Estação, no mesmo cor
   motor.plano = null
 })
 
+/** calibra a distancia medida; a gravacao so termina quando `responder` e chamado */
+async function calibrar() {
+  let responder!: () => void
+  const presa = new Promise<void>((ok) => { responder = ok })
+  const direto = globalThis.fetch
+  vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+    if (!String(url).includes('/calibracao/serie/')) return direto(url, init)
+    await presa
+    return Response.json({ calibracao: null })
+  }))
+  await volumeChegou({ escalaConfirmada: false, calibracao: null })
+  painel('Medidas')
+  act(() => motor.callbacks!.aoMedidas([{ uid: 'm1', tipo: 'distancia', texto: '12,00 mm', plano: 'axial', valorMm: 12 }]))
+  fireEvent.click(screen.getByRole('button', { name: /Calibrar medidas/ }))
+  fireEvent.change(screen.getByLabelText(/Tamanho real/), { target: { value: '24' } })
+  fireEvent.change(screen.getByLabelText(/O que foi medido/), { target: { value: 'coroa' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar calibração' }))
+  return responder
+}
+const escolherSerie = (uid: string) => {
+  painel('Série')
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: uid } })
+}
+
+it('RDX-142: a rede cai ao reabrir: "Tentar de novo" volta ao mesmo corte', async () => {
+  motor.posicao = { coluna: 3, linha: 4, corte: 5 }
+  try {
+    await abrir({ podeGerarSerie: true })
+    const responder = await calibrar()
+    motor.falhaAbrir = 'rede'
+    await act(async () => responder())
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Tentar de novo$/)
+    const vezes = motor.abrir.mock.calls.length
+    motor.falhaAbrir = ''
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    await waitFor(() => expect(motor.irParaPosicao).toHaveBeenCalledWith({ coluna: 3, linha: 4, corte: 5 }))
+    expect(motor.abrir).toHaveBeenCalledTimes(vezes + 1)
+    expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
+  } finally {
+    motor.posicao = null
+  }
+})
+
+it('RDX-142: a rede cai ao reabrir e a pessoa escolhe outra série: ela abre no próprio centro', async () => {
+  motor.posicao = { coluna: 3, linha: 4, corte: 300 }
+  try {
+    await abrir({ podeGerarSerie: true })
+    const responder = await calibrar()
+    motor.falhaAbrir = 'rede'
+    await act(async () => responder())
+    await screen.findByRole('button', { name: 'Tentar de novo' })
+    motor.falhaAbrir = ''
+    motor.escolherFerramenta.mockClear()
+    escolherSerie('1.2.3.2')
+    await waitFor(() => expect(motor.abrir).toHaveBeenLastCalledWith('1.2.3', '1.2.3.2', expect.anything()))
+    await waitFor(() => expect(motor.escolherFerramenta).toHaveBeenCalled()) // terminou de abrir
+    expect(motor.irParaPosicao).not.toHaveBeenCalled()
+  } finally {
+    motor.posicao = null
+  }
+})
+
+it('RDX-142: o filtro trocado enquanto o exame reabre vale na imagem, como no botão', async () => {
+  await abrir({ podeGerarSerie: true })
+  fireEvent.keyDown(window, { key: 'i' })
+  const responder = await calibrar()
+  let terminar!: () => void
+  motor.abrir.mockImplementationOnce(() => new Promise<undefined>((ok) => { terminar = () => ok(undefined) }))
+  const vezes = motor.abrir.mock.calls.length
+  await act(async () => responder())
+  await waitFor(() => expect(motor.abrir).toHaveBeenCalledTimes(vezes + 1))
+  fireEvent.keyDown(window, { key: 'i' }) // desliga, ainda reabrindo
+  motor.inverter.mockClear()
+  motor.escolherFerramenta.mockClear()
+  await act(async () => terminar())
+  await waitFor(() => expect(motor.escolherFerramenta).toHaveBeenCalled())
+  expect(motor.inverter).not.toHaveBeenCalledWith(true)
+})
+
+it('RDX-142: trocar de série com a imagem invertida: a nova abre invertida, como no botão', async () => {
+  await abrir()
+  await volumeChegou()
+  fireEvent.keyDown(window, { key: 'i' })
+  motor.inverter.mockClear()
+  escolherSerie('1.2.3.2')
+  await waitFor(() => expect(motor.inverter).toHaveBeenCalledWith(true))
+})
+
+it('RDX-142: trocar de série durante a gravação da calibração não reabre a nova', async () => {
+  await abrir({ podeGerarSerie: true })
+  const responder = await calibrar()
+  escolherSerie('1.2.3.2')
+  await waitFor(() => expect(motor.abrir).toHaveBeenLastCalledWith('1.2.3', '1.2.3.2', expect.anything()))
+  const vezes = motor.abrir.mock.calls.length
+  await act(async () => responder())
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 50)) })
+  expect(motor.abrir).toHaveBeenCalledTimes(vezes)
+  expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('1.2.3.2')
+})
+
+it('RDX-142: a lista de séries não veio: "Tentar de novo" a pede outra vez', async () => {
+  dados.listarSeries.mockRejectedValueOnce(new Error('rede'))
+  montarTela(<EstacaoTrabalho estudo="1.2.3" onVoltar={vi.fn()} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }))
+  await waitFor(() => expect(motor.abrir).toHaveBeenCalledWith('1.2.3', '1.2.3.1', expect.anything()))
+  // sem permissao, repetir nao ajuda
+  cleanup()
+  dados.listarSeries.mockRejectedValueOnce(new Error('sem-permissao'))
+  montarTela(<EstacaoTrabalho estudo="1.2.3" onVoltar={vi.fn()} />)
+  await screen.findByRole('alert')
+  expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
+})
+
 it('A3 (13/12/2026): série/volume sobre a imagem (matriz·voxel·escala) e botão de ocultar', async () => {
   await abrir()
   await volumeChegou({ nativo: true })
