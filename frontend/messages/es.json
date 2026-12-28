@@ -3108,7 +3108,7 @@
     },
     "denteRapido": {
       "faltaDente": "El Diente rápido necesita el número del diente. En Nueva estructura, elija Diente y el número.",
-      "faltaEscudo": "Antes, dibuje la línea escudo alrededor del diente, en el axial, y revise su primer y su último corte. Los puntos quedan dentro de la línea.",
+      "faltaEscudo": "Antes, dibuje la línea escudo alrededor del diente, con holgura: en el axial, lo separa de los vecinos; en el sagital o el coronal, acompaña la raíz. Los puntos quedan dentro de ella.",
       "raizes": "Raíces por marcar",
       "passo": "Punto {n} de {total}: {nome}",
       "melhorPlano": "Mejor plano: {plano}. Puede marcar en cualquiera.",
@@ -3167,7 +3167,9 @@
       "trocar": "Reemplazar la pintura",
       "somar": "Sumar",
       "deixar": "Dejar como está",
-      "procurando": "Buscando los puntos de este diente…"
+      "procurando": "Buscando los puntos de este diente…",
+      "linhaNoComprimento": "Consejo: dibuje la línea también en el {plano}, en el corte del medio del diente. Acompaña la inclinación de la raíz y marca la punta.",
+      "linhaNoAxial": "Consejo: dibuje la línea también en el {plano}. Separa el diente de los vecinos."
     },
     "propagar": {
       "botao": "Propagar ±2 cortes",
@@ -3251,12 +3253,10 @@
       "mudancaNaoSalva": "El cambio en la línea no se guardó. Sigue como estaba.",
       "desistir": "Desistir",
       "titulo": "Línea escudo",
-      "dica": "Dibuje en el axial una línea alrededor de \"{nome}\". Ninguna herramienta pinta fuera de ella, en ninguno de los tres planos.",
+      "dica": "Dibuje una línea alrededor de \"{nome}\" en el axial, el sagital o el coronal. Solo se pinta donde todas las líneas dibujadas lo permiten, con cualquier herramienta.",
       "desenhar": "Dibujar la línea",
-      "desenharDeNovo": "Dibujar de nuevo",
       "cancelar": "Cancelar el dibujo",
-      "comoDesenhar": "Con el botón del ratón pulsado, rodee la estructura en el axial. Al soltar, la línea se cierra. Esc cancela.",
-      "vaAoAxial": "La línea escudo se dibuja en el axial.",
+      "comoDesenhar": "Con el botón del ratón presionado, rodee la estructura en cualquiera de los cuadros. Al soltar, la línea se cierra y vale en ese plano. Esc cancela.",
       "contornar": "Rodear la pintura",
       "contornarDica": "Crea la línea alrededor de lo que ya está pintado en este corte, con un pequeño margen",
       "semPintura": "No hay pintura de esta estructura en este corte para rodear.",
@@ -3289,7 +3289,12 @@
       "corteFora": "La línea escudo no cubre este corte: aquí no se puede pintar esta estructura.",
       "saiJunto": "Su línea escudo también se borrará, sin vuelta atrás.",
       "semPinturaLista": "Líneas de estructuras aún sin pintura:",
-      "propagarFora": "La línea escudo detuvo la propagación: en los cortes vecinos, todo quedaría fuera de ella."
+      "propagarFora": "La línea escudo detuvo la propagación: en los cortes vecinos, todo quedaría fuera de ella.",
+      "desenharOutra": "Dibujar o rehacer una línea",
+      "planos": "Línea en cada plano",
+      "planoComLinha": "{plano}: dibujada",
+      "planoSemLinha": "{plano}: sin línea",
+      "apagarDoPlano": "Borrar la línea del {plano}"
     }
   },
   "BuscaTermos": {

@@ -3108,7 +3108,7 @@
     },
     "denteRapido": {
       "faltaDente": "O Dente rápido precisa do número do dente. Em Nova estrutura, escolha Dente e o número.",
-      "faltaEscudo": "Antes, desenhe a linha escudo em volta do dente, no axial, e confira o primeiro e o último corte dela. Os pontos ficam dentro da linha.",
+      "faltaEscudo": "Antes, desenhe a linha escudo em volta do dente, com folga: no axial, ela separa dos vizinhos; no sagital ou no coronal, acompanha a raiz. Os pontos ficam dentro dela.",
       "raizes": "Raízes a marcar",
       "passo": "Ponto {n} de {total}: {nome}",
       "melhorPlano": "Melhor plano: {plano}. Vale marcar em qualquer um.",
@@ -3167,7 +3167,9 @@
       "trocar": "Trocar a pintura",
       "somar": "Somar",
       "deixar": "Deixar como está",
-      "procurando": "Procurando os pontos deste dente…"
+      "procurando": "Procurando os pontos deste dente…",
+      "linhaNoComprimento": "Dica: desenhe a linha também no {plano}, no corte do meio do dente. Ela acompanha a inclinação da raiz e marca a ponta.",
+      "linhaNoAxial": "Dica: desenhe a linha também no {plano}. Ela separa o dente dos vizinhos."
     },
     "propagar": {
       "botao": "Propagar ±2 cortes",
@@ -3251,12 +3253,10 @@
       "mudancaNaoSalva": "A mudança na linha não foi salva. Ela continua como estava.",
       "desistir": "Desistir",
       "titulo": "Linha escudo",
-      "dica": "Desenhe no axial uma linha em volta de \"{nome}\". Nenhuma ferramenta pinta fora dela, em nenhum dos três planos.",
+      "dica": "Desenhe uma linha em volta de \"{nome}\" no axial, no sagital ou no coronal. Só se pinta onde todas as linhas desenhadas deixam, com qualquer ferramenta.",
       "desenhar": "Desenhar a linha",
-      "desenharDeNovo": "Desenhar de novo",
       "cancelar": "Cancelar o desenho",
-      "comoDesenhar": "Com o botão do mouse apertado, dê a volta na estrutura no axial. Ao soltar, a linha fecha. Esc cancela.",
-      "vaAoAxial": "A linha escudo é desenhada no axial.",
+      "comoDesenhar": "Com o botão do mouse apertado, dê a volta na estrutura em qualquer um dos quadros. Ao soltar, a linha fecha e vale naquele plano. Esc cancela.",
       "contornar": "Contornar a pintura",
       "contornarDica": "Cria a linha em volta do que já está pintado neste corte, com uma pequena folga",
       "semPintura": "Não há pintura desta estrutura neste corte para contornar.",
@@ -3289,7 +3289,12 @@
       "corteFora": "A linha escudo não vale neste corte: não dá para pintar esta estrutura aqui.",
       "saiJunto": "A linha escudo dela também será apagada, sem volta.",
       "semPinturaLista": "Linhas de estruturas ainda sem pintura:",
-      "propagarFora": "A linha escudo segurou a propagação: nos cortes vizinhos, tudo ficaria fora dela."
+      "propagarFora": "A linha escudo segurou a propagação: nos cortes vizinhos, tudo ficaria fora dela.",
+      "desenharOutra": "Desenhar ou refazer uma linha",
+      "planos": "Linha em cada plano",
+      "planoComLinha": "{plano}: desenhada",
+      "planoSemLinha": "{plano}: sem linha",
+      "apagarDoPlano": "Apagar a linha do {plano}"
     }
   },
   "BuscaTermos": {

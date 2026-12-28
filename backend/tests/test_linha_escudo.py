@@ -80,6 +80,26 @@ def test_o_mesmo_tubo_nos_tres_planos():
     assert not esperado[:3].any() and esperado[3].any() and esperado[20].any() and not esperado[21:].any()
 
 
+# RDX-205: a raiz inclinada. No sagital, y = linhas do axial, e a altura comeca no corte de cima
+SAGITAL = [[0.1, 0.05], [0.5, 0.05], [0.95, 0.95], [0.55, 0.95]]
+CORONAL = [[0.2, 0.0], [0.7, 0.2], [0.6, 0.9], [0.3, 0.8]]
+
+
+@pytest.mark.parametrize("mais", [{"sagital": SAGITAL}, {"coronal": CORONAL}, {"sagital": SAGITAL, "coronal": CORONAL}])
+def test_linhas_em_mais_de_um_plano_dao_o_mesmo_volume_nos_tres(mais):
+    e = _tubo(pontos=[[0.05, 0.1], [0.95, 0.05], [0.9, 0.9], [0.1, 0.95]], **mais)
+    esperado = montar_volume([FatiaPintada("axial", z, tubo_no_corte(e, "axial", z, 40, 20)) for z in range(30)], GRADE, interpolar=False)
+    sagital = montar_volume([FatiaPintada("sagital", x, tubo_no_corte(e, "sagital", x, 20, 30)) for x in range(40)], GRADE)
+    coronal = montar_volume([FatiaPintada("coronal", y, tubo_no_corte(e, "coronal", y, 40, 30)) for y in range(20)], GRADE)
+    assert np.array_equal(esperado, sagital) and np.array_equal(esperado, coronal)
+    so_axial = montar_volume([FatiaPintada("axial", z, tubo_no_corte(_tubo(pontos=e.pontos), "axial", z, 40, 20)) for z in range(30)], GRADE, interpolar=False)
+    assert 200 < esperado.sum() < so_axial.sum() and not (esperado & ~so_axial).any()
+    # cada linha aparece inteira no plano dela: o limite e a soma das outras, e mais ela
+    if "sagital" in mais:
+        dentro = dentro_do_contorno(SAGITAL, (np.arange(20) + 0.5) / 20, (np.arange(30) + 0.5) / 30)[::-1]
+        assert not (esperado.any(axis=2) & ~dentro).any()
+
+
 def test_quadrado_conhecido_e_pontas_cruzadas():
     m = tubo_no_corte(_tubo(), "axial", 5, 40, 20)
     certo = np.zeros((20, 40), dtype=bool)
@@ -206,6 +226,36 @@ def test_linha_invalida_nao_entra(exame, errado):
 def test_sem_corte_final_vale_ate_o_ultimo(exame):
     assert exame.escudo(corte_inicial=0, corte_final=None).json()["corte_final"] == 29
     assert exame.escudo(corte_inicial=30, corte_final=None).status_code == 422
+
+
+def test_linha_no_sagital_e_no_coronal_pela_api(exame):
+    r = exame.escudo(sagital=SAGITAL)
+    assert r.status_code == 200 and r.json()["sagital"] == SAGITAL and r.json()["coronal"] is None
+    # quem tem a pagina antiga aberta nao manda os campos: nao apaga o que nao conhece
+    assert exame.escudo(corte_final=22).json()["sagital"] == SAGITAL
+    assert exame.escudo(coronal=CORONAL).json()["sagital"] == SAGITAL
+    assert exame.escudo(sagital=None).json()["sagital"] is None
+    [e] = exame.escudos()
+    assert e["sagital"] is None and e["coronal"] == CORONAL
+
+
+def test_pintar_fora_da_linha_do_sagital_e_recusado(exame):
+    inteira = [[0, 0], [1, 0], [1, 1], [0, 1]]
+    # so as linhas 5 a 9 do axial, em toda a altura
+    assert exame.escudo(pontos=inteira, corte_inicial=0, corte_final=None, sagital=[[0.25, 0], [0.5, 0], [0.5, 1], [0.25, 1]]).status_code == 200
+    assert exame.pintar(5, (12, 6, 18, 9)).status_code == 201
+    assert exame.pintar(6, (12, 6, 18, 12)).status_code == 422
+    assert exame.pintar(7, (6, 6, 9, 20), plano="sagital", tamanho=(20, 30)).status_code == 201
+    assert exame.pintar(12, (2, 2, 30, 20), plano="coronal", tamanho=(40, 30)).status_code == 422
+
+
+def test_linhas_que_nao_se_encontram_sao_recusadas(exame):
+    longe = [[0.8, 0.1], [0.95, 0.1], [0.95, 0.9], [0.8, 0.9]]  # linhas 16 a 18; o axial vai de 5 a 14
+    r = exame.escudo(sagital=longe)
+    assert r.status_code == 422 and "não se encontram" in r.json()["detail"]
+    assert exame.escudos() == []
+    assert exame.escudo(sagital=[[0.1, 0.5], [0.5, 0.5], [0.9, 0.5]]).status_code == 422
+    assert exame.escudo(sagital=[[0.1, 0.5], [0.9, 0.5]]).status_code == 422
 
 
 def test_limite_de_linhas_por_exame(exame, monkeypatch):

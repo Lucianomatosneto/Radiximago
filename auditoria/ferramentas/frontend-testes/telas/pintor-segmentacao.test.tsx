@@ -3037,7 +3037,7 @@ describe('nos quadros da Estação', () => {
 
   // ------------------------------------------------------------------ RDX-157
   describe('linha escudo', () => {
-    interface Linha { nome: string; pontos: [number, number][]; corte_inicial: number; corte_final: number; ligada: boolean; cortes: number; linhas: number; colunas: number; atualizado_em: null }
+    interface Linha { nome: string; pontos: [number, number][]; sagital?: [number, number][] | null; coronal?: [number, number][] | null; corte_inicial: number; corte_final: number; ligada: boolean; cortes: number; linhas: number; colunas: number; atualizado_em: null }
     /** colunas 20 a 29 da imagem, de cima a baixo: metade do "dente" */
     const METADE: [number, number][] = [[0.2, 0], [0.3, 0], [0.3, 1], [0.2, 1]]
     const linha = (mais: Partial<Linha> = {}): Linha => ({ nome: 'Dente', pontos: METADE, corte_inicial: 0, corte_final: 39, ligada: true, cortes: 40, linhas: A, colunas: L, atualizado_em: null, ...mais })
@@ -3076,8 +3076,6 @@ describe('nos quadros da Estação', () => {
     it('desenhar no axial grava a linha em frações da imagem, até o último corte, e a mostra', async () => {
       const s = await abrir()
       clicarEm('Desenhar a linha')
-      tracar('sagital', [[20, 10], [40, 10], [40, 30]]) // no sagital nao se desenha
-      expect(screen.getAllByText('A linha escudo é desenhada no axial.').length).toBeGreaterThan(0)
       tracar('axial', [[20, 10]]) // so um clique
       expect(screen.getByText(/A linha ficou pequena demais/)).toBeTruthy()
       expect(s.alteracoes()).toHaveLength(0)
@@ -3088,6 +3086,56 @@ describe('nos quadros da Estação', () => {
       expect(document.querySelector('[data-linha-escudo="axial"] polygon')?.getAttribute('points')).toBe('20,10 40,10 40,30 20,30')
       expect(document.querySelectorAll('[data-linha-escudo="sagital"] rect').length).toBeGreaterThan(0)
       expect(doMetodo(s, 'POST')).toHaveLength(0) // desenhar a linha nao pinta
+    })
+
+    // RDX-205, pedido do Luciano: marcar a linha nos tres planos que estao na tela
+    it('dá para começar pelo sagital e juntar o axial; o limite que vale aparece nos quadros, e o pincel obedece às duas', async () => {
+      const s = await abrir()
+      const planos = () => [...document.querySelectorAll('[data-escudo-plano]')].map((e) => e.getAttribute('data-desenhada'))
+      clicarEm('Desenhar a linha')
+      tracar('sagital', [[10, 5], [70, 5], [70, 25], [10, 25]])
+      await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
+      const [primeira] = doMetodo(s, 'PUT').map((p) => p.corpo as Linha)
+      expect(primeira.pontos).toEqual([[0, 0], [1, 0], [1, 1], [0, 1]]) // no axial, sem limite
+      expect(primeira.sagital).toHaveLength(4)
+      expect(primeira.coronal).toBeNull()
+      await waitFor(() => expect(planos()).toEqual(['false', 'true', 'false']))
+      expect(screen.queryByRole('button', { name: /^Apagar a linha do/ })).toBeNull() // e a unica: "Apagar a linha"
+      for (const plano of ['axial', 'sagital']) expect(document.querySelectorAll(`[data-linha-escudo="${plano}"] path`).length, plano).toBeGreaterThan(0)
+
+      clicarEm('Desenhar ou refazer uma linha')
+      tracar('axial', [[20, 10], [40, 10], [40, 45], [20, 45]])
+      await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(2))
+      const segunda = doMetodo(s, 'PUT')[1].corpo as Linha
+      expect([segunda.pontos.length, segunda.sagital]).toEqual([4, primeira.sagital])
+      await waitFor(() => expect(planos()).toEqual(['true', 'true', 'false']))
+
+      fireEvent.click(ferramenta('Pincel'))
+      tracar('axial', [[30, 15], [80, 15]])
+      await waitFor(() => expect(mascaras(s)).toHaveLength(1))
+      const cs = colunas(mascaras(s)[0])
+      expect([cs[0] >= 20, cs.at(-1)! <= 39, cs.length > 5]).toEqual([true, true, true])
+
+      // tirar a do axial deixa a do sagital; tirar a ultima apaga o limite
+      clicarEm('Apagar a linha do axial')
+      await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(3))
+      expect(doMetodo(s, 'PUT')[2].corpo).toMatchObject({ pontos: [[0, 0], [1, 0], [1, 1], [0, 1]], sagital: primeira.sagital })
+      await waitFor(() => expect(planos()).toEqual(['false', 'true', 'false']))
+    })
+
+    it('a linha do sagital que não foi salva fica no sagital, em laranja, e tentar de novo a grava sem mexer na do axial', async () => {
+      let falhas = 1
+      const linhas = [linha()]
+      const s = await abrir(linhas, [], { [`PUT ${BASE}/escudo`]: (p) => { if (falhas-- > 0) return { status: 500, corpo: { detail: 'erro' } }; const { pessoal: _p, ...dados } = p.corpo as Linha & { pessoal: boolean }; const nova = linha(dados); linhas.splice(0, 1, nova); return { corpo: nova } } })
+      clicarEm('Desenhar ou refazer uma linha')
+      tracar('sagital', [[10, 5], [40, 5], [40, 25], [10, 25]])
+      await waitFor(() => expect(document.querySelector('[data-linha-escudo="sagital"] [data-linha-nao-salva]')).toBeTruthy())
+      expect(document.querySelector('[data-linha-escudo="axial"] [data-linha-nao-salva]')).toBeNull()
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Tentar de novo' }) as HTMLButtonElement).disabled).toBe(false))
+      clicarEm('Tentar de novo')
+      await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(2))
+      expect(doMetodo(s, 'PUT')[1].corpo).toMatchObject({ pontos: METADE, sagital: (doMetodo(s, 'PUT')[0].corpo as Linha).sagital })
+      await waitFor(() => expect(document.querySelector('[data-linha-nao-salva]')).toBeNull())
     })
 
     it('Esc e escolher uma ferramenta largam o desenho da linha', async () => {
@@ -3274,7 +3322,7 @@ describe('nos quadros da Estação', () => {
       const linhas = [linha()]
       const base = comLinhas(linhas)
       const s = await abrir(linhas, [], { [`PUT ${BASE}/escudo`]: (p) => ((p.corpo as Linha).pontos.length === 4 && (p.corpo as Linha).pontos[0][0] === 0.4 ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : (base[`PUT ${BASE}/escudo`] as (q: typeof p) => { corpo: unknown })(p)) })
-      clicarEm('Desenhar de novo')
+      clicarEm('Desenhar ou refazer uma linha')
       tracar('axial', [[40, 10], [60, 10], [60, 30], [40, 30]])
       await screen.findByText(/^A linha desenhada não foi salva/)
       const esperando = () => [!!document.querySelector('[data-linha-nao-salva]'), !!screen.queryByRole('button', { name: 'Tentar de novo' })]
@@ -3333,7 +3381,7 @@ describe('nos quadros da Estação', () => {
       const ate = () => screen.getByRole('spinbutton', { name: 'Até o corte (de 40)' }) as HTMLInputElement
       const livre = () => waitFor(() => expect(ate().disabled).toBe(false))
       const pedir = async (n: string) => { const antes = doMetodo(s, 'PUT').length; fireEvent.change(ate(), { target: { value: n } }); fireEvent.blur(ate()); await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(antes + 1)); await livre() }
-      clicarEm('Desenhar de novo')
+      clicarEm('Desenhar ou refazer uma linha')
       tracar('axial', [[40, 10], [60, 10], [60, 30], [40, 30]])
       await screen.findByText(/^A linha desenhada não foi salva/)
       await livre()
@@ -3450,7 +3498,7 @@ describe('nos quadros da Estação', () => {
 
     it.each([['Esc', () => tecla('Escape')], ['toque interrompido', () => fireEvent.pointerCancel(camadaDo('axial'), { pointerId: 1 })]])('%s com o botão apertado: a linha de antes fica', async (_, parar) => {
       const s = await abrir([linha()])
-      clicarEm('Desenhar de novo')
+      clicarEm('Desenhar ou refazer uma linha')
       const c = camadaDo('axial')
       fireEvent.pointerDown(c, { button: 0, pointerId: 1, ...nela(20, 10) })
       for (const p of [[40, 10], [40, 30]] as [number, number][]) fireEvent.pointerMove(c, { pointerId: 1, ...nela(...p) })

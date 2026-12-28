@@ -692,6 +692,23 @@ describe('Dente rápido nas telas', () => {
     await waitFor(() => expect(s.feitos()).toEqual(['lote', 'lote/desfazer', 'lote']))
   })
 
+  it('RDX-205: antes do primeiro ponto, sugere a linha no plano do comprimento do dente; com as duas, não', async () => {
+    abrir()
+    const dica = () => document.querySelector('[data-sugere-linha]')?.getAttribute('data-sugere-linha')
+    expect(dica()).toBe('sagital')
+    fireEvent.click(botao('Desenhar ou refazer uma linha'))
+    expect(comum.valores.desenhandoEscudo).toBe(true)
+    const contorno: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]]
+    const linhas = (mais: object) => act(async () => { comum.mudar('escudos', [{ ...b.tubo, nome: 'Dente 11', ligada: true, atualizado_em: null, ...mais }], []) })
+    await linhas({ sagital: contorno })
+    expect(dica()).toBeUndefined()
+    await linhas({ sagital: contorno, pontos: contorno })
+    expect(dica()).toBe('axial')
+    await linhas({})
+    await clicar(b.marcas.coroa)
+    expect(dica()).toBeUndefined()
+  })
+
   // ------------------------------------------------------------------ RDX-207: reabrir o exame
   /** fecha a pagina e abre de novo: so o servidor lembra */
   async function reabrir(opcoes: Parameters<typeof abrir>[0] = {}) {

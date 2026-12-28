@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { calcularDente, caixaDoDente, type MarcasDoDente, type PedidoDente, type RegiaoDoDente } from '../../../../frontend/src/lib/denteRapido'
 import { calcularDenteEmSegundoPlano } from '../../../../frontend/src/lib/sementesEmSegundoPlano'
-import { tuboNoCorte, type Tubo } from '../../../../frontend/src/lib/linhaEscudo'
+import { tuboNaCaixa, tuboNoCorte, type Tubo } from '../../../../frontend/src/lib/linhaEscudo'
 import type { Caixa3d, Tamanho3d } from '../../../../frontend/src/lib/sementes3d'
 import { arcada, DENTES, EXAME, MM, voxel } from './apoio-arcada-sintetica'
 import { boca, FORMAS, ladosNoMesmoCorte, TIPOS, type Boca, type Osso, type TipoDeDente } from './apoio-dentes-rapidos'
@@ -142,6 +142,28 @@ describe('dente rápido na boca sintética', () => {
     const r = calcularDente(pedido)
     expect(foraDaLinha(r, tubo)).toBe(0)
     expect(r.voxels).toBeGreaterThan(inteiro.voxels / 2)
+  })
+
+  // RDX-205: a linha do sagital acompanha a raiz inclinada, que a do axial, reta, nao acompanha
+  it('linha escudo no axial e no sagital: nada sai de nenhuma das duas, e o dente continua inteiro', () => {
+    const b = boca('incisivoSuperior', { osso: 'casca', inclina: [0.1, -0.5] })
+    const { linhas, cortes } = b.exame
+    const n = b.exame.colunas * linhas
+    // a sombra do dente no sagital, com 1 mm de folga
+    const lado = (z: number, qual: 'min' | 'max') => { const ys = [...Array(n).keys()].filter((i) => b.certo[z * n + i]).map((i) => Math.floor(i / b.exame.colunas)); return Math[qual](...ys) }
+    const [z0, z1] = pontas(b.certo, n)
+    const zs = Array.from({ length: 12 }, (_, i) => Math.round(z0 + (i * (z1 - z0)) / 11))
+    const alem = (i: number) => (i === 0 ? -4 : i === 11 ? 4 : 0)
+    const ponto = (y: number, z: number): [number, number] => [(y + 0.5) / linhas, (cortes - 1 - z + 0.5) / cortes]
+    const sagital = [...zs.map((z, i) => ponto(lado(z, 'min') - 4, z + alem(i))), ...[...zs].reverse().map((z, i) => ponto(lado(z, 'max') + 4, z + alem(11 - i)))]
+    const tubo: Tubo = { ...b.tubo, sagital }
+    const [so, r] = [calcularDente(pedidoDe(b)), calcularDente(pedidoDe(b, b.marcas, tubo))]
+    const dentro = tuboNaCaixa(tubo, b.exame, r.caixa)
+    expect(r.mascara.every((v, i) => !v || dentro[i])).toBe(true)
+    expect(dice(b, r)).toBeGreaterThanOrEqual(dice(b, so) - 0.005)
+    // o ponto dentro da do axial e fora da do sagital e recusado
+    const fora = { ...b.marcas, vestibular: { ...b.marcas.vestibular, linha: b.marcas.vestibular.linha + 7 } }
+    expect([caixaDoDente(fora, b.tubo, b.exame, b.espacamento), caixaDoDente(fora, tubo, b.exame, b.espacamento)].map((c) => typeof c)).toEqual(['object', 'string'])
   })
 
   it('um ponto a mais corrige o lugar em que a forma esperada errou', () => {
