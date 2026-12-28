@@ -458,6 +458,20 @@ describe('criar, trocar a cor e apagar estruturas', () => {
   })
 })
 
+it('RDX-183: H no meio de um traço não esconde o que está sendo pintado; depois de soltar, esconde', async () => {
+  const { camada } = await montar([SEG])
+  const tinta = document.querySelector('[data-tinta]') as HTMLElement
+  fireEvent.click(ferramenta('Pincel'))
+  fireEvent.pointerDown(camada, { button: 0, pointerId: 1, clientX: 50, clientY: 20 })
+  tecla('h')
+  expect(tinta.style.visibility).toBe('')
+  fireEvent.keyUp(window, { key: 'h' })
+  fireEvent.pointerUp(camada, { button: 0, pointerId: 1, clientX: 50, clientY: 20 })
+  tecla('h')
+  expect(tinta.style.visibility).toBe('hidden')
+  fireEvent.keyUp(window, { key: 'h' })
+})
+
 describe('ferramentas de pintura', () => {
   it('sementes (G): marca ponto dentro, cresce a estrutura e grava; "Limpar" tira as sementes', async () => {
     const usuario = userEvent.setup()
