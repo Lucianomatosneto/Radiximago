@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "textos do login com contraste minimo de 4,5 nos dois temas, com teste"
@@ -22,6 +22,11 @@
       "quando": "2026-12-26T05:13:17+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-28T14:52:36+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "planejada: clara, nivel 1, com criterio; defeito achado em revisao ou teste"
     }
   ]
 }
