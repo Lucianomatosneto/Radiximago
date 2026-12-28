@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Nome longo aparece inteiro nas duas listas, com teste"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 779,
-  "evidencias": [],
+  "evidencias": [
+    "PR 779: nome inteiro nas duas listas, medido no motor real"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-28T12:00:19+00:00",
       "quem": "Rodada Radix 2026-12-28 06h",
       "o_que": "em_revisao: PR 779, junto com a RDX-183"
+    },
+    {
+      "quando": "2026-12-28T12:40:35+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "concluida: PR 779 integrado, junto com a RDX-183"
     }
   ]
 }
