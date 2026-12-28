@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "textos do login com contraste minimo de 4,5 nos dois temas, com teste"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 786,
-  "evidencias": [],
+  "evidencias": [
+    "7 verificacoes verdes e revisao separada aprovada; contraste.spec 19/19 no GitHub"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-28T15:03:45+00:00",
       "quem": "Rodada Radix 2026-12-28 06h",
       "o_que": "em_revisao: PR 786 aberto; revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-28T17:06:18+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "concluida: PR 786 integrado em redesign-ui, sha 8465e834f8b8889dde60014d8c970d22b10eaee8"
     }
   ]
 }
