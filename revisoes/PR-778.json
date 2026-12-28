@@ -22,5 +22,26 @@
       "5. Menor. Trocar o nome da estrutura com um desenho pendente o esconde, porque o recado fica com o nome antigo. Visto por leitura, não reproduzido."
     ],
     "quando": "2026-12-28T11:41:18+00:00"
+  },
+  {
+    "pr": 778,
+    "sha": "27c6d691bf061cbfa45d14ceec5ece6d3b9cf817",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 778)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Itens 1, 3, 4 e 5 atendidos. Item 2 só em parte: na primeira falha o campo volta ao número que vale, mas na segunda falha seguida, ou com um desenho pendente, continua com o número não salvo (achado 1). Item 6: a justificativa é verdadeira (segmentacao3d.py, sem mudança desde a revisão anterior): a interpolação não conhece a linha, serve ao volume, 3D, secção e extração e não grava pintura.",
+      "arquitetura": "O pedido não salvo ficou separado do recado, por estrutura, em linhasNaoSalvas, dentro da memória comum dos quadros que já existia. O reenvio após 422 agora segue a regra escrita no topo de pinturaPendente.ts.",
+      "seguranca": "Só telas, textos e testes: nenhuma rota, permissão ou dado pessoal novo no diff. A sobrescrita da pintura de outra aba, apontada antes, foi corrigida: o reenvio leva versao_esperada.",
+      "desempenho": "Sem consulta nova. O reenvio após 422 só se repete se o desenho mudou desde o envio; sem laço sem fim, conferido no código e no teste de duas recusas.",
+      "qualidade": "A linha que vale continua à vista e a não salva aparece em laranja; textos nos 4 idiomas, lidos no diff. Falha: a junção de pedidos pendentes em gravar pode reaplicar um intervalo de cortes antigo por cima de um mais novo já salvo (achado 2).",
+      "testes": "Executei gravar-no-volume, pintor-segmentacao e pintura-pendente na versão nova: 265 passaram; tsc --noEmit sem erro. Sem a linha exigirVersao = true, o teste que confere a versão enviada falha. A prova de falha dos itens 1 a 3 com o código da base foi feita na versão anterior e não foi repetida. Faltam testes para os achados 1 e 2, reproduzidos com sondas temporárias já removidas. Não executei bancada com motor real, servidor nem suíte inteira; na consulta, várias verificações do GitHub ainda estavam em andamento.",
+      "regressoes": "O achado 1 na segunda falha é regressão da versão anterior deste PR, em que o campo voltava a 40. Desenho pendente resiste a ver o que está fora, ligar ou desligar a linha e mudar o corte, conferido por sonda e pelo teste novo. Troca de nome e apagar a estrutura inteira foram conferidos só por leitura."
+    },
+    "achados": [
+      "1. IMPEDE (item 2). LinhaEscudo.tsx, key dos campos de corte com !!naoSalva: se já havia algo não salvo, a chave não muda na falha seguinte e o campo não volta. Reproduzido: valendo 40, pedir 38 falha e mostra 40; pedir 37 falha e mostra 37. Com um desenho pendente, já a primeira falha deixa 38 no campo. Sugestão: usar na chave algo que mude a cada falha, como um contador, com teste de duas falhas seguidas e de falha com desenho pendente.",
+      "2. IMPEDE. useLinhaEscudo.ts, gravar: com desenho pendente, uma mudança de corte que falha é juntada a ele, e não sai quando outra mudança de corte dá certo. Reproduzido: desenho falha, corte final 38 falha, corte final 35 é salvo; 'Tentar de novo' grava o desenho e volta o corte final para 38, sem avisar. Sugestão: ao salvar uma mudança, tirar do pendente os mesmos campos, mantendo os pontos, com teste."
+    ],
+    "quando": "2026-12-28T11:47:07+00:00"
   }
 ]
