@@ -102,10 +102,11 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
     else if (avisarSeNada) falar(n, t('escudo.nadaFora'))
   }
 
-  async function gravar(mudanca: PedidoDaLinha) {
-    if (nome === null) return
+  /** devolve se gravou */
+  async function gravar(mudanca: PedidoDaLinha): Promise<boolean> {
+    if (nome === null) return false
     const pontos = mudanca.pontos ?? escudo?.pontos
-    if (!pontos) return
+    if (!pontos) return false
     setRecado(null)
     let ligada = false
     const certo = await comTelaParada(async () => {
@@ -121,14 +122,17 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
     const qual = chaveDaEstrutura(nome)
     if (!certo) { // espera aqui ate dar certo ou a pessoa desistir; o desenho a mao nao sai por outra mudanca
       setNaoSalvas((todas) => ({ ...todas, [qual]: { ...(todas[qual]?.pontos ? todas[qual] : {}), ...mudanca } }))
-      return
+      return false
     }
     setNaoSalvas((todas) => {
       const { [qual]: esperava, ...outras } = todas
-      return esperava?.pontos && !mudanca.pontos ? todas : outras
+      if (!esperava?.pontos || mudanca.pontos) return outras
+      // o desenho continua esperando, sem os cortes de antes: eles desfariam o que acabou de valer
+      return { ...outras, [qual]: Object.fromEntries(Object.entries(esperava).filter(([k]) => !(k in mudanca))) }
     })
     falar(nome, t(ligada ? 'escudo.gravada' : 'escudo.desligou'))
     if (ligada) await verFora(nome, false)
+    return true
   }
 
   return {

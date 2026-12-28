@@ -49,18 +49,18 @@ const BOTAO = 'rounded-lg border border-base-border px-2 py-1 font-semibold text
 const CAMPO = 'mt-0.5 w-full rounded-md border border-base-border bg-base-surface px-1.5 py-1 text-ink'
 
 /** o numero na tela comeca em 1, como em todo o resto */
-function CampoDeCorte({ rotulo, valor, ultimo, aoMudar, parado }: { rotulo: string; valor: number; ultimo: number; aoMudar: (corte: number) => void; parado: boolean }) {
+function CampoDeCorte({ rotulo, valor, ultimo, aoMudar, parado }: { rotulo: string; valor: number; ultimo: number; aoMudar: (corte: number) => Promise<boolean>; parado: boolean }) {
   const [texto, setTexto] = useState(String(valor + 1))
-  const usar = () => {
+  const usar = async () => {
     const pedido = Number(texto)
     const n = Number.isInteger(pedido) && pedido >= 1 ? Math.min(pedido, ultimo + 1) : valor + 1
     setTexto(String(n))
-    if (n !== valor + 1) aoMudar(n - 1)
+    if (n !== valor + 1 && !(await aoMudar(n - 1))) setTexto(String(valor + 1)) // nao gravou: volta ao que vale
   }
   return (
     <label className="flex-1 text-[11px] text-slate-500">
       {rotulo}
-      <input type="number" min={1} max={ultimo + 1} value={texto} disabled={parado} onChange={(e) => setTexto(e.target.value)} onBlur={usar} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} className={CAMPO} />
+      <input type="number" min={1} max={ultimo + 1} value={texto} disabled={parado} onChange={(e) => setTexto(e.target.value)} onBlur={() => void usar()} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} className={CAMPO} />
     </label>
   )
 }
@@ -82,7 +82,7 @@ export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, s
   /** a outra linha (de estrutura sem pintura) que espera a confirmacao */
   const [outra, setOutra] = useState<string | null>(null)
   const { escudo, desenhando, recado, naoSalva } = linha
-  const mudarCortes = (de: number, ate: number) => void linha.gravar({ corte_inicial: Math.min(de, ate), corte_final: Math.max(de, ate) })
+  const mudarCortes = (de: number, ate: number) => linha.gravar({ corte_inicial: Math.min(de, ate), corte_final: Math.max(de, ate) })
   const ultimo = (escudo?.cortes ?? 1) - 1
   return (
     <section aria-labelledby={titulo} data-painel-escudo className="space-y-1.5 rounded-lg border border-base-border p-2">
@@ -103,14 +103,14 @@ export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, s
             <input type="checkbox" checked={escudo.ligada} disabled={parado} onChange={(e) => void linha.gravar({ ligada: e.target.checked })} className="accent-brand" />
             {t('escudo.ligada')}
           </label>
-          <div className="flex gap-1.5" key={`${escudo.corte_inicial}:${escudo.corte_final}:${!!naoSalva}`} /* nao gravou: volta ao numero que vale */>
+          <div className="flex gap-1.5" key={`${escudo.corte_inicial}:${escudo.corte_final}`}>
             <CampoDeCorte rotulo={t('escudo.de')} valor={escudo.corte_inicial} ultimo={ultimo} parado={parado} aoMudar={(c) => mudarCortes(c, escudo.corte_final)} />
             <CampoDeCorte rotulo={t('escudo.ate', { total: escudo.cortes })} valor={escudo.corte_final} ultimo={ultimo} parado={parado} aoMudar={(c) => mudarCortes(escudo.corte_inicial, c)} />
           </div>
           {corteAxial !== null && (
             <div className="flex gap-1.5">
-              <button type="button" disabled={parado || corteAxial > escudo.corte_final || corteAxial === escudo.corte_inicial} onClick={() => mudarCortes(corteAxial, escudo.corte_final)} className={`${BOTAO} flex-1`}>{t('escudo.comecaAqui')}</button>
-              <button type="button" disabled={parado || corteAxial < escudo.corte_inicial || corteAxial === escudo.corte_final} onClick={() => mudarCortes(escudo.corte_inicial, corteAxial)} className={`${BOTAO} flex-1`}>{t('escudo.terminaAqui')}</button>
+              <button type="button" disabled={parado || corteAxial > escudo.corte_final || corteAxial === escudo.corte_inicial} onClick={() => void mudarCortes(corteAxial, escudo.corte_final)} className={`${BOTAO} flex-1`}>{t('escudo.comecaAqui')}</button>
+              <button type="button" disabled={parado || corteAxial < escudo.corte_inicial || corteAxial === escudo.corte_final} onClick={() => void mudarCortes(escudo.corte_inicial, corteAxial)} className={`${BOTAO} flex-1`}>{t('escudo.terminaAqui')}</button>
             </div>
           )}
           <p className="text-[11px] leading-snug text-slate-500">{t('escudo.foraDosCortes')}</p>

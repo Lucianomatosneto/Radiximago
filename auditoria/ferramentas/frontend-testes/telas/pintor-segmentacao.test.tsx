@@ -3183,6 +3183,42 @@ describe('nos quadros da Estação', () => {
       expect(doMetodo(s, 'PUT').at(-1)?.corpo).toMatchObject({ corte_final: 37 })
     })
 
+    // 2a revisao do PR 778: "Tentar de novo" do desenho voltava o corte que ja tinha sido trocado
+    it('duas falhas seguidas voltam o campo; e o desenho que espera não desfaz o corte salvo depois', async () => {
+      let cair = true
+      const linhas = [linha()]
+      const base = comLinhas(linhas)
+      const s = await abrir(linhas, [], { [`PUT ${BASE}/escudo`]: (p) => (cair ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : (base[`PUT ${BASE}/escudo`] as (q: typeof p) => { corpo: unknown })(p)) })
+      const ate = () => screen.getByRole('spinbutton', { name: 'Até o corte (de 40)' }) as HTMLInputElement
+      const livre = () => waitFor(() => expect(ate().disabled).toBe(false))
+      const pedir = async (n: string) => { const antes = doMetodo(s, 'PUT').length; fireEvent.change(ate(), { target: { value: n } }); fireEvent.blur(ate()); await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(antes + 1)); await livre() }
+      clicarEm('Desenhar de novo')
+      tracar('axial', [[40, 10], [60, 10], [60, 30], [40, 30]])
+      await screen.findByText(/^A linha desenhada não foi salva/)
+      await livre()
+      for (const n of ['38', '37']) { await pedir(n); expect(ate().value).toBe('40') }
+      cair = false
+      await pedir('35')
+      await waitFor(() => expect(ate().value).toBe('35'))
+      expect(document.querySelector('[data-linha-nao-salva]')).toBeTruthy()
+      clicarEm('Tentar de novo')
+      await waitFor(() => expect(document.querySelector('[data-linha-nao-salva]')).toBeNull())
+      expect(doMetodo(s, 'PUT').at(-1)?.corpo).toMatchObject({ corte_final: 34, pontos: [[0.4, 0.2], [0.6, 0.2], [0.6, 0.6], [0.4, 0.6]] })
+    })
+
+    it('trocar o nome leva o desenho que não foi salvo', async () => {
+      await abrir([], [JA_PINTADA], { [`PUT ${BASE}/escudo`]: { status: 503, corpo: { detail: 'Servidor ocupado.' } }, 'PUT /segmentacoes-pessoais/ficha/1/estrutura-nome': { corpo: { nome: 'Raiz', cortes: 1 } } })
+      clicarEm('Desenhar a linha')
+      tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Tentar de novo' }) as HTMLButtonElement).disabled).toBe(false))
+      clicarEm('Trocar o nome de Dente')
+      const campo = screen.getByRole('textbox', { name: 'Novo nome de Dente' })
+      fireEvent.change(campo, { target: { value: 'Raiz' } })
+      fireEvent.submit(campo)
+      expect(await screen.findByText('Pintando: Raiz')).toBeTruthy()
+      expect(document.querySelector('[data-linha-nao-salva]')).toBeTruthy()
+    })
+
     // ---- achados da revisao do PR 744
     const fora = (m: string) => (desenhos.has(m) ? colunas(m).filter((c) => c < 20 || c > 29) : [])
     /** como o servidor de verdade: recusa ponto novo fora da linha; `havia` = colunas ja pintadas fora */
