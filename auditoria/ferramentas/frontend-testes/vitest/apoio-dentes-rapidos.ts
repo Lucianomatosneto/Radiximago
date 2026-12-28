@@ -152,3 +152,18 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
   }
   return { valores: de, certo, exame, espacamento: [mm, mm, mm], marcas: marcar(semente + 100, erro), tubo, voxels, marcar }
 }
+
+/** Os quatro lados num corte axial so, como a tela conduz e como o Luciano marcou em 28/12/2026
+ *  (RDX-199): cada um no extremo do dente naquele corte, `alem` cortes adiante do mesial. */
+export function ladosNoMesmoCorte(b: Boca, m: MarcasDoDente, alem = 0): MarcasDoDente {
+  const { colunas: nx, linhas: ny } = b.exame
+  const corte = m.mesial.corte + alem
+  let [x0, x1, y0, y1] = [nx, 0, ny, 0]
+  for (let i = 0; i < nx * ny; i++) {
+    if (!b.certo[corte * nx * ny + i]) continue
+    const [x, y] = [i % nx, Math.floor(i / nx)]
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y)
+  }
+  const [cx, cy] = [Math.round((x0 + x1) / 2), Math.round((y0 + y1) / 2)]
+  return { ...m, mesial: { coluna: x0, linha: cy, corte }, distal: { coluna: x1, linha: cy, corte }, vestibular: { coluna: cx, linha: y1, corte }, lingual: { coluna: cx, linha: y0, corte } }
+}

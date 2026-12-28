@@ -5,7 +5,7 @@ import { calcularDenteEmSegundoPlano } from '../../../../frontend/src/lib/sement
 import { tuboNoCorte, type Tubo } from '../../../../frontend/src/lib/linhaEscudo'
 import type { Caixa3d, Tamanho3d } from '../../../../frontend/src/lib/sementes3d'
 import { arcada, DENTES, EXAME, MM, voxel } from './apoio-arcada-sintetica'
-import { boca, FORMAS, TIPOS, type Boca, type Osso, type TipoDeDente } from './apoio-dentes-rapidos'
+import { boca, FORMAS, ladosNoMesmoCorte, TIPOS, type Boca, type Osso, type TipoDeDente } from './apoio-dentes-rapidos'
 
 type Exame = Pick<Boca, 'valores' | 'certo' | 'exame' | 'espacamento' | 'marcas' | 'tubo'>
 const copiar = <T extends Float32Array | Uint8Array>(de: T, para: T, exame: Tamanho3d, c: Caixa3d): T => {
@@ -161,6 +161,91 @@ describe('dente rápido na boca sintética', () => {
     const lugar = (p: { coluna: number; linha: number; corte: number }) => p.coluna - depois.caixa.coluna + depois.caixa.colunas * (p.linha - depois.caixa.linha + depois.caixa.linhas * (p.corte - depois.caixa.corte))
     expect(extras.map((p) => depois.mascara[lugar(p)])).toEqual([1, 0])
     expect(dice(b, depois)).toBeGreaterThan(dice(b, antes))
+  })
+
+  // RDX-199, teste do Luciano de 28/12/2026 (dente 11): a tela leva o axial para um corte so, e
+  // ali o incisivo e fino da frente para tras. Essa medida ia para a raiz e faltava ate 70% dela.
+  // Os exames daqui marcavam cada par de lados na altura mais larga, e escondiam o defeito.
+  /** parte do dente pintada, e o que sobrou em volta, num corte do exame */
+  const noCorte = (b: Boca, r: RegiaoDoDente, corte: number) => {
+    const n = r.caixa.colunas * r.caixa.linhas
+    const certo = copiar(b.certo, new Uint8Array(r.mascara.length), b.exame, r.caixa)
+    let [area, dentro, sobra] = [0, 0, 0]
+    for (let i = (corte - r.caixa.corte) * n; i < (corte - r.caixa.corte + 1) * n; i++) {
+      area += certo[i]; dentro += certo[i] & r.mascara[i]; sobra += r.mascara[i] & (1 - certo[i])
+    }
+    return { pintado: dentro / area, sobra: sobra / area }
+  }
+  it.each(TIPOS)('%s com os quatro lados marcados no mesmo corte: a raiz sai inteira', (tipo) => {
+    for (const [osso, minimo] of [['comum', 0.96], ['parecido', 0.9], ['casca', 0.93]] as const) for (const inclina of [[0.1, -0.15], [0.1, -0.53]] as [number, number][]) {
+      const b = boca(tipo, { osso, grao: 150, inclina })
+      const marcas = ladosNoMesmoCorte(b, b.marcas)
+      const r = calcularDente(pedidoDe(b, marcas))
+      expect(dice(b, r), `osso ${osso}, inclinado ${inclina}`).toBeGreaterThanOrEqual(minimo)
+      if (osso !== 'comum') continue
+      const alturas = [0.3, 0.45, 0.6, 0.75].map((v) => Math.round(marcas.mesial.corte + v * (marcas.apices[0].corte - marcas.mesial.corte)))
+      for (const corte of alturas) expect(noCorte(b, r, corte).pintado, `corte ${corte}, inclinado ${inclina}`).toBeGreaterThan(0.75)
+    }
+  }, 120_000)
+
+  // no mesmo teste, tres pontos "Dentro" so mudaram o corte deles, e viraram um caroco
+  it.each(['incisivoSuperior', 'preMolarInferior'] as const)('%s: um ponto a mais corrige também os cortes vizinhos, cada vez menos', (tipo) => {
+    const b = boca(tipo, { osso: 'parecido', grao: 150, inclina: [0.1, -0.53] })
+    const marcas = ladosNoMesmoCorte(b, b.marcas)
+    const antes = calcularDente(pedidoDe(b, marcas))
+    const corte = Math.round((marcas.mesial.corte + marcas.apices[0].corte) / 2)
+    const { caixa: c } = antes
+    const certo = copiar(b.certo, new Uint8Array(antes.mascara.length), b.exame, c)
+    const n = c.colunas * c.linhas
+    const faltou = [...Array(n).keys()].filter((i) => certo[i + (corte - c.corte) * n] && !antes.mascara[i + (corte - c.corte) * n])
+    const i = faltou[Math.floor(faltou.length / 2)]
+    const extras = [{ coluna: c.coluna + (i % c.colunas), linha: c.linha + Math.floor(i / c.colunas), corte, dentro: true }]
+    const depois = calcularDente(pedidoDe(b, { ...marcas, extras }))
+    expect(depois.ignorados).toEqual([])
+    const ganho = (d: number) => [-d, d].map((k) => noCorte(b, depois, corte + k).pintado - noCorte(b, antes, corte + k).pintado)
+    expect(Math.min(...ganho(0)), 'no corte do ponto').toBeGreaterThan(0.05)
+    // 5 cortes = 1,5 mm: fora do raio em que so o ponto mandava
+    expect(Math.min(...ganho(5)), 'a 5 cortes').toBeGreaterThan(0.03)
+    expect(Math.max(...ganho(9)), 'a 9 cortes').toBeGreaterThan(0.01)
+    expect(Math.max(...ganho(30).filter(Number.isFinite).map(Math.abs)), 'a 30 cortes').toBeLessThan(0.02)
+    expect(dice(b, depois)).toBeGreaterThan(dice(b, antes) + 0.01)
+  })
+
+  // Revisao do PR 784: o ponto certo perto da divisa das raizes alargava uma delas ate a outra
+  it.each(['molarInferior', 'molarSuperior'] as const)('%s: ponto certo perto da divisa das raízes não pinta o osso entre elas', (tipo) => {
+    for (const osso of ['comum', 'parecido'] as const) {
+      const b = boca(tipo, { osso, grao: 150, inclina: [0.1, -0.3] })
+      const marcas = ladosNoMesmoCorte(b, b.marcas)
+      const antes = calcularDente(pedidoDe(b, marcas))
+      const ponta = marcas.apices.reduce((s, p) => s + p.corte, 0) / marcas.apices.length
+      const naAltura = (v: number) => Math.round(marcas.mesial.corte + v * (ponta - marcas.mesial.corte))
+      const { colunas, linhas } = b.exame
+      for (const altura of [0.36, 0.42, 0.45]) {
+        // no meio, entre mesial e distal, um voxel para dentro da face da frente
+        const corte = naAltura(altura)
+        const naLinha = [...Array(colunas * linhas).keys()].filter((i) => b.certo[corte * colunas * linhas + i])
+        const xs = naLinha.map((i) => i % colunas)
+        const coluna = Math.round((xs.reduce((s, v) => Math.min(s, v)) + xs.reduce((s, v) => Math.max(s, v))) / 2)
+        const linha = Math.max(...naLinha.filter((i) => i % colunas === coluna).map((i) => Math.floor(i / colunas))) - 1
+        const r = calcularDente(pedidoDe(b, { ...marcas, extras: [{ coluna, linha, corte, dentro: true }] }))
+        const caso = `osso ${osso}, altura ${altura}`
+        expect(dice(b, r), caso).toBeGreaterThan(dice(b, antes) - 0.002)
+        for (const v of [0.55, 0.6]) expect(noCorte(b, r, naAltura(v)).sobra, `${caso}, sobra a ${v}`).toBeLessThan(noCorte(b, antes, naAltura(v)).sobra + 0.03)
+      }
+    }
+  }, 60_000)
+
+  it('um ponto "fora" onde a pintura passou da raiz também a recolhe nos cortes vizinhos', () => {
+    const b = boca('incisivoSuperior', { osso: 'parecido', curva: 3, erro: 0 })
+    const antes = calcularDente(pedidoDe(b))
+    const { caixa: c } = antes
+    const corte = Math.round(b.marcas.apices[0].corte * 0.55 + b.marcas.mesial.corte * 0.45)
+    const certo = copiar(b.certo, new Uint8Array(antes.mascara.length), b.exame, c)
+    const n = c.colunas * c.linhas
+    const sobrou = [...Array(n).keys()].filter((i) => !certo[i + (corte - c.corte) * n] && antes.mascara[i + (corte - c.corte) * n])
+    const i = sobrou[Math.floor(sobrou.length / 2)]
+    const depois = calcularDente(pedidoDe(b, { ...b.marcas, extras: [{ coluna: c.coluna + (i % c.colunas), linha: c.linha + Math.floor(i / c.colunas), corte, dentro: false }] }))
+    for (const k of [-9, -5, 0, 5, 9]) expect(noCorte(b, depois, corte + k).sobra, `a ${k} cortes`).toBeLessThan(noCorte(b, antes, corte + k).sobra * 0.4)
   })
 
   it('um ponto a mais longe da forma esperada, mas dentro da linha escudo, entra na conta', () => {
