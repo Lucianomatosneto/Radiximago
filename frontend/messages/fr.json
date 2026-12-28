@@ -3295,7 +3295,8 @@
       "planoComLinha": "{plano} : tracée",
       "planoSemLinha": "{plano} : sans ligne",
       "apagarDoPlano": "Effacer la ligne du plan {plano}"
-    }
+    },
+    "carregandoTinta": "Chargement de la peinture…"
   },
   "BuscaTermos": {
     "tipo": {
@@ -4541,7 +4542,7 @@
     "erroEstudo": "Adresse sans l’étude de tomodensitométrie.",
     "abrirNaEstacao": "Station de travail",
     "abrirNaEstacaoDica": "Ouvrir la Station de travail (écran dédié à la tomodensitométrie : plans en résolution totale, lignes qui pivotent, 3D, mesures et dossier personnel)",
-    "sair": "Quitter",
+    "sair": "Se déconnecter",
     "saindo": "Enregistrement et déconnexion…",
     "gerar": {
       "dica": "Faites pivoter les lignes jusqu’à ce que le plan soit aligné sur la structure (ex. : grand axe de la dent). Les coupes sont parallèles au plan du cadre actif ({plano}), de « De » à « À » (en mm, à partir du centre), avec l’épaisseur et le mode choisis plus haut.",

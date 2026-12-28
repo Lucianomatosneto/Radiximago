@@ -3295,7 +3295,8 @@
       "planoComLinha": "{plano}: drawn",
       "planoSemLinha": "{plano}: no line",
       "apagarDoPlano": "Delete the {plano} line"
-    }
+    },
+    "carregandoTinta": "Loading the painting…"
   },
   "BuscaTermos": {
     "tipo": {
@@ -4541,7 +4542,7 @@
     "erroEstudo": "Address without the CT study.",
     "abrirNaEstacao": "Workstation",
     "abrirNaEstacaoDica": "Open the Workstation (the CT screen: full-resolution planes, rotating lines, 3D, measurements and personal folder)",
-    "sair": "Sign out",
+    "sair": "Sign out of account",
     "saindo": "Saving and signing out…",
     "gerar": {
       "dica": "Rotate the lines until the plane is aligned with the structure (e.g. the long axis of the tooth). Slices are parallel to the active view plane ({plano}), from \"From\" to \"To\" (in mm, from the centre), with the thickness and mode chosen above.",

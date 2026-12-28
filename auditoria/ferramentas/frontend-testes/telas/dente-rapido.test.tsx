@@ -681,7 +681,7 @@ describe('Dente rápido nas telas', () => {
     expect(pedido()).toMatch(/Ponto 1 de 6/)
     expect(dente.voltar()).toBe(false)
     expect(s.feitos()).toEqual(['lote'])
-    expect(botao(/^Desfazer “Dente 11”/)).toBeTruthy() // o botao diz de quem e
+    expect(screen.queryByRole('button', { name: /^Desfazer/ })).toBeNull() // o do 11 volta com ele (RDX-208)
   })
 
   it('mudou a linha escudo: o dente era o da linha anterior, e a tela oferece calcular de novo', async () => {
@@ -707,6 +707,23 @@ describe('Dente rápido nas telas', () => {
     await linhas({})
     await clicar(b.marcas.coroa)
     expect(dica()).toBeUndefined()
+  })
+
+  it('RDX-208: "Desfazer" é só da estrutura aberta, e volta com ela; "Recomeçar" mantém três raízes', async () => {
+    abrir()
+    await denteProntoEFechado()
+    expect(botao(/^Desfazer/)).toBeTruthy()
+    const escolher = (nome: string, numero: number) => act(async () => { comum.mudar('estrutura', { nome, dente: numero, cor: '#fff' }, null); comum.mudar('escudos', [{ ...b.tubo, nome, ligada: true, atualizado_em: null }], []) })
+    await escolher('Dente 46', 46)
+    expect(screen.queryByRole('button', { name: /^Desfazer/ })).toBeNull()
+    fireEvent.click(botao('3'))
+    await clicar(b.marcas.coroa)
+    await clicar(b.marcas.apices[0])
+    fireEvent.click(botao('Recomeçar'))
+    expect(botao('3').getAttribute('aria-pressed')).toBe('true')
+    expect(pedido()).toContain('Ponto 1 de 8')
+    await escolher('Dente 11', 11)
+    expect(botao(/^Desfazer/)).toBeTruthy()
   })
 
   // ------------------------------------------------------------------ RDX-207: reabrir o exame

@@ -24,7 +24,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
 import { contar, contornoDosPontos, growCut, preencherPoligono, type SementeGrowCut } from '../../../../frontend/src/lib/pinturaAlgoritmos'
-import { conferirExameDeNovo, esquecerPendentesDaMemoria, segurarSaida } from '../../../../frontend/src/lib/pinturaPendente'
+import { avisarLoteGravado, conferirExameDeNovo, esquecerPendentesDaMemoria, segurarSaida } from '../../../../frontend/src/lib/pinturaPendente'
 import { useSementes3d } from '../../../../frontend/src/components/estacao/useSementes3d'
 import { useComumDaPintura } from '../../../../frontend/src/lib/pinturaNoQuadro'
 import type { Caixa3d, Pedido3d } from '../../../../frontend/src/lib/sementes3d'
@@ -1486,6 +1486,69 @@ describe('nos quadros da Estação', () => {
     expect(daTela()).toEqual([]) // a guardada ainda tem o traço
     await pausa(600)
     expect(daTela()).toEqual([])
+  })
+
+  // RDX-209, teste do Luciano na v212: pular para um corte distante mostrava a imagem sem tinta por 0,7 a 3 s
+  const previa = () => document.querySelector('[data-camada-pintura="axial"] [data-previa-da-tinta]') as HTMLElement | null
+  /** o servidor so responde quando mandarem */
+  async function comServidorPreso(itens: unknown[], quais = /segmentacoes/) {
+    await montarQuadros(itens, {}, { reslice: true })
+    const direto = globalThis.fetch
+    let soltar = () => {}
+    const espera = new Promise<void>((ok) => { soltar = ok })
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => { if (quais.test(String(url))) await espera; return direto(url, init) }))
+    return { soltar: () => act(async () => { soltar(); await new Promise((ok) => setTimeout(ok, 50)) }) }
+  }
+  it('RDX-209: o corte já pintado neste plano abre com a tinta, antes de o servidor responder', async () => {
+    const s = await comServidorPreso([{ ...SEG, id: 9, nome: 'Dente', plano: 'axial', corte: 36, cor: '#56b4e9' }])
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    await waitFor(() => expect(previa()).toBeTruthy())
+    expect(previa()!.style.maskImage || previa()!.style.webkitMaskImage).toContain(SEG.mascara)
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 400)) })
+    // com tinta a vista no axial, o aviso e so do sagital
+    expect(camadaDo('axial').parentElement!.querySelector('[data-carregando-tinta]')).toBeNull()
+    await s.soltar()
+    await waitFor(() => expect(previa()).toBeNull()) // agora e o desenho de verdade
+    expect(document.querySelector('[data-camada-pintura="axial"] canvas')).toBeTruthy()
+  })
+  // Revisao do PR 791
+  const avisoDo = (plano: string) => camadaDo(plano).parentElement!.querySelector('[data-carregando-tinta]')
+  const PERTO = { ...SEG, id: 9, nome: 'Dente', plano: 'axial', corte: 36 }
+  it('RDX-209: no Contorno não há prévia, e por isso avisa', async () => {
+    await comServidorPreso([PERTO])
+    fireEvent.keyDown(document.body, { key: 'c' })
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    await waitFor(() => expect(avisoDo('axial')).toBeTruthy())
+    expect(previa()).toBeNull()
+  })
+  it('RDX-209: com a tinta do corte já na tela, não diz que está carregando, mesmo com a seção a caminho', async () => {
+    await comServidorPreso([PERTO], /estrutura-reslice/)
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    await waitFor(() => expect(document.querySelector('[data-camada-pintura="axial"] canvas')).toBeTruthy())
+    await waitFor(() => expect(avisoDo('sagital')).toBeTruthy()) // nele nao ha tinta
+    expect(avisoDo('axial')).toBeNull()
+  })
+  it('RDX-209: gravação em lote depois da lista: não mostra a tinta de antes', async () => {
+    await comServidorPreso([PERTO])
+    act(() => { avisarLoteGravado({ ficha: 1, camada: 'pessoal' }, true, 'dente') })
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    await waitFor(() => expect(avisoDo('axial')).toBeTruthy())
+    expect(previa()).toBeNull()
+  })
+  it('RDX-209: estrutura escondida não faz a tela avisar', async () => {
+    await comServidorPreso([PERTO, { ...PERTO, id: 10, corte: 35 }])
+    fireEvent.click(screen.getByRole('button', { name: 'Esconder' }))
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 500)) })
+    expect([avisoDo('axial'), avisoDo('sagital'), previa()]).toEqual([null, null, null])
+  })
+  it('RDX-209: sem a tinta em mãos, avisa que está carregando; quando chega, o aviso sai', async () => {
+    const s = await comServidorPreso([{ ...SEG, id: 9, nome: 'Dente', plano: 'coronal', corte: 3 }])
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    expect(document.querySelector('[data-carregando-tinta]')).toBeNull() // espera curta nao avisa
+    await waitFor(() => expect(screen.getAllByText('Carregando a pintura…').length).toBeGreaterThan(0))
+    expect(previa()).toBeNull()
+    await s.soltar()
   })
 
   it('RDX-180: a seção guardada que o servidor não confirma sai da tela', async () => {
