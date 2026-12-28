@@ -1,0 +1,29 @@
+[
+  {
+    "pr": 762,
+    "sha": "05556af3f03eb16e6b794e46de57058f1c45b9c7",
+    "autor": "Rodada Radix 2026-12-27 20h",
+    "revisor": "Agente revisor separado 762-1",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Nao atendido por inteiro: molar inclinado cerca de 18 graus sai sem parte da coroa e sem aviso (Dice 0,923, volume 0,86); nos demais casos, um pedaco so e 0 voxel fora da linha escudo.",
+      "arquitetura": "Diff inteiro lido: reaproveita alisar, paraTons, tuboNoCorte e a conta da semente; mesmo worker; sem dependencia nova nem migracao.",
+      "seguranca": "So calculo local no navegador, sem rede, rota, permissao ou dado de paciente; imagens de teste sinteticas.",
+      "desempenho": "Teste de 512 x 512 x 400 em 3,7 s; caixa de 7,8 milhoes de voxels em 9,7 s e de 10,8 milhoes em 10,7 s, perto do teto de 12 milhoes.",
+      "qualidade": "Legivel e com recusas nomeadas, mas a perda da coroa e o ponto extra ignorado saem em silencio.",
+      "testes": "Um teste do PR falha neste commit (molarSuperior, osso casca), aqui e no GitHub; das 8 mutacoes, 3 nao causaram falha (preenchimento, semPontas, corte final).",
+      "regressoes": "crescer3d comparado com o da base em 72 combinacoes: 0 voxel de diferenca; sementes3d, linha-escudo e pintor-segmentacao passaram."
+    },
+    "achados": [
+      "Teste vermelho: estimados com trecho de 2 cortes no molar superior, osso casca",
+      "Coroa do molar inclinado cortada: o limite acima do ponto da coroa era fixo no eixo do dente",
+      "Menor: faixas de Dice publicadas vinham de so dois tremores de mao",
+      "Menor: ponto fora no meio do dente ignorado sem aviso",
+      "Menor: ponto dentro longe da forma vira pedaco solto",
+      "Menor: tres etapas sem teste que as prove",
+      "Menor: caixa perto do teto passa um pouco de 10 s",
+      "Menor: sem Worker, a conta roda sem andamento"
+    ],
+    "quando": "2026-12-28T01:07:27+00:00"
+  }
+]
