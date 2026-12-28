@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Em arcadas sinteticas, dente superior, inferior e molar saem inteiros, sem sair da linha escudo nem dos cortes dela; Dice registrado, tambem com raiz e osso de tons iguais",
@@ -16,7 +16,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 762,
-  "evidencias": [],
+  "evidencias": [
+    "PR 762 integrado (29169da4), 3a revisao aprovada, 7 verificacoes verdes. Telas: 2959 testes. Dice em exame artificial, 30 tremores de mao: 0,97 a 0,99 (osso comum), 0,91 a 0,97 (tons iguais), 0,94 a 0,96 (casca clara) com erro de 1 voxel; piores com 2 voxels: 0,93, 0,87 e 0,90"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -73,6 +75,11 @@
       "quando": "2026-12-28T02:09:22+00:00",
       "quem": "Rodada Radix 2026-12-27 20h",
       "o_que": "em_revisao: 2a revisao reprovou 741f935d (dois pontos a mais viravam pedaco solto); corrigido com teste, 32 testes passam; 3a revisao"
+    },
+    {
+      "quando": "2026-12-28T02:33:33+00:00",
+      "quem": "Rodada Radix 2026-12-27 20h",
+      "o_que": "concluida: integrada em redesign-ui; so a conta, sem tela. Para a RDX-178: mostrar estimados e ignorados; antagonista encostado sem borda entra ate 5,2% com erro de 2 voxels"
     }
   ]
 }
