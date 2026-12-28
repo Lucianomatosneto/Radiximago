@@ -449,6 +449,7 @@ async function enviarAteAMaisNova(chave: string, item: NaFila): Promise<Segmenta
         // o refez. O de agora ainda nao foi mandado (RDX-167)
         if ((e as { status?: number }).status !== 422 || fila.get(chave) !== item || dados.mascara === mascara) throw e
         dados.enviada = enviadaAntes
+        item.exigirVersao = true // e um reenvio: nao pode passar por cima do que mudou no servidor
         continue
       }
       item.exigirVersao = false

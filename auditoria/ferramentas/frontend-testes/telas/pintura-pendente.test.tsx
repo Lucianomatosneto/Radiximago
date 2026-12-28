@@ -9,7 +9,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
-import { conferirPendentes, criacaoFalhando, criandoEstrutura, criarComTraco, desistirDaPintura, esquecerPendentesDaMemoria, estadoDaPintura, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, trocarNaFila } from '../../../../frontend/src/lib/pinturaPendente'
+import { conferirPendentes, criacaoFalhando, criandoEstrutura, criarComTraco, desistirDaPintura, esquecerPendentesDaMemoria, estadoDaPintura, ouvirMudouNoServidor, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, trocarNaFila } from '../../../../frontend/src/lib/pinturaPendente'
 import { apagarSegmentacaoPessoal, publicarSegmentacaoPessoal } from '../../../../frontend/src/lib/segmentacoes'
 import MarcadorTomografia from '../../../../frontend/src/components/curadoria/MarcadorTomografia'
 import AvisoPinturaPendente from '../../../../frontend/src/components/AvisoPinturaPendente'
@@ -1437,6 +1437,20 @@ describe('o servidor recusa um desenho que já não é o de agora', () => {
     await expect(envio).resolves.toMatchObject({ mascara: 'cortado' })
     expect(alterar.mock.calls.map((c) => (c[1] as { mascara: string }).mascara)).toEqual(['passa', 'cortado'])
     expect(estadoDaPintura(d)).toBe('salvo')
+    // revisao do PR 778: sem a versao, passava por cima do que outra aba tinha gravado
+    expect(alterar.mock.calls.map((c) => (c[1] as { versao_esperada?: string }).versao_esperada)).toEqual([undefined, 'v1'])
+  })
+
+  it('outra aba mudou a pintura enquanto isso: não passa por cima, e o exame é conferido de novo', async () => {
+    const alterar = vi.fn().mockRejectedValueOnce(recusa()).mockRejectedValue(Object.assign(new Error('Mudou.'), { status: 409 }))
+    const conferir = vi.fn()
+    const parar = ouvirMudouNoServidor(conferir)
+    const envio = salvarPintura(d, 'passa', { confirmada: 'a', versao: 'v1' }, alterar)
+    trocarNaFila(d, 'cortado')
+    await expect(envio).rejects.toThrow('Mudou.')
+    parar()
+    expect(conferir).toHaveBeenCalledTimes(1)
+    expect(Object.values(localStorage).some((v) => String(v).includes('cortado'))).toBe(true) // o desenho continua guardado
   })
 
   it('o de agora também recusado: para e mostra o erro, sem insistir', async () => {

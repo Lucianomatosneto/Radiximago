@@ -3234,8 +3234,9 @@
       "limite": "Aquí quedan las 10 últimas borradas de este examen, durante un máximo de 30 días."
     },
     "escudo": {
-      "desenhoNaoSalvo": "La línea no se guardó. El dibujo está guardado en esta pantalla: intente de nuevo.",
-      "mudancaNaoSalva": "El cambio en la línea no se guardó. Sigue valiendo como estaba antes.",
+      "naoSalvaTitulo": "Línea escudo no guardada",
+      "desenhoNaoSalvo": "La línea dibujada no se guardó. Está en la imagen en naranja y no limita la pintura: intente de nuevo.",
+      "mudancaNaoSalva": "El cambio en la línea no se guardó. Sigue como estaba.",
       "desistir": "Desistir",
       "titulo": "Línea escudo",
       "dica": "Dibuje en el axial una línea alrededor de \"{nome}\". Ninguna herramienta pinta fuera de ella, en ninguno de los tres planos.",

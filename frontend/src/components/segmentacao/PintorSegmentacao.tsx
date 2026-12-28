@@ -472,9 +472,6 @@ function PintorSegmentacaoImpl({
   const [linhaNova, setLinhaNova] = useState<Ponto[] | null>(null)
   const nomeEmUso = corteTc ? (nasceNoTraco ? escolhida?.nome : segs.find((s) => s.id === ativoId)?.nome) ?? null : null
   const escudo = useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome: nomeEmUso, largura: w, altura: h, comTelaParada })
-  /** a que esta sendo desenhada, ou a que nao foi salva e espera "Tentar de novo" */
-  const naoSalva = planoTc === 'axial' ? escudo.recado?.tentar?.pontos : undefined
-  const linhaDesenhada = linhaNova ?? (naoSalva ? [...naoSalva, naoSalva[0]].map(([x, y]) => ({ x: x * w, y: y * h })) : null)
   /** a linha muda com a pintura parada: um traco a caminho poderia ser recusado por ela */
   async function comTelaParada(pedir: () => Promise<void>, reler: boolean): Promise<boolean> {
     if (conflitos.length > 0 || mudandoInteira || quadro?.sementes3d?.gravando) { setAviso(conflitos.length > 0 ? t('pendente.escolha') : t('escudo.aguarde')); return false }
@@ -1886,7 +1883,7 @@ function PintorSegmentacaoImpl({
         setTodasTc((lista) => lista.map(trocar))
         setSegs((lista) => lista.map((s) => (s.plano ? trocar(s) : s)))
         linhasMudaram()
-        escudo.setEscudos((lista) => lista.map(trocar))
+        escudo.renomear(qual as string, novo)
         if (quadro) setOcultas((o) => o.map((x) => (x === qual ? chaveDaEstrutura(novo) : x)))
       }
       setRenomeando(null)
@@ -1927,6 +1924,7 @@ function PintorSegmentacaoImpl({
   }
   const apagarInteira = (g: { chave: string; nome: string }) => mudarInteira(g.nome, async () => {
     const cortes = await apagarEstruturaInteira(curationId, g.nome, pessoal)
+    escudo.esquecerNaoSalva(g.chave)
     if (escolhidaRef.current && chaveDaEstrutura(escolhidaRef.current.nome) === g.chave) setEscolhida(null) // senao o proximo traco a criaria de novo
     if (cortes > 0) setVerApagadas((v) => ({ ...v, aberta: true }))
     return t('inteira.apagou', { nome: g.nome, total: cortes })
@@ -2092,8 +2090,8 @@ function PintorSegmentacaoImpl({
             </div>
             {corteTc && !escondendo && quadro?.sementes3d?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto, comPontos: em3d && ferramenta === 'sementes' })}
             {corteTc && !escondendo && ferramenta === 'dente' && quadro?.dente?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto })}
-            {corteTc && (linhaDesenhada || escudo.escudo) && (
-              <ContornoDoEscudo escudo={escudo.escudo} desenho={linhaDesenhada} plano={corteTc.plano} corte={corteTc.corte} largura={w} altura={h} porPonto={porPonto} />
+            {corteTc && (linhaNova || escudo.escudo || escudo.naoSalva?.pontos) && (
+              <ContornoDoEscudo escudo={escudo.escudo} desenho={linhaNova} naoSalva={escudo.naoSalva?.pontos} plano={corteTc.plano} corte={corteTc.corte} largura={w} altura={h} porPonto={porPonto} />
             )}
             {ferramenta === 'pontos' && pontos.length > 0 && tela && (
               <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">

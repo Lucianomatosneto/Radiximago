@@ -2981,7 +2981,7 @@ describe('nos quadros da Estação', () => {
       clicarEm('Desenhar a linha')
       tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
       expect((await screen.findByRole('alert')).textContent).toBe('Limite de 60 linhas escudo por tomografia.')
-      expect(document.querySelector('[data-linha-escudo] polygon')).toBeNull() // so o desenho que espera
+      expect(document.querySelector('[data-linha-escudo] polygon:not([data-linha-nao-salva])')).toBeNull()
       await waitFor(() => expect((screen.getByRole('button', { name: 'Desenhar a linha' }) as HTMLButtonElement).disabled).toBe(false))
       clicarEm(/^Varinha/)
       tracar('axial', [[25, 15]])
@@ -2998,11 +2998,11 @@ describe('nos quadros da Estação', () => {
       const antes = listas()
       clicarEm('Desenhar a linha')
       tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
-      expect(await screen.findByText(/^A linha não foi salva\. O desenho está guardado/)).toBeTruthy()
+      expect(await screen.findByText(/^A linha desenhada não foi salva/)).toBeTruthy()
       await waitFor(() => expect(listas()).toBeGreaterThan(antes)) // a resposta pode ter se perdido depois de valer
-      const espera = () => document.querySelector('[data-linha-escudo="axial"] polyline')?.getAttribute('points')
-      expect(espera()).toBe('20,10 40,10 40,30 20,30 20,10')
-      expect(document.querySelector('[data-linha-escudo="sagital"] polyline')).toBeNull()
+      const espera = () => document.querySelector('[data-linha-escudo="axial"] [data-linha-nao-salva]')?.getAttribute('points')
+      expect(espera()).toBe('20,10 40,10 40,30 20,30')
+      expect(document.querySelector('[data-linha-escudo="sagital"] [data-linha-nao-salva]')).toBeNull()
       cair = false
       await waitFor(() => expect((screen.getByRole('button', { name: 'Tentar de novo' }) as HTMLButtonElement).disabled).toBe(false))
       clicarEm('Tentar de novo')
@@ -3018,7 +3018,46 @@ describe('nos quadros da Estação', () => {
       tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
       await waitFor(() => expect((screen.getByRole('button', { name: 'Desistir' }) as HTMLButtonElement).disabled).toBe(false))
       clicarEm('Desistir')
-      expect(document.querySelector('[data-linha-escudo="axial"] polyline')).toBeNull()
+      expect(document.querySelector('[data-linha-nao-salva]')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Desistir' })).toBeNull()
+    })
+
+    // revisao do PR 778: o desenho saia com qualquer outro botao do painel, e a linha que vale sumia da imagem
+    it('o desenho que não foi salvo espera, com a linha que vale à vista, enquanto a pessoa usa o resto do painel', async () => {
+      const linhas = [linha()]
+      const base = comLinhas(linhas)
+      const s = await abrir(linhas, [], { [`PUT ${BASE}/escudo`]: (p) => ((p.corpo as Linha).pontos.length === 4 && (p.corpo as Linha).pontos[0][0] === 0.4 ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : (base[`PUT ${BASE}/escudo`] as (q: typeof p) => { corpo: unknown })(p)) })
+      clicarEm('Desenhar de novo')
+      tracar('axial', [[40, 10], [60, 10], [60, 30], [40, 30]])
+      await screen.findByText(/^A linha desenhada não foi salva/)
+      const esperando = () => [!!document.querySelector('[data-linha-nao-salva]'), !!screen.queryByRole('button', { name: 'Tentar de novo' })]
+      const livre = () => waitFor(() => expect((screen.getByRole('button', { name: 'Ver o que está fora' }) as HTMLButtonElement).disabled).toBe(false))
+      await livre()
+      expect(document.querySelector('[data-linha-escudo="axial"] polygon:not([data-linha-nao-salva])')).toBeTruthy()
+      clicarEm('Ver o que está fora')
+      await screen.findByText('Nenhuma pintura fora da linha.')
+      expect(esperando()).toEqual([true, true])
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Linha ligada' }))
+      await screen.findByText('Linha desligada: a pintura não tem limite.')
+      expect(esperando()).toEqual([true, true])
+      await livre()
+      clicarEm('Apagar a linha')
+      clicarEm('Confirmar: apagar a linha')
+      await screen.findByText('Linha apagada. A pintura não mudou.')
+      expect(esperando()).toEqual([false, false])
+      expect(doMetodo(s, 'PUT')).toHaveLength(2)
+    })
+
+    it('a resposta se perdeu, mas a linha foi gravada: a lista relida resolve, sem pedir de novo', async () => {
+      const linhas: Linha[] = []
+      const base = comLinhas(linhas)
+      const s = await abrir(linhas, [], { [`PUT ${BASE}/escudo`]: (p) => { (base[`PUT ${BASE}/escudo`] as (q: typeof p) => unknown)(p); return { status: 504, corpo: {} } } })
+      clicarEm('Desenhar a linha')
+      tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
+      await waitFor(() => expect(document.querySelector('[data-linha-escudo="axial"] polygon:not([data-linha-nao-salva])')).toBeTruthy())
+      await waitFor(() => expect(document.querySelector('[data-linha-nao-salva]')).toBeNull())
+      expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
+      expect(doMetodo(s, 'PUT')).toHaveLength(1)
     })
 
     it('o corte final não foi salvo: o campo volta ao que vale, e "Tentar de novo" manda o pedido', async () => {

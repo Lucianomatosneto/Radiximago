@@ -3234,8 +3234,9 @@
       "limite": "Ficam aqui as 10 últimas apagadas deste exame, por até 30 dias."
     },
     "escudo": {
-      "desenhoNaoSalvo": "A linha não foi salva. O desenho está guardado nesta tela: tente de novo.",
-      "mudancaNaoSalva": "A mudança na linha não foi salva. Continua valendo como estava antes.",
+      "naoSalvaTitulo": "Linha escudo não salva",
+      "desenhoNaoSalvo": "A linha desenhada não foi salva. Ela está na imagem em laranja e não limita a pintura: tente de novo.",
+      "mudancaNaoSalva": "A mudança na linha não foi salva. Ela continua como estava.",
       "desistir": "Desistir",
       "titulo": "Linha escudo",
       "dica": "Desenhe no axial uma linha em volta de \"{nome}\". Nenhuma ferramenta pinta fora dela, em nenhum dos três planos.",

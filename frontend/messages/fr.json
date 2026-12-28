@@ -3234,7 +3234,8 @@
       "limite": "Les 10 dernières effacées de cet examen restent ici, pendant 30 jours au maximum."
     },
     "escudo": {
-      "desenhoNaoSalvo": "La ligne n’a pas été enregistrée. Le dessin est conservé sur cet écran : réessayez.",
+      "naoSalvaTitulo": "Ligne bouclier non enregistrée",
+      "desenhoNaoSalvo": "La ligne dessinée n’a pas été enregistrée. Elle est en orange sur l’image et ne limite pas la peinture : réessayez.",
       "mudancaNaoSalva": "La modification de la ligne n’a pas été enregistrée. Elle reste comme avant.",
       "desistir": "Abandonner",
       "titulo": "Ligne bouclier",

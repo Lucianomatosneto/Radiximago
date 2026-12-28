@@ -3,7 +3,7 @@
 /** LINHA ESCUDO (RDX-157): o limite sobre a imagem e os controles no painel. */
 import { useId, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { faixasNoCorte, type PlanoDoCorte } from '../../lib/linhaEscudo'
+import { faixasNoCorte, type PlanoDoCorte, type PontoDaLinha } from '../../lib/linhaEscudo'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
 import type { Escudo } from '../../lib/segmentacoes'
 import type { LinhaEscudoDaTela } from './useLinhaEscudo'
@@ -11,10 +11,12 @@ import type { LinhaEscudoDaTela } from './useLinhaEscudo'
 /** branco sobre preto: aparece no osso claro e no fundo escuro */
 const TRACOS = [{ cor: '#0b1220', grosso: 3.5, falha: null }, { cor: '#ffffff', grosso: 1.5, falha: [7, 4] }]
 
-export function ContornoDoEscudo({ escudo, desenho, plano, corte, largura, altura, porPonto }: {
+export function ContornoDoEscudo({ escudo, desenho, naoSalva, plano, corte, largura, altura, porPonto }: {
   escudo: Escudo | undefined
   /** a linha sendo desenhada agora, em pontos da mascara */
   desenho: { x: number; y: number }[] | null
+  /** o desenho que nao foi salvo: aparece junto com a linha que vale, noutra cor (RDX-167) */
+  naoSalva: PontoDaLinha[] | undefined
   plano: PlanoDoCorte
   corte: number
   largura: number
@@ -36,6 +38,9 @@ export function ContornoDoEscudo({ escudo, desenho, plano, corte, largura, altur
           ))}
         </g>
       ))}
+      {!desenho && naoSalva && plano === 'axial' && (
+        <polygon data-linha-nao-salva points={naoSalva.map(([x, y]) => `${x * largura},${y * altura}`).join(' ')} stroke="#f59e0b" strokeWidth={2 / porPonto} strokeDasharray={`${2 / porPonto} ${3 / porPonto}`} />
+      )}
     </svg>
   )
 }
@@ -76,7 +81,7 @@ export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, s
   const [confirmar, setConfirmar] = useState(false)
   /** a outra linha (de estrutura sem pintura) que espera a confirmacao */
   const [outra, setOutra] = useState<string | null>(null)
-  const { escudo, desenhando, recado } = linha
+  const { escudo, desenhando, recado, naoSalva } = linha
   const mudarCortes = (de: number, ate: number) => void linha.gravar({ corte_inicial: Math.min(de, ate), corte_final: Math.max(de, ate) })
   const ultimo = (escudo?.cortes ?? 1) - 1
   return (
@@ -98,7 +103,7 @@ export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, s
             <input type="checkbox" checked={escudo.ligada} disabled={parado} onChange={(e) => void linha.gravar({ ligada: e.target.checked })} className="accent-brand" />
             {t('escudo.ligada')}
           </label>
-          <div className="flex gap-1.5" key={`${escudo.corte_inicial}:${escudo.corte_final}:${!!recado?.tentar}`} /* nao gravou: volta ao numero que vale */>
+          <div className="flex gap-1.5" key={`${escudo.corte_inicial}:${escudo.corte_final}:${!!naoSalva}`} /* nao gravou: volta ao numero que vale */>
             <CampoDeCorte rotulo={t('escudo.de')} valor={escudo.corte_inicial} ultimo={ultimo} parado={parado} aoMudar={(c) => mudarCortes(c, escudo.corte_final)} />
             <CampoDeCorte rotulo={t('escudo.ate', { total: escudo.cortes })} valor={escudo.corte_final} ultimo={ultimo} parado={parado} aoMudar={(c) => mudarCortes(escudo.corte_inicial, c)} />
           </div>
@@ -120,11 +125,14 @@ export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, s
         </>
       )}
       <div aria-live="polite" className="space-y-1.5">
-        {recado?.texto && <p className={recado.tentar ? 'text-red-700 dark:text-red-200' : 'text-[11px] text-ink'}>{recado.texto}</p>}
-        {recado?.tentar && (
-          <div className="flex gap-1.5">
-            <button type="button" disabled={parado} onClick={() => void linha.gravar(recado.tentar!)} className={`${BOTAO} flex-1`}>{t('pendente.tentar')}</button>
-            <button type="button" disabled={parado} onClick={linha.esquecerRecado} className={BOTAO}>{t('escudo.desistir')}</button>
+        {recado?.texto && <p className="text-[11px] text-ink">{recado.texto}</p>}
+        {naoSalva && (
+          <div role="group" aria-label={t('escudo.naoSalvaTitulo')} className="space-y-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1.5 text-red-700 dark:text-red-200">
+            <p>{t(naoSalva.pontos ? 'escudo.desenhoNaoSalvo' : 'escudo.mudancaNaoSalva')}</p>
+            <div className="flex gap-1.5">
+              <button type="button" disabled={parado} onClick={() => void linha.gravar(naoSalva)} className={`${BOTAO} flex-1`}>{t('pendente.tentar')}</button>
+              <button type="button" disabled={parado} onClick={() => linha.esquecerNaoSalva(chaveDaEstrutura(nome))} className={BOTAO}>{t('escudo.desistir')}</button>
+            </div>
           </div>
         )}
         {recado?.fora && (
