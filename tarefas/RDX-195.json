@@ -1,0 +1,27 @@
+{
+  "id": "RDX-195",
+  "titulo": "Teste: serie gerada de exame sem tamanho de pixel continua 'nao calibrado' depois de calibrar",
+  "descricao": "Sugestao da revisao do PR 773. O comportamento ja existe (RDX-071), conferido por teste temporario do revisor em panoramica e reformatacao; falta o teste permanente, com a origem sem PixelSpacing. Incluir recorte.",
+  "prioridade": "P4",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "teste permanente em panoramica, reformatacao e recorte"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T09:10:20+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
