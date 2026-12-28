@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Em arcadas sinteticas, dente superior, inferior e molar saem inteiros, sem sair da linha escudo nem dos cortes dela; Dice registrado, tambem com raiz e osso de tons iguais",
@@ -53,6 +53,11 @@
       "quando": "2026-12-28T01:07:29+00:00",
       "quem": "Rodada Radix 2026-12-27 20h",
       "o_que": "em_testes: Corrigido e enviado; 27 testes do dente rapido passam; suite completa rodando"
+    },
+    {
+      "quando": "2026-12-28T01:16:50+00:00",
+      "quem": "Rodada Radix 2026-12-27 20h",
+      "o_que": "em_revisao: Suite das telas: 2954 passaram. 2a revisao pedida para 741f935d"
     }
   ]
 }
