@@ -22,5 +22,27 @@
       "MENOR: na arrumação estreita, a versão das telas e o resumo da série ficam só para leitor de tela."
     ],
     "quando": "2026-12-28T13:54:06+00:00"
+  },
+  {
+    "pr": 783,
+    "sha": "2a0fa6144c459481984b429a017f6b7df510172b",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Revisor separado (agente que não escreveu o código)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os quatro pontos da RDX-193 estão atendidos, e o que reprovou a versão dcc3dc21 foi corrigido: em 360 e 390 px, com navegação, menu de ações e NÃO CALIBRADO, o menu e o aviso de falha abrem inteiros na tela (sonda e foto). Em 640, 700 e 768 px, 'Tela cheia', 'Recolher o painel' e 'Sair' agora cabem.",
+      "arquitetura": "A forma continua num hook só (useFormaDaEstacao.ts), agora com barraCurta (até 900 px) separada de estreita (até 640 px, só para o painel). O menu usa a barra como referência sem componente novo. Sem dependência nova.",
+      "seguranca": "Li o diff da tarefa contra redesign-ui: só arrumação de tela, sem pedido novo ao servidor, permissão ou dado pessoal. As mudanças de sessão e medidas vêm dos PRs 781 e 782, já integrados.",
+      "desempenho": "O estado só muda quando uma das três formas muda. Na sonda desta versão, em 13 tamanhos de janela e 4 idiomas, nenhum erro de página nem de ResizeObserver. A varredura da Curadoria sem oscilação foi feita na versão anterior e não foi repetida; o hook mede do mesmo jeito.",
+      "qualidade": "Mudança pequena e comentada. Os botões só com ícone têm nome; o de ações mantém o nome para leitor de tela.",
+      "testes": "Executei nesta versão: tsc sem erro; telas/estacao, medidas-guardadas e i18n, 193 de 193; bancada nova-tela 7 de 7 e lista-24-12 6 de 6, com o caso novo. Desfazendo só o commit c57b72e9 nas telas, o caso novo falha. Sonda própria em pt, en, es e fr, de 320 a 1100 px: barra, menu e aviso dentro da tela em todos. Na versão anterior, com o código de redesign-ui, falhavam 2 testes de tela e 5 da bancada. Não rodei a suíte inteira, o servidor nem as demais bancadas; layouts passou na versão anterior.",
+      "regressoes": "Junção conferida: contém redesign-ui, e a diferença para ela são só os 6 arquivos da tarefa. Tela atual (chave desligada): os testes da barra e do aviso do ZIP passam; muda só o nome e a dica do botão Voltar. Entre 640 e 900 px a barra da nova tela agora mostra só ícones, de propósito."
+    },
+    "achados": [
+      "MENOR (componente não alterado aqui): em 600 x 360, o submenu Enviar vai até y = 455 e passa 95 px do fim da tela. As opções de baixo não aparecem. Vale tarefa para o MenuFlutuante.",
+      "MENOR: a linha RDX-193 do README da Workstation não cita o menu preso à barra nem o limite de 900 px.",
+      "MENOR: na Curadoria em 390 x 844, com o painel aberto, a imagem ficou com 227 x 89 (medido na versão anterior); recolher o painel resolve."
+    ],
+    "quando": "2026-12-28T14:09:24+00:00"
   }
 ]
