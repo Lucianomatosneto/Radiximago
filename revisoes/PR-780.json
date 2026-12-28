@@ -1,0 +1,29 @@
+[
+  {
+    "pr": 780,
+    "sha": "31cc915ca6927977ce6417fa05551704ea9a47d2",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 780)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Itens 1, 3, 4, 5 e 7 atendidos: retirei cada correção (no 7, a barreira que já existia em denteRapido.ts) e o teste correspondente falhou. O item 2 não: o teste não prova a proteção de 'resposta perdida e depois 422'. O item 6 funciona no hook, mas a ligação com a tela (PintorSegmentacao.tsx:1897) não tem teste.",
+      "arquitetura": "Reaproveita bem o mecanismo `duvidas`/`oQueEntrou` para a troca de nome e usa o estado comum dos quadros (`nomeTrocado` em pinturaNoQuadro.ts), sem dependência nova nem duplicação.",
+      "seguranca": "Sem mudança no servidor, em permissão ou em dado pessoal. Conferi em segmentacoes_pessoais_router.py que desfazer continua recusado (409) quando a versão do corte mudou.",
+      "desempenho": "Só acrescenta uma leitura do exame ao desfazer uma gravação em dúvida ou renomeada; o caminho comum continua igual. Lido no código, sem medição.",
+      "qualidade": "Há um erro no caminho novo do Ctrl+Z (useGravarNoVolume.tsx, `desfazer`, `itens.length === 0`): a tela afirma que a gravação 'não tinha entrado' sem saber isso, e o selo pode ficar em 'não salvo' com tudo resolvido. Reproduzido por sonda.",
+      "testes": "Executei os dois arquivos do PR (73 passaram), `tsc --noEmit` (sem erro), 9 retiradas de código e 7 sondas temporárias, já removidas. Três retiradas não derrubaram teste algum: `!repetiu`; `!repetiu && !jaHavia`; e a linha `setNomeTrocado`. Não executei a bancada com motor de imagem real, o servidor nem a suíte inteira; no GitHub, 3 partes da bancada ainda rodavam na consulta.",
+      "regressoes": "Sem perda nem mistura de pintura em: A→B→A e arrastar; nome trocado, pincel e Ctrl+Z ou arrastar (recusa, pintura intacta); dúvida, troca de nome, 'Tentar de novo' e Ctrl+Z (sobra só a pintura anterior da pessoa). Semente em 3D com o mesmo hook: só por leitura, ela limpa `feito` a cada prévia nova. Uma diferença de comportamento está nos achados (corte apagado)."
+    },
+    "achados": [
+      "IMPEDE (item 2): em useGravarNoVolume.tsx:263, tirar `!repetiu`, ou `!repetiu && !jaHavia`, deixa os 41 testes de dente-rapido.test.tsx e gravar-no-volume.test.tsx passando. O teste novo só dá o 422 na nova tentativa manual, depois que o dente já saiu. Falta o caso da repetição automática: 1º envio entra e responde 503, o 2º recebe 422, a pessoa arrasta um ponto. Minha sonda desse caso passa com a proteção e falha sem ela (18534 pontos no banco em vez de 18530: dente novo somado ao antigo). O código está certo; falta o teste.",
+      "IMPEDE (item 5, selo e texto): gravação sem resposta que entrou; Ctrl+Z que vale mas também fica sem resposta (3 falhas); Ctrl+Z de novo. O banco está vazio e correto, mas a tela diz 'A gravação de “Dente 11” não tinha entrado' (tinha, e foi desfeita) e o selo fica em falha (`certo: false`, sem dono) até outra gravação. Causa: o ramo `itens.length === 0` não avisa o selo e não consulta `desfezSemResposta`. Sugestão: se havia 'Desfazer' sem resposta, dizer que voltou ao que era antes e marcar o selo como certo; com teste.",
+      "IMPEDE (item 6, teste): apagar a linha `setNomeTrocado(...)` em PintorSegmentacao.tsx:1897 desliga a correção inteira, e nenhum dos 27 testes com 'nome' no título (dente-rapido, pintor-segmentacao e gravar-no-volume) falha, porque o teste do dente imita a troca à mão. Basta conferir, no teste que já troca o nome nos dois quadros, que `nomeTrocado` recebe a chave antiga e o nome novo.",
+      "Menor: o mesmo texto falso aparece sem falha de rede: gravar, trocar o nome, apagar a estrutura e dar Ctrl+Z responde 'não tinha entrado', embora tivesse sido gravada.",
+      "Menor: depois da troca de nome, se a pessoa apagou a pintura de um corte inteiro, arrastar um ponto refaz e pinta esse corte de novo, sem aviso. Sem a troca de nome, a versão diferente faz o sistema recusar. Causa: `oQueEntrou` pula o corte que sumiu.",
+      "Menor: depois da troca de nome e de um traço com o pincel, a recusa do Ctrl+Z não limpa `feito`: o botão 'Desfazer' continua, e cada Ctrl+Z repete a recusa. Por leitura, na Semente em 3D a recusa usaria o texto do Dente rápido ('Você pintou neste dente depois do Dente rápido').",
+      "Menor: Ctrl+Z num dente em dúvida que não entrou faz sumir o botão 'Desfazer' de outro dente gravado antes (`setFeito(null)` sem conferir o nome). A pintura do outro não muda.",
+      "Limite já declarado pelo autor: se a resposta da troca de nome se perde, a lembrança não acompanha o nome novo, e marcar os pontos de novo pode somar ao dente antigo, como antes do PR."
+    ],
+    "quando": "2026-12-28T12:59:21+00:00"
+  }
+]
