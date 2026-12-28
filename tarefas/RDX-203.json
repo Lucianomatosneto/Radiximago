@@ -1,0 +1,27 @@
+{
+  "id": "RDX-203",
+  "titulo": "Linhas ocultas: escolher a ferramenta Linhas as mostra de novo, e o botao diz que estao ocultas",
+  "descricao": "Achado da revisao do PR 785, de antes dele. Conferir junto: em serie coronal ou sagital com linhas giradas, depois de desfazer o angulo, o centro das linhas fica longe do exame e um giro seguinte pode levar a imagem embora (hipotese, nao reproduzida).",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "o botao e a tela dizem a mesma coisa, com teste; a hipotese do giro reproduzida e corrigida, ou descartada com evidencia"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T14:43:55+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
