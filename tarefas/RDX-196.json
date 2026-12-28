@@ -1,0 +1,27 @@
+{
+  "id": "RDX-196",
+  "titulo": "Posicao do mouse sem escala: dica nos tres numeros e exame pouco inclinado",
+  "descricao": "Achados menores da revisao do PR 773: (1) dica no rodape dizendo o que e cada numero (sagital, coronal, axial/total) e que, com as linhas giradas, vale a contagem do exame reto; (2) em exame inclinado uns 2 graus, rodape e quadro usam contagens diferentes, como na RDX-075: citar no README; (3) comentario de corteDoPonto ficou separado da funcao.",
+  "prioridade": "P4",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "dica nos 4 idiomas e README corrigido"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T09:10:34+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
