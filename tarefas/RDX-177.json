@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Em arcadas sinteticas, dente superior, inferior e molar saem inteiros, sem sair da linha escudo nem dos cortes dela; Dice registrado, tambem com raiz e osso de tons iguais",
     "No maximo 10 s em volume de 512 x 512 x 400, com andamento e cancelamento"
   ],
   "responsavel": "Rodada Radix 2026-12-27 20h",
-  "reservada_em": "2026-12-28T00:33:50+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 762,
@@ -48,6 +48,11 @@
       "quando": "2026-12-28T00:33:50+00:00",
       "quem": "Rodada Radix 2026-12-27 20h",
       "o_que": "em_desenvolvimento: 1a revisao reprovou 05556af3: coroa do molar inclinado cortada sem aviso e teste de estimados vermelho. Correcao em andamento"
+    },
+    {
+      "quando": "2026-12-28T01:07:29+00:00",
+      "quem": "Rodada Radix 2026-12-27 20h",
+      "o_que": "em_testes: Corrigido e enviado; 27 testes do dente rapido passam; suite completa rodando"
     }
   ]
 }
