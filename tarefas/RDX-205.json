@@ -1,0 +1,27 @@
+{
+  "id": "RDX-205",
+  "titulo": "Linha escudo tambem no sagital e no coronal",
+  "descricao": "Pedido do Luciano de 28/12/2026: 'precisamos marcar o escudo nos tres planos aparecendo na tela, no caso do dente o plano sagital e uma otima opcao junto com o axial'. Cada plano pode ter a sua linha; so se pinta onde todas as desenhadas deixam. Pode comecar por qualquer plano.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Desenhar em qualquer dos tres quadros; o limite que vale aparece nos tres; tela e servidor com a mesma conta; todas as ferramentas, a semente em 3D e o Dente rapido respeitam; linhas ja guardadas continuam iguais; migracao so acrescenta, ida e volta testadas; textos nos 4 idiomas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T15:41:09+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
