@@ -1,0 +1,27 @@
+{
+  "id": "RDX-190",
+  "titulo": "Enviar sugestao: tratar os dados do envio como na decisao da analise",
+  "descricao": "Achado da revisao do PR 765, por leitura. Usar em enviar_sugestao a mesma rotina que decidir_analise ja usa ao colocar a imagem na fila.",
+  "prioridade": "P2",
+  "categoria": "privacidade",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "as duas rotas deixam os dados do envio no mesmo estado; teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T05:08:38+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
