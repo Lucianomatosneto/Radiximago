@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 773,
+    "sha": "7f39ff5192c3e297fdcaf0297314464ff8d1617a",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Perfil, voxel (quadro, painel Série e rodapé) e cursor deixam de dizer mm sem escala, mas o número do corte dado pelo cursor não é o que o quadro mostra: na bancada, axial 5/80 aparece como 4 e, com os cortes gravados em ordem inversa, como 75.",
+      "arquitetura": "Reaproveita semEscalaFisica e a marca de escala; a conta do cursor usa o índice cru do volume e não a contagem que cena.ts já tem (cortesParaCima, corteDoPonto).",
+      "seguranca": "Só telas e textos: não muda acesso, dados pessoais, anonimização nem servidor.",
+      "desempenho": "Uma conversão de coordenada a mais por movimento do mouse, só no exame sem escala; sem consulta nova.",
+      "qualidade": "Código curto, textos nos 4 idiomas e tsc sem erro; o cursor não explica o que é cada número e dá a unidade px também ao corte.",
+      "testes": "Os 2 testes novos falham sem a mudança e a bancada escala passa, mas o teste do cursor usa conversão simulada e a bancada aceita 40 ou 41 (4[01]), o que deixa passar o erro do número do corte.",
+      "regressoes": "Na bancada, exame com escala e exame sem escala depois de calibrado (resposta simulada) seguem em mm, com a marca quando não conferido; 223 testes de tela e 71 do servidor passaram."
+    },
+    "achados": [
+      "Impede: em frontend/src/lib/estacao/cena.ts (aoMover), coluna, linha e corte saem contados a partir de 0 e o corte ignora a ordem de gravação. Axial 5, sagital 8 e coronal 11 aparecem no rodapé como 4, 7 e 10; com ordem inversa, axial 5/80 aparece como 75. Contraria a regra de que o mesmo número de corte mostra a mesma imagem. Usar a contagem da tela (a partir de 1, respeitando cortesParaCima) e testar em corte longe do meio, nas duas ordens.",
+      "Confere: a parte da reconstrução já é atendida pela RDX-071. Panorâmica e reformatação da pasta, feitas sem tamanho de pixel, guardam 1,0 e continuam 'não calibrado' depois de calibrar e conferir a origem. Não há teste no repositório para esse caso exato (origem sem o campo); vale acrescentar.",
+      "Menor: o perfil de uma medida que passa de uma altura a outra continua indisponível, como antes; não vira px falso.",
+      "Menor: a barra de escala continua em cm com 'não calibrado' e a espessura do corte continua em mm sem marca; já era assim e está fora do critério da tarefa."
+    ],
+    "quando": "2026-12-28T08:57:24+00:00"
+  }
+]
