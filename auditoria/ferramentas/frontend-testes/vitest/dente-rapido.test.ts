@@ -53,35 +53,58 @@ function pedacos(m: Uint8Array, valor: number, { colunas: nx, linhas: ny, cortes
   return quantos
 }
 
-// O menor Dice medido de cada combinacao, com folga de 0,01. Dois tremores de mao: erro de 1 e
-// de 2 voxels em cada ponto
-const MINIMO: Record<Osso, Record<TipoDeDente, number>> = {
-  comum: { incisivoSuperior: 0.96, preMolarInferior: 0.97, molarInferior: 0.97, molarSuperior: 0.97 },
-  parecido: { incisivoSuperior: 0.91, preMolarInferior: 0.92, molarInferior: 0.94, molarSuperior: 0.91 },
-  casca: { incisivoSuperior: 0.92, preMolarInferior: 0.93, molarInferior: 0.94, molarSuperior: 0.94 },
+// Menor Dice aceito com erro de 1 e de 2 voxels em cada ponto: 0,005 a 0,01 abaixo do pior de 30 tremores de mao
+const MINIMO: Record<Osso, Record<TipoDeDente, [number, number]>> = {
+  comum: { incisivoSuperior: [0.975, 0.96], preMolarInferior: [0.975, 0.95], molarInferior: [0.98, 0.975], molarSuperior: [0.97, 0.925] },
+  parecido: { incisivoSuperior: [0.9, 0.87], preMolarInferior: [0.92, 0.885], molarInferior: [0.935, 0.91], molarSuperior: [0.91, 0.865] },
+  casca: { incisivoSuperior: [0.935, 0.92], preMolarInferior: [0.94, 0.925], molarInferior: [0.945, 0.945], molarSuperior: [0.94, 0.895] },
 }
+const TREMORES = [1, 2, 3, 4, 5, 6]
+const estimados = (r: RegiaoDoDente) => r.estimados.reduce((s, [de, ate]) => s + ate - de + 1, 0)
+/** primeiro e ultimo corte com algo */
+const pontas = (m: Uint8Array, porCorte: number, primeiro = 0) => [m.indexOf(1), m.lastIndexOf(1)].map((i) => primeiro + Math.floor(i / porCorte))
 
 describe('dente rápido na boca sintética', () => {
   it.each(TIPOS.flatMap((tipo) => (['comum', 'parecido', 'casca'] as const).map((osso) => [tipo, osso] as const)))('%s, osso %s: sai inteiro, sólido e dentro da linha escudo', (tipo, osso) => {
-    for (const [semente, erro] of [[7, 1], [21, 2]]) {
-      const b = boca(tipo, { osso, semente, erro })
-      const r = calcularDente(pedidoDe(b))
-      expect(dice(b, r), `erro de ${erro}`).toBeGreaterThanOrEqual(MINIMO[osso][tipo])
-      expect(foraDaLinha(r, b.tubo)).toBe(0)
+    const b = boca(tipo, { osso })
+    const certo = pontas(b.certo, b.exame.colunas * b.exame.linhas)
+    for (const erro of [1, 2]) for (const mao of TREMORES) {
+      const caso = `erro de ${erro}, mão ${mao}`
+      const r = calcularDente(pedidoDe(b, b.marcar(mao, erro)))
+      expect(dice(b, r), caso).toBeGreaterThanOrEqual(MINIMO[osso][tipo][erro - 1])
+      expect(foraDaLinha(r, b.tubo), caso).toBe(0)
       expect(r.voxels).toBe(r.mascara.reduce((s, v) => s + v, 0))
-      expect([pedacos(r.mascara, 1, r.caixa), pedacos(r.mascara, 0, r.caixa)], 'um pedaço só, sem buraco dentro').toEqual([1, 1])
+      expect([pedacos(r.mascara, 1, r.caixa), pedacos(r.mascara, 0, r.caixa)], `${caso}: um pedaço só, sem buraco dentro`).toEqual([1, 1])
       // da coroa a ponta da raiz: falta no maximo 1 mm (mais o erro da mao) em cada ponta
-      const cortes = (m: Uint8Array, porCorte: number) => [Math.floor(m.indexOf(1) / porCorte), Math.floor(m.lastIndexOf(1) / porCorte)]
-      const [feito, certo] = [cortes(r.mascara, r.caixa.colunas * r.caixa.linhas).map((k) => k + r.caixa.corte), cortes(b.certo, b.exame.colunas * b.exame.linhas)]
-      for (const ponta of [0, 1]) expect(Math.abs(feito[ponta] - certo[ponta])).toBeLessThanOrEqual(3 + erro)
-      // sem borda entre raiz e osso, ela diz que estimou; com borda, nao
-      if (osso !== 'parecido') { expect(r.estimados).toEqual([]); continue }
+      const feito = pontas(r.mascara, r.caixa.colunas * r.caixa.linhas, r.caixa.corte)
+      for (const ponta of [0, 1]) expect(Math.abs(feito[ponta] - certo[ponta]), caso).toBeLessThanOrEqual(3 + erro)
+      // sem borda entre raiz e osso, ela diz que estimou a raiz inteira; com borda, no maximo um trecho curto
+      if (osso !== 'parecido') { expect(estimados(r), caso).toBeLessThanOrEqual(osso === 'comum' && erro === 1 ? 0 : 10); continue }
       const f = FORMAS[tipo]
-      const cristaDoOsso = f.superior ? certo[0] + (f.altura - f.colo + 1.5) / 0.3 : certo[1] - (f.altura - f.colo + 1.5) / 0.3
-      expect(r.estimados).toHaveLength(1)
-      const [de, ate] = r.estimados[0]
-      expect(Math.abs((f.superior ? de : ate) - cristaDoOsso), 'começa onde o osso começa').toBeLessThanOrEqual(5)
-      expect(ate - de).toBeGreaterThan(30)
+      const crista = f.superior ? certo[0] + (f.altura - f.colo + 1.5) / 0.3 : certo[1] - (f.altura - f.colo + 1.5) / 0.3
+      const [de, ate] = [r.estimados[0][0], r.estimados.at(-1)![1]]
+      expect(Math.abs((f.superior ? de : ate) - crista), `${caso}: começa onde o osso começa`).toBeLessThanOrEqual(5)
+      expect(estimados(r), caso).toBeGreaterThan(25)
+    }
+  }, 120_000)
+
+  // Revisao do PR 762: medida no eixo do dente, a altura do ponto marcado cortava as outras
+  // cuspides do molar inclinado, sem aviso (Dice de 0,92; no corte da ponta, 17% do dente)
+  it.each(['molarInferior', 'molarSuperior'] as const)('%s inclinado: a coroa sai inteira', (tipo) => {
+    for (const inclina of [[0.12, -0.15], [0.25, -0.2], [0.35, -0.3]] as [number, number][]) {
+      const b = boca(tipo, { inclina })
+      const porCorte = b.exame.colunas * b.exame.linhas
+      const [z0, z1] = pontas(b.certo, porCorte)
+      for (const mao of [...TREMORES, 104, 101]) {
+        const r = calcularDente(pedidoDe(b, b.marcar(mao, 1)))
+        expect(dice(b, r), `inclinado ${inclina}, mão ${mao}`).toBeGreaterThanOrEqual(0.965)
+        // o terceiro corte a partir da ponta da coroa
+        const k = tipo === 'molarSuperior' ? z0 + 2 : z1 - 2
+        const area = b.certo.subarray(k * porCorte, (k + 1) * porCorte).reduce((s, v) => s + v, 0)
+        const daCaixa = r.caixa.colunas * r.caixa.linhas
+        const feita = r.mascara.subarray((k - r.caixa.corte) * daCaixa, (k - r.caixa.corte + 1) * daCaixa).reduce((s, v) => s + v, 0)
+        expect(feita / area, `ponta da coroa, inclinado ${inclina}, mão ${mao}`).toBeGreaterThan(0.8)
+      }
     }
   }, 120_000)
 
@@ -149,6 +172,38 @@ describe('dente rápido na boca sintética', () => {
     const r = calcularDente(pedidoDe(b, { ...b.marcas, extras: [longe] }, tubo))
     const { caixa: c } = r
     expect(r.mascara[longe.coluna - c.coluna + c.colunas * (longe.linha - c.linha + c.linhas * (longe.corte - c.corte))]).toBe(1)
+    expect(pedacos(r.mascara, 1, c), 'ligado ao dente, e não um pedaço solto').toBe(1)
+    expect(r.ignorados).toEqual([])
+  })
+
+  it('um ponto "fora" no meio do dente não abre um buraco: ela diz que não o atendeu', () => {
+    const b = boca('incisivoSuperior', { erro: 0 })
+    const { mesial, distal, vestibular, lingual } = b.marcas
+    const media = (de: 'coluna' | 'linha' | 'corte') => Math.round((mesial[de] + distal[de] + vestibular[de] + lingual[de]) / 4)
+    const meio = { coluna: media('coluna'), linha: media('linha'), corte: media('corte'), dentro: false }
+    const r = calcularDente(pedidoDe(b, { ...b.marcas, extras: [meio] }))
+    expect(r.ignorados).toEqual([meio])
+    expect(pedacos(r.mascara, 0, r.caixa)).toBe(1)
+  })
+
+  it('linha escudo com um recorte estreito para dentro do dente: o recorte também não é pintado', () => {
+    const b = boca('incisivoSuperior', { erro: 0 })
+    const { exame: { colunas, linhas }, marcas } = b
+    // um voxel de largura, do lado de fora ate depois da superficie
+    const [x, y] = [marcas.vestibular.coluna / colunas, (marcas.vestibular.linha - 3) / linhas]
+    const tubo: Tubo = { ...b.tubo, pontos: [[0.2, 0.1], [0.8, 0.1], [0.8, 0.9], [x + 1 / colunas, 0.9], [x + 1 / colunas, y], [x, y], [x, 0.9], [0.2, 0.9]] }
+    const m = { ...marcas, vestibular: { ...marcas.vestibular, coluna: marcas.vestibular.coluna + 1 } }
+    const r = calcularDente(pedidoDe(b, m, tubo))
+    expect(foraDaLinha(calcularDente(pedidoDe(b, m)), tubo), 'o recorte precisa entrar no dente').toBeGreaterThan(50)
+    expect(foraDaLinha(r, tubo)).toBe(0)
+  })
+
+  it('imagem com muito grão: sem pontas de um voxel', () => {
+    const b = boca('preMolarInferior', { grao: 500 })
+    const { mascara: m, caixa: c } = calcularDente(pedidoDe(b))
+    const n = c.colunas * c.linhas
+    const soltos = m.reduce((s, v, i) => s + (v && [1, -1, c.colunas, -c.colunas, n, -n].filter((k) => m[i + k]).length < 2 ? 1 : 0), 0)
+    expect(soltos).toBeLessThan(6) // sem a limpeza, 26; com ela, 2
   })
 
   it('diz por que os pontos não servem', () => {
@@ -188,6 +243,14 @@ describe('dente rápido na boca sintética', () => {
 describe('fora da tela', () => {
   afterEach(() => { vi.unstubAllGlobals() })
   const pedido = {} as PedidoDente
+  it('navegador sem segundo plano: faz na tela, com andamento', async () => {
+    vi.stubGlobal('Worker', undefined)
+    const aoAndar = vi.fn()
+    const b = boca('incisivoSuperior')
+    expect((await calcularDenteEmSegundoPlano(pedidoDe(b), aoAndar).pronto)!.voxels).toBeGreaterThan(1000)
+    expect(aoAndar).toHaveBeenLastCalledWith(1)
+  })
+
   function comTrabalhador() {
     const t = { onmessage: null as ((ev: { data: unknown }) => void) | null, onerror: null, postMessage: vi.fn(), terminate: vi.fn() }
     vi.stubGlobal('Worker', function Worker() { return t })

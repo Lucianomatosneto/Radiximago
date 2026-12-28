@@ -44,7 +44,7 @@ export function sorteio(semente: number) {
   return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s + 1) / 4294967297 }
 }
 
-export interface Boca { valores: Float32Array; certo: Uint8Array; exame: Tamanho3d; espacamento: [number, number, number]; marcas: MarcasDoDente; tubo: Tubo; voxels: number }
+export interface Boca { valores: Float32Array; certo: Uint8Array; exame: Tamanho3d; espacamento: [number, number, number]; marcas: MarcasDoDente; tubo: Tubo; voxels: number; marcar: (semente: number, erro: number) => MarcasDoDente }
 
 /** `erro`: quantos voxels a mao erra em cada ponto. `mm`: o voxel de verdade */
 export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7 }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number } = {}): Boca {
@@ -119,17 +119,20 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
   const um = sorteio(semente)
   for (let i = 0; i < de.length; i++) de[i] += grao * Math.sqrt(-2 * Math.log(um())) * Math.cos(2 * Math.PI * um())
 
-  const mao = sorteio(semente + 100)
-  const marca = (x: number, y: number, h: number) => {
-    const [cx, cy] = eixo(h)
-    const treme = () => Math.round((2 * mao() - 1) * erro)
-    return { coluna: Math.round((cx + x) / mm) + treme(), linha: Math.round((cy + y) / mm) + treme(), corte: Math.round(zDe(h) / mm) + treme() }
-  }
   const largo = (t: Tabela) => t.reduce((a, b) => (b[1] > a[1] ? b : a))
   const [[hm, rm], [hv, rv]] = [largo(f.md), largo(f.vl)]
-  const marcas: MarcasDoDente = {
-    coroa: marca(...f.cuspide, f.altura - mm), apices: f.raizes.length > 0 ? f.raizes.map((r) => marca(...r.ate, mm)) : [marca(0, 0, mm)],
-    mesial: marca(-rm, 0, hm), distal: marca(rm, 0, hm), vestibular: marca(0, rv, hv), lingual: marca(0, -rv, hv),
+  /** os 6 pontos, com o tremor de outra mao no mesmo exame */
+  const marcar = (daMao: number, erro: number): MarcasDoDente => {
+    const mao = sorteio(daMao)
+    const marca = (x: number, y: number, h: number) => {
+      const [cx, cy] = eixo(h)
+      const treme = () => Math.round((2 * mao() - 1) * erro)
+      return { coluna: Math.round((cx + x) / mm) + treme(), linha: Math.round((cy + y) / mm) + treme(), corte: Math.round(zDe(h) / mm) + treme() }
+    }
+    return {
+      coroa: marca(...f.cuspide, f.altura - mm), apices: f.raizes.length > 0 ? f.raizes.map((r) => marca(...r.ate, mm)) : [marca(0, 0, mm)],
+      mesial: marca(-rm, 0, hm), distal: marca(rm, 0, hm), vestibular: marca(0, rv, hv), lingual: marca(0, -rv, hv),
+    }
   }
   // a linha escudo, folgada: 1,5 mm alem da sombra do dente no axial, e 2 mm alem das pontas
   let [x0, x1, y0, y1, z0, z1] = [nx, 0, ny, 0, nz, 0]
@@ -147,5 +150,5 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
     }),
     corte_inicial: Math.max(0, z0 - Math.round(2 / mm)), corte_final: Math.min(nz - 1, z1 + Math.round(2 / mm)), cortes: nz, linhas: ny, colunas: nx,
   }
-  return { valores: de, certo, exame, espacamento: [mm, mm, mm], marcas, tubo, voxels }
+  return { valores: de, certo, exame, espacamento: [mm, mm, mm], marcas: marcar(semente + 100, erro), tubo, voxels, marcar }
 }

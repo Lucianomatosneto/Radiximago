@@ -40,6 +40,8 @@ export interface RegiaoDoDente extends Regiao3d {
   /** faixas de cortes axiais (do exame, as duas pontas valem) em que quase nao ha borda na
    *  imagem: ali o contorno e a forma esperada, e nao o que se ve */
   estimados: [de: number, ate: number][]
+  /** pontos a mais que a conta nao conseguiu atender: um "fora" no meio do dente, por exemplo */
+  ignorados: Ponto3d[]
 }
 /** por que os pontos nao servem */
 export type Recusa = 'foraDaLinha' | 'juntos' | 'grande'
@@ -78,6 +80,8 @@ const FAIXA_MINIMA = 0.25
 const FAIXA_MINIMA_DE_VARIAS = 0.15
 /** o mesmo nas duas pontas, onde o ponto marcado costuma errar mais */
 const FAIXA_DA_PONTA = 0.3
+/** quanto a coroa pode subir a cada mm para o lado do ponto marcado: uns 27 graus */
+const SUBIDA = 0.5
 /** em volta de um ponto a mais, ate onde a forma esperada deixa de mandar */
 const RAIO_DO_EXTRA = 0.6
 /** a secao do dente e entre um oval e um retangulo de cantos redondos */
@@ -132,12 +136,17 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
   })
   const lado = (p: Mm): 0 | typeof DENTRO | typeof FORA => {
     const [x, y, z] = noDente(p)
-    if (z > alto + ponta) return FORA
+    // as outras cuspides, ou o dente inclinado, passam da altura do ponto marcado
+    if (z > alto + ponta + SUBIDA * Math.hypot(x - cx, y - cy)) return FORA
     if (z > 0) {
       // a ponta da coroa pode ficar no eixo (cuspide de lado) ou acompanhar o ponto marcado
       // (dente inclinado): so e certo o que vale nos dois casos
       const [l, k] = [parte(x, y, a, b), parte(x - (z / alto) * cx, y - (z / alto) * cy, a, b)]
-      return l !== k || (l === DENTRO && z > 0.7 * alto) ? 0 : l
+      if (l !== k || (l === DENTRO && z > 0.7 * alto)) return 0
+      // o incisivo afina ate um fio na borda, no sentido vestibular-lingual: o miolo afina
+      // junto, para nao pegar o ar do lado. No outro sentido ha o dente vizinho, e nao
+      // afina; o dente de varias raizes tem a face de cima larga, e tambem nao
+      return !varias && l === DENTRO && parte(x, y, a, b * (1 - z / alto)) !== DENTRO ? 0 : l
     }
     if (!varias) {
       const [px, py, pz] = pontas[0]
@@ -167,7 +176,8 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
   const largura = 1 + Math.max(FAIXA, FAIXA_MINIMA)
   const [mx, my] = [Math.max(...pontas.map((p) => Math.abs(p[0])), Math.abs(cx)) + a * largura, Math.max(...pontas.map((p) => Math.abs(p[1])), Math.abs(cy)) + b * largura]
   const cantos: Mm[] = []
-  for (const x of [-mx, mx]) for (const y of [-my, my]) for (const z of [-maisLonge - 2 * ponta, alto + 2 * ponta]) cantos.push(mais(mais(mais(centro, paraMesial, x), paraVestibular, y), eixo, z))
+  const topo = alto + 2 * ponta + SUBIDA * Math.hypot(a, b) * largura
+  for (const x of [-mx, mx]) for (const y of [-my, my]) for (const z of [-maisLonge - 2 * ponta, topo]) cantos.push(mais(mais(mais(centro, paraMesial, x), paraVestibular, y), eixo, z))
   return { lado, cantos, raioDoExtra: RAIO_DO_EXTRA * menor }
 }
 
@@ -203,6 +213,8 @@ const BORDA = 14
 const VEZES_NA_BORDA = 2
 /** corte com menos borda que isto em volta do dente e estimado */
 const PARTE_COM_BORDA = 0.6
+/** trecho menor que esta parte da altura do dente e grao da imagem, e nao falta de borda */
+const TRECHO_MINIMO = 0.05
 /** buraco de poucos cortes entre dois trechos estimados nao interrompe o trecho */
 const CORTES_DE_FOLGA = 2
 
@@ -293,8 +305,43 @@ function trechosEstimados(borda: (number | null)[], primeiro: number): [number, 
     if (ultimo && corte - ultimo[1] <= CORTES_DE_FOLGA + 1) ultimo[1] = corte
     else trechos.push([corte, corte])
   })
-  // um corte solto e grao, e nao um trecho
-  return trechos.filter(([de, ate]) => ate > de)
+  const minimo = Math.max(3, TRECHO_MINIMO * borda.filter((parte) => parte !== null).length)
+  return trechos.filter(([de, ate]) => ate - de + 1 >= minimo)
+}
+
+const lugarNaCaixa = (p: Voxel, c: Caixa3d) => p.coluna - c.coluna + c.colunas * (p.linha - c.linha + c.linhas * (p.corte - c.corte))
+
+/** O ponto a mais de dentro, longe da forma esperada, viraria um pedaco solto: um caminho de
+ *  "dentro", de face em face, leva dele ao miolo mais perto, sem sair da linha escudo. */
+function ligarAoMiolo(p: Voxel, miolo: number[], sementes: Uint8Array, pode: (i: number) => boolean, c: Caixa3d, e: Mm) {
+  const passos = [1, c.colunas, c.colunas * c.linhas]
+  const inicio = lugarNaCaixa(p, c)
+  const daqui = [p.coluna - c.coluna, p.linha - c.linha, p.corte - c.corte]
+  const ate = (i: number) => [i % c.colunas, Math.floor(i / c.colunas) % c.linhas, Math.floor(i / passos[2])]
+  let [perto, falta] = [Infinity, [0, 0, 0]]
+  for (const i of miolo) {
+    if (i === inicio) continue
+    const [x, y, z] = ate(i)
+    const d = [x - daqui[0], y - daqui[1], z - daqui[2]]
+    const mm = Math.hypot(d[0] * e[0], d[1] * e[1], d[2] * e[2])
+    if (mm < perto) [perto, falta] = [mm, d]
+  }
+  const total = falta.map(Math.abs)
+  const dados = [0, 0, 0]
+  for (let i = inicio, n = total[0] + total[1] + total[2]; n > 0; n--) {
+    // anda no eixo que esta mais atrasado
+    let eixo = 0
+    for (const k of [1, 2]) if ((total[k] - dados[k]) * (total[eixo] || 1) > (total[eixo] - dados[eixo]) * (total[k] || 1)) eixo = k
+    if (total[eixo] === dados[eixo]) eixo = [0, 1, 2].find((k) => dados[k] < total[k])!
+    dados[eixo]++
+    i += Math.sign(falta[eixo]) * passos[eixo]
+    if (!pode(i)) return // a linha escudo, ou um ponto "fora", esta no caminho
+    // tres voxels de largura: mais fino, a limpeza das pontas o apagaria
+    for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) {
+      const k = i + x + y * passos[1] + z * passos[2]
+      if (pode(k)) sementes[k] = DENTRO
+    }
+  }
 }
 
 /** O dente inteiro. `aoAndar` recebe de 0 a 1. */
@@ -322,6 +369,8 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
     sementes[i] = lado
     if (lado === DENTRO) miolo.push(i)
   }
+  const deFora = new Set(extras.filter((p) => !p.dentro).map((p) => lugarNaCaixa(p, c)))
+  for (const p of extras) if (p.dentro) ligarAoMiolo(p, miolo, sementes, (i) => noTubo[i] === 1 && !deFora.has(i), c, e)
   aoAndar?.(0.15)
   const tons = paraTons(alisar(valores, c))
   aoAndar?.(0.3)
@@ -332,6 +381,7 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
   mascara = solido(semPontas(mascara, c), miolo, c)
   let voxels = 0
   for (let i = 0; i < n; i++) { if (!noTubo[i]) mascara[i] = 0; voxels += mascara[i] }
+  const ignorados = (marcas.extras ?? []).filter((p) => (mascara[lugarNaCaixa(p, c)] === 1) !== p.dentro)
   aoAndar?.(1)
-  return { caixa: c, mascara, voxels, aviso: null, estimados: trechosEstimados(bordaPorCorte(mascara, tons, c), c.corte) }
+  return { caixa: c, mascara, voxels, aviso: null, ignorados, estimados: trechosEstimados(bordaPorCorte(mascara, tons, c), c.corte) }
 }

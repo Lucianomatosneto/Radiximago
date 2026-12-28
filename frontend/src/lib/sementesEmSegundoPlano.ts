@@ -35,4 +35,4 @@ export const crescerEmSegundoPlano = (p: PedidoSementes): Conta<Mascara> => emSe
 /** a semente em 3D (RDX-042) */
 export const crescer3dEmSegundoPlano = (p: Pedido3d): Conta<Regiao3d> => emSegundoPlano(p, () => crescer3d(p))
 /** o dente inteiro a partir de 6 pontos (RDX-177) */
-export const calcularDenteEmSegundoPlano = (p: PedidoDente, aoAndar?: (parte: number) => void): Conta<RegiaoDoDente> => emSegundoPlano(p, () => calcularDente(p), aoAndar)
+export const calcularDenteEmSegundoPlano = (p: PedidoDente, aoAndar?: (parte: number) => void): Conta<RegiaoDoDente> => emSegundoPlano(p, () => calcularDente(p, aoAndar), aoAndar)
