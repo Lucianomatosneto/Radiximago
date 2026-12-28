@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "backend"))
 
 from pydicom.uid import ExplicitVRLittleEndian  # noqa: E402
 
-from tests.exame_sintetico import cortes_coronais, cortes_dicom, cortes_inclinados  # noqa: E402
+from tests.exame_sintetico import cortes_coronais, cortes_dicom, cortes_inclinados, cortes_sagitais  # noqa: E402
 
 # os mesmos numeros estao em frontend-testes/estacao-real/apoio.ts
 RAIZ_UID = "1.2.826.0.1.3680043.10.1338"
@@ -35,6 +35,7 @@ ESTUDO_CALIBRADO = f"{RAIZ_UID}.1"
 ESTUDO_SEM_ESCALA = f"{RAIZ_UID}.2"
 ESTUDO_CORONAL = f"{RAIZ_UID}.3"
 ESTUDO_INCLINADO = f"{RAIZ_UID}.4"
+ESTUDO_SAGITAL = f"{RAIZ_UID}.5"
 
 SESSAO = {
     "id": 1, "nome": "Ensaio da Bancada", "email": "ensaio@bancada.example", "perfil": "curador",
@@ -138,6 +139,7 @@ def principal() -> None:
     exames = {e.estudo: e for e in (
         Exame(ESTUDO_CALIBRADO, cortes_dicom()), Exame(ESTUDO_SEM_ESCALA, cortes_dicom(com_escala=False)),
         Exame(ESTUDO_CORONAL, cortes_coronais()), Exame(ESTUDO_INCLINADO, cortes_inclinados()),
+        Exame(ESTUDO_SAGITAL, cortes_sagitais()),
     )}
     print(f"Servidor da bancada em http://127.0.0.1:{a.porta}", flush=True)
     ThreadingHTTPServer(("127.0.0.1", a.porta), criar_tratador(exames, a.telas)).serve_forever()
