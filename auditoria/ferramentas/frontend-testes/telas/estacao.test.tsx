@@ -468,12 +468,14 @@ it('RDX-142: gerou a série e a lista não veio: "Tentar de novo" pede só a lis
   dados.listarSeries.mockRejectedValueOnce(new Error('rede'))
   fireEvent.click(screen.getByRole('button', { name: 'Gerar série no estudo' }))
   fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Gerar série' }))
-  const botao = await screen.findByRole('button', { name: 'Tentar de novo' })
+  // o aviso das medidas tambem tem um botao com esse nome
+  const aviso = await screen.findByText(/Não foi possível carregar as imagens/)
+  const botao = within(aviso).getByRole('button', { name: 'Tentar de novo' })
   const [listas, aberturas] = [dados.listarSeries.mock.calls.length, motor.abrir.mock.calls.length]
   fireEvent.click(botao)
   await waitFor(() => expect(dados.listarSeries).toHaveBeenCalledTimes(listas + 1))
   expect(motor.abrir).toHaveBeenCalledTimes(aberturas)
-  expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
+  expect(screen.queryByText(/Não foi possível carregar as imagens/)).toBeNull()
 })
 
 it('A3 (13/12/2026): série/volume sobre a imagem (matriz·voxel·escala) e botão de ocultar', async () => {
