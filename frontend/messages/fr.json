@@ -3101,6 +3101,7 @@
       "jaEstava": "« {nome} » était déjà peinte ainsi. Rien n’a changé.",
       "desfazer": "Annuler « {nome} » ({n, plural, one {# coupe} other {# coupes}})",
       "desfeita": "« {nome} » est revenue à son état précédent.",
+      "naoTinhaEntrado": "« {nome} » n’avait pas été enregistrée : il n’y a rien à annuler.",
       "duvida": "Impossible de confirmer si la peinture a été enregistrée. Vérifiez les coupes et, si elle manque, réessayez : répéter ne crée pas de doublon."
     },
     "denteRapido": {

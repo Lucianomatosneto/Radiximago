@@ -3101,6 +3101,7 @@
       "jaEstava": "“{nome}” já estava pintada assim. Nada mudou.",
       "desfazer": "Desfazer “{nome}” ({n, plural, one {# corte} other {# cortes}})",
       "desfeita": "“{nome}” voltou ao que era antes.",
+      "naoTinhaEntrado": "A gravação de “{nome}” não tinha entrado: não há o que desfazer.",
       "duvida": "Não deu para confirmar se a pintura entrou. Confira os cortes e, se faltar, tente de novo: repetir não duplica nada."
     },
     "denteRapido": {
