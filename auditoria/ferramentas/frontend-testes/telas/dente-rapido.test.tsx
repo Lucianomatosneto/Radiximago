@@ -8,13 +8,14 @@
 // janela 3D, o PNG da mascara (vira "m" + os lugares pintados) e o servidor (soma o que chega
 // a cada corte, como o de verdade, que tem teste em test_pintura_em_lote.py). O clique de verdade nos quadros
 // esta em estacao-real/dente-rapido.spec.ts.
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEffect } from 'react'
 import { useDenteRapido } from '../../../../frontend/src/components/estacao/useDenteRapido'
+import { useSementes3d } from '../../../../frontend/src/components/estacao/useSementes3d'
 import type { Cena, Plano2d } from '../../../../frontend/src/lib/estacao/cena'
 import type { Voxel } from '../../../../frontend/src/lib/denteRapido'
-import { esquecerPendentesDaMemoria, gravadaPorFora } from '../../../../frontend/src/lib/pinturaPendente'
+import { avisarGravadaPorFora, esquecerPendentesDaMemoria, gravadaPorFora } from '../../../../frontend/src/lib/pinturaPendente'
 import { useComumDaPintura, type Comum, type DenteRapido } from '../../../../frontend/src/lib/pinturaNoQuadro'
 import { lugarNoPlano, type Caixa3d } from '../../../../frontend/src/lib/sementes3d'
 import { boca, type Boca } from '../vitest/apoio-dentes-rapidos'
@@ -45,9 +46,11 @@ const cena = {
 
 let comum: Comum
 let dente: DenteRapido
+let sementes: ReturnType<typeof useSementes3d>
 function Bancada({ nome, numero, comLinha }: { nome: string; numero: number | null; comLinha: boolean }) {
   comum = useComumDaPintura()
   dente = useDenteRapido({ cena: () => cena, curationId: 1, comum })
+  sementes = useSementes3d({ cena: () => cena, curationId: 1, comum })
   const { mudar } = comum
   useEffect(() => {
     mudar('ferramenta', 'dente', 'pincel')
@@ -57,6 +60,7 @@ function Bancada({ nome, numero, comLinha }: { nome: string; numero: number | nu
   return (
     <>
       <div data-testid="painel">{dente.controles}{dente.resultado}</div>
+      <div data-testid="sementes">{sementes.controles}</div>
       {dente.janela}
       {(['axial', 'sagital', 'coronal'] as const).map((plano) => <div key={plano} data-testid={plano}>{Array.from({ length: 1 }, () => dente.camada({ plano, corte: vista[plano], largura: 100, altura: 100, porPonto: 1 }))}</div>)}
     </>
@@ -379,14 +383,66 @@ describe('Dente rápido nas telas', () => {
     expect(s.alteracoes()[1].corpo).toEqual(s.alteracoes()[0].corpo)
   })
 
-  it('RDX-146: o servidor recusou e a pessoa recomeça: o selo não fica em "Não foi salvo"', async () => {
+  // RDX-146: o selo "Nao foi salvo" vale ate cada ferramenta resolver o lote DELA
+  const lote = () => gravadaPorFora({ ficha: 1, camada: 'pessoal' })
+  const naSemente = (nome: string) => within(screen.getByTestId('sementes')).getByRole('button', { name: nome }) as HTMLButtonElement
+  async function crescerSemente() {
+    const [c, a] = [b.marcas.coroa, b.marcas.apices[0]]
+    const meio = { coluna: Math.round((c.coluna + a.coluna) / 2), linha: Math.round((c.linha + a.linha) / 2), corte: Math.round((c.corte + a.corte) / 2) }
+    for (const [v, dentro] of [[meio, true], [{ ...meio, coluna: 1 }, false]] as const) await act(async () => { sementes.marcar(...lugar(v, 'axial'), dentro) })
+    fireEvent.click(naSemente('Crescer em 3D'))
+    await waitFor(() => expect(sementes.temPrevia).toBe(true), { timeout: 20_000 })
+  }
+
+  it('RDX-146: o servidor recusou e a pessoa recomeça: não há mais o que salvar', async () => {
     abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': { status: 422, corpo: { detail: 'Não coube.' } } } })
     for (const v of seis()) await clicar(v)
     expect(await screen.findByText('Não coube.')).toBeTruthy()
-    const lote = () => gravadaPorFora({ ficha: 1, camada: 'pessoal' })
-    expect(lote()?.certo).toBe(false)
+    expect(lote()).toMatchObject({ certo: false, parado: true })
     fireEvent.click(botao(/^Recomeçar/))
-    expect(lote()?.certo).not.toBe(false)
+    expect(lote()).toBeNull()
+  })
+
+  it('RDX-146: desistir de uma ferramenta não esconde a falha da outra, nem gravar por fora', async () => {
+    const s = abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': { status: 422, corpo: { detail: 'Não coube.' } } } })
+    for (const v of seis()) await clicar(v)
+    await screen.findByText('Não coube.')
+    await crescerSemente() // nunca foi enviada
+    fireEvent.click(naSemente('Cancelar'))
+    expect(lote()?.certo).toBe(false)
+    act(() => avisarGravadaPorFora({ ficha: 1, camada: 'pessoal' })) // Propagar
+    expect(lote()?.certo).toBe(false)
+    // agora as duas falharam: recomecar o dente deixa a da semente
+    await crescerSemente()
+    fireEvent.click(naSemente('Aceitar'))
+    await waitFor(() => expect(s.feitos()).toHaveLength(2))
+    await waitFor(() => expect(naSemente('Cancelar').disabled).toBe(false))
+    fireEvent.click(botao(/^Recomeçar/))
+    expect(lote()?.certo).toBe(false)
+    fireEvent.click(naSemente('Cancelar'))
+    expect(lote()?.certo).toBe(true) // resta o que Propagar gravou
+  }, 40_000)
+
+  it('RDX-146: ao refazer, o anterior saiu e o novo não entrou: quem recomeça vê a hora em que ele saiu', async () => {
+    let vez = 0
+    abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => (vez++ === 1 ? { status: 422, corpo: { detail: 'Não coube.' } } : { corpo: { itens: gravar(p.corpo as Lote) } }) } })
+    await denteProntoEFechado()
+    const gravou = lote()!
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 20)) })
+    await arrastar(b.marcas.mesial, { ...b.marcas.mesial, coluna: b.marcas.mesial.coluna + 2 })
+    await screen.findByText(/Não coube\. O dente/)
+    fireEvent.click(botao(/^Recomeçar/))
+    expect(noBanco()).toBe(0)
+    expect(lote()!.certo).toBe(true)
+    expect(lote()!.em).toBeGreaterThan(gravou.em)
+  })
+
+  it('RDX-146: fechar as ferramentas larga o lote que não entrou', async () => {
+    const s = abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': { status: 422, corpo: { detail: 'Não coube.' } } } })
+    for (const v of seis()) await clicar(v)
+    await screen.findByText('Não coube.')
+    s.tela.unmount()
+    expect(lote()).toBeNull()
   })
 
   it('sem a linha escudo, ou sem o número do dente, explica e não marca', async () => {

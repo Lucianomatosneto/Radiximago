@@ -1084,8 +1084,8 @@ function PintorSegmentacaoImpl({
   // Nem tudo passa pela fila dos tracos: a semente em 3D grava muitos cortes de uma vez, e o 1o
   // traco de um corte ja nasce gravado. Vale o que aconteceu por ultimo (RDX-137)
   const salvoEm = ultimoSalvamento(doExame)
-  const lote = [gravadaPorFora(dono.current)].find((l) => l && l.em > (salvoEm?.getTime() ?? 0))
-  const estadoDosTracos = criacaoFalhou ? 'erro' : propagando || (nasceNoTraco && criando) ? 'salvando' : (['erro', 'salvando'] as const).find((e) => estados.includes(e))
+  const lote = [gravadaPorFora(dono.current)].find((l) => l && (l.parado || l.em > (salvoEm?.getTime() ?? 0)))
+  const estadoDosTracos = criacaoFalhou ? 'erro' : (nasceNoTraco && criando) || (propagando && !estados.includes('erro')) ? 'salvando' : (['erro', 'salvando'] as const).find((e) => estados.includes(e))
   const salvamento = estadoDosTracos ?? (lote ? (lote.certo ? 'salvo' : 'erro') : estados.includes('salvo') ? 'salvo' : undefined)
   // nos quadros da Estacao, o alto e da letra de orientacao e dos botoes (RDX-138)
   const lugarDoAviso = quadro ? 'bottom-9' : 'top-3'

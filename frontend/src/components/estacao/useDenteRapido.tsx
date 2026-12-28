@@ -28,7 +28,7 @@ const MAX_RAIZES = 3
 
 export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: () => Cena | null; curationId: number; comum: Comum; aoCalibrar?: () => void }): DenteRapido {
   const t = useTranslations('Segmentacao')
-  const { fase, setFase, recado, setRecado, feito, gravar, desistir, desfazer, resultado } = useGravarNoVolume({ curationId, comum })
+  const { fase, setFase, recado, setRecado, feito, gravar, desistir, desfazer, resultado } = useGravarNoVolume({ curationId, comum, quem: 'dente' })
   const [pontos, setPontos] = useState<PontoDoDente[]>([])
   const [exame, setExame] = useState<Tamanho3d | null>(null)
   const [raizesEscolhidas, setRaizes] = useState<number | null>(null)
