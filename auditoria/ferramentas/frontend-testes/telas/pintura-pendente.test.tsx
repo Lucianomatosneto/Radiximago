@@ -9,7 +9,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
-import { conferirPendentes, criacaoFalhando, criandoEstrutura, criarComTraco, desistirDaPintura, esquecerPendentesDaMemoria, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo } from '../../../../frontend/src/lib/pinturaPendente'
+import { conferirPendentes, criacaoFalhando, criandoEstrutura, criarComTraco, desistirDaPintura, esquecerPendentesDaMemoria, estadoDaPintura, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, trocarNaFila } from '../../../../frontend/src/lib/pinturaPendente'
 import { apagarSegmentacaoPessoal, publicarSegmentacaoPessoal } from '../../../../frontend/src/lib/segmentacoes'
 import MarcadorTomografia from '../../../../frontend/src/components/curadoria/MarcadorTomografia'
 import AvisoPinturaPendente from '../../../../frontend/src/components/AvisoPinturaPendente'
@@ -1418,5 +1418,33 @@ describe('criar já com a pintura', () => {
     const criar = vi.fn().mockRejectedValue(falha(422))
     await expect(criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar: criar, procurar: async () => undefined })).rejects.toThrow('falhou')
     expect(criar).toHaveBeenCalledTimes(1)
+  })
+})
+
+// RDX-167: a linha escudo corta o que espera na fila enquanto o desenho de antes ainda esta indo
+describe('o servidor recusa um desenho que já não é o de agora', () => {
+  const d = { usuario: 3, ficha: 1, camada: 'pessoal' as const, id: 7 }
+  const recusa = () => Object.assign(new Error('Passa da linha escudo.'), { status: 422 })
+  const feita = (dados: { mascara: string }) => ({ ...dados, id: 7, atualizado_em: 'v2' }) as never
+  beforeEach(() => esquecerPendentesDaMemoria())
+
+  it('manda logo o de agora, e a pessoa não vê erro', async () => {
+    let recusar!: () => void
+    const alterar = vi.fn().mockImplementationOnce(() => new Promise((_, nao) => { recusar = () => nao(recusa()) })).mockImplementation(async (_id: number, dados: { mascara: string }) => feita(dados))
+    const envio = salvarPintura(d, 'passa', { confirmada: 'a', versao: 'v1' }, alterar)
+    trocarNaFila(d, 'cortado')
+    recusar()
+    await expect(envio).resolves.toMatchObject({ mascara: 'cortado' })
+    expect(alterar.mock.calls.map((c) => (c[1] as { mascara: string }).mascara)).toEqual(['passa', 'cortado'])
+    expect(estadoDaPintura(d)).toBe('salvo')
+  })
+
+  it('o de agora também recusado: para e mostra o erro, sem insistir', async () => {
+    const alterar = vi.fn().mockRejectedValue(recusa())
+    const envio = salvarPintura(d, 'passa', { confirmada: 'a', versao: 'v1' }, alterar)
+    trocarNaFila(d, 'cortado')
+    await expect(envio).rejects.toThrow('Passa da linha escudo.')
+    expect(alterar).toHaveBeenCalledTimes(2)
+    expect(estadoDaPintura(d)).toBe('erro')
   })
 })

@@ -3234,6 +3234,9 @@
       "limite": "The last 10 deleted in this exam stay here, for up to 30 days."
     },
     "escudo": {
+      "desenhoNaoSalvo": "The line was not saved. The drawing is kept on this screen: try again.",
+      "mudancaNaoSalva": "The change to the line was not saved. It is still as it was before.",
+      "desistir": "Discard",
       "titulo": "Shield line",
       "dica": "Draw a line around \"{nome}\" on the axial view. No tool paints outside it, in any of the three planes.",
       "desenhar": "Draw the line",

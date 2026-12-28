@@ -38,7 +38,7 @@ import TrocarNome, { TAMANHO_DO_NOME } from './TrocarNome'
 import VersoesDaPintura from './VersoesDaPintura'
 import EstruturasApagadas from './EstruturasApagadas'
 import PainelDaLinhaEscudo, { ContornoDoEscudo } from './LinhaEscudo'
-import { contadorDeLinhas, linhasMudaram, useLinhaEscudo } from './useLinhaEscudo'
+import { contadorDeLinhas, linhaCortou, linhasMudaram, linhaTinhaCortado, useLinhaEscudo } from './useLinhaEscudo'
 import { criarSecoesGuardadas } from '../../lib/secoesDaPintura'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import {
@@ -472,6 +472,9 @@ function PintorSegmentacaoImpl({
   const [linhaNova, setLinhaNova] = useState<Ponto[] | null>(null)
   const nomeEmUso = corteTc ? (nasceNoTraco ? escolhida?.nome : segs.find((s) => s.id === ativoId)?.nome) ?? null : null
   const escudo = useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome: nomeEmUso, largura: w, altura: h, comTelaParada })
+  /** a que esta sendo desenhada, ou a que nao foi salva e espera "Tentar de novo" */
+  const naoSalva = planoTc === 'axial' ? escudo.recado?.tentar?.pontos : undefined
+  const linhaDesenhada = linhaNova ?? (naoSalva ? [...naoSalva, naoSalva[0]].map(([x, y]) => ({ x: x * w, y: y * h })) : null)
   /** a linha muda com a pintura parada: um traco a caminho poderia ser recusado por ela */
   async function comTelaParada(pedir: () => Promise<void>, reler: boolean): Promise<boolean> {
     if (conflitos.length > 0 || mudandoInteira || quadro?.sementes3d?.gravando) { setAviso(conflitos.length > 0 ? t('pendente.escolha') : t('escudo.aguarde')); return false }
@@ -775,13 +778,12 @@ function PintorSegmentacaoImpl({
         // o que ficou sem confirmacao da ultima vez (RDX-059)
         const { recuperar, conflito } = await conferirPendentes(d, todas, iguais, pedidaEm)
         // o que ainda nao foi salvo e passa da linha escudo seria recusado sempre: vai sem isso
-        let segurou = false
         /** so o que esta parado em erro ou guardado: o desenho sem o que passou da linha, ou null */
         const semOQuePassou = async (s: Segmentacao, mascara: string) => {
           if (!linhas?.length) return null
           const [m, antes] = await Promise.all([decodificarOuNulo(mascara, s.largura, s.altura), decodificar(s.mascara, s.largura, s.altura)])
           if (!m || !escudo.segurarGuardada(s, m, antes, s.largura, s.altura, linhas)) return null
-          segurou = true
+          linhaCortou(curationId, pessoal)
           return codificar(m, s.largura, s.altura)
         }
         for (const [i, g] of recuperar.entries()) {
@@ -841,7 +843,7 @@ function PintorSegmentacaoImpl({
         })
         setConflitos(conflito.map((g) => ({ ...g, nome: todas.find((s) => s.id === g.id)?.nome ?? '' })))
         if (recuperar.length > 0) setAviso(t('pendente.recuperada', { n: recuperar.length }))
-        if (segurou) setAviso(t('escudo.segurou'))
+        if (linhaTinhaCortado(curationId, pessoal)) setAviso(t('escudo.segurou'))
         recuperar.forEach((g) => void reenviar(g))
         travado.current = false
         void tentarDeNovo() // o que tinha falhado nesta pagina
@@ -2090,8 +2092,8 @@ function PintorSegmentacaoImpl({
             </div>
             {corteTc && !escondendo && quadro?.sementes3d?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto, comPontos: em3d && ferramenta === 'sementes' })}
             {corteTc && !escondendo && ferramenta === 'dente' && quadro?.dente?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto })}
-            {corteTc && (linhaNova || escudo.escudo) && (
-              <ContornoDoEscudo escudo={escudo.escudo} desenho={linhaNova} plano={corteTc.plano} corte={corteTc.corte} largura={w} altura={h} porPonto={porPonto} />
+            {corteTc && (linhaDesenhada || escudo.escudo) && (
+              <ContornoDoEscudo escudo={escudo.escudo} desenho={linhaDesenhada} plano={corteTc.plano} corte={corteTc.corte} largura={w} altura={h} porPonto={porPonto} />
             )}
             {ferramenta === 'pontos' && pontos.length > 0 && tela && (
               <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">

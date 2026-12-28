@@ -98,7 +98,7 @@ export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, s
             <input type="checkbox" checked={escudo.ligada} disabled={parado} onChange={(e) => void linha.gravar({ ligada: e.target.checked })} className="accent-brand" />
             {t('escudo.ligada')}
           </label>
-          <div className="flex gap-1.5" key={`${escudo.corte_inicial}:${escudo.corte_final}`}>
+          <div className="flex gap-1.5" key={`${escudo.corte_inicial}:${escudo.corte_final}:${!!recado?.tentar}`} /* nao gravou: volta ao numero que vale */>
             <CampoDeCorte rotulo={t('escudo.de')} valor={escudo.corte_inicial} ultimo={ultimo} parado={parado} aoMudar={(c) => mudarCortes(c, escudo.corte_final)} />
             <CampoDeCorte rotulo={t('escudo.ate', { total: escudo.cortes })} valor={escudo.corte_final} ultimo={ultimo} parado={parado} aoMudar={(c) => mudarCortes(escudo.corte_inicial, c)} />
           </div>
@@ -120,7 +120,13 @@ export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, s
         </>
       )}
       <div aria-live="polite" className="space-y-1.5">
-        {recado?.texto && <p className="text-[11px] text-ink">{recado.texto}</p>}
+        {recado?.texto && <p className={recado.tentar ? 'text-red-700 dark:text-red-200' : 'text-[11px] text-ink'}>{recado.texto}</p>}
+        {recado?.tentar && (
+          <div className="flex gap-1.5">
+            <button type="button" disabled={parado} onClick={() => void linha.gravar(recado.tentar!)} className={`${BOTAO} flex-1`}>{t('pendente.tentar')}</button>
+            <button type="button" disabled={parado} onClick={linha.esquecerRecado} className={BOTAO}>{t('escudo.desistir')}</button>
+          </div>
+        )}
         {recado?.fora && (
           <div role="group" aria-label={t('escudo.perguntaTitulo')} className="space-y-1.5 rounded-lg border border-amber-500/50 bg-amber-500/10 px-2 py-1.5 text-ink">
             <p>{t('escudo.pergunta', { total: recado.fora.cortes, pixels: recado.fora.pixels })}</p>

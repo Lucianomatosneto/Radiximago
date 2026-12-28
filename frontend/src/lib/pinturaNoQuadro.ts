@@ -5,6 +5,7 @@
  */
 import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { Ferramenta } from '../components/segmentacao/PintorSegmentacao'
+import type { PedidoDaLinha } from '../components/segmentacao/useLinhaEscudo'
 import type { Escudo, Segmentacao, TipoEstrutura } from './segmentacoes'
 import type { PinturaGuardada } from './pinturaPendente'
 import type { Encaixe, Plano2d } from './estacao/cena'
@@ -49,7 +50,7 @@ export interface ValoresComuns {
   /** esta indo para o servidor: ninguem pinta */
   gravandoEscudo: boolean
   /** `fora`: ha pintura fora da linha; a tela pergunta se apaga */
-  recadoEscudo: { chave: string; texto: string; fora?: { cortes: number; pixels: number } } | null
+  recadoEscudo: { chave: string; texto: string; fora?: { cortes: number; pixels: number }; tentar?: PedidoDaLinha } | null
   /** a ultima estrutura que perdeu um corte: a secao dela e pedida de novo */
   apagada: { chave: string } | null
 }

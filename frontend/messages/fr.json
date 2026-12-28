@@ -3234,6 +3234,9 @@
       "limite": "Les 10 dernières effacées de cet examen restent ici, pendant 30 jours au maximum."
     },
     "escudo": {
+      "desenhoNaoSalvo": "La ligne n’a pas été enregistrée. Le dessin est conservé sur cet écran : réessayez.",
+      "mudancaNaoSalva": "La modification de la ligne n’a pas été enregistrée. Elle reste comme avant.",
+      "desistir": "Abandonner",
       "titulo": "Ligne bouclier",
       "dica": "Dessinez sur l’axial une ligne autour de « {nome} ». Aucun outil ne peint au-delà, dans aucun des trois plans.",
       "desenhar": "Dessiner la ligne",

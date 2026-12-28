@@ -17,6 +17,14 @@ let mudancas = 0
 export const contadorDeLinhas = () => mudancas
 export const linhasMudaram = () => { mudancas += 1 }
 
+/** a linha cortou o que ainda nao tinha sido salvo, e a tela ainda nao disse: quem cortou pode ser
+ *  um pintor que fechou antes do fim da carga (passou o corte) */
+const porDizer = new Set<string>()
+const ondeCortou = (curationId: number, pessoal: boolean) => `${curationId}|${pessoal}`
+export const linhaCortou = (curationId: number, pessoal: boolean) => { porDizer.add(ondeCortou(curationId, pessoal)) }
+/** true uma vez so */
+export const linhaTinhaCortado = (curationId: number, pessoal: boolean) => porDizer.delete(ondeCortou(curationId, pessoal))
+
 export interface PedidoDaLinha { pontos?: PontoDaLinha[]; corte_inicial?: number; corte_final?: number; ligada?: boolean }
 
 export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, largura, altura, comTelaParada }: {
@@ -78,6 +86,8 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
     linhasMudaram()
     setEscudos((lista) => [...lista.filter((e) => chaveDaEstrutura(e.nome) !== chaveDaEstrutura(n)), ...(novo ? [novo] : [])])
   }
+  /** nao gravou: o pedido espera aqui, com o desenho, ate dar certo ou a pessoa desistir */
+  const guardarParaTentar = (n: string, tentar: PedidoDaLinha) => setRecado({ chave: chaveDaEstrutura(n), texto: t(tentar.pontos ? 'escudo.desenhoNaoSalvo' : 'escudo.mudancaNaoSalva'), tentar })
   const falar = (n: string, texto: string, fora?: { cortes: number; pixels: number }) => setRecado({ chave: chaveDaEstrutura(n), texto, fora })
 
   async function verFora(n: string, avisarSeNada: boolean) {
@@ -103,7 +113,7 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
       ligada = novo.ligada
       trocar(nome, novo)
     }, false)
-    if (!certo) return
+    if (!certo) { guardarParaTentar(nome, mudanca); return }
     falar(nome, t(ligada ? 'escudo.gravada' : 'escudo.desligou'))
     if (ligada) await verFora(nome, false)
   }
