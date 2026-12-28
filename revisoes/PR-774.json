@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 774,
+    "sha": "5a262f8c3f771175c565d92f14b3c5f6fc0ce965",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 774)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os 5 itens da tarefa estao no diff completo e os achados 1, 2 e 3 da revisao anterior foram resolvidos. Sonda com o RequestPoolManager real e pedidos sem resposta: 1 pedido durante o salvamento, 4 com a pintura aberta e 16 ao fecha-la. O envio continua sem prazo proprio, declarado no README.",
+      "arquitetura": "Mantem a divisao da RDX-065: pinturaPendente.ts diz o uso e quanto falta (restoDaVezMs), motor.ts decide o limite. Sem dependencia nova. startGrabbing e o metodo que o addRequest publico chama e respeita os limites por tipo.",
+      "seguranca": "Li o diff inteiro: nao toca em servidor, permissao, dado pessoal, segredo ou anonimizacao. Dados sinteticos.",
+      "desempenho": "Bancada com motor real: criar 1229 ms, salvar 202, 252 e 253 ms, carga de 80 cortes em 33,4 s. Custo novo: um temporizador durante o salvamento e um aviso a mais quando ha traco esperando.",
+      "qualidade": "Sondas: pintor remontado aos 14 s, limite 1 aos 14,9 s e 4 aos 15,7 s; traco que esperava saiu com limite 1, os dois desenhos na ordem e estado final salvo; envio recusado devolve o limite a 4 e fica em erro. Nenhum envio e abortado, repetido ou descartado.",
+      "testes": "estacao-motor.test.ts 12 de 12; 7 retiradas, uma por vez, e o teste falhou em todas. Bancada salvar-durante-carga 2 de 2; a falha dela sem startGrabbing foi reproduzida na versao anterior. tsc sem erro. Nao executei a suite inteira, os testes do servidor nem internet de verdade.",
+      "regressoes": "usoDaPintura e restoDaVezMs so sao usados em motor.ts. criandoEstrutura continua verdadeiro durante a espera, entao o bloqueio de pintar nao mudou. Conferi em PintorSegmentacao.tsx o efeito do aviso novo."
+    },
+    "achados": [
+      "Com as outras vistas abertas, o aviso entre dois tracos em fila pode fazer o pintor pedir as secoes de novo logo apos a primeira confirmacao; visto so por leitura, custo nao medido.",
+      "saiuEm e gravado duas vezes seguidas no laco de envio; inofensivo.",
+      "criacoes guarda uma so hora por lugar; a tela nao deixa haver duas criacoes no mesmo corte, e ja era assim antes."
+    ],
+    "quando": "2026-12-28T10:08:17+00:00"
+  }
+]
