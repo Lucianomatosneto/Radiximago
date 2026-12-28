@@ -206,9 +206,34 @@ describe('dente rápido na boca sintética', () => {
     expect(Math.min(...ganho(0)), 'no corte do ponto').toBeGreaterThan(0.05)
     // 5 cortes = 1,5 mm: fora do raio em que so o ponto mandava
     expect(Math.min(...ganho(5)), 'a 5 cortes').toBeGreaterThan(0.03)
+    expect(Math.max(...ganho(9)), 'a 9 cortes').toBeGreaterThan(0.01)
     expect(Math.max(...ganho(30).filter(Number.isFinite).map(Math.abs)), 'a 30 cortes').toBeLessThan(0.02)
     expect(dice(b, depois)).toBeGreaterThan(dice(b, antes) + 0.01)
   })
+
+  // Revisao do PR 784: o ponto certo perto da divisa das raizes alargava uma delas ate a outra
+  it.each(['molarInferior', 'molarSuperior'] as const)('%s: ponto certo perto da divisa das raízes não pinta o osso entre elas', (tipo) => {
+    for (const osso of ['comum', 'parecido'] as const) {
+      const b = boca(tipo, { osso, grao: 150, inclina: [0.1, -0.3] })
+      const marcas = ladosNoMesmoCorte(b, b.marcas)
+      const antes = calcularDente(pedidoDe(b, marcas))
+      const ponta = marcas.apices.reduce((s, p) => s + p.corte, 0) / marcas.apices.length
+      const naAltura = (v: number) => Math.round(marcas.mesial.corte + v * (ponta - marcas.mesial.corte))
+      const { colunas, linhas } = b.exame
+      for (const altura of [0.36, 0.42, 0.45]) {
+        // no meio, entre mesial e distal, um voxel para dentro da face da frente
+        const corte = naAltura(altura)
+        const naLinha = [...Array(colunas * linhas).keys()].filter((i) => b.certo[corte * colunas * linhas + i])
+        const xs = naLinha.map((i) => i % colunas)
+        const coluna = Math.round((xs.reduce((s, v) => Math.min(s, v)) + xs.reduce((s, v) => Math.max(s, v))) / 2)
+        const linha = Math.max(...naLinha.filter((i) => i % colunas === coluna).map((i) => Math.floor(i / colunas))) - 1
+        const r = calcularDente(pedidoDe(b, { ...marcas, extras: [{ coluna, linha, corte, dentro: true }] }))
+        const caso = `osso ${osso}, altura ${altura}`
+        expect(dice(b, r), caso).toBeGreaterThan(dice(b, antes) - 0.002)
+        for (const v of [0.55, 0.6]) expect(noCorte(b, r, naAltura(v)).sobra, `${caso}, sobra a ${v}`).toBeLessThan(noCorte(b, antes, naAltura(v)).sobra + 0.03)
+      }
+    }
+  }, 60_000)
 
   it('um ponto "fora" onde a pintura passou da raiz também a recolhe nos cortes vizinhos', () => {
     const b = boca('incisivoSuperior', { osso: 'parecido', curva: 3, erro: 0 })

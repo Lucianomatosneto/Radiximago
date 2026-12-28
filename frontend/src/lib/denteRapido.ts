@@ -103,7 +103,6 @@ interface Forma { lado: (p: Mm) => 0 | typeof DENTRO | typeof FORA; cantos: Mm[]
 
 /** o que um ponto a mais muda na forma, no lado do dente em que ele esta */
 interface Ajuste {
-  secao: number
   z: number
   sinal: [number, number]
   /** quanto ele vale em cada sentido: 1 no que esta mais longe do meio */
@@ -142,10 +141,10 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
   const redondo = (ux: number, uy: number) => (ux ** QUINA + uy ** QUINA) ** (1 / QUINA)
   const ajustes: Ajuste[] = []
   /** o que os pontos a mais mudam num lado (0 = mesial-distal, 1 = vestibular-lingual) daquela altura */
-  const ajusteEm = (secao: number, sentido: 0 | 1, sinal: number, z: number) => {
+  const ajusteEm = (sentido: 0 | 1, sinal: number, z: number) => {
     let [k, pk, miolo, pm, faixa, pf] = [0, 0, 0, 0, 0, 0]
     for (const j of ajustes) {
-      if (j.secao !== secao || j.sinal[sentido] !== sinal) continue
+      if (j.sinal[sentido] !== sinal) continue
       const w = j.peso[sentido] * Math.exp(-(((z - j.z) / (ALCANCE_DO_EXTRA * maisLonge)) ** 2) / 2)
       if (w < 0.01) continue
       // media em que manda o ponto mais perto; um ponto sozinho vale inteiro na altura dele
@@ -156,11 +155,11 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
     }
     return { largura: 1 + (pk && k / pk), miolo: MIOLO + (pm && miolo / pm), faixa: 1 - (pf && faixa / pf) }
   }
-  /** em que parte da disputa esta (x, y), numa secao de meias larguras rx e ry; `secao`: -1 = coroa e tronco, ou qual raiz */
-  const parte = (x: number, y: number, rx: number, ry: number, z: number, secao = -1): 0 | typeof DENTRO | typeof FORA => {
+  /** em que parte da disputa esta (x, y), numa secao de meias larguras rx e ry; `solta`: a raiz ja separada do tronco */
+  const parte = (x: number, y: number, rx: number, ry: number, z: number, solta = false): 0 | typeof DENTRO | typeof FORA => {
     let [mx, my, faixa] = [MIOLO, MIOLO, 1]
-    if (ajustes.length > 0) {
-      const [dx, dy] = [ajusteEm(secao, 0, x < 0 ? -1 : 1, z), ajusteEm(secao, 1, y < 0 ? -1 : 1, z)]
+    if (ajustes.length > 0 && !solta) {
+      const [dx, dy] = [ajusteEm(0, x < 0 ? -1 : 1, z), ajusteEm(1, y < 0 ? -1 : 1, z)]
       ;[rx, ry, mx, my] = [rx * dx.largura, ry * dy.largura, dx.miolo, dy.miolo]
       // perto de um lado manda o ajuste dele; no canto, a media dos dois
       const [vx, vy] = [(x / rx) ** 2, (y / ry) ** 2]
@@ -212,40 +211,31 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
       const l = parte(x, y, afina(-z / maisLonge, MD_NO_COLO) * a, afina(-z / maisLonge, VL_NO_COLO) * b, z)
       if (l !== FORA) r = l === DENTRO && -z > furca - minima ? 0 : l
     }
-    for (const [n, { px, py, pz, de, kx, ky }] of raizes.entries()) {
+    for (const { px, py, pz, de, kx, ky } of raizes) {
       const u = (-z - furca) / (-pz - furca)
       if (u < -0.3 || -z > -pz + ponta) continue
       const v = Math.max(0, u)
       const f = afinaSozinha(v)
-      const l = parte(x - de[0] - v * (px - de[0]), y - de[1] - v * (py - de[1]), f * kx * a, f * ky * b, z, n)
+      const l = parte(x - de[0] - v * (px - de[0]), y - de[1] - v * (py - de[1]), f * kx * a, f * ky * b, z, true)
       if (l === DENTRO && -z <= -pz - ponta) return DENTRO
       if (l !== FORA && r === FORA) r = 0
     }
     return r
   }
-  // a que lado de que secao cada ponto a mais pertence, e o que ele pede ali
+  // o que cada ponto a mais pede no lado do dente em que ele esta. Nas raizes ja separadas, ele
+  // corrige so em volta dele: alargar uma delas pintaria o osso ate a outra
   for (const p of m.extras ?? []) {
     const [x, y, z] = noDente(mm(p))
-    if (z > alto || -z > maisLonge) continue
-    const secoes: { secao: number; x: number; y: number; rx: number; ry: number }[] = []
-    const furca = FURCA * maisPerto
-    if (z > 0) secoes.push({ secao: -1, x, y, rx: a, ry: b })
-    else if (!varias) {
-      const v = z / pontas[0][2]
-      secoes.push({ secao: -1, x: x - v * pontas[0][0], y: y - v * pontas[0][1], rx: afina(v, MD_NO_COLO) * a, ry: afina(v, vlNoColo) * b })
-    } else {
-      if (-z < furca) secoes.push({ secao: -1, x, y, rx: afina(-z / maisLonge, MD_NO_COLO) * a, ry: afina(-z / maisLonge, VL_NO_COLO) * b })
-      else raizes.forEach(({ px, py, pz, de, kx, ky }, secao) => {
-        const v = (-z - furca) / (-pz - furca)
-        if (v < 1) secoes.push({ secao, x: x - de[0] - v * (px - de[0]), y: y - de[1] - v * (py - de[1]), rx: afinaSozinha(v) * kx * a, ry: afinaSozinha(v) * ky * b })
-      })
-    }
-    const comQ = secoes.map((s) => ({ ...s, q: redondo(Math.abs(s.x / s.rx), Math.abs(s.y / s.ry)) })).sort((s, t) => s.q - t.q)
-    if (comQ.length === 0 || comQ[0].q > LONGE_DEMAIS || (!p.dentro && comQ[0].q < MIOLO)) continue
-    const { secao, q, rx, ry, x: sx, y: sy } = comQ[0]
+    if (z > alto || -z >= (varias ? FURCA * maisPerto : maisLonge)) continue
+    const v = Math.max(0, -z / maisLonge)
+    const [rx, ry] = [afina(v, MD_NO_COLO) * a, afina(v, vlNoColo) * b]
+    // o meio do dente de uma raiz segue para a ponta dela; o do tronco, nao
+    const [sx, sy] = varias ? [x, y] : [x - v * pontas[0][0], y - v * pontas[0][1]]
     const [ux, uy] = [Math.abs(sx / rx), Math.abs(sy / ry)]
+    const q = redondo(ux, uy)
+    if (q > LONGE_DEMAIS || (!p.dentro && q < MIOLO)) continue
     const maior = Math.max(ux, uy) || 1
-    const doPonto = { secao, z, sinal: [sx < 0 ? -1 : 1, sy < 0 ? -1 : 1] as [number, number], peso: [ux / maior, uy / maior] as [number, number], largura: 1, miolo: MIOLO, faixa: 1 }
+    const doPonto = { z, sinal: [sx < 0 ? -1 : 1, sy < 0 ? -1 : 1] as [number, number], peso: [ux / maior, uy / maior] as [number, number], largura: 1, miolo: MIOLO, faixa: 1 }
     if (p.dentro) {
       // a divisa passa um pouco alem do ponto, e o miolo chega mais perto dele
       const largura = Math.max(1, q / 0.95)
