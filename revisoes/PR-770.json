@@ -43,5 +43,27 @@
       "Menor: se o apagar for recusado pelo servidor, ou se na ficha a estrutura for achada na lista, ela volta à tela, mas nenhum texto explica por que o que foi descartado continua lá."
     ],
     "quando": "2026-12-28T07:25:38+00:00"
+  },
+  {
+    "pr": 770,
+    "sha": "ec4876da5112bf79bcd020cce6012a3d92d51b9b",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os itens da tarefa e a perda apontada na segunda revisão estão corrigidos; a releitura única, porém, deixa de acontecer num caso, e a estrutura apagada volta a ficar na tela.",
+      "arquitetura": "Segue a organização atual: a regra continua em pinturaPendente.ts e a tela só informa se a pessoa esvaziou o desenho e como apagar.",
+      "seguranca": "Sem acesso novo nem dado exposto: o servidor confere a permissão ao apagar, e na ficha a estrutura achada na lista não é apagada, porque pode ser de um colega.",
+      "desempenho": "Melhorou: com o apagar falhando sempre (500), 4 leituras da lista em 3 minutos nos dois quadros, em vez de 12, e os pontos marcados em outra estrutura ficam.",
+      "qualidade": "A marca de desfeito agora é limpa no fim de cada criação e o reenvio não a consulta; falta reler o exame quando a nova tentativa já não acha a estrutura que tinha sido mandada apagar.",
+      "testes": "O teste novo falha contra a versão anterior do PR, e os 259 dos dois arquivos passam. Nenhum cobre o apagar que chega ao servidor com a resposta perdida.",
+      "regressoes": "Uma, reproduzida com o componente real e ausente na versão anterior do PR: estrutura apagada continua na tela. A bancada não foi repetida nesta versão; passou na anterior (10 de 10)."
+    },
+    "achados": [
+      "IMPEDE: pinturaPendente.ts, desistência. Se o apagar chega ao servidor mas a resposta se perde, a tentativa seguinte não acha mais a estrutura e termina sem reler o exame. A estrutura apagada continua na tela como pintada; o traço seguinte nela é recusado com 'Estrutura não encontrada', não fica guardado, some ao trocar de corte, e o navegador não avisa ao sair. É raro, porque depende de falha de rede no apagar.",
+      "Menor: enquanto o apagar falha e é repetido, a estrutura descartada continua na tela, e o traço feito nela não aparece nem é gravado, sem explicação. A versão anterior do PR já era assim.",
+      "Menor: se o apagar for recusado de vez, ou se na ficha a estrutura for achada na lista, ela volta à tela sem texto que explique por que o descartado continua lá."
+    ],
+    "quando": "2026-12-28T07:35:36+00:00"
   }
 ]
