@@ -887,13 +887,13 @@ export class Cena {
       if (n === nome) continue
       const ligacoes = opcoes.getToolOptions?.(FERRAMENTAS[n])?.bindings ?? []
       if (ligacoes.some((l) => l.mouseButton === B.Primary && l.modifierKey === undefined)) {
-        try { g.setToolPassive(FERRAMENTAS[n]) } catch { /* ferramenta fora deste grupo */ }
+        try { this.semMoverOsPlanos(() => g.setToolPassive(FERRAMENTAS[n])) } catch { /* ferramenta fora deste grupo */ }
       }
     }
     if (nome === 'janela') g.setToolActive(FERRAMENTAS.janela, { bindings: [{ mouseButton: B.Primary }, { mouseButton: B.Secondary }] })
     else if (nome === 'mover') g.setToolActive(FERRAMENTAS.mover, { bindings: [{ mouseButton: B.Primary }, { mouseButton: B.Auxiliary }] })
     else if (nome === 'zoom') g.setToolActive(FERRAMENTAS.zoom, { bindings: [{ mouseButton: B.Primary }, { mouseButton: B.Wheel, modifierKey: tools.Enums.KeyboardBindings.Ctrl }] })
-    else g.setToolActive(FERRAMENTAS[nome], { bindings: [{ mouseButton: B.Primary }] })
+    else this.semMoverOsPlanos(() => g.setToolActive(FERRAMENTAS[nome], { bindings: [{ mouseButton: B.Primary }] }))
     this.ferramenta = nome
   }
 
@@ -910,11 +910,31 @@ export class Cena {
   mostrarLinhas(visivel: boolean) {
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
     if (!g) return
-    try {
-      if (!visivel) g.setToolDisabled(FERRAMENTAS.linhas)
-      else if (this.ferramenta === 'linhas') g.setToolActive(FERRAMENTAS.linhas, { bindings: [{ mouseButton: tools.Enums.MouseBindings.Primary }] })
-      else g.setToolPassive(FERRAMENTAS.linhas)
-    } catch { /* grupo ainda nao montado */ }
+    this.semMoverOsPlanos(() => {
+      try {
+        if (!visivel) g.setToolDisabled(FERRAMENTAS.linhas)
+        else if (this.ferramenta === 'linhas') g.setToolActive(FERRAMENTAS.linhas, { bindings: [{ mouseButton: tools.Enums.MouseBindings.Primary }] })
+        else g.setToolPassive(FERRAMENTAS.linhas)
+      } catch { /* grupo ainda nao montado */ }
+    })
+  }
+
+  /**
+   * RDX-197: ao ser ligada, solta ou mostrada, a ferramenta das linhas leva os tres planos ao
+   * ponto em que eles se cruzam. Em serie gravada em coronal ou sagital, o plano da serie e o
+   * quadro de mesma direcao sao paralelos e nao se cruzam: um era levado ao corte do outro.
+   * A imagem fica onde a pessoa deixou.
+   */
+  private semMoverOsPlanos(fazer: () => void) {
+    const antes = PLANOS_2D.map((p) => this.vp(p)?.getCamera())
+    fazer()
+    PLANOS_2D.forEach((p, i) => {
+      const [v, cam] = [this.vp(p), antes[i]]
+      if (!v?.setCamera || !cam?.focalPoint || !cam.position) return
+      if (Math.hypot(...subtrair(v.getCamera().focalPoint, cam.focalPoint)) < 1e-3) return
+      v.setCamera({ focalPoint: [...cam.focalPoint], position: [...cam.position] })
+      v.render()
+    })
   }
 
   /** "Restaurar ângulos": planos retos de novo, cada um no corte em que estava (RDX-121) */
