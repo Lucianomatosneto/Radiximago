@@ -1,0 +1,27 @@
+{
+  "id": "RDX-211",
+  "titulo": "Linha escudo nos tres planos: ajustes menores da revisao do PR 790",
+  "descricao": "(1) teste de publicar com linha nos tres planos (copiar_escudo); (2) em serie gravada em coronal ou sagital, a lista 'Linha em cada plano', o botao de apagar e a dica do Dente rapido usam o nome interno, e nao planoMostrado; (3) mandar ao servidor so o plano mudado, para duas janelas nao desfazerem a linha uma da outra. Do PR 789: na troca, se a estrutura ja esta vazia, nao perguntar; trocar, Ctrl+Z e recuperar traz os pontos do dente novo.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Cada item com teste que falha antes"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T22:00:50+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
