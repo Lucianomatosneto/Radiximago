@@ -2045,7 +2045,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
             )}
           </div>
         )}
-        <AvisoDasMedidas situacao={guardadas.situacao} aoTentar={() => void guardadas.caderno()?.gravarJa()} />
+        <AvisoDasMedidas situacao={guardadas.situacao} aoTentar={() => void guardadas.caderno()?.gravarJa()} aoLer={() => guardadas.caderno()?.esquecerDescartadas()} />
         {imagemPerdida && <QuedaDaPlaca motivo={imagemPerdida} voltaSozinha={voltaSozinha} aoRecarregarImagem={() => setVezQueAbriu((n) => n + 1)} className={vidro} />}
         {atalhos && (
           <div role="dialog" aria-label={t('atalhos')} className={`absolute left-1/2 top-1/2 z-20 w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-2xl p-5 ${vidro} bg-slate-950/70`}>
