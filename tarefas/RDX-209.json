@@ -1,0 +1,27 @@
+{
+  "id": "RDX-209",
+  "titulo": "Pintura demora a aparecer ao trocar de corte, sem aviso",
+  "descricao": "Teste do Luciano na v212, item 5: 0,7 a 0,9 s em geral, as vezes mais de 3 s, e parece que o corte nao foi pintado. A RDX-180 ja adianta ate 4 cortes de cada lado; medir por que nao basta depois do Dente rapido, que grava dezenas de cortes de uma vez.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Tinta em ate 0,3 s ao passar corte a corte na bancada com servidor lento, ou aviso de carregamento da pintura"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T15:58:25+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
