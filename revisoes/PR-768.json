@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 768,
+    "sha": "01889458d03e3d09732ed5746d71e3fdf3069727",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Sair avisa que está salvando e a edição do texto da seta pode ser cancelada; mas o critério 'medida nunca é gravada na conta de outra pessoa' ainda falha quando o caderno da série já tem dono de uma abertura anterior.",
+      "arquitetura": "Reaproveita sessao.ts e o caderno existente, sem peça nova; falta o dono acompanhar as medidas de cada abertura, e não só o caderno.",
+      "seguranca": "Nenhum acesso novo no servidor e nada gravado no navegador; resta a mistura de medidas entre pessoas na mesma página, descrita nos achados.",
+      "desempenho": "Sem pedido a mais ao servidor: a pessoa confirmada vem da resposta que as telas já pedem.",
+      "qualidade": "Código curto e comentado; em abrir(), a pessoa confirmada só é usada se o caderno ainda não tem dono, e por isso um dono antigo prevalece sobre quem está na página.",
+      "testes": "Os 5 casos do PR para dono, Sair e seta foram conferidos: os que provam a mudança falham com o código anterior; nenhum cobre a série já aberta antes por outra pessoa com a lista falhando.",
+      "regressoes": "222 testes da Estação, da cena e do caderno passam e o tsc está limpo; em caso raro (nenhuma pessoa confirmada na página), reabrir a série agora descarta medidas da própria pessoa, o que antes não acontecia."
+    },
+    "achados": [
+      "IMPEDE: uma pessoa abre a série; outra entra na mesma página, abre a mesma série com a lista falhando, mede e fecha; a primeira volta e abre: as medidas da segunda são gravadas na conta da primeira. Ocorre também quando a primeira só abriu com a lista falhando. O defeito já existia, mas é o que o critério da tarefa proíbe.",
+      "IMPEDE (mesma causa): a segunda pessoa, já confirmada na página, mede com a lista falhando, fecha e reabre a série; quando o servidor volta, as medidas dela somem sem aviso. Também já existia.",
+      "Menor: sem pessoa confirmada na página e com a série reaberta, as medidas da própria pessoa são descartadas sem aviso (antes eram gravadas). Nas telas atuais a sessão é confirmada antes de abrir a Estação, então é raro; convém avisar.",
+      "Menor: sem pessoa confirmada e sem reabrir a série, se a sessão passar a ser de outra pessoa, as medidas ainda vão para ela. Mesma raridade do item anterior.",
+      "Menor (por leitura): o botão Sair nunca volta ao normal. Se a gravação falhar e a pessoa escolher ficar na página quando o navegador perguntar, ele segue desativado e dizendo 'Salvando e saindo…'.",
+      "Observação: Ctrl+Z continua sem desfazer a edição do texto da seta; está registrado como limite e o critério pede só o cancelamento."
+    ],
+    "quando": "2026-12-28T05:58:25+00:00"
+  }
+]
