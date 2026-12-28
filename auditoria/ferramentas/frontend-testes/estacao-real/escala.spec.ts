@@ -67,3 +67,34 @@ test('RDX-057: exame sem tamanho de pixel abre; na mesma altura mede em px, e de
   await page.getByRole('button', { name: /perfil/i }).first().click()
   await expect(page.getByRole('img', { name: /^Densidade ao longo de [\d.]+,\d px$/ })).toBeVisible()
 })
+
+// RDX-146: a letra de baixo tem fundo e tapava o meio da barra em quadro baixo
+test('RDX-146: a letra de baixo não tapa a barra de escala, com e sem a marca', async ({ page }) => {
+  let confirmada = true
+  await page.route('**/calibracao/serie/*', (r) => r.fulfill({
+    headers: { 'Access-Control-Allow-Origin': new URL(page.url()).origin, 'Access-Control-Allow-Credentials': 'true' },
+    json: { calibracao: null, confirmada },
+  }))
+  await page.setViewportSize({ width: 1100, height: 560 })
+  for (confirmada of [true, false]) {
+    await abrir(page)
+    for (const plano of ['axial', 'sagital', 'coronal']) {
+      const q = page.locator(`[data-plano="${plano}"]`)
+      await expect(q.locator('svg text').filter({ hasText: /^[\d.]+ [cm]m/ })).toHaveCount(1)
+      const r = await page.evaluate((p) => {
+        const doQuadro = document.querySelector(`[data-plano="${p}"]`)!
+        let dono: Element = doQuadro
+        while (!dono.querySelector('[data-letra="baixo"]')) dono = dono.parentElement!
+        const letra = dono.querySelector('[data-letra="baixo"]')!.getBoundingClientRect()
+        // as linhas da barra (a comprida e os riscos): perto do pe do quadro e deitadas ou curtas
+        const quadro = doQuadro.getBoundingClientRect()
+        const barra = Array.from(doQuadro.querySelectorAll('svg.svg-layer line[id*="scaleline"], svg.svg-layer line')).map((l) => l.getBoundingClientRect())
+          .filter((b) => b.height < 14 && b.top > quadro.bottom - 60)
+        return { altura: quadro.height, barra: barra.length, tapadas: barra.filter((b) => b.left < letra.right && b.right > letra.left && b.bottom > letra.top && b.top < letra.bottom).length }
+      }, plano)
+      expect(r.barra, `${plano}: a barra foi achada`).toBeGreaterThan(0)
+      expect(r.tapadas, `${plano}, ${r.altura} de altura`).toBe(0)
+    }
+    await foto(page, `rdx-146-${confirmada ? 'calibrado' : 'nao-calibrado'}`)
+  }
+})

@@ -43,6 +43,11 @@ export function tamanhoDaBarra(doMotor: number, mmNaLargura: number, larguraPx: 
 /** Quadro tao estreito que a barra viraria um toco, ou ficaria sem o texto: ela some inteira (RDX-154). */
 export const escalaCabe = (larguraPx: number, comMarca: boolean) => !(larguraPx > 0) || larguraPx >= larguraDoTextoDaEscala(comMarca) + 80
 
+/** a letra de baixo ocupa os ultimos 20 pontos, no meio do quadro, como a barra */
+const LUGAR_DA_LETRA = 24
+/** sobe a barra para a segunda linha do texto caber, e nunca a deixa atras da letra de baixo (RDX-146) */
+export const alturaDaBarra = (y: number, alturaPx: number, comMarca: boolean) => Math.min(comMarca ? y - 14 : y, alturaPx - LUGAR_DA_LETRA)
+
 /** leva a barra para a esquerda o bastante para o texto, que fica a direita dela, caber */
 export function encostarBarra(barra: Ponto[], larguraPx: number, comMarca: boolean): Ponto[] {
   const [inicio, fim] = [Math.min(...barra.map((p) => p[0])), Math.max(...barra.map((p) => p[0]))]
