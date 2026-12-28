@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 785,
+    "sha": "2fcad44bf5dedc1d38d1c4c9adca55d94f3e4106",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Revisor separado (agente Claude que não escreveu o código)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O critério da RDX-197 está atendido: no motor real, nas séries axial, coronal e sagital, mostrar as linhas deixa cada plano no corte em que estava. O PR também corrige o mesmo pulo ao trocar de ferramenta, defeito real da mesma causa, mas essa parte ficou sem teste que a prove (ver testes).",
+      "arquitetura": "Li cena.ts e o CrosshairsTool.js do motor: o salto vem de _computeToolCenter com updateViewportCameras=true. semMoverOsPlanos fica na classe Cena, num só lugar, e usa getCamera/setCamera como irPara e voltarAosCortes. Sem dependência nova e sem OHIF.",
+      "seguranca": "Só câmera da tela, bancada de teste e série sintética gerada por código. Nenhum acesso, dado pessoal, segredo, anonimização ou arquivo original é tocado.",
+      "desempenho": "Lê 3 câmeras por troca e só redesenha o plano que saiu do lugar mais de 0,001 mm. Pela leitura, não há custo relevante; não medi tempo.",
+      "qualidade": "Código curto e comentado pelo motivo; trata quadro ausente e grupo não montado. npx tsc --noEmit sem erro.",
+      "testes": "linhas.spec passa 3/3 com a correção. Sem nenhuma correção, falham coronal e sagital (coronal 60 vira 91). MAS, retirando só os dois usos de semMoverOsPlanos em escolherFerramenta, linhas.spec continua 3/3 verde: o laço de Distância/Linhas roda com as linhas à mostra, caso em que não há pulo. O defeito dessa parte existe com as linhas OCULTAS: ocultar, escolher Distância, levar o axial a 41 e escolher Linhas. Sem essa parte, o coronal vai de 60 a 80 (série coronal) e o sagital de 60 a 80 (série sagital); com ela, ficam em 60. Falta esse caso no teste. Conferi por amostra a geometria de cortes_sagitais contra o volume: correta. Não rodei a suíte inteira nem o pytest.",
+      "regressoes": "Bancada: posicao, lista-24-12 e recorte 10/10; vitest estacao-cena e estacao 219/219. Sondas minhas (já removidas) nas séries axial, coronal, sagital e inclinada, com e sem giro, zoom e deslocamento: câmeras idênticas ao trocar de ferramenta e ao ocultar/mostrar; desfazer e refazer ângulo preservados; toolCenter igual ao cruzamento dos planos nas séries axial e inclinada; com a carga em andamento (27 de 120 cortes, série coronal) nada se moveu até o fim e não houve erro de página. Não testei em placa de vídeo real."
+    },
+    "achados": [
+      "IMPEDE: a parte de escolherFerramenta (cena.ts, linhas 890 e 896) não é provada por teste; retirá-la deixa linhas.spec verde. Correção pedida: em linhas.spec.ts, nas séries coronal e sagital, ocultar as linhas, escolher Distância, mudar o corte axial, escolher Linhas e conferir que os outros dois planos não mudaram. O código não precisa mudar.",
+      "Menor: o comentário do teste ('trocar de ferramenta e voltar liga e solta a mesma ferramenta das linhas') sugere uma cobertura que o laço não dá com as linhas à mostra.",
+      "Menor, de antes do PR: com as linhas ocultas, escolher outra ferramenta e voltar a Linhas religa a ferramenta das linhas no motor, mas o botão continua dizendo que estão ocultas (aria-pressed=false). Vale tarefa própria.",
+      "Menor, fora da mudança: em série coronal ou sagital com linhas giradas, depois de desfazer/refazer o ângulo o toolCenter do motor ficou a mais de 100 mm do ponto de referência (até 374 mm na sonda). As câmeras não mudam, mas girarLinhas usa esse centro, e um giro seguinte pode levar a imagem para longe. Esse efeito é hipótese pela leitura, não reproduzi. Vale tarefa própria."
+    ],
+    "quando": "2026-12-28T14:39:27+00:00"
+  }
+]
