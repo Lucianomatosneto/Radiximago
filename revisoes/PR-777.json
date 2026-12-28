@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 777,
+    "sha": "de306d531e1ca1f3f37bb6ef767b27093f90657f",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 777)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O aviso agora permanece depois da lista relida, as teclas 1 a 9 dizem para esperar e os três testes pedidos existem; mas o aviso novo afirma que a troca valeu em dois casos em que ela não valeu (reproduzidos por sonda, ver achados 1 e 2).",
+      "arquitetura": "Reaproveita o estado comum `renomeando` (só ganhou `de`), os avisos já existentes e o texto Comum.fecharAviso; nenhuma dependência nova. A decisão entre 'valeu' e 'sumiu' (PintorSegmentacao.tsx, trocaSemLinha e linha 2635) usa só os nomes da lista, sem guardar qual foi o erro nem se o nome novo já existia.",
+      "seguranca": "Só telas, textos e testes: nenhuma rota, permissão ou dado novo; os nomes aparecem como texto do React, sem HTML. Não afeta anonimização.",
+      "desempenho": "Leitura do código: acrescenta uma busca simples na lista de estruturas por desenho da tela e nenhum pedido ao servidor. Não medi.",
+      "qualidade": "Reprova aqui: o erro 409 (nome já existe), o 404 e as recusas antes do envio são tratados como 'resposta perdida'. Textos nos 4 idiomas conferidos: variáveis iguais e sem apóstrofo reto nas frases novas; `tsc --noEmit` sem erros e i18n.test.tsx com 33 aprovados.",
+      "testes": "Executei pintor-segmentacao.test.tsx inteiro: 167 aprovados. Com o componente de redesign-ui, 5 testes falham (os 3 casos da tecla 1, 'sumiu' e a tela separada). O de Propagar passa sem a mudança, pois o comportamento já existia, mas falha se a trava da linha 1506 for retirada. O da seção falha quando nenhum caminho pede a seção de novo (linhas 437 e 1102 retiradas); ver achado 5. Nenhum teste cobre nome novo que já existia no exame. Não rodei a suíte inteira nem a bancada com motor de imagem real.",
+      "regressoes": "Na radiografia o aviso novo não aparece (qual é número) e a tecla segue igual (nasceNoTraco falso), por leitura do código. Nos quadros, os testes existentes do arquivo continuam passando; 502 sem a troca aplicada mantém o campo e o erro na linha (sonda)."
+    },
+    "achados": [
+      "1. GRAVE, reproduzido, um só usuário: o exame tem 'Dente 36' (um corte) e 'Raiz'. Trocar 'Dente 36' para 'Raiz' recebe 409 'Já existe' e o campo fica aberto. Em seguida, 'Apagar só deste corte' em 'Dente 36'. A tela passa a dizer: 'A resposta se perdeu no caminho, mas a troca valeu: “Dente 36” agora se chama “Raiz”'. É falso: a resposta chegou, a troca foi recusada e a pintura foi apagada. A pessoa pode achar que o desenho está dentro de 'Raiz'.",
+      "2. GRAVE, reproduzido: 'Raiz' já existia e outra aba apagou 'Dente 36'. A troca recebe 404 (o servidor confere a existência antes do nome repetido, segmentacoes_apagadas.py, renomear_estrutura) e a tela diz a mesma frase falsa. A pintura foi apagada, e não renomeada.",
+      "3. Sugestão de correção: só mostrar o aviso fora da linha quando a troca foi enviada e o erro foi 404, 5xx ou sem resposta (o mesmo critério de relerExame); só dizer 'valeu' se o nome novo NÃO existia na lista antes do envio. Um 404 é uma resposta que chegou: mesmo com o nome novo na lista, o texto 'a resposta se perdeu' não é verdade (foi outra aba). O teste 'já mudou em outra aba' (404) hoje fixa essa frase inexata. Acrescentar testes dos achados 1 e 2.",
+      "4. Menor, por leitura, não reproduzido: nas recusas antes do envio (`impede`: conflito aberto, outra mudança em andamento) o erro é gravado sem `de`. Se a estrutura sair da lista depois, o aviso sai com o nome vazio: '“” não está mais neste exame'. A correção do achado 3 resolve também.",
+      "5. Menor: o teste da seção prova o efeito (falha se a seção não for pedida de novo), mas não prende a linha 437, a escrita para o 'pintor de outro corte': sem ela o teste passa, porque a linha 1102 também pede a seção quando o contador de gravações sobe. Só falha tirando as duas. Não exige mudança."
+    ],
+    "quando": "2026-12-28T11:23:24+00:00"
+  }
+]
