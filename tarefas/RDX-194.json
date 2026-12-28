@@ -1,0 +1,27 @@
+{
+  "id": "RDX-194",
+  "titulo": "Foto do 3D: caso raro que nao espera o detalhe, e aviso fora do painel",
+  "descricao": "Achados menores da revisao do PR 771. (1) detalheDo3dPronto: se a medicao antiga termina entre aliviarSeVaiCrescer e medirSeCresceu, a foto sai no detalhe leve; continuar esperando enquanto 'aliviado' estiver ligado, com teste. (2) A foto pedida pela barra ou pelo menu Salvar, com o painel 3D fechado, espera sem aviso.",
+  "prioridade": "P4",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "os dois pontos com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T08:39:51+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
