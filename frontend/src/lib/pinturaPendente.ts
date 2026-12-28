@@ -221,8 +221,11 @@ interface ComTraco {
   criar: (mascara: string) => Promise<Segmentacao>
   /** a resposta pode ter se perdido no caminho, e criar de novo deixaria duas */
   procurar: (mascara: string) => Promise<Segmentacao | undefined>
-  /** a pessoa desistiu com o pedido ja a caminho: a estrutura que nasceu mesmo assim sai */
-  apagar: (id: number) => Promise<unknown>
+  /** a pessoa desistiu com o pedido ja a caminho: a estrutura que nasceu mesmo assim sai.
+   *  `achada`: reconhecida na lista, e nao pela resposta da criacao */
+  apagar: (id: number, achada: boolean) => Promise<unknown>
+  /** a pessoa desfez tudo enquanto a estrutura nascia: se ela for recusada, nao ha o que guardar */
+  esvaziou?: () => boolean
 }
 interface PorCriar {
   lugar: LugarDaPintura
@@ -280,9 +283,11 @@ export function criarComTraco(l: LugarDaPintura, t: ComTraco): Promise<Segmentac
           }
           // uma tentativa anterior pode ter chegado ao servidor, mesmo sem a resposta voltar
           let nova = falhou ? await t.procurar(mascara) : undefined
+          const achada = nova !== undefined
           if (!este.desistiu) nova ??= await t.criar(mascara)
           if (este.desistiu) {
-            if (nova) await t.apagar(nova.id)
+            // a tela ja releu o exame ao desistir; sem reler agora, ela mostraria a que saiu
+            if (nova) await t.apagar(nova.id, achada).finally(conferirExameDeNovo)
             throw Object.assign(new Error('desistiu'), { status: 400 })
           }
           if (!nova) throw new Error('sem resposta') // nao acontece: criar devolve ou lanca
@@ -304,7 +309,7 @@ export function criarComTraco(l: LugarDaPintura, t: ComTraco): Promise<Segmentac
         }
       }
     } catch (e) {
-      if (este.desistiu) { if (porCriar.get(chave) === este) porCriar.delete(chave) }
+      if (este.desistiu || t.esvaziou?.()) { if (porCriar.get(chave) === este) porCriar.delete(chave) }
       else Object.assign(este, { situacao: 'recusada', motivo: (e as { outraPessoa?: boolean }).outraPessoa ? undefined : (e as Error).message, mascara: t.mascara() })
       throw e
     }

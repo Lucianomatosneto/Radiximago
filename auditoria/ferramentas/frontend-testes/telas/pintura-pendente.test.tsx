@@ -1465,7 +1465,7 @@ describe('criar já com a pintura', () => {
     desistirDaPintura(aviso)
     chegar(nova)
     await fim
-    expect(apagar.mock.calls).toEqual([[9]])
+    expect(apagar.mock.calls).toEqual([[9, perdida]])
     expect(criar).toHaveBeenCalledTimes(perdida ? 1 : 2)
     expect(recusado()).toEqual([])
   })

@@ -1921,6 +1921,42 @@ describe('nos quadros da Estação', () => {
     expect(avisaAoSair()).toBe(false)
   })
 
+  it.each([
+    ['outra estrutura nova escolhida', async () => {
+      fireEvent.click(screen.getByText('usar o sagital'))
+      fireEvent.change(screen.getByRole('combobox', { name: 'Tipo de estrutura' }), { target: { value: 'lesao' } })
+      criar()
+    }],
+    ['o exame relido', () => act(async () => { conferirExameDeNovo(); await new Promise((ok) => setTimeout(ok, 150)) })],
+  ])('RDX-097: recusada com %s no meio: o desenho não se perde em silêncio', async (_n, noMeio) => {
+    const { s } = await montarQuadros([], { 'POST /segmentacoes-pessoais/ficha/1': { status: 422, corpo: { detail: 'Limite.' } } })
+    const soltar = segurarCriacao()
+    criar()
+    tracar('axial', [[50, 20], [55, 20]])
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    await noMeio()
+    await soltar()
+    expect(await screen.findByRole('alert', { name: 'Pintura não salva' })).toBeTruthy()
+    expect(avisaAoSair()).toBe(true)
+  })
+
+  it('RDX-097: desistir quando a estrutura já tinha chegado ao servidor: ela sai de lá e da tela', async () => {
+    let noBanco: Record<string, unknown>[] = []
+    await montarQuadros([], {
+      'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens: noBanco } }),
+      'DELETE /segmentacoes-pessoais/*': () => { noBanco = []; return { corpo: { ok: true } } },
+      'POST /segmentacoes-pessoais/ficha/1': (p) => { noBanco = [{ ...SEG, id: 93, ...(p.corpo as object) }]; return { status: 503, corpo: {} } }, // a resposta se perde
+    })
+    criar()
+    tracar('axial', [[50, 20], [55, 20]])
+    const aviso = await screen.findByRole('alert', { name: 'Pintura não salva' })
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Descartar' }))
+    fireEvent.click(within(aviso).getAllByRole('button', { name: 'Descartar' })[0])
+    await waitFor(() => expect(noBanco).toHaveLength(0))
+    await waitFor(() => expect(screen.queryByText(/Pintadas neste corte \([1-9]/)).toBeNull())
+    await waitFor(() => expect(pintados(document.querySelector('[data-camada-pintura="axial"] canvas') as HTMLCanvasElement)).toBe(0))
+  })
+
   it('RDX-097: pontos marcados numa estrutura que já existe continuam quando outra termina de nascer no mesmo quadro', async () => {
     const { s } = await montarQuadros([{ ...SEG, nome: 'Osso', plano: 'axial', corte: 35 }])
     const soltar = segurarCriacao()
