@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "So aparece o Desfazer da estrutura aberta; ao voltar a outra, o dela reaparece; Recomecar mantem 3 raizes; texto novo nos 4 idiomas"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 791,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-28T22:29:29+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "em_testes: no PR 791, junto com a RDX-209"
+    },
+    {
+      "quando": "2026-12-28T22:29:31+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "em_revisao: no PR 791"
     }
   ]
 }
