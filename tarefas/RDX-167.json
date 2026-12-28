@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "cada item corrigido com teste ou justificado"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 778,
-  "evidencias": [],
+  "evidencias": [
+    "7 verificacoes verdes e revisao separada aprovada na 5a versao; item 6 justificado no README"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-28T11:34:12+00:00",
       "quem": "Rodada Radix 2026-12-28 06h",
       "o_que": "em_revisao: PR 778 aberto; revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-28T12:17:17+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "concluida: PR 778 integrado em redesign-ui, sha aa5593a5e7394ecb52424d32b055a9bd706285c5"
     }
   ]
 }
