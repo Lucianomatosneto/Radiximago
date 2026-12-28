@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "permissoes",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Cada acao sobre o exame alcanca so os cortes que a pessoa pode mudar; testes com serie de donos diferentes"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 765,
-  "evidencias": [],
+  "evidencias": [
+    "PR 765, sha ac8d7588; 12 testes novos (11 falham sem a mudanca); suite do servidor local 1995 passaram; revisao separada aprovada na 2a versao; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-28T04:56:10+00:00",
       "quem": "Rodada Radix 2026-12-28 01h",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-28T05:26:08+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "concluida: integrado em redesign-ui; nao publicado"
     }
   ]
 }
