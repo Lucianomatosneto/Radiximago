@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "a carga volta a 16 pedidos mesmo com um corte travado, com teste"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 774,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-28T09:58:57+00:00",
       "quem": "Rodada Radix 2026-12-28 06h",
       "o_que": "em_testes: codigo e testes prontos no ramo tarefa/rdx-130-corte-travado; bancada: sem a correcao a carga para em 21 de 80 cortes"
+    },
+    {
+      "quando": "2026-12-28T09:59:19+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "em_revisao: PR 774 aberto; revisao separada pedida"
     }
   ]
 }
