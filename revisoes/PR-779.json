@@ -20,5 +20,26 @@
       "Menor: o ponto (1) não tem teste próprio, e a linha do README não diz que ele já estava corrigido. Não consegui ler a descrição do PR; se a justificativa não estiver lá, registre-a na fila. Não reproduzi o travamento antigo."
     ],
     "quando": "2026-12-28T12:15:41+00:00"
+  },
+  {
+    "pr": 779,
+    "sha": "d556e6491e48bddc2b8591893ab70c41f181a309",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 779)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-171: nome inteiro nas duas listas, e 3D, Publicar e lixeira descem juntos. RDX-183: (1) já corrigido, conferido por leitura e histórico (commit 3c496862, em redesign-ui) e justificado na descrição do PR; (2) mantida a ordem do nome, com justificativa que confere com a ordenação por chave no código; (3) H ignorada durante pincel, laço, linha escudo e, agora, arraste de ponto.",
+      "arquitetura": "Mudança contida em PintorSegmentacao.tsx. A condição de traço em andamento agora cobre também o ponto arrastado, como `recarregar` já fazia. Contra redesign-ui, já com o PR 778, só 4 arquivos mudam.",
+      "seguranca": "Lida a mudança inteira: só aparência e tecla na tela, testes e uma linha de documentação; não toca acesso, dados pessoais, anonimização nem servidor.",
+      "desempenho": "Lido: comparações simples ao apertar H e um elemento a mais por linha da lista; nenhuma consulta nova. Não foi medido.",
+      "qualidade": "Código claro; `npx tsc --noEmit` sem erro nesta versão. A perda silenciosa da correção do ponto, achada na revisão anterior, foi resolvida.",
+      "testes": "Executados nesta versão: pintor-segmentacao.test.tsx (186 passaram) e a bancada nome-da-estrutura (2 passaram). Sem a condição do ponto, o teste novo falha; sem o grupo dos botões, a bancada falha com 'Continuar aqui' e 'Continuer sur cette coupe'. Na versão anterior, os testes do H no traço e do nome cortado também falharam sem a correção. Suíte inteira não executada.",
+      "regressoes": "Os testes RDX-174 da tecla H passam nesta versão. Sondas feitas na versão anterior, não repetidas: H mantido depois de soltar o botão (pincel e laço) esconde na repetição da tecla e volta ao soltar; toque cancelado não prende H; quadros axial e sagital (simulados) funcionam. O coronal não foi testado à parte: usa o mesmo código."
+    },
+    "achados": [
+      "Menor: as telas não foram abertas em inglês, espanhol ou francês; a bancada simula os textos mais compridos trocando o texto do botão. A descrição do PR declara esse limite, mas também afirma 'em nenhum idioma', o que só foi provado com textos simulados.",
+      "Menor: o ponto (1) não tem teste próprio; está justificado pelo commit anterior, e o travamento antigo não foi reproduzido nesta revisão."
+    ],
+    "quando": "2026-12-28T12:22:07+00:00"
   }
 ]
