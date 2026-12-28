@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Em arcadas sinteticas, dente superior, inferior e molar saem inteiros, sem sair da linha escudo nem dos cortes dela; Dice registrado, tambem com raiz e osso de tons iguais",
     "No maximo 10 s em volume de 512 x 512 x 400, com andamento e cancelamento"
   ],
   "responsavel": "Rodada Radix 2026-12-27 20h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-28T02:09:17+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 762,
@@ -58,6 +58,11 @@
       "quando": "2026-12-28T01:16:50+00:00",
       "quem": "Rodada Radix 2026-12-27 20h",
       "o_que": "em_revisao: Suite das telas: 2954 passaram. 2a revisao pedida para 741f935d"
+    },
+    {
+      "quando": "2026-12-28T02:09:17+00:00",
+      "quem": "Rodada Radix 2026-12-27 20h",
+      "o_que": "em_desenvolvimento: 2a revisao reprovou 741f935d (dois pontos a mais viravam pedaco solto); corrigido com teste, 32 testes passam; 3a revisao"
     }
   ]
 }
