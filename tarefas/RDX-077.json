@@ -5,14 +5,14 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "causa identificada com medicao; travamento reduzido ou justificado; tempos registrados mesmo quando o teste reprova"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-28 01h",
+  "reservada_em": "2026-12-28T05:37:42+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-28T05:37:38+00:00",
       "quem": "Rodada Radix 2026-12-28 01h",
       "o_que": "planejada: clara e com criterio"
+    },
+    {
+      "quando": "2026-12-28T05:37:42+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
