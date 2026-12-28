@@ -66,7 +66,7 @@ function MiniaturaMomento({ id, alt }: { id: number; alt: string }) {
   return src ? <img src={src} alt={alt} className="h-12 w-12 shrink-0 rounded-md bg-black object-cover" /> : <span className="h-12 w-12 shrink-0 rounded-md bg-black/50" />
 }
 
-export default function MelhoresMomentos({ serie, pronto, capturar, aoSalvarNaPasta }: { serie: string | null; pronto: boolean; capturar: () => Captura | null; aoSalvarNaPasta?: () => void }) {
+export default function MelhoresMomentos({ serie, pronto, porQueNao, capturar, aoSalvarNaPasta }: { serie: string | null; pronto: boolean; /** o que falta para registrar */ porQueNao?: 'carregando' | 'detalhe3d'; capturar: () => Captura | null; aoSalvarNaPasta?: () => void }) {
   const t = useTranslations('Estacao.momentos')
   const tPlano = useTranslations('Estacao.plano')
   const [itens, setItens] = useState<Momento[]>([])
@@ -193,10 +193,13 @@ export default function MelhoresMomentos({ serie, pronto, capturar, aoSalvarNaPa
     <div className="space-y-2">
       <p className="text-[11px] leading-relaxed text-slate-400">{t('dica')}</p>
       {!rascunho ? (
+        <>
         <button type="button" onClick={iniciar} disabled={!pronto || !serie} className={BOTAO_PRINCIPAL}>
           <Camera aria-hidden="true" className="h-4 w-4" />
           {t('registrar')}
         </button>
+        {!pronto && porQueNao && <p role="status" className="mt-1.5 text-[11px] leading-relaxed text-slate-300">{t(`espera_${porQueNao}`)}</p>}
+        </>
       ) : (
         <div role="group" aria-label={t('novo')} className="space-y-1.5 rounded-lg border border-white/10 bg-black/25 p-2 text-xs">
           <p className="text-slate-300">

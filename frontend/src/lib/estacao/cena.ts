@@ -486,6 +486,7 @@ export class Cena {
         // apareciam no tamanho novo quando o 3D, bem mais demorado, terminava
         const planos = mudaram.filter((p) => p !== 'tresD')
         if (mudaram.length > 0) this.segurar3d()
+        if (mudaram.includes('tresD')) this.aliviarSeVaiCrescer()
         motor.resize(false, true)
         if (planos.length > 0) motor.renderViewports(planos)
         quadro = requestAnimationFrame(() => {
@@ -522,10 +523,27 @@ export class Cena {
     tentar()
   }
 
-  /** RDX-111: 3D bem maior pesa mais: mede a placa de novo antes de dar o detalhe todo */
+  /** RDX-111: 3D bem maior pesa mais: mede a placa de novo antes de dar o detalhe todo.
+   *  RDX-125: bem menor pesa menos: o que ficou simples pode chegar a qualidade total */
   private medirSeCresceu() {
-    if (this.tresDPronto && this.areaMedida !== null && this.pontosDo3d() > this.areaMedida * CRESCEU) this.refinar3d()
+    if (!this.tresDPronto || this.areaMedida === null) return
+    const pontos = this.pontosDo3d()
+    const encolheu = this.parouSimples && pontos > 0 && pontos * CRESCEU < this.areaMedida
+    if (this.aliviado || encolheu || pontos > this.areaMedida * CRESCEU) this.refinar3d()
   }
+  /**
+   * RDX-125: o detalhe que a placa aguenta no quadro pequeno pode ser demais no grande. Volta ao
+   * leve ANTES do primeiro desenho no tamanho novo; depois dele, `medirSeCresceu` mede de novo.
+   */
+  private aliviarSeVaiCrescer() {
+    if (!this.tresDPronto || this.areaMedida === null) return
+    const { clientWidth, clientHeight } = this.elementos.tresD ?? { clientWidth: 0, clientHeight: 0 }
+    if (clientWidth * clientHeight * (window.devicePixelRatio || 1) ** 2 <= this.areaMedida * CRESCEU) return
+    this.vezRefino++ // a medicao em andamento era do tamanho de antes
+    this.aliviado = true
+    this.amostrar3d(Math.max(this.amostras3d, AMOSTRAS_INICIAIS))
+  }
+  private aliviado = false
 
   /**
    * O motor e o cubo de orientacao pedem o desenho do 3D assim que ele muda de tamanho.
@@ -1400,6 +1418,7 @@ export class Cena {
     this.amostras3d = fina ? 0.5 : 1
     if (!this.tresDPronto) return
     this.vezRefino++ // a escolha da pessoa vale na hora, sem os passos do inicio
+    this.aliviado = false
     this.areaMedida = null
     this.amostrar3d(this.amostras3d)
     this.ouvintes.ao3dDetalhe?.('total')
@@ -1411,6 +1430,8 @@ export class Cena {
     this.aplicarRecorte()
   }
 
+  /** a placa nao aguentou a qualidade total no tamanho medido */
+  private parouSimples = false
   private pontosDo3d() {
     const tela = (this.vp('tresD') as unknown as { canvas?: HTMLCanvasElement } | null)?.canvas
     return (tela?.width ?? 0) * (tela?.height ?? 0)
@@ -1418,6 +1439,7 @@ export class Cena {
 
   /** RDX-111: recomeca do 3D leve (ao abrir, e quando o quadro cresce: mais pontos pesam mais) */
   private refinar3d() {
+    this.parouSimples = this.aliviado = false
     this.areaMedida = this.pontosDo3d()
     this.ouvintes.ao3dDetalhe?.('melhorando')
     this.amostrar3d(Math.max(this.amostras3d, AMOSTRAS_INICIAIS))
@@ -1442,7 +1464,7 @@ export class Cena {
       const previsto = () => (anterior === null || ms === Infinity ? ms * 2 : ms + 2 * Math.max(0, ms - anterior))
       if (previsto() > TETO_DESENHO_MS) ms = Math.min(ms, await medir()) // confere antes de desistir
       if (parou()) return
-      if (previsto() > TETO_DESENHO_MS) { this.ouvintes.ao3dDetalhe?.('simples'); return }
+      if (previsto() > TETO_DESENHO_MS) { this.parouSimples = true; this.ouvintes.ao3dDetalhe?.('simples'); return }
       anterior = ms
       atual = Math.max(this.amostras3d, atual / 2)
       this.amostrar3d(atual)
@@ -1452,7 +1474,12 @@ export class Cena {
 
   /** para a foto e o video do 3D nao sairem com o detalhe pela metade */
   detalheDo3dPronto(): Promise<void> {
-    return Promise.race([this.refino, new Promise<void>((ok) => { setTimeout(ok, ESPERA_DETALHE_MS) })])
+    // se o quadro mudar de tamanho durante a espera, o detalhe recomeca: espera o novo tambem (RDX-125)
+    const esperar = async () => {
+      let visto: Promise<void> | null = null
+      while (visto !== this.refino) { visto = this.refino; await visto }
+    }
+    return Promise.race([esperar(), new Promise<void>((ok) => { setTimeout(ok, ESPERA_DETALHE_MS) })])
   }
 
   /**

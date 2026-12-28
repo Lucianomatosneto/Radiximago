@@ -4597,6 +4597,8 @@
       "fino": "3D fino",
       "finoDica": "Mais amostras por raio: mais nítido, um pouco mais lento",
       "simples": "3D com menos detalhe, também nas fotos e nos vídeos, para não travar a placa de vídeo.",
+      "foto_esperando": "Melhorando o detalhe do 3D antes da foto…",
+      "foto_escondido": "O 3D não está na tela. Escolha um layout que o mostre e tente de novo.",
       "simplesBotao": "Usar qualidade total",
       "simplesDica": "Pode travar a placa de vídeo em computadores mais simples",
       "foto": "Foto do 3D (PNG)",
@@ -4840,6 +4842,8 @@
     "medidasEducacional": "Uso educacional: as medidas do Rádix não são validadas para planejamento cirúrgico ou decisão clínica.",
     "momentos": {
       "dica": "Registre o corte que importa: a imagem do quadro escolhido, com plano, corte e posição. Só você vê; dá para incluir na prancha.",
+      "espera_carregando": "Disponível quando o exame terminar de carregar.",
+      "espera_detalhe3d": "Disponível quando o 3D terminar de ganhar detalhe. Se ele não estiver na tela, mostre-o ou escolha outro plano.",
       "registrar": "Registrar este momento",
       "salvarPasta": "Salvar na Pasta do exame",
       "salvarPastaDica": "Salva estes ângulos como um item na Pasta do exame; depois você gera a prancha em PDF por lá.",
