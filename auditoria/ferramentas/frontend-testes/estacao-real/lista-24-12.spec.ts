@@ -121,6 +121,8 @@ test('a falha do ZIP aparece com o menu Salvar fechado', async ({ page }) => {
 })
 
 test('RDX-193: na barra curta, os botões, o menu Salvar e o aviso cabem na tela', async ({ page }) => {
+  // o visualizador pede tela cheia ao abrir, e em tela cheia o navegador nao deixa mudar a janela
+  await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('sem tela cheia neste ensaio')) })
   await abrirEstacao(page, `${CALIBRADO}.1`, true)
   await page.route(/zip/i, (r) => r.fulfill({ status: 500, headers: { 'Access-Control-Allow-Origin': new URL(page.url()).origin, 'Access-Control-Allow-Credentials': 'true' }, json: { detail: 'falhou' } }))
   const barra = page.locator('[data-estacao] header').first()
