@@ -50,5 +50,28 @@
       "Menor: raiz com curva de 5 a 7 mm sai com Dice de 0,70 a 0,87"
     ],
     "quando": "2026-12-28T02:09:15+00:00"
+  },
+  {
+    "pr": 762,
+    "sha": "29169da41435eeaf03db83b4160426b5d8f38333",
+    "autor": "Rodada Radix 2026-12-27 20h",
+    "revisor": "Agente revisor separado 762-3",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Defeito da 2a revisao resolvido: em 373 casos sorteados (2 ou 3 pontos a mais, dentro e fora misturados, 4 tipos de dente, junto da linha escudo e da beira do exame) saiu sempre um pedaco so, sem buraco e com 0 voxel fora da linha; o ponto nao atendido saiu em ignorados.",
+      "arquitetura": "denteRapido.ts lido inteiro: reaproveita alisar, paraTons, inundar e tuboNoCorte, no mesmo worker, sem dependencia nova, migracao ou uso do OHIF.",
+      "seguranca": "So calculo local no navegador: sem rede, rota, permissao, segredo ou dado de paciente; exames de teste sinteticos.",
+      "desempenho": "Teste de 512 x 512 x 400 com limite de 10 s passou; caixa de 5,4 milhoes de voxels em 5,8 s sem ponto a mais e 7,7 s com 8; perto do teto nao medido de novo.",
+      "qualidade": "lugarNaCaixa devolve -1 fora da caixa, e o miolo ja nao inclui os pontos a mais; com um fora no caminho de um dentro (12 casos), um pedaco so e o ponto em ignorados.",
+      "testes": "61 de 61 passaram e tsc sem erro; de 9 mutacoes, 7 derrubaram teste, inclusive a volta do defeito antigo.",
+      "regressoes": "sementes3d.test.ts passou; sementes3d.ts nao mudou desde a comparacao voxel a voxel da 1a revisao; Bancadas do GitHub ainda rodavam na consulta."
+    },
+    "achados": [
+      "Menor: nenhum teste falha se o caminho do ponto dentro passar por cima de um fora, ou pular a parede da linha escudo",
+      "Menor: a documentacao nao diz o erro da mao no limite do antagonista (ate 5,2% com erro de 2 voxels)",
+      "Menor: teste do antagonista cobre so dentes inferiores com erro de 1 voxel",
+      "Menor: ponto dentro colado na linha escudo as vezes nao e atendido; sai em ignorados, e a RDX-178 precisa mostrar"
+    ],
+    "quando": "2026-12-28T02:33:14+00:00"
   }
 ]
