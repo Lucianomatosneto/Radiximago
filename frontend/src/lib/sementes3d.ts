@@ -131,7 +131,7 @@ function caixaComFolga(folgaMm: number, pontos: Ponto3d[], exame: Tamanho3d, esp
 
 /** 0 a 254 entre o tom mais escuro e o mais claro do pedaco, sem os extremos: um
  *  ponto de metal nao pode achatar a diferenca entre dente e osso. */
-function paraTons(valores: Float32Array): Uint8Array {
+export function paraTons(valores: Float32Array): Uint8Array {
   const passo = Math.max(1, Math.floor(valores.length / 50_000))
   const amostra = valores.filter((_, i) => i % passo === 0).sort()
   const [menor, maior] = [amostra[Math.floor(amostra.length * 0.005)], amostra[Math.floor((amostra.length - 1) * 0.995)]]
@@ -142,7 +142,7 @@ function paraTons(valores: Float32Array): Uint8Array {
 }
 
 /** Media de cada voxel com os dois vizinhos (1-2-1) nas tres direcoes: tira o grao da imagem. */
-function alisar(v: Float32Array, c: Caixa3d): Float32Array {
+export function alisar(v: Float32Array, c: Caixa3d): Float32Array {
   let de = v
   for (const [passo, total] of [[1, c.colunas], [c.colunas, c.linhas], [c.colunas * c.linhas, c.cortes]]) {
     const para = new Float32Array(de.length)
@@ -155,8 +155,8 @@ function alisar(v: Float32Array, c: Caixa3d): Float32Array {
   return de
 }
 
-const DENTRO = 1
-const FORA = 2
+export const DENTRO = 1
+export const FORA = 2
 /** Quanto pesa passar de um tom a outro. A regra original do GrowCut quase nao separa
  *  o grao da imagem de uma borda e, em caminho longo, vazava para o osso (Dice de 0,75 a
  *  0,85 na arcada sintetica). Esta deu de 0,95 a 0,97, com pouco ou muito grao e com
@@ -335,9 +335,11 @@ export function crescer3d(pedido: Pedido3d): Regiao3d {
   return regiao !== primeira && !regiao.aviso && regra!.ladoIncerto() ? { ...regiao, aviso: 'tirou' } : regiao
 }
 
-function crescer(tons: Uint8Array, { caixa, exame, espacamento, pontos }: Pedido3d, foraDoDente: number[] = []): Regiao3d {
-  const trechos = ligarPontos(pontos, espacamento)
-  const { colunas: nx, linhas: ny, cortes: nz } = caixa
+/**
+ * A conta da semente: a partir dos voxels que ja tem lado (DENTRO ou FORA em `sementes`), da um
+ * lado a cada voxel. `aoAndar` recebe de 0 a 1.
+ */
+export function inundar(tons: Uint8Array, { colunas: nx, linhas: ny, cortes: nz }: Tamanho3d, espacamento: Mm, sementes: Uint8Array, aoAndar?: (parte: number) => void): Uint8Array {
   const n = nx * ny * nz
   const custo = Int32Array.from({ length: 256 }, (_, d) => Math.min(CUSTO_MAXIMO, Math.round(d ** PESO)))
 
@@ -378,25 +380,20 @@ function crescer(tons: Uint8Array, { caixa, exame, espacamento, pontos }: Pedido
     naFila--
   }
 
-  for (const i of foraDoDente) {
+  for (let i = 0; i < n; i++) {
+    if (!sementes[i]) continue
     total[i] = 0
-    lado[i] = FORA
+    lado[i] = sementes[i]
     por(i)
   }
-  for (const p of pontos) {
-    const [x, y, z] = [p.coluna - caixa.coluna, p.linha - caixa.linha, p.corte - caixa.corte]
-    if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) continue
-    const i = x + nx * (y + ny * z)
-    if (total[i] === 0) tirar(i)
-    total[i] = 0
-    lado[i] = p.dentro ? DENTRO : FORA
-    por(i)
-  }
+  const aviso = Math.ceil(n / 20)
+  let prontos = 0
   for (let agora = 0; naFila > 0; agora++) {
     const g = agora % gavetas
     for (let i = primeiro[g]; i >= 0; i = primeiro[g]) {
       tirar(i)
       pronto[i] = 1
+      if (++prontos % aviso === 0) aoAndar?.(prontos / n)
       const x = i % nx
       const y = Math.floor(i / nx) % ny
       const z = Math.floor(i / (nx * ny))
@@ -413,6 +410,22 @@ function crescer(tons: Uint8Array, { caixa, exame, espacamento, pontos }: Pedido
       }
     }
   }
+
+  return lado
+}
+
+function crescer(tons: Uint8Array, { caixa, exame, espacamento, pontos }: Pedido3d, foraDoDente: number[] = []): Regiao3d {
+  const trechos = ligarPontos(pontos, espacamento)
+  const { colunas: nx, linhas: ny, cortes: nz } = caixa
+  const n = nx * ny * nz
+  const sementes = new Uint8Array(n)
+  for (const i of foraDoDente) sementes[i] = FORA
+  for (const p of pontos) {
+    const [x, y, z] = [p.coluna - caixa.coluna, p.linha - caixa.linha, p.corte - caixa.corte]
+    if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) continue
+    sementes[x + nx * (y + ny * z)] = p.dentro ? DENTRO : FORA
+  }
+  const lado = inundar(tons, caixa, espacamento, sementes)
 
   let voxels = 0
   const chegou = { ponta: 0, lados: 0 }

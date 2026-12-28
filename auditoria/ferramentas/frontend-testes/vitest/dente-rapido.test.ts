@@ -1,0 +1,221 @@
+// DENTE RAPIDO (RDX-177): o dente inteiro a partir de 6 pontos e da linha escudo.
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { calcularDente, caixaDoDente, type MarcasDoDente, type PedidoDente, type RegiaoDoDente } from '../../../../frontend/src/lib/denteRapido'
+import { calcularDenteEmSegundoPlano } from '../../../../frontend/src/lib/sementesEmSegundoPlano'
+import { tuboNoCorte, type Tubo } from '../../../../frontend/src/lib/linhaEscudo'
+import type { Caixa3d, Tamanho3d } from '../../../../frontend/src/lib/sementes3d'
+import { arcada, DENTES, EXAME, MM, voxel } from './apoio-arcada-sintetica'
+import { boca, FORMAS, TIPOS, type Boca, type Osso, type TipoDeDente } from './apoio-dentes-rapidos'
+
+type Exame = Pick<Boca, 'valores' | 'certo' | 'exame' | 'espacamento' | 'marcas' | 'tubo'>
+const copiar = <T extends Float32Array | Uint8Array>(de: T, para: T, exame: Tamanho3d, c: Caixa3d): T => {
+  let i = 0
+  for (let z = 0; z < c.cortes; z++) for (let y = 0; y < c.linhas; y++) for (let x = 0; x < c.colunas; x++) para[i++] = de[x + c.coluna + exame.colunas * (y + c.linha + exame.linhas * (z + c.corte))]
+  return para
+}
+function pedidoDe(b: Exame, marcas = b.marcas, tubo = b.tubo): PedidoDente {
+  const caixa = caixaDoDente(marcas, tubo, b.exame, b.espacamento)
+  if (typeof caixa === 'string') throw new Error(caixa)
+  return { valores: copiar(b.valores, new Float32Array(caixa.colunas * caixa.linhas * caixa.cortes), b.exame, caixa), caixa, exame: b.exame, espacamento: b.espacamento, marcas, tubo }
+}
+/** coincidencia com o gabarito do exame inteiro, e nao so da caixa */
+function dice(b: Exame, r: RegiaoDoDente) {
+  const certo = copiar(b.certo, new Uint8Array(r.mascara.length), b.exame, r.caixa)
+  const comum = certo.reduce((s, v, i) => s + (v & r.mascara[i]), 0)
+  return (2 * comum) / (b.certo.reduce((s, v) => s + v, 0) + r.voxels)
+}
+/** pintados fora da linha escudo ou dos cortes dela */
+function foraDaLinha(r: RegiaoDoDente, t: Tubo) {
+  const contorno = tuboNoCorte(t, 'axial', t.corte_inicial, t.colunas, t.linhas)
+  const { caixa: c } = r
+  return r.mascara.reduce((s, v, i) => {
+    const corte = c.corte + Math.floor(i / (c.colunas * c.linhas))
+    const naLinha = contorno[(c.linha + (Math.floor(i / c.colunas) % c.linhas)) * t.colunas + c.coluna + (i % c.colunas)]
+    return s + (v && !(naLinha && corte >= t.corte_inicial && corte <= t.corte_final) ? 1 : 0)
+  }, 0)
+}
+/** quantos pedacos soltos ha entre os voxels com este valor, de face em face */
+function pedacos(m: Uint8Array, valor: number, { colunas: nx, linhas: ny, cortes: nz }: Tamanho3d) {
+  const visto = new Uint8Array(m.length)
+  let quantos = 0
+  for (let s = 0; s < m.length; s++) {
+    if (m[s] !== valor || visto[s]) continue
+    quantos++
+    const fila = [s]
+    visto[s] = 1
+    for (let i = fila.pop(); i !== undefined; i = fila.pop()) {
+      const [x, y, z] = [i % nx, Math.floor(i / nx) % ny, Math.floor(i / (nx * ny))]
+      for (const [k, ok] of [[i - 1, x > 0], [i + 1, x < nx - 1], [i - nx, y > 0], [i + nx, y < ny - 1], [i - nx * ny, z > 0], [i + nx * ny, z < nz - 1]] as [number, boolean][]) {
+        if (ok && m[k] === valor && !visto[k]) { visto[k] = 1; fila.push(k) }
+      }
+    }
+  }
+  return quantos
+}
+
+// O menor Dice medido de cada combinacao, com folga de 0,01. Dois tremores de mao: erro de 1 e
+// de 2 voxels em cada ponto
+const MINIMO: Record<Osso, Record<TipoDeDente, number>> = {
+  comum: { incisivoSuperior: 0.96, preMolarInferior: 0.97, molarInferior: 0.97, molarSuperior: 0.97 },
+  parecido: { incisivoSuperior: 0.91, preMolarInferior: 0.92, molarInferior: 0.94, molarSuperior: 0.91 },
+  casca: { incisivoSuperior: 0.92, preMolarInferior: 0.93, molarInferior: 0.94, molarSuperior: 0.94 },
+}
+
+describe('dente rápido na boca sintética', () => {
+  it.each(TIPOS.flatMap((tipo) => (['comum', 'parecido', 'casca'] as const).map((osso) => [tipo, osso] as const)))('%s, osso %s: sai inteiro, sólido e dentro da linha escudo', (tipo, osso) => {
+    for (const [semente, erro] of [[7, 1], [21, 2]]) {
+      const b = boca(tipo, { osso, semente, erro })
+      const r = calcularDente(pedidoDe(b))
+      expect(dice(b, r), `erro de ${erro}`).toBeGreaterThanOrEqual(MINIMO[osso][tipo])
+      expect(foraDaLinha(r, b.tubo)).toBe(0)
+      expect(r.voxels).toBe(r.mascara.reduce((s, v) => s + v, 0))
+      expect([pedacos(r.mascara, 1, r.caixa), pedacos(r.mascara, 0, r.caixa)], 'um pedaço só, sem buraco dentro').toEqual([1, 1])
+      // da coroa a ponta da raiz: falta no maximo 1 mm (mais o erro da mao) em cada ponta
+      const cortes = (m: Uint8Array, porCorte: number) => [Math.floor(m.indexOf(1) / porCorte), Math.floor(m.lastIndexOf(1) / porCorte)]
+      const [feito, certo] = [cortes(r.mascara, r.caixa.colunas * r.caixa.linhas).map((k) => k + r.caixa.corte), cortes(b.certo, b.exame.colunas * b.exame.linhas)]
+      for (const ponta of [0, 1]) expect(Math.abs(feito[ponta] - certo[ponta])).toBeLessThanOrEqual(3 + erro)
+      // sem borda entre raiz e osso, ela diz que estimou; com borda, nao
+      if (osso !== 'parecido') { expect(r.estimados).toEqual([]); continue }
+      const f = FORMAS[tipo]
+      const cristaDoOsso = f.superior ? certo[0] + (f.altura - f.colo + 1.5) / 0.3 : certo[1] - (f.altura - f.colo + 1.5) / 0.3
+      expect(r.estimados).toHaveLength(1)
+      const [de, ate] = r.estimados[0]
+      expect(Math.abs((f.superior ? de : ate) - cristaDoOsso), 'começa onde o osso começa').toBeLessThanOrEqual(5)
+      expect(ate - de).toBeGreaterThan(30)
+    }
+  }, 120_000)
+
+  // a arcada da semente em 3D, feita antes desta conta e sem ela em vista
+  it('na arcada da semente em 3D, nos três tipos de osso', () => {
+    for (const [opcoes, minimo] of [[{}, 0.96], [{ ossoParecido: true }, 0.93], [{ casca: true }, 0.94]] as const) {
+      const { valores, dente } = arcada(150, opcoes)
+      for (let d = 0; d < DENTES.length; d++) {
+        const x = DENTES[d]
+        const marcas: MarcasDoDente = { coroa: voxel(x, 9, 22.7), apices: [voxel(x, 9, 4.3)], mesial: voxel(x - 3.4, 9, 19), distal: voxel(x + 3.4, 9, 19), vestibular: voxel(x, 5.1, 19), lingual: voxel(x, 12.9, 19) }
+        const tubo: Tubo = { pontos: [[x - 5, 3.5], [x + 5, 3.5], [x + 5, 14.5], [x - 5, 14.5]].map(([a, b]) => [a / MM / EXAME.colunas, b / MM / EXAME.linhas]), corte_inicial: 7, corte_final: 83, cortes: EXAME.cortes, linhas: EXAME.linhas, colunas: EXAME.colunas }
+        const b = { valores, certo: dente.map((v) => (v === d + 1 ? 1 : 0)), exame: EXAME, espacamento: [MM, MM, MM] as [number, number, number], marcas, tubo }
+        expect(dice(b, calcularDente(pedidoDe(b))), `${JSON.stringify(opcoes)}, dente ${d + 1}`).toBeGreaterThanOrEqual(minimo)
+      }
+    }
+  }, 120_000)
+
+  it('sem calibração (o arquivo diz 1 mm): o mesmo dente, voxel por voxel', () => {
+    const b = boca('incisivoSuperior', { osso: 'casca' })
+    const [certa, errada] = [calcularDente(pedidoDe(b)), calcularDente(pedidoDe({ ...b, espacamento: [1, 1, 1] }))]
+    expect(errada.caixa).toEqual(certa.caixa)
+    // o arredondamento de 0,3 pode mudar um ou outro
+    expect(errada.mascara.reduce((s, v, i) => s + (v !== certa.mascara[i] ? 1 : 0), 0)).toBeLessThanOrEqual(certa.voxels * 0.001)
+  })
+
+  it('linha escudo apertada, passando por dentro do dente: nada sai dela', () => {
+    const b = boca('molarInferior')
+    const meio = [0, 1].map((e) => b.tubo.pontos.reduce((s, p) => s + p[e], 0) / b.tubo.pontos.length)
+    const tubo: Tubo = { ...b.tubo, pontos: b.tubo.pontos.map(([x, y]) => [meio[0] + (x - meio[0]) * 0.6, meio[1] + (y - meio[1]) * 0.95]), corte_inicial: b.tubo.corte_inicial + 8 }
+    const larga = { ...tubo, pontos: b.tubo.pontos }
+    const marcas = { ...b.marcas, apices: b.marcas.apices.map((p) => ({ ...p, corte: Math.max(p.corte, tubo.corte_inicial) })) }
+    const inteiro = calcularDente(pedidoDe(b, marcas, larga))
+    expect(foraDaLinha(inteiro, tubo), 'a linha precisa cortar o dente').toBeGreaterThan(100)
+    const pedido = { ...pedidoDe(b, marcas, larga), tubo }
+    const r = calcularDente(pedido)
+    expect(foraDaLinha(r, tubo)).toBe(0)
+    expect(r.voxels).toBeGreaterThan(inteiro.voxels / 2)
+  })
+
+  it('um ponto a mais corrige o lugar em que a forma esperada errou', () => {
+    // raiz bem curva, sem borda para seguir: a forma esperada passa ao lado
+    const b = boca('incisivoSuperior', { osso: 'parecido', curva: 3, erro: 0 })
+    const antes = calcularDente(pedidoDe(b))
+    const { caixa: c } = antes
+    const certo = copiar(b.certo, new Uint8Array(antes.mascara.length), b.exame, c)
+    // no meio da raiz, o voxel do dente que ficou de fora e o de fora que entrou
+    const k = Math.round((b.marcas.apices[0].corte * 0.55 + b.marcas.mesial.corte * 0.45) - c.corte)
+    const noCorte = [...Array(c.colunas * c.linhas).keys()].map((i) => i + k * c.colunas * c.linhas)
+    const ponto = (i: number, dentro: boolean) => ({ coluna: c.coluna + (i % c.colunas), linha: c.linha + (Math.floor(i / c.colunas) % c.linhas), corte: c.corte + k, dentro })
+    const [faltou, sobrou] = [noCorte.filter((i) => certo[i] && !antes.mascara[i]), noCorte.filter((i) => !certo[i] && antes.mascara[i])]
+    expect(Math.min(faltou.length, sobrou.length)).toBeGreaterThan(3)
+    const extras = [ponto(faltou[Math.floor(faltou.length / 2)], true), ponto(sobrou[Math.floor(sobrou.length / 2)], false)]
+    const depois = calcularDente(pedidoDe(b, { ...b.marcas, extras }))
+    const lugar = (p: { coluna: number; linha: number; corte: number }) => p.coluna - depois.caixa.coluna + depois.caixa.colunas * (p.linha - depois.caixa.linha + depois.caixa.linhas * (p.corte - depois.caixa.corte))
+    expect(extras.map((p) => depois.mascara[lugar(p)])).toEqual([1, 0])
+    expect(dice(b, depois)).toBeGreaterThan(dice(b, antes))
+  })
+
+  it('um ponto a mais longe da forma esperada, mas dentro da linha escudo, entra na conta', () => {
+    const b = boca('incisivoSuperior')
+    const tubo: Tubo = { ...b.tubo, pontos: [[0.2, 0.05], [0.8, 0.05], [0.8, 0.95], [0.2, 0.95]] }
+    const longe = { coluna: Math.round(0.75 * b.exame.colunas), linha: Math.round(b.exame.linhas / 2), corte: b.marcas.mesial.corte, dentro: true }
+    const semEle = caixaDoDente(b.marcas, tubo, b.exame, b.espacamento) as Caixa3d
+    expect(semEle.coluna + semEle.colunas).toBeLessThan(longe.coluna)
+    const r = calcularDente(pedidoDe(b, { ...b.marcas, extras: [longe] }, tubo))
+    const { caixa: c } = r
+    expect(r.mascara[longe.coluna - c.coluna + c.colunas * (longe.linha - c.linha + c.linhas * (longe.corte - c.corte))]).toBe(1)
+  })
+
+  it('diz por que os pontos não servem', () => {
+    const b = boca('incisivoSuperior')
+    const com = (m: Partial<MarcasDoDente>) => caixaDoDente({ ...b.marcas, ...m }, b.tubo, b.exame, b.espacamento)
+    expect(com({ mesial: { ...b.marcas.mesial, coluna: 2 } })).toBe('foraDaLinha')
+    expect(com({ apices: [{ ...b.marcas.apices[0], corte: b.tubo.corte_final + 1 }] })).toBe('foraDaLinha')
+    expect(com({ apices: [] })).toBe('juntos')
+    expect(com({ distal: b.marcas.mesial })).toBe('juntos')
+    expect(com({ apices: [b.marcas.mesial] })).toBe('juntos')
+    // apice e coroa trocados: a coroa ficaria do lado da raiz
+    expect(com({ coroa: b.marcas.apices[0], apices: [b.marcas.apices[0]] })).toBe('juntos')
+  })
+
+  it('volume de 512 x 512 x 400: menos de 10 segundos, com andamento', () => {
+    // o dente do pedido, com 80 cortes de altura, no meio do exame grande
+    const b = boca('molarSuperior', { mm: 0.25 })
+    const exame = { colunas: 512, linhas: 512, cortes: 400 }
+    const [dx, dy, dz] = [170, 200, 130]
+    const levar = <T extends { coluna: number; linha: number; corte: number }>(p: T): T => ({ ...p, coluna: p.coluna + dx, linha: p.linha + dy, corte: p.corte + dz })
+    const { coroa, apices, mesial, distal, vestibular, lingual } = b.marcas
+    const marcas: MarcasDoDente = { coroa: levar(coroa), apices: apices.map(levar), mesial: levar(mesial), distal: levar(distal), vestibular: levar(vestibular), lingual: levar(lingual) }
+    const tubo: Tubo = { pontos: b.tubo.pontos.map(([x, y]) => [(x * b.exame.colunas + dx) / 512, (y * b.exame.linhas + dy) / 512]), corte_inicial: b.tubo.corte_inicial + dz, corte_final: b.tubo.corte_final + dz, cortes: 400, linhas: 512, colunas: 512 }
+    const caixa = caixaDoDente(marcas, tubo, exame, b.espacamento) as Caixa3d
+    const valores = copiar(b.valores, new Float32Array(caixa.colunas * caixa.linhas * caixa.cortes), b.exame, { ...caixa, coluna: caixa.coluna - dx, linha: caixa.linha - dy, corte: caixa.corte - dz })
+    const partes: number[] = []
+    const antes = performance.now()
+    const r = calcularDente({ valores, caixa, exame, espacamento: b.espacamento, marcas, tubo }, (p) => partes.push(p))
+    expect(performance.now() - antes).toBeLessThan(10_000)
+    expect(r.voxels / b.voxels).toBeGreaterThan(0.85)
+    expect(partes.length).toBeGreaterThan(10)
+    expect(partes).toEqual([...partes].sort((a, c) => a - c))
+    expect(partes.at(-1)).toBe(1)
+  }, 60_000)
+})
+
+describe('fora da tela', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+  const pedido = {} as PedidoDente
+  function comTrabalhador() {
+    const t = { onmessage: null as ((ev: { data: unknown }) => void) | null, onerror: null, postMessage: vi.fn(), terminate: vi.fn() }
+    vi.stubGlobal('Worker', function Worker() { return t })
+    return t
+  }
+
+  it('o andamento chega antes, e não é tomado pelo resultado', async () => {
+    const t = comTrabalhador()
+    const andou: number[] = []
+    const conta = calcularDenteEmSegundoPlano(pedido, (p) => andou.push(p))
+    t.onmessage!({ data: { andamento: 0.3 } })
+    t.onmessage!({ data: { andamento: 0.8 } })
+    expect(t.terminate).not.toHaveBeenCalled()
+    const regiao = { voxels: 1 }
+    t.onmessage!({ data: regiao })
+    expect(await conta.pronto).toBe(regiao)
+    expect(andou).toEqual([0.3, 0.8])
+    expect(t.terminate).toHaveBeenCalledTimes(1)
+  })
+
+  it('cancelar interrompe a conta e cala o andamento', async () => {
+    const t = comTrabalhador()
+    const aoAndar = vi.fn()
+    const conta = calcularDenteEmSegundoPlano(pedido, aoAndar)
+    conta.cancelar()
+    t.onmessage!({ data: { andamento: 0.5 } })
+    expect(await conta.pronto).toBeNull()
+    expect(aoAndar).not.toHaveBeenCalled()
+    expect(t.terminate).toHaveBeenCalledTimes(1)
+  })
+})
