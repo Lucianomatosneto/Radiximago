@@ -1730,7 +1730,7 @@ function PintorSegmentacaoImpl({
   /** RDX-174. Quem ouve o soltar nao e o pintor: com a tecla apertada ele pode trocar de corte ou fechar */
   function esconderAteSoltar() {
     if (escondendo) return // a tecla repete
-    if (soltarSaida.current || linhaNova) return // com um traco em andamento, a pessoa pintaria sem ver (RDX-183)
+    if (soltarSaida.current || linhaNova || pontoArrastado.current !== null) return // com um traco em andamento, a pessoa pintaria sem ver (RDX-183)
     const soltar = (ev: Event) => {
       if (ev instanceof KeyboardEvent && ev.key.toLowerCase() !== 'h') return
       window.removeEventListener('keyup', soltar, true)

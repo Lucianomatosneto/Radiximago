@@ -472,6 +472,24 @@ it('RDX-183: H no meio de um traço não esconde o que está sendo pintado; depo
   fireEvent.keyUp(window, { key: 'h' })
 })
 
+// revisao do PR 779: com H, soltar o ponto nao refazia a area, e a tela nao dizia
+it('RDX-183: H ao arrastar um ponto já preenchido não esconde, e a área é refeita', async () => {
+  const { camada } = await montar([SEG])
+  fireEvent.click(ferramenta('Pontos'))
+  for (const [x, y] of [[30, 10], [50, 10], [50, 30], [30, 30]]) clicar(camada, x, y)
+  fireEvent.click(screen.getByRole('button', { name: /^Preencher Enter/ }))
+  const total = () => Number(/([\d.]+) pixels/.exec(document.body.textContent!)![1].replace('.', ''))
+  await waitFor(() => expect(total()).toBeGreaterThan(100))
+  const antes = total()
+  fireEvent.pointerDown(camada, { button: 0, pointerId: 1, clientX: 50, clientY: 10 })
+  tecla('h')
+  expect((document.querySelector('[data-tinta]') as HTMLElement).style.visibility).toBe('')
+  fireEvent.pointerMove(camada, { pointerId: 1, clientX: 75, clientY: 10 })
+  fireEvent.pointerUp(camada, { button: 0, pointerId: 1, clientX: 75, clientY: 10 })
+  await waitFor(() => expect(total()).toBeGreaterThan(antes + 50))
+  fireEvent.keyUp(window, { key: 'h' })
+})
+
 describe('ferramentas de pintura', () => {
   it('sementes (G): marca ponto dentro, cresce a estrutura e grava; "Limpar" tira as sementes', async () => {
     const usuario = userEvent.setup()

@@ -72,6 +72,17 @@ test('RDX-170: na lista, o nome aparece inteiro ao lado dos botões', async ({ p
       if (nome === 'Dente 45') expect(sobra.linhas).toBe(1)
     }
   }
+  // RDX-171: com textos mais compridos (outros idiomas), a lixeira desce com o 3D, e nao sozinha
+  const juntos = await page.getByRole('button', { name: 'Pintar Dente 45' }).evaluate((pintar) => {
+    const li = pintar.closest('li')!
+    const [tres, lixeira] = [Array.from(li.querySelectorAll('button')).find((b) => b.textContent!.trim() === '3D')!, Array.from(li.querySelectorAll('button')).find((b) => b.textContent!.includes('🗑'))!]
+    const meio = (b: Element) => { const r = b.getBoundingClientRect(); return (r.top + r.bottom) / 2 }
+    const texto = pintar.textContent
+    const sozinha = ['Pintar', 'Continuar', 'Continuar aqui', 'Continuer sur cette coupe'].filter((t) => { pintar.textContent = t; return Math.abs(meio(tres) - meio(lixeira)) > 8 })
+    pintar.textContent = texto
+    return sozinha
+  })
+  expect(juntos).toEqual([])
   // RDX-171: a lista do corte aberto tambem, com os botoes dentro da linha
   await irParaCorte(page, 'axial', ESTRUTURA.corte + 1)
   await page.setViewportSize({ width: 1278, height: 808 })
