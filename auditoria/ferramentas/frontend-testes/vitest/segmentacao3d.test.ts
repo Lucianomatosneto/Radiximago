@@ -9,7 +9,7 @@
 //   normais), cor, opacidade, vistas (sistema LPS do DICOM), STL binario,
 //   foto e fechamento. O desenho de verdade foi conferido num Chrome.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { agruparPorEstrutura, chaveDaEstrutura, desempacotarVoxels, nomeArquivo3d } from '../../../../frontend/src/lib/segmentacao3d'
+import { agruparPorEstrutura, chaveDaEstrutura, desempacotarVoxels, nomeArquivo3d, ehDente } from '../../../../frontend/src/lib/segmentacao3d'
 
 // ------------------------------------------------------------ vtk falso
 const vtk = vi.hoisted(() => {
@@ -111,6 +111,18 @@ describe('lib/segmentacao3d', () => {
     expect(g.map((x) => [x.nome, x.cortes])).toEqual([['Canal', 0], ['Dente', 2]]) // sem a contagem (servidor antigo), vale como pintada
   })
 
+  it('RDX-179: dente pelo nome sugerido em cada idioma, ou pelo numero, menos o que so fica nele', async () => {
+    for (const idioma of ['pt', 'en', 'es', 'fr']) {
+      const { dente, ...outros } = (await import(`../../../../frontend/messages/${idioma}.json`)).default.Segmentacao.tipos as Record<string, string>
+      expect(ehDente({ nome: `${dente} 11`, dente: 11 }), idioma).toBe(true)
+      expect(ehDente({ nome: dente, dente: null }), idioma).toBe(true)
+      for (const n of Object.values(outros)) expect(ehDente({ nome: `${n} 11`, dente: 11 }), `${idioma}: ${n}`).toBe(false)
+    }
+    expect(ehDente({ nome: 'Teste rápido', dente: 11 })).toBe(true) // nome livre
+    expect(['Dentina', 'Raiz', 'Osso'].some((nome) => ehDente({ nome, dente: null }))).toBe(false)
+    expect(ehDente({ nome: 'Polpa', dente: 11 })).toBe(false)
+  })
+
   it('nome de arquivo sem acento nem simbolo', () => {
     expect(nomeArquivo3d('Lesão periapical #2', 7, 'stl')).toBe('radix-imago-ficha-7-lesao-periapical-2-3d.stl')
     expect(nomeArquivo3d('***', 7, 'png')).toBe('radix-imago-ficha-7-estrutura-3d.png')
@@ -130,7 +142,7 @@ describe('cena 3D da estrutura (vtk.js falso)', () => {
     expect(vtk.anotado['cubos.newInstance'][0][0]).toMatchObject({ contourValue: 0.5, computeNormals: true })
     expect(vtk.anotado['suave.newInstance']).toBeUndefined()
     expect(vtk.anotado['mapper.setInputConnection']).toEqual([['porta-cubos']])
-    // cor #e69f00
+    cena.cor('#e69f00')
     expect(vtk.anotado['prop.setColor'][0].map((v) => Math.round((v as number) * 255))).toEqual([230, 159, 0])
     // primeira vez: entra no palco e olha de frente (de -y, com z para cima)
     expect(vtk.anotado['renderer.addActor']).toHaveLength(1)
@@ -142,14 +154,15 @@ describe('cena 3D da estrutura (vtk.js falso)', () => {
   it('suavizada: suaviza e calcula as normais de novo; nao entra no palco duas vezes', () => {
     const cena = criarCena3dEstrutura(document.createElement('div'))
     cena.mostrar(ESTRUTURA, { suavizar: false })
-    cena.mostrar({ ...ESTRUTURA, cor: 'cor-invalida' }, { suavizar: true })
+    cena.mostrar(ESTRUTURA, { suavizar: true })
+    cena.cor('cor-invalida')
     expect(vtk.anotado['cubos.newInstance'][1][0]).toMatchObject({ computeNormals: false })
     expect(vtk.anotado['suave.setInputConnection']).toEqual([['porta-cubos']])
     expect(vtk.anotado['normais.setInputConnection']).toEqual([['porta-suave']])
     expect(vtk.anotado['mapper.setInputConnection'].at(-1)).toEqual(['porta-normais'])
     expect(vtk.anotado['renderer.addActor']).toHaveLength(1)
     // cor invalida: a cor padrao das estruturas
-    expect(vtk.anotado['prop.setColor'][1].map((v) => Math.round((v as number) * 255))).toEqual([86, 180, 233])
+    expect(vtk.anotado['prop.setColor'][0].map((v) => Math.round((v as number) * 255))).toEqual([86, 180, 233])
   })
 
   it('vistas no sistema do DICOM (x esquerda, y posterior, z superior)', () => {

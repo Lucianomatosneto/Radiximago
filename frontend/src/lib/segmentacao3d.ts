@@ -114,6 +114,20 @@ export interface GrupoEstrutura {
   planos: string[]
 }
 
+/** a cor do dente no 3D: branco levemente quente, para a sombra desenhar o relevo */
+export const BRANCO_DO_DENTE = '#f2efe6'
+
+/**
+ * A estrutura e um dente? (RDX-179) O tipo escolhido ao criar nao fica guardado: vale o nome que o
+ * sistema sugere, nos 4 idiomas. Com nome livre, vale ter numero de dente e nao se chamar canal,
+ * lesao, restauracao, osso, polpa ou implante, que tambem podem levar o numero.
+ */
+export function ehDente({ nome, dente }: { nome: string; dente: number | null }): boolean {
+  const n = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
+  if (/^(dente|tooth|diente|dent)\b/.test(n)) return true
+  return dente !== null && !/\b(canal|canais|canales|conducto|polpa|pulp|pulpa|pulpe|implante|implant|lesao|lesion|restauracao|restoration|restauracion|restauration|osso|bone|hueso|os|other|outra|otra|autre)\b/.test(n)
+}
+
 export const chaveDaEstrutura = (nome: string) => nome.trim().toLowerCase()
 
 /** Agrupa as pinturas da TOMOGRAFIA (com plano) pelo nome da estrutura. */

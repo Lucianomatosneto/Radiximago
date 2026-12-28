@@ -3014,7 +3014,7 @@
       "salvar": "Salvar o resultado",
       "baixarStl": "Baixar modelo 3D (STL)",
       "foto": "Foto do 3D (PNG)",
-      "stlDica": "O STL fica em milímetros, na mesma posição da tomografia original: abre em programas de 3D e de impressão 3D.",
+      "stlDica": "O STL fica em milímetros, na mesma posição da tomografia original: abre em programas de 3D e de impressão 3D. O STL não guarda cor.",
       "tamanho": "Cabe numa caixa de {x} × {y} × {z} mm",
       "stlBaixado": "STL baixado: {arquivo}",
       "semEscala": {
@@ -3038,7 +3038,10 @@
       "publicar": "Publicar {nome} no acervo",
       "publicarDica": "Publicar {nome} no acervo oficial (todos verão); sua cópia pessoal é mantida",
       "publicando": "publicando…",
-      "publicadoOk": "'{nome}' publicada no acervo ({total})"
+      "publicadoOk": "'{nome}' publicada no acervo ({total})",
+      "cor": "Cor do 3D",
+      "corBranca": "Branca",
+      "corDaPintura": "A da pintura"
     },
     "limiar": {
       "titulo": "Densidade (HU)",
