@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "os tres pontos com teste ou justificados"
   ],
   "responsavel": "Rodada Radix 2026-12-28 06h",
-  "reservada_em": "2026-12-28T13:20:29+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-28T13:20:29+00:00",
       "quem": "Rodada Radix 2026-12-28 06h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-28T13:22:34+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "em_testes: codigo e testes no ramo tarefa/rdx-192-medidas-pessoa"
     }
   ]
 }
