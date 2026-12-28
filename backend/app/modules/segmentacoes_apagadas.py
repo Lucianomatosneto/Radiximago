@@ -7,7 +7,7 @@ dar para voltar atras. Vale para as duas areas (pessoal e da ficha).
 
 Volta o desenho, a cor, o dente e a faixa de densidade de cada corte. As versoes
 anteriores de cada corte (segmentacoes_versoes) nao voltam. A linha escudo da estrutura
-(segmentacoes_escudo) sai e volta junto.
+(segmentacoes_escudo) e os pontos do dente rapido (segmentacoes_dentes) saem e voltam junto.
 
 Trocar o nome da estrutura inteira (RDX-086) tambem fica aqui: usa as mesmas travas.
 """
@@ -21,6 +21,12 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from app.core.database import Base
 from app.modules.curations import Curation
 from app.modules.segmentacoes import SegmentacaoCuradoria, pixels_pintados, somar_mascaras
+from app.modules.segmentacoes_dentes import (
+    DenteDaEstrutura,
+    devolver_dente_com_a_recuperada,
+    guardar_dente_com_a_apagada,
+    renomear_dente,
+)
 from app.modules.segmentacoes_escudo import (
     EscudoDaEstrutura,
     area_da_ficha,
@@ -118,12 +124,14 @@ def limpar_vencidas(db: Session, agora: datetime) -> int:
 
 def _esquecer(db: Session, quais) -> int:
     lotes = db.query(SegmentacaoApagada.lote).filter(quais)
-    db.query(EscudoDaEstrutura).filter(EscudoDaEstrutura.apagada_lote.in_(lotes.scalar_subquery())).delete(synchronize_session=False)
+    for junto in (EscudoDaEstrutura, DenteDaEstrutura):
+        db.query(junto).filter(junto.apagada_lote.in_(lotes.scalar_subquery())).delete(synchronize_session=False)
     return db.query(SegmentacaoApagada).filter(quais).delete(synchronize_session=False)
 
 
-def apagar_estrutura(db: Session, ficha: Curation, dono_id: int | None, nome: str) -> int | None:
-    """Tira a estrutura de todos os cortes. Devolve em quantos ela estava pintada, ou None
+def apagar_estrutura(db: Session, ficha: Curation, dono_id: int | None, nome: str, so_a_pintura: bool = False) -> int | None:
+    """Tira a estrutura de todos os cortes. `so_a_pintura`: outra entra no lugar agora, e a linha
+    escudo e os pontos ficam com ela. Devolve em quantos ela estava pintada, ou None
     se nao ha estrutura com esse nome. Quem chama faz o commit."""
     area = area_da_ficha(ficha, dono_id)
     esperar_a_vez(db, area)
@@ -141,7 +149,10 @@ def apagar_estrutura(db: Session, ficha: Curation, dono_id: int | None, nome: st
         ))
     for s in linhas:
         db.delete(s)
-    guardar_com_a_apagada(db, area, nome, lote if pintadas else None)
+    if not so_a_pintura:
+        guardar_com_a_apagada(db, area, nome, lote if pintadas else None)
+        if dono_id is not None:
+            guardar_dente_com_a_apagada(db, area, nome, lote if pintadas else None)
     db.flush()
     limpar_vencidas(db, agora)
     demais = [g["lote"] for g in listar_apagadas(db, ficha, dono_id)[MAX_GUARDADAS:]]
@@ -171,6 +182,8 @@ def renomear_estrutura(db: Session, ficha: Curation, dono_id: int | None, nome: 
     for s in linhas:
         s.nome = novo
     renomear_escudo(db, area, nome, novo)
+    if dono_id is not None:
+        renomear_dente(db, area, nome, novo)
     db.flush()
     return antigo, len(linhas)
 
@@ -217,4 +230,6 @@ def recuperar_estrutura(db: Session, ficha: Curation, dono_id: int | None, lote:
                 ))
         db.delete(g)
     devolver_com_a_recuperada(db, area, guardadas[0].nome, lote)
+    if dono_id is not None:
+        devolver_dente_com_a_recuperada(db, area, guardadas[0].nome, lote)
     return guardadas[0].nome, len(guardadas)

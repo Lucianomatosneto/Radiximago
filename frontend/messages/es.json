@@ -3160,8 +3160,14 @@
       "foraDaLinha": "Hay un punto fuera de la línea escudo o de sus cortes. Arrástrelo hacia dentro, o amplíe la línea.",
       "juntos": "Los puntos no forman un diente. Revise que la corona y la raíz no estén cambiadas y que los lados no estén en el mismo lugar.",
       "grande": "El área es demasiado grande para el cálculo. Ajuste la línea escudo alrededor del diente.",
-      "pintouDepois": "Usted pintó en este diente después del Diente rápido. Para no perder ni mezclar su trabajo, no se rehace: nada cambió. Siga con el pincel o, para empezar de nuevo, borre la estructura en la papelera y calcule.",
-      "anteriorSaiu": "El diente calculado antes ya se había retirado. Haga clic en Intentar de nuevo."
+      "pintouDepois": "Hay pintura en este diente que no es del Diente rápido: por ejemplo, un retoque suyo. Nada cambió. Reemplazar quita toda su pintura y pone el diente nuevo; la anterior queda en \"Estructuras borradas\" durante 30 días.",
+      "anteriorSaiu": "El diente calculado antes ya se había retirado. Haga clic en Intentar de nuevo.",
+      "jaPintada": "Esta estructura ya tiene pintura. Nada cambió. Reemplazar pone el diente nuevo en su lugar, y ella queda en \"Estructuras borradas\" durante 30 días. Sumar deja las dos juntas.",
+      "perguntaTitulo": "Qué hacer con la pintura que ya existe",
+      "trocar": "Reemplazar la pintura",
+      "somar": "Sumar",
+      "deixar": "Dejar como está",
+      "procurando": "Buscando los puntos de este diente…"
     },
     "propagar": {
       "botao": "Propagar ±2 cortes",

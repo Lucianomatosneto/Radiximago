@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.modules.auth import obter_usuario_atual
+from app.modules.curations import Curation
 from app.modules.curation.common import _registrar_auditoria
 from app.modules.planos import PLANO_PAGO, exigir_plano_minimo
 from app.modules.segmentacoes import (
@@ -44,6 +45,7 @@ from app.modules.segmentacoes import (
     somar_mascaras,
 )
 from app.modules.segmentacoes_apagadas import NaoCabe, apagar_estrutura, listar_apagadas, recuperar_estrutura
+from app.modules.segmentacoes_dentes import DenteRapido, desfez, guardar_dente, listar_dentes
 from app.modules.segmentacoes_escudo import EscudoDaEstrutura, area_da_ficha, copiar_escudo, escudo_da_estrutura, esperar_a_vez
 from app.modules.pintura_e_giro import conferir_imagem, esperar_o_giro, imagem_da_pintura, segurar_imagem
 from app.modules.segmentacoes_pessoais import (
@@ -200,6 +202,10 @@ class LoteEntrada(BaseModel):
     dente: Optional[int] = None
     cor: Cor
     cortes: Annotated[list[CorteDoLote], Field(min_length=1, max_length=MAX_CORTES_POR_LOTE)]
+    # RDX-207: os pontos de que a conta partiu, para reabrir o exame com eles
+    dente_rapido: Optional[DenteRapido] = None
+    # a pintura que a estrutura ja tem sai, e vai para as apagadas; sem isto, soma
+    trocar: bool = False
 
     _cor = field_validator("cor")(_validar_cor)
     _dente = field_validator("dente")(_validar_dente)
@@ -212,6 +218,17 @@ class LoteEntrada(BaseModel):
         return self
 
 
+def _ja_entrou(db: Session, ficha: Curation, usuario_id: int, dados: LoteEntrada) -> bool:
+    """O pedido de trocar repetido, porque a resposta se perdeu: a estrutura ja e exatamente esta."""
+    atuais = {
+        (s.plano, s.corte): s.mascara
+        for s in db.query(SegmentacaoPessoal).filter(
+            minhas_neste_exame(ficha, usuario_id), SegmentacaoPessoal.plano.isnot(None),
+            func.lower(func.trim(SegmentacaoPessoal.nome)) == dados.nome.strip().lower())
+    }
+    return atuais == {(c.plano, c.corte): _sanitizar(c.mascara)[0] for c in dados.cortes}
+
+
 @router.post("/ficha/{curation_id}/lote", status_code=201)
 def pintar_varios_cortes(
     curation_id: int,
@@ -221,13 +238,17 @@ def pintar_varios_cortes(
 ):
     """SOMA a pintura a cada corte: nada do que ja estava pintado sai. Por isso
     repetir o pedido, quando a resposta se perdeu no caminho, nao estraga nada.
-    Devolve so os cortes que mudaram, com o que havia neles, para desfazer."""
+    Devolve so os cortes que mudaram, com o que havia neles, para desfazer.
+    Com `trocar`, a pintura anterior sai no mesmo commit, e da para recuperar por 30 dias."""
     exigir_plano_minimo(usuario, PLANO_PAGO, "pintura")
     ficha = _ficha(db, curation_id)
     if not _pode_ver(db, usuario, ficha):
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
     nome = dados.nome.strip()
     _esperar_a_vez(db, usuario.id)
+    trocados = None
+    if dados.trocar and not _ja_entrou(db, ficha, usuario.id, dados):
+        trocados = apagar_estrutura(db, ficha, usuario.id, nome, so_a_pintura=True)
     minhas = (
         db.query(SegmentacaoPessoal)
         .filter(minhas_neste_exame(ficha, usuario.id), SegmentacaoPessoal.plano.isnot(None))
@@ -273,14 +294,34 @@ def pintar_varios_cortes(
         mudaram.append((s, mascara_para_exibir(s.mascara)))
         guardar_versao(db, s, soma)
         s.mascara = soma
+    if dados.dente_rapido is not None:
+        db.flush()  # o corte novo ja conta como desta estrutura
+        area = area_da_ficha(ficha, usuario.id)
+        guardar_dente(db, area, nome, dados.dente_rapido, mudaram, {s.nome.strip().lower() for s in minhas} | {nome.lower()})
     if mudaram:
         _registrar_auditoria(
             db, usuario.id, "segmentacao_pessoal_em_lote", ficha.id, "sucesso",
             f"Pintura pessoal '{nome}': {len(mudaram)} cortes gravados de uma vez "
-            f"({sum(antes is None for _, antes in mudaram)} novos).",
+            f"({sum(antes is None for _, antes in mudaram)} novos)."
+            + (f" A pintura anterior, de {trocados} cortes, foi para as apagadas." if trocados else ""),
         )
-        db.commit()
+    db.commit()
     return {"itens": [{"id": s.id, "versao": s.atualizado_em.isoformat(), "anterior": antes} for s, antes in mudaram]}
+
+
+@router.get("/ficha/{curation_id}/dentes-rapidos")
+def dentes_rapidos(curation_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """RDX-207: os pontos de cada dente rapido desta pessoa neste exame, e como tirar a pintura dele."""
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    minhas = (
+        db.query(SegmentacaoPessoal)
+        .filter(minhas_neste_exame(ficha, usuario.id), SegmentacaoPessoal.plano.isnot(None))
+        .order_by(SegmentacaoPessoal.id)
+        .all()
+    )
+    return {"itens": listar_dentes(db, area_da_ficha(ficha, usuario.id), minhas)}
 
 
 class CorteADesfazer(BaseModel):
@@ -323,6 +364,7 @@ def desfazer_lote(
     )
     if len(linhas) != len(pedidos) or any(s.atualizado_em != pedidos[s.id].versao for s in linhas):
         raise HTTPException(status_code=409, detail="A pintura mudou depois. Nada foi desfeito.")
+    desfez(db, area_da_ficha(ficha, usuario.id), linhas)
     linhas_escudo: dict[str, EscudoDaEstrutura | None] = {}
     for s in linhas:
         anterior = pedidos[s.id].anterior
