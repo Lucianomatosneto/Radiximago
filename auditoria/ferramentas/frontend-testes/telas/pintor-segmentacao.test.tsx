@@ -1908,6 +1908,37 @@ describe('nos quadros da Estação', () => {
     expect(avisaAoSair()).toBe(false)
   })
 
+  it('RDX-097: desfez tudo durante a criação, e ela é recusada: não sobra aviso com desenho vazio', async () => {
+    const { s } = await montarQuadros([], { 'POST /segmentacoes-pessoais/ficha/1': { status: 422, corpo: { detail: 'Limite.' } } })
+    const soltar = segurarCriacao()
+    criar()
+    tracar('axial', [[50, 20], [55, 20]])
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
+    await waitFor(() => expect(pintados(document.querySelector('[data-camada-pintura="axial"] canvas') as HTMLCanvasElement)).toBe(0))
+    await soltar()
+    expect(screen.queryByRole('alert', { name: 'Pintura não salva' })).toBeNull()
+    expect(avisaAoSair()).toBe(false)
+  })
+
+  it('RDX-097: pontos marcados numa estrutura que já existe continuam quando outra termina de nascer no mesmo quadro', async () => {
+    const { s } = await montarQuadros([{ ...SEG, nome: 'Osso', plano: 'axial', corte: 35 }])
+    const soltar = segurarCriacao()
+    criar()
+    tracar('axial', [[50, 20], [55, 20]])
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    fireEvent.click(screen.getAllByTitle('Pintar esta estrutura').find((b) => b.textContent!.includes('Osso'))!)
+    expect(screen.getByText('Pintando: Osso')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Pontos/ }))
+    const marcados = () => document.querySelectorAll('circle').length
+    tracar('axial', [[20, 10]])
+    tracar('axial', [[40, 10]])
+    await waitFor(() => expect(marcados()).toBe(2))
+    await soltar()
+    expect(screen.getByText('Pintando: Osso')).toBeTruthy()
+    expect(marcados()).toBe(2)
+  })
+
   it('recusado e a pessoa desiste: o aviso sai e o desenho também', async () => {
     const { s } = await montarQuadros([], { 'POST /segmentacoes-pessoais/ficha/1': { status: 422, corpo: { detail: 'Limite.' } } })
     criar()

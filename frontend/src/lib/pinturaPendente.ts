@@ -221,6 +221,8 @@ interface ComTraco {
   criar: (mascara: string) => Promise<Segmentacao>
   /** a resposta pode ter se perdido no caminho, e criar de novo deixaria duas */
   procurar: (mascara: string) => Promise<Segmentacao | undefined>
+  /** a pessoa desistiu com o pedido ja a caminho: a estrutura que nasceu mesmo assim sai */
+  apagar: (id: number) => Promise<unknown>
 }
 interface PorCriar {
   lugar: LugarDaPintura
@@ -276,8 +278,14 @@ export function criarComTraco(l: LugarDaPintura, t: ComTraco): Promise<Segmentac
             // o aviso so aparece para a dona do desenho, se ela voltar a entrar nesta pagina
             if (s.sessao.id !== t.usuario) throw Object.assign(new Error('outra pessoa'), { status: 403, outraPessoa: true })
           }
-          if (este.desistiu) throw Object.assign(new Error('desistiu'), { status: 400 })
-          const nova = (falhou ? await t.procurar(mascara) : undefined) ?? (await t.criar(mascara))
+          // uma tentativa anterior pode ter chegado ao servidor, mesmo sem a resposta voltar
+          let nova = falhou ? await t.procurar(mascara) : undefined
+          if (!este.desistiu) nova ??= await t.criar(mascara)
+          if (este.desistiu) {
+            if (nova) await t.apagar(nova.id)
+            throw Object.assign(new Error('desistiu'), { status: 400 })
+          }
+          if (!nova) throw new Error('sem resposta') // nao acontece: criar devolve ou lanca
           if (porCriar.get(chave) === este) porCriar.delete(chave)
           gravadasPorFora.set(chaveDaFicha(l), { em: Date.now(), certo: true })
           return nova
@@ -400,7 +408,9 @@ export async function tentarDeNovo(aPedido = false) {
     if (!item.envio && item.dados.usuario === s.sessao.id) enviar(chave, item).catch(() => undefined)
   }
   if (!aPedido) return
-  for (const p of [...porCriar.values()]) {
+  for (const [chave, p] of [...porCriar]) {
+    // enquanto a anterior era enviada, a pessoa pode ter desistido desta, ou ela ja foi tentada por outro clique
+    if (porCriar.get(chave) !== p) continue
     if (p.usuario !== s.sessao.id) continue
     if (p.situacao === 'insistindo') p.acordar?.()
     else if (p.situacao === 'recusada') await p.tentar().catch(() => undefined)

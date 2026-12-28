@@ -112,8 +112,9 @@ test('RDX-133: a linha de referência não aparece na frente de nenhuma letra', 
       return Array.from(document.querySelectorAll<HTMLElement>('[data-plano]:not([data-plano="tresD"]) [data-letra]')).flatMap((letra) => {
         const r = letra.getBoundingClientRect()
         if (!r.width || !r.height) return []
-        const [x, y] = [Math.floor(r.left), Math.floor(r.top)]
-        const { data } = c.getImageData(x, y, Math.ceil(r.right) - x, Math.ceil(r.bottom) - y)
+        // so o que esta inteiro dentro da letra: a borda dela se mistura com a linha que passa atras
+        const [x, y] = [Math.ceil(r.left), Math.ceil(r.top)]
+        const { data } = c.getImageData(x, y, Math.floor(r.right) - x, Math.floor(r.bottom) - y)
         let coloridos = 0
         for (let k = 0; k < data.length; k += 4) if (Math.max(data[k], data[k + 1], data[k + 2]) - Math.min(data[k], data[k + 1], data[k + 2]) > 110) coloridos += 1
         return [{ qual: `${letra.closest('[data-plano]')!.getAttribute('data-plano')} ${letra.dataset.letra}`, coloridos }]
