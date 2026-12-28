@@ -30,7 +30,7 @@ from app.modules.audit_logs import AuditLog
 from app.modules.reconstrucao import canal
 from app.modules.reconstrucao.modelo import ReconstrucaoTomografia
 from app.modules.users import UserRole
-from tests.test_reconstrucao_api import ESTUDO, _cab, _gerar
+from tests.test_reconstrucao_api import ESTUDO, PONTOS, _cab, _gerar
 from tests.test_reconstrucao_api import orthanc_falso, tomografia  # noqa: F401 - fixtures
 
 # --------------------------------------------------------------------- desenho (sem Orthanc)
@@ -175,6 +175,19 @@ def test_marca_o_canal_e_gera_series_desenhadas(client, reconstrucao, db):
         db.expire_all()
         velhas = db.get(ReconstrucaoTomografia, reconstrucao["rec"]["id"]).canal["series_anteriores"]
         assert len(set(velhas)) == esperadas and velhas[:2] == [primeira, cortes]
+
+
+@pytest.mark.parametrize("pontos, orientacao", [(PONTOS, ["L", "F"]), (PONTOS[::-1], ["R", "F"])])
+def test_panoramica_com_canal_diz_a_orientacao(client, criar_usuario, tomografia, orthanc_com_derivadas, pontos, orientacao):  # noqa: F811
+    """RDX-128: a serie com o canal sai com a mesma orientacao da panoramica de origem"""
+    cab = _cab(client, criar_usuario)
+    rec = _gerar(client, cab, tomografia, pontos_px=pontos).json()
+    antes = len(orthanc_com_derivadas)
+    r = client.post(f"/reconstrucao/{tomografia.id}/{rec['id']}/canal", headers=cab, json={"tracados": [[[1, 5], [9, 5]]]})
+    assert r.status_code == 201, r.text
+    origem, com_canal, corte = (dcmread(io.BytesIO(orthanc_com_derivadas[i])) for i in (0, antes, antes + 1))
+    assert list(origem.PatientOrientation) == list(com_canal.PatientOrientation) == orientacao
+    assert "PatientOrientation" not in corte  # o corte transversal nao tem um lado so a dizer
 
 
 @pytest.mark.parametrize("tracados", [
