@@ -44,5 +44,28 @@
       "Confere, da revisão anterior (o servidor não mudou): reconstrução feita sem tamanho de pixel continua 'não calibrado' depois de calibrar e conferir a origem (RDX-071). Falta no repositório um teste desse caso exato."
     ],
     "quando": "2026-12-28T09:10:30+00:00"
+  },
+  {
+    "pr": 773,
+    "sha": "37498b63dc4d6ae04e0c9d8abf7d3cae1b2b5fd4",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Sem escala, perfil e cursor saem em px e o voxel some dos três lugares; o rodapé dá o corte que o quadro mostra (66 de 66 leituras em cada ordem de gravação, na bancada do c3fee006, cujo código de telas é idêntico ao deste sha).",
+      "arquitetura": "posicaoEmCortes, em cena.ts, usa a mesma conta das medidas (corteDoPonto), sem contagem nova.",
+      "seguranca": "Só telas, textos e README: diante de redesign-ui, o PR não muda servidor, acesso, dados pessoais nem anonimização.",
+      "desempenho": "Uma conversão de coordenada e três contas simples por movimento do mouse, só no exame sem escala.",
+      "qualidade": "tsc sem erro e textos nos 4 idiomas; posição sem valor aparece como traço. O comentário de corteDoPonto ficou separado da função dele.",
+      "testes": "Neste sha, 224 testes de tela e o tsc passaram. Os 2 casos do cursor falham com o cena.ts anterior à correção, e a bancada escala passou; os dois foram conferidos no c3fee006 e não repetidos aqui.",
+      "regressoes": "A junção só trouxe a RDX-128 de redesign-ui (servidor, testes e README); fora do README, o PR é idêntico ao aprovado no c3fee006. Exame com escala, série inclinada 12 graus e série coronal foram conferidos naquela versão."
+    },
+    "achados": [
+      "Não impede: em exame pouco inclinado (testado com 2 graus), o axial do quadro e o do rodapé diferem (quadro 5/88, rodapé 1/80) e o coronal difere em 1. O rodapé dá o corte do arquivo e o quadro, um corte reto calculado. No axial é o limite já registrado na RDX-075; o README da RDX-148 deveria citar essa exceção, também para o coronal, porque diz 'os números que os quadros mostram'.",
+      "Não impede: com as linhas giradas, o quadro mostra outra contagem (por exemplo 34/115) e o rodapé segue a do exame reto (17/80). É coerente, mas a tela não explica; vale uma dica nos três números.",
+      "Menor: posicaoEmCortes foi posta entre o comentário de corteDoPonto e a própria função; mover o comentário.",
+      "Confere, da revisão do 7f39ff51 (não repetido aqui; o PR não muda o servidor): reconstrução feita sem tamanho de pixel continua 'não calibrado' depois de calibrar e conferir a origem (RDX-071). Falta no repositório um teste desse caso exato."
+    ],
+    "quando": "2026-12-28T09:12:36+00:00"
   }
 ]
