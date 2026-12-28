@@ -1,0 +1,27 @@
+{
+  "id": "RDX-188",
+  "titulo": "Cor do 3D: ajustes menores da revisao do PR 764",
+  "descricao": "(1) o teste da sombra em cor-do-3d.spec.ts conta a borda da figura e passaria com o dente chapado: medir so o interior; (2) ehDente: plurais (Lesoes, Restauracoes, Implantes, Root canals) e nomes livres de outras estruturas com numero de dente (Carie, Seio maxilar, Nervo) abrem brancos; (3) teste para os dados chegarem antes da cena; (4) frances: Couleur de la 3D; (5) grupo e campo de cor com o mesmo nome no leitor de tela.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Cada item corrigido com teste, ou descartado com motivo"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T04:18:02+00:00",
+      "quem": "Rodada Radix 2026-12-27 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
