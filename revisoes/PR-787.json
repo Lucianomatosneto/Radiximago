@@ -1,0 +1,29 @@
+[
+  {
+    "pr": 787,
+    "sha": "358c59f1d2506d5faa4fc60943af34d4d9b6682d",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Revisor separado (agente que não escreveu o código)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Parte principal atendida no motor real: em série coronal, sagital, coronal torta 30° e com linhas/colunas trocadas, os três quadros mostram três planos, com nome, letras e total de cortes certos. Não atendido: aula guardada com o quadro 'coronal' ampliado, em série coronal ou sagital, abria no Coronal e agora abre no Axial; o critério da tarefa pede que aulas guardadas abram no lugar certo.",
+      "arquitetura": "Lido o diff de cena.ts e EstacaoTrabalho.tsx: 'mostra' separa o nome interno do quadro do plano exibido, sem repetir função existente. Falta a conversão inversa (plano desejado para quadro): protocolos, implante e aula ainda pedem 'coronal' ou 'sagital' como se fossem o plano do corpo.",
+      "seguranca": "Só telas, textos e testes no diff; não toca servidor, permissões, anonimização nem arquivo DICOM, e não expõe dado ou segredo.",
+      "desempenho": "A conta dos planos é feita uma vez ao abrir a série, com três vetores; não há pedido novo ao servidor. Conferido por leitura; tempo não medido.",
+      "qualidade": "Código curto e comentado, textos nos 4 idiomas. A regra de reserva mantém o comportamento antigo quando a conta repetiria um plano; em simulação de 20 mil inclinações duplas isso só apareceu perto de 40° (cerca de 0,5%).",
+      "testes": "Executados: bancada planos, linhas, recorte, posição, medidas-guardadas e numeração 31/31; estacao-cena e estacao.test 229/229; tsc sem erro. Com as telas da versão anterior, 3 testes de planos.spec falham, como devem. Nenhum teste cobre protocolos, implante nem o quadro de aula guardada nessas séries. Suíte inteira não executada por mim.",
+      "regressoes": "Comparado antes e depois no motor real. Pioraram em série coronal ou sagital: protocolos, implante com o 3D ativo e aula guardada. Sem piora: letras e lados iguais aos da série axial, medida guardada antes (abre no Coronal, corte 61, 20,00 mm), medida nova após recarregar, girar e desfazer ângulo, recorte em série coronal, série axial e inclinada. Vídeo, foto e gerar série: só leitura do código. Exame real de ressonância não testado."
+    },
+    "achados": [
+      "BLOQUEIA: protocolos de 1 clique abrem o plano errado (aplicarProtocolo usa p.ativo). Série sagital, ATM ('sagital grande'): antes o quadro grande era o Sagital; agora é o Coronal. Com linhas/colunas trocadas, é o Axial. Terceiro molar ('coronal') deixa ativo o Axial em série coronal e sagital. Vias aéreas usa o mesmo caminho (não ensaiado). Correção: escolher o quadro cujo 'mostra' é o plano pedido.",
+      "BLOQUEIA: implante deitado. colocarImplante usa planoAtual('coronal') quando o 3D está ativo; em série coronal e sagital esse quadro agora é o Axial, e o implante sai na direção frente-trás. Antes saía na vertical, como ainda sai na série axial.",
+      "BLOQUEIA: aula guardada. aplicarPassoAula faz setAtivo(p.quadro) sem converter; passo salvo com layout 'um' e quadro 'coronal' mostrava o Coronal e agora mostra o Axial, em série coronal e sagital. Em série sagital, o quadro 'sagital' passa a mostrar o Coronal (pelo código). Como passos novos e antigos ficam iguais no banco, é preciso gravar nos novos o plano mostrado e tratar os sem essa informação como antigos.",
+      "Pedido: um teste que falhe sem a correção para cada um dos três casos acima.",
+      "Menor, já existia: em série coronal ou sagital, girar 5° e 'Restaurar ângulos' pode deixar um plano 3 a 6 cortes fora de onde estava; a versão anterior também faz isso, em outro quadro. Agora atinge o quadro dos cortes gravados. Sugiro tarefa própria.",
+      "Menor: o guia da Estação diz 'Axial (vermelho), sagital (amarelo), coronal (verde)'; nessas séries as cores acompanham o quadro, e não o plano (na coronal, o Axial é verde).",
+      "Menor: medida antiga reaberta é regravada com o nome interno do quadro ('axial' para uma medida no Coronal). A tela mostra o nome certo; quem ler esse campo fora da Estação precisa saber disso.",
+      "Limite declarado pelo autor e confirmado: nesse Axial o corte 1 é o do alto, ao contrário da série axial."
+    ],
+    "quando": "2026-12-28T16:28:16+00:00"
+  }
+]
