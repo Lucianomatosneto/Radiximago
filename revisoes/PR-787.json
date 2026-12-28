@@ -25,5 +25,29 @@
       "Limite declarado pelo autor e confirmado: nesse Axial o corte 1 é o do alto, ao contrário da série axial."
     ],
     "quando": "2026-12-28T16:28:16+00:00"
+  },
+  {
+    "pr": 787,
+    "sha": "2da4c2711ee64d17cab459aac48a39e3063a7890",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Revisor separado (agente que não escreveu o código)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os 3 pontos da revisão anterior estão corrigidos, conferidos no motor real em série axial, coronal e sagital: protocolos, implante com o 3D ativo e aula antiga abrem no plano certo. Falta um caso da própria correção: passo novo atualizado com a tela no 3D reabre no plano antigo, e não no 3D.",
+      "arquitetura": "quadroQueMostra é o inverso de 'mostra' e é usado nos três pontos; o campo opcional 'mostra' fica dentro do JSON do passo, sem migração. Segue a organização atual.",
+      "seguranca": "Lido aulas_router.py: 'mostra' só aceita três valores ou vazio (outro dá 422). O aluno recebe esse campo, que não traz a geometria da resposta: 'plano_lesao', 'normal' e 'alvo' seguem escondidos. Sem mudança de permissão ou anonimização.",
+      "desempenho": "Só buscas em três itens na tela e um campo curto no passo; nenhum pedido novo ao servidor. Conferido por leitura; tempo não medido.",
+      "qualidade": "Código curto e comentado. O erro está em estadoAula: com o 3D ativo o campo 'mostra' é omitido, em vez de ir vazio, e a junção em mudarPasso mantém o valor antigo.",
+      "testes": "Executados: test_aulas 8/8; estacao-cena e estacao.test 236/236; tsc sem erro; bancada linhas, planos, recorte, numeração e medidas-guardadas 28/28 (deixei de fora o ensaio de troca de pessoa). Desfazendo as três correções, 6 testes novos falham, como devem. Falta teste de atualizar com o 3D um passo que já tem 'mostra'. Não rodei de novo a bancada de posição nem a suíte inteira.",
+      "regressoes": "Conferido no motor real: marca de pergunta antiga e nova aparece no quadro certo ao fim da aula e na prévia da edição; editar e salvar aula antiga sem mexer grava os mesmos passos. Lidos os demais usos de 'ativo' e 'quadro' na Estação: foto, vídeo, momentos, gerar série e marcas de início e fim usam o quadro para a imagem e o plano mostrado para o nome. Exame real de ressonância não testado."
+    },
+    "achados": [
+      "BLOQUEIA: em série coronal ou sagital, um passo de aula com mostra='axial' atualizado por 'Usar a tela atual neste passo' com o 3D ativo é gravado como quadro='tresD' e mostra='axial'. Ao apresentar, fica ativo o Axial, e não o 3D, sem aviso ao professor. Reproduzido no motor real nas duas séries; em série axial não ocorre. Correção: estadoAula sempre devolver 'mostra' (null no 3D e em série axial) e aplicarPassoAula respeitar quadro='tresD' antes de olhar 'mostra'.",
+      "Pedido: teste que atualize com o 3D ativo um passo que já tem 'mostra' e confira que ele abre no 3D.",
+      "Menor, por leitura: apresentar a aula antes de a tomografia começar a carregar pode escolher o quadro sem saber o que ele mostra. A posição da cena também já não era aplicada nesse momento. 'Voltar à cena' corrige.",
+      "Já encaminhado pelo autor para a RDX-210: 'Restaurar ângulos' e as cores no guia. Não conferi a tarefa na fila.",
+      "Limite declarado: no Axial dessas séries o corte 1 é o do alto."
+    ],
+    "quando": "2026-12-28T17:24:09+00:00"
   }
 ]
