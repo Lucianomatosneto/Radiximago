@@ -780,7 +780,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         minha = c
         cena.current?.fechar()
         cena.current = c
-        c.aoPedirTexto = (inicial, pronto) => setTextoSeta({ valor: inicial, pronto })
+        c.aoPedirTexto = (inicial, pronto, editando) => setTextoSeta({ valor: inicial, pronto, antes: editando ? inicial : null })
         await c.abrir(estudo, serie, {
           axial: elementos.axial.current!,
           sagital: elementos.sagital.current!,
@@ -984,10 +984,10 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
 
   const [confirmarApagarTodas, setConfirmarApagarTodas] = useState(false)
   // BUG-14: texto da "Seta com texto" num campo dentro da Estacao
-  const [textoSeta, setTextoSeta] = useState<{ valor: string; pronto: (texto: string) => void } | null>(null)
+  const [textoSeta, setTextoSeta] = useState<{ valor: string; pronto: (texto: string) => void; /** editando: o texto de antes, para o Cancelar */ antes: string | null } | null>(null)
   function terminarTextoSeta(confirmar: boolean) {
     if (!textoSeta) return
-    textoSeta.pronto(confirmar ? textoSeta.valor.trim().slice(0, 80) : '')
+    textoSeta.pronto(confirmar ? textoSeta.valor.trim().slice(0, 80) : textoSeta.antes ?? '')
     setTextoSeta(null)
   }
 
@@ -1214,11 +1214,14 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   }
 
   // "Sair": o mesmo da Topbar (a Estacao ocupa a tela inteira, sem a Topbar)
+  const [saindo, setSaindo] = useState(false)
   async function sair() {
+    setSaindo(true)
     // depois de sair nao da mais para gravar (RDX-036): espera o que falta, por pouco tempo
     await Promise.race([guardadas.caderno()?.gravarJa(), new Promise((ok) => setTimeout(ok, 4000))])
     cena.current?.fechar()
     await sairDoSistema()
+    setSaindo(false) // se a pessoa escolheu ficar, na pergunta do navegador
   }
 
   // ETAPA 1b + PASTA PESSOAL (01/12/2026): gera os cortes paralelos ao plano
@@ -1683,9 +1686,9 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         {!embutida && (
           <>
             <div className="h-6 w-px bg-white/10" />
-            <button type="button" onClick={() => void sair()} aria-label={t('sair')} title={t('sair')} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white">
+            <button type="button" onClick={() => void sair()} disabled={saindo} aria-label={t(saindo ? 'saindo' : 'sair')} title={t(saindo ? 'saindo' : 'sair')} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white">
               <LogOut aria-hidden="true" className="h-4 w-4" />
-              <span className="hidden xl:inline">{t('sair')}</span>
+              <span role="status" className={saindo ? '' : 'hidden xl:inline'}>{t(saindo ? 'saindo' : 'sair')}</span>
             </button>
           </>
         )}
@@ -1764,8 +1767,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                 placeholder={t('textoSeta.exemplo')} className={`mt-1.5 ${CAMPO}`} />
             </label>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => terminarTextoSeta(false)} className={BOTAO_SECUNDARIO}>{t('textoSeta.semTexto')}</button>
-              <button type="submit" className={BOTAO_PRINCIPAL}>{t('textoSeta.ok')}</button>
+              <button type="button" onClick={() => terminarTextoSeta(false)} className={BOTAO_SECUNDARIO}>{t(textoSeta.antes === null ? 'textoSeta.semTexto' : 'textoSeta.cancelar')}</button>
+              <button type="submit" className={BOTAO_PRINCIPAL}>{t(textoSeta.antes === null ? 'textoSeta.ok' : 'textoSeta.salvar')}</button>
             </div>
           </form>
         </div>

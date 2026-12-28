@@ -4520,6 +4520,7 @@
     "abrirNaEstacao": "Estación de trabajo",
     "abrirNaEstacaoDica": "Abrir la Estación de trabajo (pantalla propia de la tomografía: planos en resolución total, líneas que giran, 3D, medidas y carpeta personal)",
     "sair": "Salir",
+    "saindo": "Guardando y saliendo…",
     "gerar": {
       "dica": "Gire las líneas hasta que el plano quede alineado con la estructura (ej.: eje largo del diente). Los cortes salen paralelos al plano del cuadro activo ({plano}), de \"Desde\" hasta \"Hasta\" (en mm, a partir del centro), con el espesor y el modo elegidos arriba.",
       "de": "Desde (mm)",
@@ -5216,7 +5217,9 @@
       "titulo": "Texto de la flecha",
       "exemplo": "Ej.: canal mandibular",
       "semTexto": "Sin texto",
-      "ok": "Poner"
+      "ok": "Poner",
+      "cancelar": "Cancelar",
+      "salvar": "Guardar"
     },
     "larguraNivel": "Anch. {l} · Niv. {n}",
     "voxelDica": "Tamaño de cada \"cubito\" de la tomografía, en milímetros (lado × lado × altura). Es la base de todas las medidas.",
