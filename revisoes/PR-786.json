@@ -79,5 +79,33 @@
       "Não verificado: aparelho real, globo girando (medido com movimento reduzido), demais mensagens de erro, aviso de endereço e login em en/es/fr no tema escuro."
     ],
     "quando": "2026-12-28T15:56:05+00:00"
+  },
+  {
+    "pr": 786,
+    "sha": "8465e834f8b8889dde60014d8c970d22b10eaee8",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (Claude), não escreveu o código",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "As telas do PR são idênticas às da versão c83ed48f (diff comparado linha a linha); valem as medidas feitas nela: Atendido: 93 medições na bancada sem nenhum texto abaixo do mínimo (4,5; 3 em texto grande). Cobrem a entrada em pt/en/es/fr de 320 a 1278 px no tema claro; código, cadastro, códigos de recuperação e senha errada em pt nos dois temas a 390, 768 e 1278 px; e as etapas do segundo fator em en/es/fr a 320, 390 e 1024 px no visual novo claro.",
+      "arquitetura": "Reaproveita fundoNoCelular nas duas etapas e inclui .tela-login na regra do visual novo que a Estação já usava. Sem dependência nova nem componente duplicado.",
+      "seguranca": "Lido o diff inteiro: só cores, classes, documentação e teste. A lógica do login e do segundo fator não mudou. Só respostas simuladas e dados sintéticos.",
+      "desempenho": "Nas telas, só CSS e classes; tempo de carregamento não foi medido. No ensaio, cada medida só repete (até 20 s) quando acusa algo; aprovada, a bancada do login segue no mesmo tempo.",
+      "qualidade": "Desde a641d077 mudaram só contraste.spec.ts (repete a medida por até 20 s) e legivel.ts (camada nova ao esconder as letras), com o motivo no comentário. tsc rodado na versão a641d077; as telas não mudaram depois dela.",
+      "testes": "Nesta versão, contraste.spec.ts filtrado por login e Conheça: 15 de 15. A repetição não esconde defeito: com frontend/src de redesign-ui, os 10 testes rodados falharam (entrada no claro nos 4 tamanhos, no escuro a 1920 e 390, francês, Conheça e as duas etapas no escuro), com os mesmos valores de antes (Entrar 2,72; Conheça 1,90; Odontologia 4,27). Sonda própria: com defeito posto em um só link, a 1920 e 390 px e com o processador até 15 vezes mais lento, nenhuma das medidas seguidas deu aprovado. No GitHub, as 13 verificações deste commit terminaram com sucesso, inclusive a bancada que falhava. Os testes de tela não foram repetidos aqui.",
+      "regressoes": "Telas idênticas às de a641d077. A junção anterior trouxe só o PR 783 (Estação), já em redesign-ui, sem tocar em globals.css nem nos arquivos do login. As cores da Estação foram conferidas na versão c83ed48f e não medidas de novo: Estação sem mudança de cor: nas 16 combinações (claro/escuro, novo/clássico, com e sem data-fundo, em /login e /conheca) todas as variáveis que existiam têm o mesmo valor; a única diferença é a variável nova --color-blue-200, usada só no login. Seletor de idioma em /conheca, tema claro: 5,78 (era 2,55 na base e 1,70 na versão anterior). O violeta do visual novo é igual no login claro e escuro."
+    },
+    "achados": [
+      "Conferido: a falha da foto com letras a 1920x1000 no GitHub deixou de ocorrer neste commit (uma execução). Não foi reproduzida nesta máquina.",
+      "Menor: como a medida repete até dar certo, um defeito que aparece e some (por exemplo, texto que muda de fundo) pode passar; defeito permanente continua reprovando.",
+      "Menor: logo depois de medir, a cor de links com transição volta aos poucos. Medidas sem intervalo deram alarmes falsos (nunca aprovação falsa); com os intervalos do teste isso não ocorreu.",
+      "Os 4 pontos que impediam na versão 8cbe87f7 foram resolvidos e conferidos: segundo fator no celular, texto de exemplo do código, links a 1024x700 e seletor de idioma em /conheca.",
+      "Conferido: nas etapas do segundo fator nenhum texto passa da borda da tela a 320, 390 e 1024 px em en/es/fr. Etiqueta da área: as 5 cores passam a 1024, 1278 e 1920 px.",
+      "Menor: o teste espera o globo por tempo fixo (1,5 s), não pelo desenho em si; num servidor lento pode medir sem ele e deixar passar um defeito. Não reprova.",
+      "Menor: ilegiveisNaFoto só acusa quando nenhum texto é medido; se parte deles estiver coberta ou fora da janela, continua pulando sem avisar.",
+      "Anterior ao PR, fora do escopo: a 320 px o nome RADIX IMAGO é cortado à direita, nos 4 idiomas. Vale uma tarefa própria.",
+      "Não verificado: aparelho real, globo girando (medido com movimento reduzido), demais mensagens de erro, aviso de endereço e login em en/es/fr no tema escuro."
+    ],
+    "quando": "2026-12-28T17:06:10+00:00"
   }
 ]
