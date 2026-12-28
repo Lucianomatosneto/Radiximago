@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 782,
+    "sha": "2234e1781f2feff0a36ef10e534cf06b5b5c4bf8",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 782)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Ponto 1 feito pelo mecanismo pedido (anotarPessoaDaResposta em sessao.ts, chamada em buscarLista), mas com corrida nova (achado 1). Ponto 2 atendido, com teste. Ponto 3 incompleto: a medida sem dono medida e fechada antes de a primeira lista chegar sai sem contar (achado 2, sonda S2: descartadas=0).",
+      "arquitetura": "Segue a organização atual: a pessoa confirmada continua só em sessao.ts, o caderno conta e MedidasSalvas.tsx mostra; reaproveita o texto Comum.fecharAviso.",
+      "seguranca": "Nenhum acesso é liberado: backend/app/modules/medidas_guardadas.py (linha 165) continua comparando autor_id com a sessão. Porém a resposta velha pode atribuir a medida de uma pessoa a outra: na sonda S4, com a conta voltando à primeira, a medida do Beto foi gravada na conta da Ana; no código de redesign-ui, a mesma sonda não grava.",
+      "desempenho": "Nenhum pedido novo ao servidor na abertura; a contagem percorre só as listas da série em memória. Avaliado por leitura, sem medição.",
+      "qualidade": "Código curto e claro, textos com plural nos 4 idiomas. Falta ordenar as respostas: a marca 'mudancas' só muda com esquecerSessao(), que não é chamada quando a conta troca em outra aba.",
+      "testes": "Executei: medidas-guardadas 32/32; estacao.test.tsx filtrado em RDX-192, 036 e 092, 10/10; tsc sem erro. Retirei cada parte: a anotação, a conferência de 'mudancas', a contagem, o setSaindo(false) e o aviso fazem, cada um, um teste falhar. Retirar a linha que zera ultimaValida não faz nenhum teste falhar. Não executei a suíte inteira, a bancada com motor real nem o servidor real com duas abas.",
+      "regressoes": "Os testes de quem mais usa sessao.ts (sessao-uma-pergunta, sessao, termo-antes-dos-dados, visualizador-sequencial) passaram, 222/222. Há uma regressão provada por sonda, rodada no PR e na base: a medida que antes era gravada passa a sair da tela sem aviso (achado 1)."
+    },
+    "achados": [
+      "1 (impede; regressão): lista de medidas atrasada desfaz uma confirmação mais nova. Sequência: a lista da série A é pedida com a conta 7 e demora (limite de 30 s); a conta muda para 8 em outra aba; /auth/me confirma 8 nesta página; a lista velha chega e ultimaPessoaConfirmada volta a 7. A pessoa 8 abre a série B com a rede falhando e mede. Resultado no PR: a medida sai da tela, não é gravada e descartadas=0; em redesign-ui, a mesma sonda grava a medida. Se a série for fechada e a conta voltar a 7, a medida da pessoa 8 é gravada na conta da 7; em redesign-ui, não. É uma sequência rara, mas é o risco que RDX-092 veio impedir. Sugestão: numerar os pedidos (lista e /auth/me) na saída e só anotar a resposta se nenhuma de pedido mais novo já tiver anotado; com teste para as duas ordens.",
+      "2 (impede; requisito 3): medida sem dono descartada sem aviso. Pessoa ainda não confirmada, abre a série, mede e fecha antes de a primeira lista chegar: a lista chega, reconhecer() descarta o que estava em 'atual' (donoDaTela=0 e aoTrocar=null) e só conta o que está em 'aConferir'. A sonda deu descartadas=0, e 0 também ao reabrir. Sugestão: contar também naTela quando donoDaTela era 0 e daPessoa é falso.",
+      "3 (menor, mas é o caso mais provável na prática; já existia): troca de conta em outra aba e primeira abertura de série depois dela. O que se mede antes de a lista chegar some da tela aberta, sem aviso (sonda S1, com rede normal e com falha: descartadas=0). Descartar é o seguro, porque não se sabe quem mediu, mas a medida estava à vista e a pessoa não é avisada. O motivo dado no PR (não revelar que existe medida de outra pessoa) não vale para o que está na tela dela. Pela leitura, a Estação só abre com a sessão confirmada, então a medida com dono 0, única que gera o aviso, deve ser rara. Recomendo contar também o que sai da tela aberta, com texto adequado (o atual diz 'sem conexão com o servidor').",
+      "4 (menor): a linha que zera ultimaValida quando a lista traz outra pessoa não tem teste; retirada, tudo continua passando.",
+      "5 (menor): o README da Workstation diz que 'o que é medido em seguida é de quem está agora'; isso não vale na ordem do achado 1."
+    ],
+    "quando": "2026-12-28T13:26:08+00:00"
+  }
+]
