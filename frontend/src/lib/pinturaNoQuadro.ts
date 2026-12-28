@@ -13,7 +13,9 @@ import { criarSecoesGuardadas, type SecoesGuardadas, type TamanhoDosPlanos } fro
 export interface EstruturaEscolhida { nome: string; dente: number | null; cor: string }
 
 /** RDX-086. `qual`: a chave da estrutura (tomografia) ou o id (radiografia) */
-export interface TrocaDeNome { qual: string | number; texto: string; salvando?: boolean; erro?: string; focar?: boolean }
+/** `duvida`: a troca foi enviada, e o exame pode ter mudado mesmo com o erro. `de` = o nome de
+ *  antes; `podeTerValido` = nao veio resposta, e nenhuma outra estrutura ja tinha o nome novo */
+export interface TrocaDeNome { qual: string | number; duvida?: { de: string; podeTerValido: boolean }; texto: string; salvando?: boolean; erro?: string; focar?: boolean }
 
 export interface ValoresComuns {
   ferramenta: Ferramenta

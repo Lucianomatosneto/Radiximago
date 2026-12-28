@@ -241,6 +241,7 @@ function PintorSegmentacaoImpl({
   temTeclado?: (alvo: EventTarget | null) => boolean
 }, ref: Ref<PintorHandle>) {
   const t = useTranslations('Segmentacao')
+  const fecharAviso = useTranslations('Comum')('fecharAviso')
   const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
   // 20/12/2026: na camada pessoal, as mesmas ações vão para /segmentacoes-pessoais
   const apiSeg = useMemo(
@@ -424,7 +425,7 @@ function PintorSegmentacaoImpl({
   }
   useEffect(() => pintorAberto(), []) // RDX-065: os cortes da tomografia cedem a internet
   useEffect(() => { if (erro) erroRef.current?.scrollIntoView?.({ block: 'nearest' }) }, [erro])
-  const tirarAvisoDaRecusa = () => setAviso((atual) => (atual === t('pendente.recusada') ? '' : atual))
+  const tirarAvisoDaRecusa = () => setAviso((atual) => ([t('pendente.recusada'), t('quadros.aguarde')].includes(atual) ? '' : atual)) // a lista chegou
   const recusadaRef = useRef<HTMLDivElement>(null)
   useEffect(() => { if (recusada) recusadaRef.current?.scrollIntoView?.({ block: 'nearest' }) }, [recusada])
   const [, redesenhar] = useReducer((n: number) => n + 1, 0)
@@ -1698,10 +1699,12 @@ function PintorSegmentacaoImpl({
       }
       const n = Number.parseInt(ev.key, 10)
       const daTecla = segsRef.current.filter((s) => s.id !== POR_CRIAR)[n - 1]
-      if (n >= 1 && n <= 9 && daTecla) {
+      const esperando = nasceNoTraco && travado.current // a lista fica vazia enquanto e relida
+      if (n >= 1 && n <= 9 && (daTecla || esperando)) {
         ev.preventDefault()
         ev.stopPropagation()
-        selecionar(daTecla)
+        if (daTecla) selecionar(daTecla)
+        else dizerQueEspera()
         return
       }
       const acao = acoes[tecla] ?? acoes[ev.key]
@@ -1751,9 +1754,12 @@ function PintorSegmentacaoImpl({
   /** RDX-116: as cores ja usadas no exame inteiro, e nao so no corte aberto */
   const coresDoExame = () => [...new Set([...todasTc, ...segs].map((s) => s.cor.toLowerCase()))]
 
+  /** a lista esta vencida, ou a caminho: sem isto, a tecla 1 a 9 parecia nao funcionar (RDX-164) */
+  const dizerQueEspera = () => setAviso(recusada !== null ? t('pendente.recusada') : mudandoInteira ? esperaInteira : t('quadros.aguarde'))
+
   function selecionar(s: Segmentacao) {
     // a lista desta tela esta vencida: a estrutura pode ter mudado de nome (RDX-086) ou sido apagada
-    if (nasceNoTraco && travado.current) return
+    if (nasceNoTraco && travado.current) { dizerQueEspera(); return }
     setAtivoId(s.id)
     if (quadro) escolherEstrutura({ nome: s.nome, dente: s.dente, cor: s.cor })
     else if (nasceNoTraco) setEscolhida({ nome: s.nome, dente: s.dente, cor: s.cor })
@@ -1869,6 +1875,7 @@ function PintorSegmentacaoImpl({
     const trocar = <E extends { nome: string }>(e: E): E => (chaveDaEstrutura(e.nome) === qual ? { ...e, nome: novo } : e)
     setMudandoInteira(true)
     setRenomeando({ qual, texto: novo, salvando: true })
+    const jaHavia = gruposTc.some((g) => g.chave === chaveDaEstrutura(novo))
     let enviou = false
     let relerExame = true
     try {
@@ -1890,11 +1897,11 @@ function PintorSegmentacaoImpl({
       }
       setRenomeando(null)
     } catch (e) {
-      setRenomeando({ qual, texto: novo, erro: (e as Error).message })
       // sem resposta, o nome pode ter mudado no servidor: a pessoa escolhe de novo, na lista que vem
       // (404: ela ja mudou em outra aba)
       const status = (e as { status?: number }).status ?? 500
       relerExame = enviou && (status >= 500 || status === 404)
+      setRenomeando({ qual, texto: novo, erro: (e as Error).message, ...(relerExame ? { duvida: { de: nome, podeTerValido: status >= 500 && !jaHavia } } : {}) })
       if (relerExame) setEscolhida((atual) => (atual && chaveDaEstrutura(atual.nome) === qual ? null : atual))
     } finally {
       if (relerExame) estruturaMudouInteira(novo) // prende a pintura ate a lista nova chegar
@@ -1946,6 +1953,8 @@ function PintorSegmentacaoImpl({
   const dentesOrdenados = [...dentesFicha, ...TODOS_OS_DENTES.filter((d) => !dentesFicha.includes(d))]
   const ativo = segs.find((s) => s.id === ativoId) ?? null
   const listadas = segs.filter((s) => s.id !== POR_CRIAR)
+  /** a troca de nome ficou em duvida, e a estrutura com o nome antigo nao esta mais no exame */
+  const trocaSemLinha = renomeando?.erro && renomeando.duvida && !renomeando.salvando && conhecido && typeof renomeando.qual === 'string' && !gruposTc.some((g) => g.chave === renomeando.qual) ? renomeando : null
   /** a que "+ Criar" encontraria pronta no exame */
   const jaExiste = planoTc ? gruposTc.find((g) => g.chave === chaveDaEstrutura(nomeParaCriar())) : undefined
 
@@ -2622,6 +2631,13 @@ function PintorSegmentacaoImpl({
                 )
               })}
             </ul>
+            {/* RDX-164: a lista relida ja nao tem a linha com o nome antigo, onde o aviso estava */}
+            {trocaSemLinha?.duvida && (
+              <div role="alert" className="flex items-start gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/10 px-2 py-1 text-ink">
+                <p className="grow">{t(trocaSemLinha.duvida.podeTerValido && gruposTc.some((g) => g.chave === chaveDaEstrutura(trocaSemLinha.texto)) ? 'nome.valeu' : 'nome.sumiu', { de: trocaSemLinha.duvida.de, nome: trocaSemLinha.texto })}</p>
+                <button type="button" onClick={() => setRenomeando(null)} aria-label={fecharAviso} title={fecharAviso} className="px-1 text-slate-500 hover:text-ink">✕</button>
+              </div>
+            )}
             <p aria-live="polite" className="text-emerald-700 dark:text-emerald-200">{mudandoInteira ? esperaInteira : recadoInteira}</p>
             <EstruturasApagadas curationId={curationId} pessoal={pessoal} {...verApagadas} ocupado={mudandoInteira}
               aoAbrir={(aberta) => setVerApagadas((v) => ({ ...v, aberta }))} aoRecuperar={(g) => void recuperarInteira(g)} />
