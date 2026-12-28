@@ -11,7 +11,7 @@
  *
  * Funcoes puras: sem tela, sem rede. Voxels como em sementes3d.ts.
  */
-import { tuboNoCorte, type Tubo } from './linhaEscudo'
+import { tuboNaCaixa, type Tubo } from './linhaEscudo'
 import { alisar, DENTRO, FORA, inundar, MAX_VOXELS, paraTons, type Caixa3d, type Ponto3d, type Regiao3d, type Tamanho3d } from './sementes3d'
 
 export type Voxel = Omit<Ponto3d, 'dentro'>
@@ -261,13 +261,23 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
 /** a caixa do exame em que a linha escudo cabe */
 function caixaDoTubo(t: Tubo): { de: Mm; ate: Mm } {
   const [xs, ys] = [t.pontos.map((p) => p[0] * t.colunas), t.pontos.map((p) => p[1] * t.linhas)]
-  return { de: [Math.floor(Math.min(...xs)), Math.floor(Math.min(...ys)), t.corte_inicial], ate: [Math.ceil(Math.max(...xs)), Math.ceil(Math.max(...ys)), t.corte_final] }
+  const de: Mm = [Math.floor(Math.min(...xs)), Math.floor(Math.min(...ys)), t.corte_inicial]
+  const ate: Mm = [Math.ceil(Math.max(...xs)), Math.ceil(Math.max(...ys)), t.corte_final]
+  // as linhas dos outros planos tambem apertam: na largura deles, e na altura
+  for (const [linha, eixo, total] of [[t.sagital, 1, t.linhas], [t.coronal, 0, t.colunas]] as const) {
+    if (!linha) continue
+    const [lado, altura] = [linha.map((p) => p[0] * total), linha.map((p) => (1 - p[1]) * t.cortes)]
+    de[eixo] = Math.max(de[eixo], Math.floor(Math.min(...lado)))
+    ate[eixo] = Math.min(ate[eixo], Math.ceil(Math.max(...lado)))
+    de[2] = Math.max(de[2], Math.floor(Math.min(...altura)))
+    ate[2] = Math.min(ate[2], Math.ceil(Math.max(...altura)))
+  }
+  return { de, ate }
 }
 
 /** O pedaco do exame em que a conta e feita, ou por que os pontos nao servem. */
 export function caixaDoDente(marcas: MarcasDoDente, tubo: Tubo, exame: Tamanho3d, espacamento: Mm): Caixa3d | Recusa {
-  const contorno = tuboNoCorte(tubo, 'axial', tubo.corte_inicial, exame.colunas, exame.linhas)
-  const naLinha = (p: Voxel) => p.corte >= tubo.corte_inicial && p.corte <= tubo.corte_final && contorno[p.linha * exame.colunas + p.coluna] === 1
+  const naLinha = (p: Voxel) => tuboNaCaixa(tubo, exame, { coluna: p.coluna, linha: p.linha, corte: p.corte, colunas: 1, linhas: 1, cortes: 1 })[0] === 1
   const { coroa, apices, mesial, distal, vestibular, lingual, extras = [] } = marcas
   if (![coroa, ...apices, mesial, distal, vestibular, lingual, ...extras.filter((p) => p.dentro)].every(naLinha)) return 'foraDaLinha'
   const forma = apices.length > 0 && formaEsperada(marcas, espacamento)
@@ -420,15 +430,13 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
   const n = nx * ny * nz
   const forma = formaEsperada(marcas, e)
   if (!forma) throw new Error('juntos') // caixaDoDente ja recusou estes pontos
-  const contorno = tuboNoCorte(tubo, 'axial', tubo.corte_inicial, exame.colunas, exame.linhas)
-  const noTubo = new Uint8Array(n)
+  const noTubo = tuboNaCaixa(tubo, exame, c)
   const sementes = new Uint8Array(n)
   const extras = (marcas.extras ?? []).map((p) => ({ ...p, raio: forma.raioDoExtra }))
   const miolo: number[] = []
   for (let k = 0, i = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let x = 0; x < nx; x++, i++) {
     const [coluna, linha, corte] = [c.coluna + x, c.linha + j, c.corte + k]
-    if (corte < tubo.corte_inicial || corte > tubo.corte_final || !contorno[linha * exame.colunas + coluna]) { sementes[i] = FORA; continue }
-    noTubo[i] = 1
+    if (!noTubo[i]) { sementes[i] = FORA; continue }
     const daForma = forma.lado([coluna * e[0], linha * e[1], corte * e[2]])
     let lado: number = daForma
     // o ponto a mais vale mais que a forma: em volta dele o lado volta a ser disputado

@@ -3108,7 +3108,7 @@
     },
     "denteRapido": {
       "faltaDente": "Quick tooth needs the tooth number. Under New structure, choose Tooth and the number.",
-      "faltaEscudo": "First, draw the shield line around the tooth on the axial view, and check its first and last slices. The points stay inside the line.",
+      "faltaEscudo": "First draw the shield line around the tooth, with some slack: on the axial view it separates the neighbours; on the sagittal or coronal view it follows the root. The points stay inside it.",
       "raizes": "Roots to mark",
       "passo": "Point {n} of {total}: {nome}",
       "melhorPlano": "Best view: {plano}. You can mark on any of them.",
@@ -3167,7 +3167,9 @@
       "trocar": "Replace the painting",
       "somar": "Add",
       "deixar": "Leave as is",
-      "procurando": "Looking for this tooth’s points…"
+      "procurando": "Looking for this tooth’s points…",
+      "linhaNoComprimento": "Tip: draw the line on the {plano} view too, on the slice through the middle of the tooth. It follows the tilt of the root and marks its tip.",
+      "linhaNoAxial": "Tip: draw the line on the {plano} view too. It separates the tooth from its neighbours."
     },
     "propagar": {
       "botao": "Spread ±2 slices",
@@ -3251,12 +3253,10 @@
       "mudancaNaoSalva": "The change to the line was not saved. It is still as it was.",
       "desistir": "Discard",
       "titulo": "Shield line",
-      "dica": "Draw a line around \"{nome}\" on the axial view. No tool paints outside it, in any of the three planes.",
+      "dica": "Draw a line around \"{nome}\" on the axial, sagittal or coronal view. No tool can paint outside any of the lines you draw.",
       "desenhar": "Draw the line",
-      "desenharDeNovo": "Draw again",
       "cancelar": "Cancel drawing",
-      "comoDesenhar": "Hold the mouse button and go around the structure on the axial view. The line closes when you release. Esc cancels.",
-      "vaAoAxial": "The shield line is drawn on the axial view.",
+      "comoDesenhar": "With the mouse button pressed, go around the structure in any of the views. When you release, the line closes and applies to that plane. Esc cancels.",
       "contornar": "Outline the painting",
       "contornarDica": "Creates the line around what is already painted on this slice, with a small margin",
       "semPintura": "This structure has no painting on this slice to outline.",
@@ -3289,7 +3289,12 @@
       "corteFora": "The shield line does not cover this slice: this structure cannot be painted here.",
       "saiJunto": "Its shield line will also be deleted, for good.",
       "semPinturaLista": "Lines of structures not painted yet:",
-      "propagarFora": "The shield line stopped the propagation: on the neighboring slices, everything would be outside it."
+      "propagarFora": "The shield line stopped the propagation: on the neighboring slices, everything would be outside it.",
+      "desenharOutra": "Draw or redo a line",
+      "planos": "Line on each plane",
+      "planoComLinha": "{plano}: drawn",
+      "planoSemLinha": "{plano}: no line",
+      "apagarDoPlano": "Delete the {plano} line"
     }
   },
   "BuscaTermos": {

@@ -31,11 +31,13 @@ from app.modules.segmentacoes_escudo import (
     Area,
     EscudoDaEstrutura,
     area_da_ficha,
+    deixa_pintar,
+    dentro_do_contorno,
     escudo_da_estrutura,
     escudos,
     esperar_a_vez,
+    meios,
     pontos_fora,
-    tubo_no_corte,
 )
 from app.modules.segmentacoes_router import Nome, _exigir_pintor, _ficha, _grade_da_tomografia, _linhas_pintura, _pode_ver
 from app.modules.segmentacoes_versoes import guardar_versao
@@ -53,8 +55,14 @@ class PedidoDaEstrutura(BaseModel):
     pessoal: bool = False
 
 
+Contorno = Annotated[list[tuple[Fracao, Fracao]], Field(min_length=3, max_length=MAX_PONTOS)]
+
+
 class LinhaEscudo(PedidoDaEstrutura):
-    pontos: Annotated[list[tuple[Fracao, Fracao]], Field(min_length=3, max_length=MAX_PONTOS)]
+    pontos: Contorno
+    # RDX-205: nulo tira a linha daquele plano; campo que nao veio deixa a que ha (pagina aberta antes)
+    sagital: Contorno | None = None
+    coronal: Contorno | None = None
     corte_inicial: Corte
     corte_final: Corte | None = None  # nulo = ate o ultimo corte do exame
     ligada: bool = True
@@ -88,7 +96,7 @@ def _achar(db: Session, area: Area, nome: str) -> EscudoDaEstrutura:
 
 def _saida(e: EscudoDaEstrutura) -> dict:
     return {
-        "nome": e.nome, "pontos": e.pontos, "corte_inicial": e.corte_inicial, "corte_final": e.corte_final, "ligada": e.ligada,
+        "nome": e.nome, "pontos": e.pontos, "sagital": e.sagital, "coronal": e.coronal, "corte_inicial": e.corte_inicial, "corte_final": e.corte_final, "ligada": e.ligada,
         "cortes": e.cortes, "linhas": e.linhas, "colunas": e.colunas,
         "atualizado_em": e.atualizado_em.isoformat() if e.atualizado_em else None,
     }
@@ -120,14 +128,20 @@ def gravar(curation_id: int, pedido: LinhaEscudo, usuario: User = Depends(obter_
             raise HTTPException(status_code=422, detail=f"Limite de {MAX_ESCUDOS} linhas escudo por tomografia.")
         e = EscudoDaEstrutura(**area._asdict(), nome=pedido.nome.strip())
     e.pontos = [list(p) for p in pedido.pontos]
+    for plano in pedido.model_fields_set & {"sagital", "coronal"}:
+        novo = getattr(pedido, plano)
+        setattr(e, plano, novo and [list(p) for p in novo])
     e.corte_inicial, e.corte_final, e.ligada = pedido.corte_inicial, corte_final, pedido.ligada
     e.cortes, e.linhas, e.colunas = grade.cortes, grade.linhas, grade.colunas
-    if not tubo_no_corte(e, "axial", e.corte_inicial, grade.colunas, grade.linhas).any():
-        raise HTTPException(status_code=422, detail="A linha não fecha nenhuma área. Desenhe em volta da estrutura.")
+    for pontos, largura, altura in ((e.pontos, grade.colunas, grade.linhas), (e.sagital, grade.linhas, grade.cortes), (e.coronal, grade.colunas, grade.cortes)):
+        if pontos and not dentro_do_contorno(pontos, meios(largura), meios(altura)).any():
+            raise HTTPException(status_code=422, detail="A linha não fecha nenhuma área. Desenhe em volta da estrutura.")
+    if not deixa_pintar(e):
+        raise HTTPException(status_code=422, detail="As linhas dos planos não se encontram: nada poderia ser pintado. Desenhe em volta da mesma estrutura, ou apague a linha do outro plano.")
     db.add(e)
     db.flush()  # antes da auditoria (RDX-141)
     _auditar(db, usuario, ficha, pedido.pessoal, "gravada",
-             f"Linha escudo de '{e.nome}' {'ligada' if e.ligada else 'desligada'}, do corte {e.corte_inicial + 1} ao {e.corte_final + 1}.")
+             f"Linha escudo de '{e.nome}' {'ligada' if e.ligada else 'desligada'}, em {1 + bool(e.sagital) + bool(e.coronal)} plano(s), do corte {e.corte_inicial + 1} ao {e.corte_final + 1}.")
     db.refresh(e)
     saida = _saida(e)  # antes do commit: depois dele, outro pedido ja pode ter apagado a linha
     db.commit()

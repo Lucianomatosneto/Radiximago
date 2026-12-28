@@ -100,3 +100,57 @@ test('a linha desenhada no axial aparece nos três planos, acompanha zoom e jane
   await page.waitForTimeout(500)
   expect(guardadas).toHaveLength(antes)
 })
+
+// RDX-205, pedido do Luciano: marcar a linha nos tres planos que estao na tela
+test('a linha desenhada no sagital e depois no axial: o limite das duas aparece nos três planos e segura o pincel', async ({ page }) => {
+  const guardadas = await abrirEstacao(page)
+  for (const p of PLANOS) await irParaCorte(page, p, CORTE_DA_ESFERA)
+  await page.locator('[data-modo="segmentar"]').click()
+  for (const p of PLANOS) await expect(page.locator(`[data-quadro-pintura="${p}"][data-corte="${CORTE_DA_ESFERA}"] [data-pintura]`)).toBeVisible()
+  await page.getByRole('button', { name: /^\+ Criar/ }).click()
+  /** um quadrado em volta da esfera, a tantos raios do meio */
+  async function desenhar(p: P2d, folga: number, botao: string) {
+    await page.getByRole('button', { name: botao }).first().click()
+    const e = await esfera(page, p)
+    const cantos = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -0.95]].map(([x, y]): [number, number] => [e.x + x * folga * e.raio, e.y + y * folga * e.raio])
+    await page.mouse.move(...cantos[0])
+    await page.mouse.down()
+    for (const c of cantos.slice(1)) await page.mouse.move(...c, { steps: 10 })
+    await page.mouse.up()
+    await expect(page.getByText('Linha escudo salva.')).toBeVisible()
+  }
+  /** meia largura e meia altura do limite, em raios da esfera, e quanto o meio dele saiu do lugar */
+  async function medida(p: P2d) {
+    const e = await esfera(page, p)
+    const l = await page.locator(`[data-linha-escudo="${p}"] path`).last().evaluate((x) => { const r = x.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })
+    return { largura: l.w / 2 / e.raio, altura: l.h / 2 / e.raio, saiu: Math.max(Math.abs(l.x + l.w / 2 - e.x), Math.abs(l.y + l.h / 2 - e.y)) / e.raio }
+  }
+  const perto = (v: number, de: number) => Math.abs(v - de) < 0.15
+  await desenhar('sagital', 1.5, 'Desenhar a linha')
+  await expect.poll(async () => { const m = await medida('sagital'); return perto(m.largura, 1.5) && perto(m.altura, 1.5) && m.saiu < 0.15 }).toBe(true)
+  // de lado a lado do paciente ainda nao ha limite: no coronal, uma faixa da largura da imagem
+  expect((await medida('coronal')).largura).toBeGreaterThan(2)
+  await expect(page.locator('[data-escudo-plano="sagital"][data-desenhada="true"]')).toBeVisible()
+  await foto(page, 'rdx-205-sagital')
+
+  await desenhar('axial', 1.2, 'Desenhar ou refazer uma linha')
+  // axial 1,2 nos dois sentidos; sagital: 1,2 (do axial) por 1,5 (dele); coronal: 1,2 por 1,5
+  for (const [p, l, a] of [['axial', 1.2, 1.2], ['sagital', 1.2, 1.5], ['coronal', 1.2, 1.5]] as const) {
+    await expect.poll(async () => { const m = await medida(p); return perto(m.largura, l) && perto(m.altura, a) && m.saiu < 0.15 }, { message: p }).toBe(true)
+  }
+  await page.locator('[data-painel-escudo]').scrollIntoViewIfNeeded()
+  await foto(page, 'rdx-205-axial-e-sagital')
+  expect(guardadas).toHaveLength(0)
+
+  for (const p of PLANOS) {
+    const q = await esfera(page, p)
+    await page.mouse.move(q.x, q.y)
+    await page.mouse.down()
+    await page.mouse.move(q.x + 2.2 * q.raio, q.y, { steps: 10 })
+    await page.mouse.up()
+    await expect.poll(() => guardadas.filter((s) => s.plano === p).length, { message: p }).toBe(1)
+    const xs = (await pontos(page, guardadas.find((s) => s.plano === p)!.mascara)).map(([x]) => x)
+    expect(Math.max(...xs), `${p}: passou da linha`).toBeLessThanOrEqual(CENTRO + 1.2 * RAIO + 1)
+    expect(Math.max(...xs), `${p}: parou antes da linha`).toBeGreaterThanOrEqual(CENTRO + 1.05 * RAIO)
+  }
+})

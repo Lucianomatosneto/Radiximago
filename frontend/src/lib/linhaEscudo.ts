@@ -1,6 +1,7 @@
 /**
  * LINHA ESCUDO (RDX-157): a conta de onde da para pintar. A pessoa desenha no axial uma
  * linha fechada em volta da estrutura, que vale de um corte a outro: um tubo no exame.
+ * RDX-205: tambem no sagital e no coronal. So se pinta onde todas as linhas deixam.
  *
  * O servidor faz a mesma conta (backend/app/modules/segmentacoes_escudo.py) e recusa o
  * que passar. As operacoes, e a ordem delas, sao as mesmas nos dois lugares: um ponto da
@@ -8,13 +9,17 @@
  * confere as duas. Funcoes puras: sem tela, sem rede.
  */
 import type { Mascara } from './pinturaAlgoritmos'
-import type { Regiao3d, Tamanho3d } from './sementes3d'
+import type { Caixa3d, Regiao3d, Tamanho3d } from './sementes3d'
 
 export type PlanoDoCorte = 'axial' | 'sagital' | 'coronal'
 /** x e y em fracao (0 a 1) da imagem axial */
 export type PontoDaLinha = [number, number]
 export interface Tubo {
+  /** a do axial; `INTEIRA` = nao foi desenhada */
   pontos: PontoDaLinha[]
+  /** as dos outros planos, em fracao da imagem deles (o corte axial de cima vem primeiro) */
+  sagital?: PontoDaLinha[] | null
+  coronal?: PontoDaLinha[] | null
   /** cortes axiais, a partir de 0; os dois valem */
   corte_inicial: number
   corte_final: number
@@ -58,9 +63,86 @@ function dentroDoContorno(pontos: PontoDaLinha[], xs: number[], ys: number[]): U
 /** o meio de cada ponto da imagem, em fracao */
 const meios = (total: number) => Array.from({ length: total }, (_, i) => (i + 0.5) / total)
 
+/** quem comeca pelo sagital ou pelo coronal: no axial vale a imagem toda */
+export const INTEIRA: PontoDaLinha[] = [[0, 0], [1, 0], [1, 1], [0, 1]]
+export const semAxial = (t: Tubo) => JSON.stringify(t.pontos) === JSON.stringify(INTEIRA)
+/** a linha desenhada neste plano, se houver */
+export const linhaDoPlano = (t: Tubo, plano: PlanoDoCorte): PontoDaLinha[] | null =>
+  plano !== 'axial' ? t[plano] ?? null : semAxial(t) ? null : t.pontos
+/** a altura de um corte axial, em fracao da imagem do sagital e do coronal */
+const alturaDo = (t: Tubo, corte: number) => (t.cortes - 1 - corte + 0.5) / t.cortes
+
 /** 1 = da para pintar neste ponto do corte. O sagital e o coronal sao mostrados com o
  *  corte axial de cima primeiro. */
 export function tuboNoCorte(t: Tubo, plano: PlanoDoCorte, corte: number, largura: number, altura: number): Mascara {
+  const m = peloAxial(t, plano, corte, largura, altura)
+  if (!t.sagital && !t.coronal) return m
+  // a altura de cada fileira e a do corte axial dela: senao, a borda seria uma em cada plano
+  const alturas = plano === 'axial' ? [alturaDo(t, corte)] : Array.from({ length: altura }, (_, j) => (Math.floor(((j + 0.5) * t.cortes) / altura) + 0.5) / t.cortes)
+  /** tira da mascara o que a linha de outro plano, ou a deste, nao deixa */
+  const cortar = (linha: PontoDaLinha[], xs: number[], onde: (x: number, y: number) => number) => {
+    const d = dentroDoContorno(linha, xs, alturas)
+    for (let y = 0; y < altura; y++) for (let x = 0; x < largura; x++) if (!d[onde(x, y)]) m[y * largura + x] = 0
+  }
+  if (t.sagital) {
+    if (plano === 'axial') cortar(t.sagital, meios(altura), (_x, y) => y)
+    else if (plano === 'sagital') cortar(t.sagital, meios(largura), (x, y) => y * largura + x)
+    else cortar(t.sagital, [(corte + 0.5) / t.linhas], (_x, y) => y)
+  }
+  if (t.coronal) {
+    if (plano === 'axial') cortar(t.coronal, meios(largura), (x) => x)
+    else if (plano === 'coronal') cortar(t.coronal, meios(largura), (x, y) => y * largura + x)
+    else cortar(t.coronal, [(corte + 0.5) / t.colunas], (_x, y) => y)
+  }
+  return m
+}
+
+/** Num pedaco do exame, voxel a voxel: 1 = dentro de todas as linhas. */
+export function tuboNaCaixa(t: Tubo, exame: Tamanho3d, c: Caixa3d): Uint8Array {
+  const { colunas: nx, linhas: ny, cortes: nz } = c
+  const trecho = (de: number, quantos: number, total: number) => meios(total).slice(de, de + quantos)
+  const [xs, ys] = [trecho(c.coluna, nx, exame.colunas), trecho(c.linha, ny, exame.linhas)]
+  const alturas = Array.from({ length: nz }, (_, k) => alturaDo(t, c.corte + k))
+  const [axial, sagital, coronal] = [dentroDoContorno(t.pontos, xs, ys), t.sagital && dentroDoContorno(t.sagital, ys, alturas), t.coronal && dentroDoContorno(t.coronal, xs, alturas)]
+  const m = new Uint8Array(nx * ny * nz)
+  for (let k = 0, i = 0; k < nz; k++) {
+    const vale = c.corte + k >= t.corte_inicial && c.corte + k <= t.corte_final
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++, i++) {
+      if (vale && axial[y * nx + x] && (!sagital || sagital[k * ny + y]) && (!coronal || coronal[k * nx + x])) m[i] = 1
+    }
+  }
+  return m
+}
+
+/** A volta do que da para pintar, em pontos da imagem: cada lista e um pedaco, fechado. Com linhas em
+ *  mais de um plano, o limite que vale num corte nao e o desenho de nenhuma delas. */
+export function bordaDaMascara(m: Mascara, largura: number, altura: number): [number, number][][] {
+  const passo = largura + 1
+  const em = (x: number, y: number) => x >= 0 && y >= 0 && x < largura && y < altura && m[y * largura + x] === 1
+  /** de cada canto, para onde a borda segue com o lado de dentro a direita */
+  const segue = new Map<number, number[]>()
+  const ligar = (x1: number, y1: number, x2: number, y2: number) => { const de = y1 * passo + x1; segue.set(de, [...(segue.get(de) ?? []), y2 * passo + x2]) }
+  for (let y = 0; y < altura; y++) for (let x = 0; x < largura; x++) {
+    if (!m[y * largura + x]) continue
+    if (!em(x, y - 1)) ligar(x, y, x + 1, y)
+    if (!em(x + 1, y)) ligar(x + 1, y, x + 1, y + 1)
+    if (!em(x, y + 1)) ligar(x + 1, y + 1, x, y + 1)
+    if (!em(x - 1, y)) ligar(x, y + 1, x, y)
+  }
+  const voltas: [number, number][][] = []
+  for (const inicio of segue.keys()) {
+    while (segue.get(inicio)?.length) {
+      const volta: number[] = []
+      for (let p = inicio; segue.get(p)?.length; ) { volta.push(p); p = segue.get(p)!.pop()! }
+      // so os cantos: numa reta, os do meio nao dizem nada
+      const cantos = volta.filter((p, i) => p - volta.at(i - 1)! !== volta[(i + 1) % volta.length] - p)
+      voltas.push(cantos.map((p) => [p % passo, Math.floor(p / passo)]))
+    }
+  }
+  return voltas
+}
+
+function peloAxial(t: Tubo, plano: PlanoDoCorte, corte: number, largura: number, altura: number): Mascara {
   if (plano === 'axial') {
     if (corte < t.corte_inicial || corte > t.corte_final) return new Uint8Array(largura * altura)
     return dentroDoContorno(t.pontos, meios(largura), meios(altura))
@@ -154,14 +236,11 @@ export function tirarNovosDeFora(m: Mascara, tubo: Mascara, antes: Mascara | und
 
 /** Tira da semente em 3D o que passou da linha; devolve quantos voxels sairam. */
 export function segurarRegiao(r: Regiao3d, t: Tubo, exame: Tamanho3d): number {
-  const { caixa: c, mascara } = r
-  const contorno = tuboNoCorte(t, 'axial', t.corte_inicial, exame.colunas, exame.linhas)
+  const { mascara } = r
+  const tubo = tuboNaCaixa(t, exame, r.caixa)
   let tirados = 0
   for (let i = 0; i < mascara.length; i++) {
-    if (!mascara[i]) continue
-    const corte = c.corte + Math.floor(i / (c.colunas * c.linhas))
-    const linha = c.linha + (Math.floor(i / c.colunas) % c.linhas)
-    if (corte >= t.corte_inicial && corte <= t.corte_final && contorno[linha * exame.colunas + c.coluna + (i % c.colunas)]) continue
+    if (!mascara[i] || tubo[i]) continue
     mascara[i] = 0
     tirados++
   }

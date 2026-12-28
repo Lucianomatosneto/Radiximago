@@ -70,7 +70,7 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
   const chave = escolhida && chaveDaEstrutura(escolhida.nome)
   // RDX-157: a linha escudo dela. Mudou a linha, a previa era da anterior
   const escudo = escudos.find((e) => e.ligada && chaveDaEstrutura(e.nome) === chave)
-  const qualEscudo = escudo && JSON.stringify([escudo.pontos, escudo.corte_inicial, escudo.corte_final])
+  const qualEscudo = escudo && JSON.stringify([escudo.pontos, escudo.sagital ?? null, escudo.coronal ?? null, escudo.corte_inicial, escudo.corte_final])
   function largarPrevia() {
     if (previa) desistir()
     setPrevia(null)

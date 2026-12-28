@@ -12,6 +12,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import type { Cena, Plano2d } from '../../lib/estacao/cena'
 import { caixaDoDente, type RegiaoDoDente } from '../../lib/denteRapido'
+import { linhaDoPlano } from '../../lib/linhaEscudo'
 import { useComum, type Comum, type DenteRapido } from '../../lib/pinturaNoQuadro'
 import { corteDosLados, ehIncisivo, ehSuperior, marcasDe, melhorPlano, pedidosDo, raizesDe, type Pedido, type PontoDoDente } from '../../lib/roteiroDoDente'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
@@ -61,7 +62,7 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
   const chave = escolhida && chaveDaEstrutura(escolhida.nome)
   const dente = escolhida?.dente ?? null
   const escudo = escudos.find((e) => e.ligada && chaveDaEstrutura(e.nome) === chave)
-  const qualEscudo = escudo && JSON.stringify([escudo.pontos, escudo.corte_inicial, escudo.corte_final])
+  const qualEscudo = escudo && JSON.stringify([escudo.pontos, escudo.sagital ?? null, escudo.coronal ?? null, escudo.corte_inicial, escudo.corte_final])
   const raizes = raizesEscolhidas ?? (dente ? raizesDe(dente) : 1)
   const pedidos = pedidosDo(raizes)
   const marcados = pontos.filter((p) => p.papel !== 'extra').length
@@ -155,8 +156,8 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
     setAndamento(0)
     setFase('calculando')
     const estrutura = escolhida
-    const { pontos: linha, corte_inicial, corte_final, cortes, linhas, colunas } = escudo
-    const esta = calcularDenteEmSegundoPlano({ valores, caixa, exame: lido.exame, espacamento: lido.espacamento, marcas, tubo: { pontos: linha, corte_inicial, corte_final, cortes, linhas, colunas } }, setAndamento)
+    const { pontos: linha, sagital, coronal, corte_inicial, corte_final, cortes, linhas, colunas } = escudo
+    const esta = calcularDenteEmSegundoPlano({ valores, caixa, exame: lido.exame, espacamento: lido.espacamento, marcas, tubo: { pontos: linha, sagital, coronal, corte_inicial, corte_final, cortes, linhas, colunas } }, setAndamento)
     conta.current = esta.cancelar
     const regiao = await esta.pronto
     if (conta.current !== esta.cancelar) return
@@ -205,6 +206,8 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
         </div>
       )
     }
+    /** o axial separa dos vizinhos; o plano do comprimento do dente acompanha a raiz inclinada */
+    const outroPlano = (['axial', melhorPlano('coroa', dente)] as const).find((p) => !linhaDoPlano(escudo, p))
     const temApice = pontos.some((p) => p.papel === 'apice')
     return (
       <>
@@ -215,6 +218,12 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
               className={`rounded-lg border px-2.5 py-1 font-semibold disabled:opacity-60 ${raizes === n ? 'border-brand bg-brand/15 text-ink' : 'border-base-border text-ink-2'}`}>{n}</button>
           ))}
         </div>
+        {pontos.length === 0 && outroPlano && (
+          <div className="space-y-1 rounded-lg border border-base-border p-2" data-sugere-linha={outroPlano}>
+            <p>{t(outroPlano === 'axial' ? 'denteRapido.linhaNoAxial' : 'denteRapido.linhaNoComprimento', { plano: t(`denteRapido.plano.${outroPlano}`) })}</p>
+            <button type="button" onClick={() => setDesenhandoEscudo(true)} disabled={parado} className={`${botao} w-full`}>{t('escudo.desenharOutra')}</button>
+          </div>
+        )}
         {falta ? (
           <div aria-live="polite" className="space-y-1 rounded-lg border border-amber-500/50 bg-amber-500/10 p-2 text-ink" data-pedido={falta.papel}>
             <p className="font-semibold">{t('denteRapido.passo', { n: marcados + 1, total: pedidos.length, nome: nomeDo(falta) })}</p>

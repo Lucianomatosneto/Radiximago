@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { faixasNoCorte, linhaDoDesenho, linhaEmVolta, segurarRegiao, tuboNoCorte, type PlanoDoCorte, type PontoDaLinha, type Tubo } from '../../../../frontend/src/lib/linhaEscudo'
+import { bordaDaMascara, faixasNoCorte, linhaDoDesenho, linhaEmVolta, segurarRegiao, tuboNaCaixa, tuboNoCorte, type PlanoDoCorte, type PontoDaLinha, type Tubo } from '../../../../frontend/src/lib/linhaEscudo'
 import { caixaDosPontos, crescer3d } from '../../../../frontend/src/lib/sementes3d'
 import { arcada, DENTES, EXAME, MM, pontosDoRelatorio, recortar } from './apoio-arcada-sintetica'
 
@@ -26,9 +26,40 @@ describe('linha escudo', () => {
     expect(quantos).toEqual([0, 100, 100, 0])
   })
 
+  it('RDX-205: a conta do volume e a de cada plano são a mesma, com linhas nos três', () => {
+    const t = casos.find((c) => c.escudo.sagital && c.escudo.coronal)!.escudo
+    const { colunas, linhas, cortes } = t
+    const tudo = tuboNaCaixa(t, t, { coluna: 0, linha: 0, corte: 0, colunas, linhas, cortes })
+    expect(tudo.reduce((s, v) => s + v, 0)).toBeGreaterThan(1000)
+    const voxel = (x: number, y: number, z: number) => tudo[x + colunas * (y + linhas * z)]
+    for (const z of [0, 16, 17, 60, 93, 94]) expect(tuboNoCorte(t, 'axial', z, colunas, linhas)).toEqual(Uint8Array.from({ length: colunas * linhas }, (_, i) => voxel(i % colunas, Math.floor(i / colunas), z)))
+    expect(tuboNoCorte(t, 'sagital', 80, linhas, cortes)).toEqual(Uint8Array.from({ length: linhas * cortes }, (_, i) => voxel(80, i % linhas, cortes - 1 - Math.floor(i / linhas))))
+    expect(tuboNoCorte(t, 'coronal', 110, colunas, cortes)).toEqual(Uint8Array.from({ length: colunas * cortes }, (_, i) => voxel(i % colunas, 110, cortes - 1 - Math.floor(i / colunas))))
+    // um pedaco do meio
+    const c = { coluna: 60, linha: 70, corte: 40, colunas: 30, linhas: 25, cortes: 20 }
+    const parte = tuboNaCaixa(t, t, c)
+    parte.forEach((v, i) => { if (v !== voxel(60 + (i % 30), 70 + (Math.floor(i / 30) % 25), 40 + Math.floor(i / 750))) throw new Error(`voxel ${i}`) })
+  })
+
+  it('a volta do que dá para pintar contém exatamente esses pontos', () => {
+    for (const c of casos.filter((x) => x.escudo.sagital)) {
+      const m = tuboNoCorte(c.escudo, c.plano, c.corte, c.largura, c.altura)
+      // pinta de volta, contando em cada fileira as bordas verticais a esquerda
+      const cruza = new Int32Array((c.largura + 1) * c.altura)
+      for (const volta of bordaDaMascara(m, c.largura, c.altura)) volta.forEach(([x1, y1], i) => {
+        const [x2, y2] = volta[(i + 1) % volta.length]
+        expect(x1 === x2 || y1 === y2).toBe(true)
+        if (x1 === x2) for (let y = Math.min(y1, y2); y < Math.max(y1, y2); y++) cruza[y * (c.largura + 1) + x1]++
+      })
+      const volta = new Uint8Array(m.length)
+      for (let y = 0; y < c.altura; y++) for (let x = 0, n = 0; x < c.largura; x++) { n += cruza[y * (c.largura + 1) + x]; volta[y * c.largura + x] = n % 2 }
+      expect(volta).toEqual(m)
+    }
+  })
+
   it('o limite desenhado no sagital e no coronal é o mesmo da conta', () => {
     for (const c of casos) {
-      if (c.plano === 'axial' || c.altura !== c.escudo.cortes) continue
+      if (c.plano === 'axial' || c.altura !== c.escudo.cortes || c.escudo.sagital || c.escudo.coronal) continue
       const m = new Uint8Array(c.largura * c.altura)
       for (const [x, y, l, a] of faixasNoCorte(c.escudo, c.plano, c.corte, c.largura, c.altura)) {
         for (let j = Math.round(y); j < Math.round(y + a); j++) m.fill(1, j * c.largura + x, j * c.largura + x + l)

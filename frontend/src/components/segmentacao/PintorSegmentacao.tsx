@@ -38,7 +38,7 @@ import TrocarNome, { TAMANHO_DO_NOME } from './TrocarNome'
 import VersoesDaPintura from './VersoesDaPintura'
 import EstruturasApagadas from './EstruturasApagadas'
 import PainelDaLinhaEscudo, { ContornoDoEscudo } from './LinhaEscudo'
-import { contadorDeLinhas, linhaCortou, linhasMudaram, linhaTinhaCortado, useLinhaEscudo } from './useLinhaEscudo'
+import { contadorDeLinhas, desenhoDe, linhaCortou, linhasMudaram, linhaTinhaCortado, useLinhaEscudo } from './useLinhaEscudo'
 import { criarSecoesGuardadas } from '../../lib/secoesDaPintura'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import {
@@ -1000,7 +1000,7 @@ function PintorSegmentacaoImpl({
   async function talvezPelaLinha(e: unknown) {
     if (!corteTc || (e as { status?: number }).status !== 422) return
     const linhas = await listarEscudos(curationId, pessoal).catch(() => null)
-    const resumo = (lista: typeof escudo.escudos) => JSON.stringify(lista.map((l) => [l.nome, l.ligada, l.corte_inicial, l.corte_final, l.pontos]).sort())
+    const resumo = (lista: typeof escudo.escudos) => JSON.stringify(lista.map((l) => [l.nome, l.ligada, l.corte_inicial, l.corte_final, l.pontos, l.sagital ?? null, l.coronal ?? null]).sort())
     if (linhas && resumo(linhas) !== resumo(escudosAgora.current)) conferirExameDeNovo()
   }
   async function acompanhar(id: number, envio: Promise<Segmentacao>) {
@@ -1182,7 +1182,6 @@ function PintorSegmentacaoImpl({
   function comecarLinha(ev: React.PointerEvent<HTMLDivElement>) {
     const p = naMascara(ev.clientX, ev.clientY)
     if (!p) return
-    if (planoTc !== 'axial') { setAviso(t('escudo.vaAoAxial')); return }
     setAviso('')
     ev.currentTarget.setPointerCapture(ev.pointerId)
     prenderCorte()
@@ -2103,8 +2102,8 @@ function PintorSegmentacaoImpl({
             </div>
             {corteTc && !escondendo && quadro?.sementes3d?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto, comPontos: em3d && ferramenta === 'sementes' })}
             {corteTc && !escondendo && ferramenta === 'dente' && quadro?.dente?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto })}
-            {corteTc && (linhaNova || escudo.escudo || escudo.naoSalva?.pontos) && (
-              <ContornoDoEscudo escudo={escudo.escudo} desenho={linhaNova} naoSalva={escudo.naoSalva?.pontos} plano={corteTc.plano} corte={corteTc.corte} largura={w} altura={h} porPonto={porPonto} />
+            {corteTc && (linhaNova || escudo.escudo || desenhoDe(escudo.naoSalva, corteTc.plano)) && (
+              <ContornoDoEscudo escudo={escudo.escudo} desenho={linhaNova} naoSalva={desenhoDe(escudo.naoSalva, corteTc.plano)} plano={corteTc.plano} corte={corteTc.corte} largura={w} altura={h} porPonto={porPonto} />
             )}
             {ferramenta === 'pontos' && pontos.length > 0 && tela && (
               <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">

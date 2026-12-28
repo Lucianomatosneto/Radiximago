@@ -5,6 +5,9 @@ A pessoa desenha no axial uma linha fechada em volta da estrutura e diz de que c
 a que corte ela vale. Isso forma um tubo no exame. Com a linha ligada, nenhuma
 ferramenta pinta fora do tubo, em nenhum dos tres planos.
 
+- RDX-205 (28/12, pedido do Luciano): tambem da para desenhar no sagital e no coronal. Cada
+  linha vale em todos os cortes do seu plano, e so se pinta onde TODAS deixam. Quem comeca
+  por outro plano tem, no axial, a imagem inteira.
 - A linha pertence a ESTRUTURA (pelo nome, como os cortes) em cada area de pintura.
   Fica separada do exame e da pintura: nada do arquivo original muda.
 - Os pontos sao fracoes (0 a 1) da imagem axial: nao dependem de zoom nem de tela.
@@ -47,6 +50,9 @@ class EscudoDaEstrutura(Base):
     series_instance_uid: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
     nome: Mapped[str] = mapped_column(String(60), nullable=False)
     pontos: Mapped[list] = mapped_column(JSON, nullable=False)  # [[x, y], ...], fracoes da imagem axial
+    # o mesmo, na imagem mostrada nesses planos: o corte axial de cima vem primeiro. Nulo = sem linha ali
+    sagital: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    coronal: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     corte_inicial: Mapped[int] = mapped_column(Integer, nullable=False)  # axial, a partir de 0; os dois valem
     corte_final: Mapped[int] = mapped_column(Integer, nullable=False)
     ligada: Mapped[bool] = mapped_column(Boolean, nullable=False)
@@ -148,7 +154,7 @@ def dentro_do_contorno(pontos: Sequence, xs: np.ndarray, ys: np.ndarray) -> np.n
     return voltas.cumsum(axis=1)[:, :-1] != 0
 
 
-def _meios(total: int) -> np.ndarray:
+def meios(total: int) -> np.ndarray:
     """o meio de cada ponto da imagem, em fracao"""
     return (np.arange(total) + 0.5) / total
 
@@ -158,22 +164,58 @@ def _no_axial(e: EscudoDaEstrutura, largura: int, altura: int) -> np.ndarray:
     Fica na linha carregada, que so vive durante o pedido: nada passa de um pedido a outro."""
     qual = (e.pontos, largura, altura)
     if e.contorno_pronto is None or e.contorno_pronto[0] != qual:
-        e.contorno_pronto = (qual, dentro_do_contorno(e.pontos, _meios(largura), _meios(altura)))
+        e.contorno_pronto = (qual, dentro_do_contorno(e.pontos, meios(largura), meios(altura)))
     return e.contorno_pronto[1]
 
 
 def tubo_no_corte(e: EscudoDaEstrutura, plano: str, corte: int, largura: int, altura: int) -> np.ndarray:
     """Onde da para pintar neste corte, do tamanho da mascara [altura, largura]. O sagital e
     o coronal sao mostrados com o corte de cima primeiro (ver segmentacao3d.fatia_no_grid)."""
+    m = _pelo_axial(e, plano, corte, largura, altura)
+    if not e.sagital and not e.coronal:
+        return m
+    # a altura de cada fileira e a do corte axial dela: senao, a borda seria uma em cada plano
+    if plano == "axial":
+        alturas = np.array([(e.cortes - 1 - corte + 0.5) / e.cortes])
+    else:
+        alturas = (np.floor((np.arange(altura) + 0.5) * e.cortes / altura) + 0.5) / e.cortes
+    if e.sagital:
+        if plano == "axial":
+            m = m & dentro_do_contorno(e.sagital, meios(altura), alturas)[0][:, None]
+        elif plano == "sagital":
+            m = m & dentro_do_contorno(e.sagital, meios(largura), alturas)
+        else:
+            m = m & dentro_do_contorno(e.sagital, np.array([(corte + 0.5) / e.linhas]), alturas)
+    if e.coronal:
+        if plano == "axial":
+            m = m & dentro_do_contorno(e.coronal, meios(largura), alturas)
+        elif plano == "coronal":
+            m = m & dentro_do_contorno(e.coronal, meios(largura), alturas)
+        else:
+            m = m & dentro_do_contorno(e.coronal, np.array([(corte + 0.5) / e.colunas]), alturas)
+    return m
+
+
+def deixa_pintar(e: EscudoDaEstrutura) -> bool:
+    """Ha algum lugar dentro de todas as linhas?"""
+    colunas, linhas = meios(e.colunas), meios(e.linhas)
+    alturas = (e.cortes - 1 - np.arange(e.corte_inicial, e.corte_final + 1) + 0.5) / e.cortes
+    # [corte, linha] x [linha, coluna] = [corte, coluna]: ha linha que serve?
+    pelo_sagital = dentro_do_contorno(e.sagital, linhas, alturas) if e.sagital else np.ones((alturas.size, linhas.size), dtype=bool)
+    sobra = pelo_sagital.astype(np.float32) @ dentro_do_contorno(e.pontos, colunas, linhas).astype(np.float32) > 0
+    return bool((sobra & dentro_do_contorno(e.coronal, colunas, alturas)).any() if e.coronal else sobra.any())
+
+
+def _pelo_axial(e: EscudoDaEstrutura, plano: str, corte: int, largura: int, altura: int) -> np.ndarray:
     if plano == "axial":
         if not e.corte_inicial <= corte <= e.corte_final:
             return np.zeros((altura, largura), dtype=bool)
         return _no_axial(e, largura, altura)
     z = e.cortes - 1 - np.floor((np.arange(altura) + 0.5) * e.cortes / altura).astype(int)
     if plano == "sagital":
-        fila = dentro_do_contorno(e.pontos, np.array([(corte + 0.5) / e.colunas]), _meios(largura))[:, 0]
+        fila = dentro_do_contorno(e.pontos, np.array([(corte + 0.5) / e.colunas]), meios(largura))[:, 0]
     else:
-        fila = dentro_do_contorno(e.pontos, _meios(largura), np.array([(corte + 0.5) / e.linhas]))[0]
+        fila = dentro_do_contorno(e.pontos, meios(largura), np.array([(corte + 0.5) / e.linhas]))[0]
     return ((z >= e.corte_inicial) & (z <= e.corte_final))[:, None] & fila[None, :]
 
 
@@ -225,5 +267,5 @@ def devolver_com_a_recuperada(db: Session, area: Area, nome: str, lote: str) -> 
 
 def copiar_escudo(db: Session, e: EscudoDaEstrutura, para: Area) -> None:
     db.add(EscudoDaEstrutura(
-        **para._asdict(), **{c: getattr(e, c) for c in ("nome", "pontos", "corte_inicial", "corte_final", "ligada", "cortes", "linhas", "colunas")},
+        **para._asdict(), **{c: getattr(e, c) for c in ("nome", "pontos", "sagital", "coronal", "corte_inicial", "corte_final", "ligada", "cortes", "linhas", "colunas")},
     ))
