@@ -1730,6 +1730,7 @@ function PintorSegmentacaoImpl({
   /** RDX-174. Quem ouve o soltar nao e o pintor: com a tecla apertada ele pode trocar de corte ou fechar */
   function esconderAteSoltar() {
     if (escondendo) return // a tecla repete
+    if (soltarSaida.current || linhaNova || pontoArrastado.current !== null) return // com um traco em andamento, a pessoa pintaria sem ver (RDX-183)
     const soltar = (ev: Event) => {
       if (ev instanceof KeyboardEvent && ev.key.toLowerCase() !== 'h') return
       window.removeEventListener('keyup', soltar, true)
@@ -2582,39 +2583,42 @@ function PintorSegmentacaoImpl({
                         {t(quadro ? 'quadros.escolher' : 'tres.continuar')}
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => (podeVolumetria ? setVer3d(g.nome) : avisarPlano('Workstation'))}
-                      className={`rounded-lg bg-brand px-1.5 py-0.5 font-semibold text-white hover:bg-brand-hover ${podeVolumetria ? '' : BOTAO_APAGADO}`}
-                      title={t('tres.abrirDica', { nome: g.nome })}
-                      aria-label={t('tres.abrirDica', { nome: g.nome })}
-                    >
-                      3D
-                    </button>
-                    {/* PR 3 (curador): publicar a própria pintura pessoal no acervo oficial */}
-                    {podePublicar && pessoal && (
+                    {/* juntos: a lixeira nao cai sozinha noutra fila (RDX-171) */}
+                    <span className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => void publicarNoAcervo(g.nome)}
-                        disabled={publicando === g.nome}
-                        className="rounded-lg bg-emerald-600 px-1.5 py-0.5 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
-                        title={t('tres.publicarDica', { nome: g.nome })}
-                        aria-label={t('tres.publicar', { nome: g.nome })}
+                        onClick={() => (podeVolumetria ? setVer3d(g.nome) : avisarPlano('Workstation'))}
+                        className={`rounded-lg bg-brand px-1.5 py-0.5 font-semibold text-white hover:bg-brand-hover ${podeVolumetria ? '' : BOTAO_APAGADO}`}
+                        title={t('tres.abrirDica', { nome: g.nome })}
+                        aria-label={t('tres.abrirDica', { nome: g.nome })}
                       >
-                        {publicando === g.nome ? t('tres.publicando') : t('tres.publicarBotao')}
+                        3D
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => { setInteira(inteira === g.chave ? null : g.chave); setRecadoInteira('') }}
-                      disabled={mudandoInteira}
-                      aria-expanded={inteira === g.chave}
-                      title={t('inteira.apagar', { nome: g.nome })}
-                      aria-label={t('inteira.apagar', { nome: g.nome })}
-                      className="text-red-600 hover:text-red-500 disabled:opacity-50 dark:text-red-300"
-                    >
-                      🗑
-                    </button>
+                      {/* PR 3 (curador): publicar a própria pintura pessoal no acervo oficial */}
+                      {podePublicar && pessoal && (
+                        <button
+                          type="button"
+                          onClick={() => void publicarNoAcervo(g.nome)}
+                          disabled={publicando === g.nome}
+                          className="rounded-lg bg-emerald-600 px-1.5 py-0.5 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                          title={t('tres.publicarDica', { nome: g.nome })}
+                          aria-label={t('tres.publicar', { nome: g.nome })}
+                        >
+                          {publicando === g.nome ? t('tres.publicando') : t('tres.publicarBotao')}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => { setInteira(inteira === g.chave ? null : g.chave); setRecadoInteira('') }}
+                        disabled={mudandoInteira}
+                        aria-expanded={inteira === g.chave}
+                        title={t('inteira.apagar', { nome: g.nome })}
+                        aria-label={t('inteira.apagar', { nome: g.nome })}
+                        className="text-red-600 hover:text-red-500 disabled:opacity-50 dark:text-red-300"
+                      >
+                        🗑
+                      </button>
+                    </span>
                     {inteira === g.chave && (
                       <div role="group" aria-label={t('inteira.apagar', { nome: g.nome })} className="w-full space-y-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1.5 text-ink">
                         <p>{t('inteira.pergunta', { nome: g.nome, total: g.cortes })}</p>
@@ -2717,7 +2721,7 @@ function PintorSegmentacaoImpl({
               ) : (
                 <li
                   key={s.id}
-                  className={`flex items-center gap-1.5 rounded-lg border px-1.5 py-1 ${
+                  className={`flex flex-wrap items-center gap-1.5 rounded-lg border px-1.5 py-1 ${
                     s.id === ativoId ? 'border-brand bg-brand/10' : 'border-base-border'
                   }`}
                 >
@@ -2729,7 +2733,7 @@ function PintorSegmentacaoImpl({
                     aria-label={t('cor')}
                     className="h-5 w-5 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
                   />
-                  <button type="button" onClick={() => selecionar(s)} className="min-w-0 flex-1 truncate text-left text-ink" title={t('selecionar')}>
+                  <button type="button" onClick={() => selecionar(s)} className="min-w-0 grow shrink basis-28 break-words text-left leading-tight text-ink" title={t('selecionar')}>
                     {i < 9 && <kbd className="mr-1 text-[9px] text-slate-500">{i + 1}</kbd>}
                     {s.nome}
                   </button>
