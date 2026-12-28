@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Exame artificial com dente inclinado e os 4 lados no mesmo corte reproduz a falta e passa a sair inteiro; ponto a mais corrige tambem os cortes vizinhos, de forma gradual; testes que falham sem a correcao; os testes atuais continuam passando"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 784,
-  "evidencias": [],
+  "evidencias": [
+    "2a revisao aprovada (b04386ba); verificacoes verdes; 42 testes do Dente rapido; so exame artificial, falta conferir no exame real"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-28T14:09:40+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "em_revisao: PR 784 aberto; revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-28T14:54:31+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "concluida: PR 784 integrado em redesign-ui"
     }
   ]
 }
