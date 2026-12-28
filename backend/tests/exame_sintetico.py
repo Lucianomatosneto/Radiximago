@@ -224,6 +224,23 @@ def cortes_coronais() -> list[Dataset]:
     return saida
 
 
+def cortes_sagitais() -> list[Dataset]:
+    """O mesmo exame, adquirido em SAGITAL (RDX-197): um corte por coluna do volume, com
+    o alto do paciente em cima e a frente a esquerda."""
+    vol = volume_hu()
+    saida = []
+    for x, base in enumerate(cortes_dicom()[:1] * NX):
+        ds = deepcopy(base)
+        ds.SOPInstanceUID = ds.file_meta.MediaStorageSOPInstanceUID = generate_uid()
+        ds.InstanceNumber = x + 1
+        ds.ImageOrientationPatient = [0, 1, 0, 0, 0, -1]
+        ds.ImagePositionPatient = [x * ESP, 0.0, (NZ - 1) * ESP]
+        ds.Rows, ds.Columns = NZ, NY
+        ds.PixelData = np.round((vol[::-1, :, x] - INTERCEPT) / SLOPE).astype(np.uint16).tobytes()
+        saida.append(ds)
+    return saida
+
+
 def cortes_inclinados(graus: float = 2.0) -> list[Dataset]:
     """O mesmo exame com a cabeca inclinada: os cortes seguem empilhados, fora do eixo z."""
     c, s = math.cos(math.radians(graus)), math.sin(math.radians(graus))
