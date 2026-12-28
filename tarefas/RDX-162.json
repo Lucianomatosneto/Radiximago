@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "textos do login com contraste minimo de 4,5 nos dois temas, com teste"
   ],
   "responsavel": "Rodada Radix 2026-12-28 06h",
-  "reservada_em": "2026-12-28T14:52:39+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-28T14:52:39+00:00",
       "quem": "Rodada Radix 2026-12-28 06h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-28T15:03:40+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "em_testes: codigo e testes no ramo tarefa/rdx-162-login-claro"
     }
   ]
 }
