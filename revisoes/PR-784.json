@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 784,
+    "sha": "b04386ba5887d791bad943731b2dc9c3071b39cd",
+    "autor": "Conversa viva 2026-12-28",
+    "revisor": "agente revisor separado a1266a8b69eeaa51c",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Falta no incisivo superior reproduzida e resolvida (Dice 0,772 para 0,982 em osso comum; 0,744 para 0,921 em tons iguais); ponto a mais corrige os vizinhos de forma gradual no dente de uma raiz e no tronco do molar.",
+      "arquitetura": "Mudanca contida em formaEsperada (denteRapido.ts), funcao pura, sem dependencia nova.",
+      "seguranca": "Diff inteiro lido: sem rede, permissao, segredo nem dado de paciente.",
+      "desempenho": "Nao medido de novo nesta versao, que faz menos trabalho que a 1a; nela, 20 pontos ate 0,66 s e 60 pontos ate 1,57 s, fora da tela.",
+      "qualidade": "Comentarios batem com o codigo; tsc sem erro; dente de uma raiz identico ao da 1a versao em 6 exames.",
+      "testes": "42 passaram neste commit; 4 dos novos falham na base e os 2 da divisa das raizes falham na 1a versao.",
+      "regressoes": "Sem pontos a mais, dentes de varias raizes com o mesmo Dice da base; a regressao do molar inferior sumiu; assinaturas mantidas."
+    },
+    "achados": [
+      "BAIXA: ponto fora correto no tronco do molar inferior tira 0,004 a 0,006 de Dice nos piores casos",
+      "BAIXA: o 'antes' de 0,69 e 0,67 depende da altura dos lados; o revisor mediu 0,77 e 0,74",
+      "BAIXA: ALCANCE_DO_EXTRA usa a raiz mais longa tambem no tronco",
+      "1a revisao (7ae53d30) reprovada: ponto dentro perto da furca pintava osso entre as raizes; corrigido"
+    ],
+    "quando": "2026-12-28T14:43:14+00:00"
+  }
+]
