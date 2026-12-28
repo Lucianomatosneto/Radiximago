@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Reabrir mostra os pontos e as raizes; arrastar um ponto depois de reabrir troca a pintura antiga, sem sobra; retoque manual nunca e apagado sem aviso; ida e volta da migracao testadas"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Conversa viva 2026-12-28",
+  "reservada_em": "2026-12-28T16:43:31+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-28T15:58:18+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "planejada: teste do Luciano na v212, 28/12; pacote unico, reversivel"
+    },
+    {
+      "quando": "2026-12-28T16:43:31+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
