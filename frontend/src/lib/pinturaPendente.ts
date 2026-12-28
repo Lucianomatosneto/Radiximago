@@ -441,7 +441,17 @@ async function enviarAteAMaisNova(chave: string, item: NaFila): Promise<Segmenta
       item.saiuEm = Date.now()
       // reenvio puro: a chave de origem ja tem o rascunho
       if (!item.origens.some((g) => g.mascara === mascara)) guardar(dados)
-      const resposta = await item.alterar(dados.id, { mascara, ...(item.exigirVersao && item.versao ? { versao_esperada: item.versao } : {}) })
+      let resposta: Segmentacao
+      try {
+        resposta = await item.alterar(dados.id, { mascara, ...(item.exigirVersao && item.versao ? { versao_esperada: item.versao } : {}) })
+      } catch (e) {
+        // recusou um desenho que ja nao vale: enquanto ele ia, a linha escudo o cortou, ou a pessoa
+        // o refez. O de agora ainda nao foi mandado (RDX-167)
+        if ((e as { status?: number }).status !== 422 || fila.get(chave) !== item || dados.mascara === mascara) throw e
+        dados.enviada = enviadaAntes
+        item.exigirVersao = true // e um reenvio: nao pode passar por cima do que mudou no servidor
+        continue
+      }
       item.exigirVersao = false
       item.versao = resposta.atualizado_em ?? item.versao
       dados.confirmada = mascara

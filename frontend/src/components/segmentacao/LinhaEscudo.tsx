@@ -3,7 +3,7 @@
 /** LINHA ESCUDO (RDX-157): o limite sobre a imagem e os controles no painel. */
 import { useId, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { faixasNoCorte, type PlanoDoCorte } from '../../lib/linhaEscudo'
+import { faixasNoCorte, type PlanoDoCorte, type PontoDaLinha } from '../../lib/linhaEscudo'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
 import type { Escudo } from '../../lib/segmentacoes'
 import type { LinhaEscudoDaTela } from './useLinhaEscudo'
@@ -11,10 +11,12 @@ import type { LinhaEscudoDaTela } from './useLinhaEscudo'
 /** branco sobre preto: aparece no osso claro e no fundo escuro */
 const TRACOS = [{ cor: '#0b1220', grosso: 3.5, falha: null }, { cor: '#ffffff', grosso: 1.5, falha: [7, 4] }]
 
-export function ContornoDoEscudo({ escudo, desenho, plano, corte, largura, altura, porPonto }: {
+export function ContornoDoEscudo({ escudo, desenho, naoSalva, plano, corte, largura, altura, porPonto }: {
   escudo: Escudo | undefined
   /** a linha sendo desenhada agora, em pontos da mascara */
   desenho: { x: number; y: number }[] | null
+  /** o desenho que nao foi salvo: aparece junto com a linha que vale, noutra cor (RDX-167) */
+  naoSalva: PontoDaLinha[] | undefined
   plano: PlanoDoCorte
   corte: number
   largura: number
@@ -36,6 +38,9 @@ export function ContornoDoEscudo({ escudo, desenho, plano, corte, largura, altur
           ))}
         </g>
       ))}
+      {!desenho && naoSalva && plano === 'axial' && (
+        <polygon data-linha-nao-salva points={naoSalva.map(([x, y]) => `${x * largura},${y * altura}`).join(' ')} stroke="#f59e0b" strokeWidth={2 / porPonto} strokeDasharray={`${2 / porPonto} ${3 / porPonto}`} />
+      )}
     </svg>
   )
 }
@@ -44,18 +49,18 @@ const BOTAO = 'rounded-lg border border-base-border px-2 py-1 font-semibold text
 const CAMPO = 'mt-0.5 w-full rounded-md border border-base-border bg-base-surface px-1.5 py-1 text-ink'
 
 /** o numero na tela comeca em 1, como em todo o resto */
-function CampoDeCorte({ rotulo, valor, ultimo, aoMudar, parado }: { rotulo: string; valor: number; ultimo: number; aoMudar: (corte: number) => void; parado: boolean }) {
+function CampoDeCorte({ rotulo, valor, ultimo, aoMudar, parado }: { rotulo: string; valor: number; ultimo: number; aoMudar: (corte: number) => Promise<boolean>; parado: boolean }) {
   const [texto, setTexto] = useState(String(valor + 1))
-  const usar = () => {
+  const usar = async () => {
     const pedido = Number(texto)
     const n = Number.isInteger(pedido) && pedido >= 1 ? Math.min(pedido, ultimo + 1) : valor + 1
     setTexto(String(n))
-    if (n !== valor + 1) aoMudar(n - 1)
+    if (n !== valor + 1 && !(await aoMudar(n - 1))) setTexto(String(valor + 1)) // nao gravou: volta ao que vale
   }
   return (
     <label className="flex-1 text-[11px] text-slate-500">
       {rotulo}
-      <input type="number" min={1} max={ultimo + 1} value={texto} disabled={parado} onChange={(e) => setTexto(e.target.value)} onBlur={usar} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} className={CAMPO} />
+      <input type="number" min={1} max={ultimo + 1} value={texto} disabled={parado} onChange={(e) => setTexto(e.target.value)} onBlur={() => void usar()} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} className={CAMPO} />
     </label>
   )
 }
@@ -76,8 +81,8 @@ export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, s
   const [confirmar, setConfirmar] = useState(false)
   /** a outra linha (de estrutura sem pintura) que espera a confirmacao */
   const [outra, setOutra] = useState<string | null>(null)
-  const { escudo, desenhando, recado } = linha
-  const mudarCortes = (de: number, ate: number) => void linha.gravar({ corte_inicial: Math.min(de, ate), corte_final: Math.max(de, ate) })
+  const { escudo, desenhando, recado, naoSalva } = linha
+  const mudarCortes = (de: number, ate: number) => linha.gravar({ corte_inicial: Math.min(de, ate), corte_final: Math.max(de, ate) })
   const ultimo = (escudo?.cortes ?? 1) - 1
   return (
     <section aria-labelledby={titulo} data-painel-escudo className="space-y-1.5 rounded-lg border border-base-border p-2">
@@ -104,8 +109,8 @@ export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, s
           </div>
           {corteAxial !== null && (
             <div className="flex gap-1.5">
-              <button type="button" disabled={parado || corteAxial > escudo.corte_final || corteAxial === escudo.corte_inicial} onClick={() => mudarCortes(corteAxial, escudo.corte_final)} className={`${BOTAO} flex-1`}>{t('escudo.comecaAqui')}</button>
-              <button type="button" disabled={parado || corteAxial < escudo.corte_inicial || corteAxial === escudo.corte_final} onClick={() => mudarCortes(escudo.corte_inicial, corteAxial)} className={`${BOTAO} flex-1`}>{t('escudo.terminaAqui')}</button>
+              <button type="button" disabled={parado || corteAxial > escudo.corte_final || corteAxial === escudo.corte_inicial} onClick={() => void mudarCortes(corteAxial, escudo.corte_final)} className={`${BOTAO} flex-1`}>{t('escudo.comecaAqui')}</button>
+              <button type="button" disabled={parado || corteAxial < escudo.corte_inicial || corteAxial === escudo.corte_final} onClick={() => void mudarCortes(escudo.corte_inicial, corteAxial)} className={`${BOTAO} flex-1`}>{t('escudo.terminaAqui')}</button>
             </div>
           )}
           <p className="text-[11px] leading-snug text-slate-500">{t('escudo.foraDosCortes')}</p>
@@ -121,6 +126,15 @@ export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, s
       )}
       <div aria-live="polite" className="space-y-1.5">
         {recado?.texto && <p className="text-[11px] text-ink">{recado.texto}</p>}
+        {naoSalva && (
+          <div role="group" aria-label={t('escudo.naoSalvaTitulo')} className="space-y-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1.5 text-red-700 dark:text-red-200">
+            <p>{t(naoSalva.pontos ? 'escudo.desenhoNaoSalvo' : 'escudo.mudancaNaoSalva')}</p>
+            <div className="flex gap-1.5">
+              <button type="button" disabled={parado} onClick={() => void linha.gravar(naoSalva)} className={`${BOTAO} flex-1`}>{t('pendente.tentar')}</button>
+              <button type="button" disabled={parado} onClick={() => linha.esquecerNaoSalva(chaveDaEstrutura(nome))} className={BOTAO}>{t('escudo.desistir')}</button>
+            </div>
+          </div>
+        )}
         {recado?.fora && (
           <div role="group" aria-label={t('escudo.perguntaTitulo')} className="space-y-1.5 rounded-lg border border-amber-500/50 bg-amber-500/10 px-2 py-1.5 text-ink">
             <p>{t('escudo.pergunta', { total: recado.fora.cortes, pixels: recado.fora.pixels })}</p>

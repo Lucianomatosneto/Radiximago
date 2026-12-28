@@ -3176,11 +3176,136 @@ describe('nos quadros da Estação', () => {
       clicarEm('Desenhar a linha')
       tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
       expect((await screen.findByRole('alert')).textContent).toBe('Limite de 60 linhas escudo por tomografia.')
-      expect(document.querySelector('[data-linha-escudo]')).toBeNull()
+      expect(document.querySelector('[data-linha-escudo] polygon:not([data-linha-nao-salva])')).toBeNull()
       await waitFor(() => expect((screen.getByRole('button', { name: 'Desenhar a linha' }) as HTMLButtonElement).disabled).toBe(false))
       clicarEm(/^Varinha/)
       tracar('axial', [[25, 15]])
       await waitFor(() => expect(mascaras(s)).toEqual(['data:image/png;pixels=400']))
+    })
+
+    // RDX-167: o desenho feito a mao se perdia, e o campo do corte ficava com o numero que nao valeu
+    it('a linha não foi salva: o desenho fica na imagem, o exame é relido, e "Tentar de novo" manda o mesmo', async () => {
+      let cair = true
+      const linhas: Linha[] = []
+      const base = comLinhas(linhas)
+      const s = await abrir(linhas, [], { [`PUT ${BASE}/escudo`]: (p) => (cair ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : (base[`PUT ${BASE}/escudo`] as (q: typeof p) => { corpo: unknown })(p)) })
+      const listas = () => s.pedidos.filter((p) => p.metodo === 'GET' && p.caminho === '/segmentacoes-pessoais/ficha/1').length
+      const antes = listas()
+      clicarEm('Desenhar a linha')
+      tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
+      expect(await screen.findByText(/^A linha desenhada não foi salva/)).toBeTruthy()
+      await waitFor(() => expect(listas()).toBeGreaterThan(antes)) // a resposta pode ter se perdido depois de valer
+      const espera = () => document.querySelector('[data-linha-escudo="axial"] [data-linha-nao-salva]')?.getAttribute('points')
+      expect(espera()).toBe('20,10 40,10 40,30 20,30')
+      expect(document.querySelector('[data-linha-escudo="sagital"] [data-linha-nao-salva]')).toBeNull()
+      cair = false
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Tentar de novo' }) as HTMLButtonElement).disabled).toBe(false))
+      clicarEm('Tentar de novo')
+      expect(await screen.findByText('Linha escudo salva.')).toBeTruthy()
+      expect(doMetodo(s, 'PUT')[1].corpo).toEqual(doMetodo(s, 'PUT')[0].corpo)
+      expect(espera()).toBeUndefined()
+      expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
+    })
+
+    it('desistir do desenho que não foi salvo o tira da imagem', async () => {
+      await abrir([], [], { [`PUT ${BASE}/escudo`]: { status: 503, corpo: { detail: 'Servidor ocupado.' } } })
+      clicarEm('Desenhar a linha')
+      tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Desistir' }) as HTMLButtonElement).disabled).toBe(false))
+      clicarEm('Desistir')
+      expect(document.querySelector('[data-linha-nao-salva]')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Desistir' })).toBeNull()
+    })
+
+    // revisao do PR 778: o desenho saia com qualquer outro botao do painel, e a linha que vale sumia da imagem
+    it('o desenho que não foi salvo espera, com a linha que vale à vista, enquanto a pessoa usa o resto do painel', async () => {
+      const linhas = [linha()]
+      const base = comLinhas(linhas)
+      const s = await abrir(linhas, [], { [`PUT ${BASE}/escudo`]: (p) => ((p.corpo as Linha).pontos.length === 4 && (p.corpo as Linha).pontos[0][0] === 0.4 ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : (base[`PUT ${BASE}/escudo`] as (q: typeof p) => { corpo: unknown })(p)) })
+      clicarEm('Desenhar de novo')
+      tracar('axial', [[40, 10], [60, 10], [60, 30], [40, 30]])
+      await screen.findByText(/^A linha desenhada não foi salva/)
+      const esperando = () => [!!document.querySelector('[data-linha-nao-salva]'), !!screen.queryByRole('button', { name: 'Tentar de novo' })]
+      const livre = () => waitFor(() => expect((screen.getByRole('button', { name: 'Ver o que está fora' }) as HTMLButtonElement).disabled).toBe(false))
+      await livre()
+      expect(document.querySelector('[data-linha-escudo="axial"] polygon:not([data-linha-nao-salva])')).toBeTruthy()
+      clicarEm('Ver o que está fora')
+      await screen.findByText('Nenhuma pintura fora da linha.')
+      expect(esperando()).toEqual([true, true])
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Linha ligada' }))
+      await screen.findByText('Linha desligada: a pintura não tem limite.')
+      expect(esperando()).toEqual([true, true])
+      await livre()
+      clicarEm('Apagar a linha')
+      clicarEm('Confirmar: apagar a linha')
+      await screen.findByText('Linha apagada. A pintura não mudou.')
+      expect(esperando()).toEqual([false, false])
+      expect(doMetodo(s, 'PUT')).toHaveLength(2)
+    })
+
+    it('a resposta se perdeu, mas a linha foi gravada: a lista relida resolve, sem pedir de novo', async () => {
+      const linhas: Linha[] = []
+      const base = comLinhas(linhas)
+      const s = await abrir(linhas, [], { [`PUT ${BASE}/escudo`]: (p) => { (base[`PUT ${BASE}/escudo`] as (q: typeof p) => unknown)(p); return { status: 504, corpo: {} } } })
+      clicarEm('Desenhar a linha')
+      tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
+      await waitFor(() => expect(document.querySelector('[data-linha-escudo="axial"] polygon:not([data-linha-nao-salva])')).toBeTruthy())
+      await waitFor(() => expect(document.querySelector('[data-linha-nao-salva]')).toBeNull())
+      expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
+      expect(doMetodo(s, 'PUT')).toHaveLength(1)
+    })
+
+    it('o corte final não foi salvo: o campo volta ao que vale, e "Tentar de novo" manda o pedido', async () => {
+      let cair = true
+      const linhas = [linha()]
+      const base = comLinhas(linhas)
+      const s = await abrir(linhas, [], { [`PUT ${BASE}/escudo`]: (p) => (cair ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : (base[`PUT ${BASE}/escudo`] as (q: typeof p) => { corpo: unknown })(p)) })
+      const ate = () => screen.getByRole('spinbutton', { name: 'Até o corte (de 40)' }) as HTMLInputElement
+      fireEvent.change(ate(), { target: { value: '38' } })
+      fireEvent.blur(ate())
+      expect(await screen.findByText(/^A mudança na linha não foi salva/)).toBeTruthy()
+      expect(ate().value).toBe('40')
+      cair = false
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Tentar de novo' }) as HTMLButtonElement).disabled).toBe(false))
+      clicarEm('Tentar de novo')
+      await waitFor(() => expect(ate().value).toBe('38'))
+      expect(doMetodo(s, 'PUT').at(-1)?.corpo).toMatchObject({ corte_final: 37 })
+    })
+
+    // 2a revisao do PR 778: "Tentar de novo" do desenho voltava o corte que ja tinha sido trocado
+    it('duas falhas seguidas voltam o campo; e o desenho que espera não desfaz o corte salvo depois', async () => {
+      let cair = true
+      const linhas = [linha()]
+      const base = comLinhas(linhas)
+      const s = await abrir(linhas, [], { [`PUT ${BASE}/escudo`]: (p) => (cair ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : (base[`PUT ${BASE}/escudo`] as (q: typeof p) => { corpo: unknown })(p)) })
+      const ate = () => screen.getByRole('spinbutton', { name: 'Até o corte (de 40)' }) as HTMLInputElement
+      const livre = () => waitFor(() => expect(ate().disabled).toBe(false))
+      const pedir = async (n: string) => { const antes = doMetodo(s, 'PUT').length; fireEvent.change(ate(), { target: { value: n } }); fireEvent.blur(ate()); await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(antes + 1)); await livre() }
+      clicarEm('Desenhar de novo')
+      tracar('axial', [[40, 10], [60, 10], [60, 30], [40, 30]])
+      await screen.findByText(/^A linha desenhada não foi salva/)
+      await livre()
+      for (const n of ['38', '37']) { await pedir(n); expect(ate().value).toBe('40') }
+      cair = false
+      await pedir('35')
+      await waitFor(() => expect(ate().value).toBe('35'))
+      expect(document.querySelector('[data-linha-nao-salva]')).toBeTruthy()
+      clicarEm('Tentar de novo')
+      await waitFor(() => expect(document.querySelector('[data-linha-nao-salva]')).toBeNull())
+      expect(doMetodo(s, 'PUT').at(-1)?.corpo).toMatchObject({ corte_final: 34, pontos: [[0.4, 0.2], [0.6, 0.2], [0.6, 0.6], [0.4, 0.6]] })
+    })
+
+    it('trocar o nome leva o desenho que não foi salvo', async () => {
+      await abrir([], [JA_PINTADA], { [`PUT ${BASE}/escudo`]: { status: 503, corpo: { detail: 'Servidor ocupado.' } }, 'PUT /segmentacoes-pessoais/ficha/1/estrutura-nome': { corpo: { nome: 'Raiz', cortes: 1 } } })
+      clicarEm('Desenhar a linha')
+      tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Tentar de novo' }) as HTMLButtonElement).disabled).toBe(false))
+      clicarEm('Trocar o nome de Dente')
+      const campo = screen.getByRole('textbox', { name: 'Novo nome de Dente' })
+      fireEvent.change(campo, { target: { value: 'Raiz' } })
+      fireEvent.submit(campo)
+      expect(await screen.findByText('Pintando: Raiz')).toBeTruthy()
+      expect(document.querySelector('[data-linha-nao-salva]')).toBeTruthy()
     })
 
     // ---- achados da revisao do PR 744
@@ -3348,6 +3473,34 @@ describe('nos quadros da Estação', () => {
       const ultima = desenhos.get(mascaras(s).at(-1)!)!
       expect(fora(mascaras(s).at(-1)!)).toEqual([])
       expect(ultima[(7 * L + 25) * 4 + 3]).toBe(255) // a aureola, dentro da linha, entrou
+    })
+
+    it('RDX-167: passou o corte enquanto a linha cortava o rascunho: o aviso aparece assim mesmo', async () => {
+      const linhas = [linha()]
+      const extras = { 'PATCH /segmentacoes-pessoais/*': conferente(linhas, CANTO) }
+      const antes = await abrir([], [JA_PINTADA], extras)
+      clicarEm(/^Varinha/)
+      tracar('axial', [[25, 15]])
+      await waitFor(() => expect(mascaras(antes).length).toBeGreaterThan(0))
+      await new Promise((ok) => setTimeout(ok, 50))
+      cleanup()
+      esquecerPendentesDaMemoria()
+      // o rascunho cortado e guardado no navegador: nessa hora, os quadros vao para outro corte
+      const guardar = Storage.prototype.setItem
+      let trocou = false
+      const espia = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, c: string, v: string) {
+        guardar.call(this, c, v)
+        if (trocou || !c.includes('pintura-pendente')) return
+        trocou = true
+        fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+      })
+      try {
+        await montarQuadros([JA_PINTADA], comLinhas(linhas, extras))
+        expect(trocou).toBe(true)
+        expect(await screen.findByText('A linha escudo segurou o que passou dela.')).toBeTruthy()
+      } finally {
+        espia.mockRestore()
+      }
     })
 
     it('gravar a linha espera o traço que está a caminho', async () => {

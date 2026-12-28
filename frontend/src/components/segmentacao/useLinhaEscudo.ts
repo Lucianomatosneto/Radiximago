@@ -4,7 +4,7 @@
  * lib/linhaEscudo.ts; o servidor confere tudo de novo. Aqui: a linha da estrutura
  * escolhida, o que ela deixa pintar em cada corte e os pedidos ao servidor.
  */
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { linhaDoDesenho, linhaEmVolta, tirarNovosDeFora, tuboNoCorte, type PlanoDoCorte, type PontoDaLinha } from '../../lib/linhaEscudo'
 import { useComum, type Comum } from '../../lib/pinturaNoQuadro'
@@ -17,6 +17,15 @@ let mudancas = 0
 export const contadorDeLinhas = () => mudancas
 export const linhasMudaram = () => { mudancas += 1 }
 
+/** a linha cortou o que ainda nao tinha sido salvo, e a tela ainda nao disse: quem cortou pode ser
+ *  um pintor que fechou antes do fim da carga (passou o corte) */
+const porDizer = new Set<string>()
+const ondeCortou = (curationId: number, pessoal: boolean) => `${curationId}|${pessoal}`
+export const linhaCortou = (curationId: number, pessoal: boolean) => { porDizer.add(ondeCortou(curationId, pessoal)) }
+/** true uma vez so */
+export const linhaTinhaCortado = (curationId: number, pessoal: boolean) => porDizer.delete(ondeCortou(curationId, pessoal))
+
+const NENHUMA: Record<string, PedidoDaLinha> = {}
 export interface PedidoDaLinha { pontos?: PontoDaLinha[]; corte_inicial?: number; corte_final?: number; ligada?: boolean }
 
 export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, largura, altura, comTelaParada }: {
@@ -35,6 +44,7 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
   const [escudos, setEscudos] = useComum(comum, 'escudos', [])
   const [desenhando, setDesenhando] = useComum(comum, 'desenhandoEscudo', false)
   const [recado, setRecado] = useComum(comum, 'recadoEscudo', null)
+  const [naoSalvas, setNaoSalvas] = useComum(comum, 'linhasNaoSalvas', NENHUMA)
   const chave = nome === null ? null : chaveDaEstrutura(nome)
   const escudoDe = (n: string, lista = escudos) => lista.find((e) => chaveDaEstrutura(e.nome) === chaveDaEstrutura(n))
   const escudo = nome === null ? undefined : escudoDe(nome)
@@ -78,6 +88,11 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
     linhasMudaram()
     setEscudos((lista) => [...lista.filter((e) => chaveDaEstrutura(e.nome) !== chaveDaEstrutura(n)), ...(novo ? [novo] : [])])
   }
+  const esquecerNaoSalva = (qual: string) => setNaoSalvas(({ [qual]: _saiu, ...outras }) => outras)
+  const naoSalva = (chave !== null && naoSalvas[chave]) || null
+  // a resposta se perdeu, mas valeu: a lista relida ja traz a linha como foi pedida
+  const jaValeu = !!naoSalva && !!escudo && (Object.keys(naoSalva) as (keyof PedidoDaLinha)[]).every((k) => JSON.stringify(naoSalva[k]) === JSON.stringify(escudo[k]))
+  useEffect(() => { if (jaValeu && chave !== null) esquecerNaoSalva(chave) }, [jaValeu, chave])
   const falar = (n: string, texto: string, fora?: { cortes: number; pixels: number }) => setRecado({ chave: chaveDaEstrutura(n), texto, fora })
 
   async function verFora(n: string, avisarSeNada: boolean) {
@@ -87,10 +102,11 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
     else if (avisarSeNada) falar(n, t('escudo.nadaFora'))
   }
 
-  async function gravar(mudanca: PedidoDaLinha) {
-    if (nome === null) return
+  /** devolve se gravou */
+  async function gravar(mudanca: PedidoDaLinha): Promise<boolean> {
+    if (nome === null) return false
     const pontos = mudanca.pontos ?? escudo?.pontos
-    if (!pontos) return
+    if (!pontos) return false
     setRecado(null)
     let ligada = false
     const certo = await comTelaParada(async () => {
@@ -103,15 +119,33 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
       ligada = novo.ligada
       trocar(nome, novo)
     }, false)
-    if (!certo) return
+    const qual = chaveDaEstrutura(nome)
+    if (!certo) { // espera aqui ate dar certo ou a pessoa desistir; o desenho a mao nao sai por outra mudanca
+      setNaoSalvas((todas) => ({ ...todas, [qual]: { ...(todas[qual]?.pontos ? todas[qual] : {}), ...mudanca } }))
+      return false
+    }
+    setNaoSalvas((todas) => {
+      const { [qual]: esperava, ...outras } = todas
+      if (!esperava?.pontos || mudanca.pontos) return outras
+      // o desenho continua esperando, sem os cortes de antes: eles desfariam o que acabou de valer
+      return { ...outras, [qual]: Object.fromEntries(Object.entries(esperava).filter(([k]) => !(k in mudanca))) }
+    })
     falar(nome, t(ligada ? 'escudo.gravada' : 'escudo.desligou'))
     if (ligada) await verFora(nome, false)
+    return true
   }
 
   return {
     escudos, setEscudos, escudo, desenhando, setDesenhando, tuboDe, segurar, segurarGuardada, porQueNao, mandadas,
     recado: recado && recado.chave === chave ? recado : null,
     esquecerRecado: () => setRecado(null),
+    naoSalva: jaValeu ? null : naoSalva,
+    esquecerNaoSalva,
+    /** a estrutura mudou de nome: a linha dela, salva ou nao, vai junto */
+    renomear(antiga: string, novo: string) {
+      setEscudos((lista) => lista.map((e) => (chaveDaEstrutura(e.nome) === antiga ? { ...e, nome: novo } : e)))
+      setNaoSalvas(({ [antiga]: pedido, ...outras }) => (pedido ? { ...outras, [chaveDaEstrutura(novo)]: pedido } : outras))
+    },
     gravar,
     verFora: () => (nome === null ? undefined : verFora(nome, true)),
     /** o desenho feito a mao, em pontos da mascara; false = nao fecha area */
@@ -128,7 +162,9 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
       else if (nome !== null) falar(nome, t('escudo.semPintura'))
     },
     async apagar(n: string) {
-      if (await comTelaParada(async () => { await apagarEscudo(curationId, n, pessoal); trocar(n, null) }, false)) falar(n, t('escudo.apagada'))
+      if (!await comTelaParada(async () => { await apagarEscudo(curationId, n, pessoal); trocar(n, null) }, false)) return
+      esquecerNaoSalva(chaveDaEstrutura(n))
+      falar(n, t('escudo.apagada'))
     },
     async apagarFora() {
       if (nome === null) return
