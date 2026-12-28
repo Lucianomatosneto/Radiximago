@@ -576,11 +576,11 @@ def decidir_analise(imagem_id: int, decisao: Decisao,
                 and corte.enviado_por_id == ref.enviado_por_id)
 
     if decisao.acao == "fila":
-        propagar_ao_exame(db, ref, mesmo_pedido, destino=DestinoImagem.FILA.value)
+        mudaram = propagar_ao_exame(db, ref, mesmo_pedido, destino=DestinoImagem.FILA.value)
         _auditar(db, usuario, "imagem_analise_para_fila", ref, "colocada na fila de curadoria")
         # ponto 14 (29/11/2026): indo para a curadoria, os dados do paciente
         # sao apagados na hora (ficam faixa etaria, sexo e o termo cifrado)
-        dados_paciente.anonimizar_da_imagem(db, ref.id, "fila_curadoria", usuario.id)
+        dados_paciente.anonimizar_das_imagens(db, mudaram, "fila_curadoria", usuario.id)
         mensagem = "Imagem colocada na fila de curadoria."
     else:
         if not nota:
@@ -606,9 +606,10 @@ def retirar_imagem(imagem_id: int, usuario: User = Depends(obter_usuario_atual),
     retiraveis = (DestinoImagem.PESSOAL.value, DestinoImagem.ANALISE.value)
     if ref.destino not in retiraveis:
         raise HTTPException(status_code=409, detail="Imagem na fila de curadoria nao pode ser retirada por aqui.")
-    propagar_ao_exame(db, ref, lambda c: c.enviado_por_id == usuario.id and c.destino in retiraveis, ativo=False)
+    mudaram = propagar_ao_exame(
+        db, ref, lambda c: c.enviado_por_id == usuario.id and c.destino in retiraveis, ativo=False)
     _auditar(db, usuario, "imagem_pessoal_retirada", ref, f"retirada pelo dono (desativada; destino={ref.destino})")
-    dados_paciente.anonimizar_da_imagem(db, ref.id, "retirada_pelo_dono", usuario.id)
+    dados_paciente.anonimizar_das_imagens(db, mudaram, "retirada_pelo_dono", usuario.id)
     db.commit()
     return {"mensagem": "Imagem retirada."}
 
