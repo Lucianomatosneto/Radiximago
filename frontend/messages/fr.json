@@ -3152,7 +3152,9 @@
       "ignorados": "{n, plural, one {# point ajouté n’a pas pu être suivi} other {# points ajoutés n’ont pas pu être suivis}}. Marquez plus près du bord de la dent, ou corrigez au pinceau.",
       "foraDaLinha": "Un point est hors de la ligne bouclier ou de ses coupes. Faites-le glisser à l’intérieur, ou agrandissez la ligne.",
       "juntos": "Les points ne forment pas une dent. Vérifiez que la couronne et la racine ne sont pas inversées et que les côtés ne sont pas au même endroit.",
-      "grande": "La zone est trop grande pour le calcul. Resserrez la ligne bouclier autour de la dent."
+      "grande": "La zone est trop grande pour le calcul. Resserrez la ligne bouclier autour de la dent.",
+      "pintouDepois": "Vous avez peint sur cette dent après Dent rapide. Pour ne pas perdre ni mélanger votre travail, elle n’est pas refaite : rien n’a changé. Continuez au pinceau ou, pour recommencer, supprimez la structure avec la corbeille et calculez.",
+      "anteriorSaiu": "La dent calculée auparavant avait déjà été retirée. Cliquez sur Réessayer."
     },
     "propagar": {
       "botao": "Propager ±2 coupes",

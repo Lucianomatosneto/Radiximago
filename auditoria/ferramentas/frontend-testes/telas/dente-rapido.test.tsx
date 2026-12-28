@@ -5,7 +5,8 @@
 // acrescentar um ponto refaz; um Ctrl+Z desfaz tudo.
 //
 // A conta e a REAL, na boca sintetica. SIMULADO: o motor de imagem (so entrega os voxels), a
-// janela 3D e o PNG da mascara (vira "m" + quantos pontos). O clique de verdade nos quadros
+// janela 3D, o PNG da mascara (vira "m" + os lugares pintados) e o servidor (soma o que chega
+// a cada corte, como o de verdade, que tem teste em test_pintura_em_lote.py). O clique de verdade nos quadros
 // esta em estacao-real/dente-rapido.spec.ts.
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -21,7 +22,11 @@ import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 vi.mock('../../../../frontend/src/components/segmentacao/Estrutura3d', () => ({
   default: ({ nome, onFechar }: { nome: string; onFechar: () => void }) => <div role="dialog" aria-label={`3D de ${nome}`}><button type="button" onClick={onFechar}>fechar 3D</button></div>,
 }))
-vi.mock('../../../../frontend/src/lib/mascaraPng', () => ({ codificar: (m: Uint8Array) => `m${m.reduce((s, v) => s + v, 0)}`, decodificarOuNulo: async () => null }))
+vi.mock('../../../../frontend/src/lib/mascaraPng', () => ({
+  codificar: (m: Uint8Array) => `m${Array.from(m.keys()).filter((i) => m[i]).join(',')}`,
+  decodificarOuNulo: async (texto: string, l: number, a: number) => { const m = new Uint8Array(l * a); for (const i of lugares(texto)) m[i] = 1; return m },
+}))
+const lugares = (mascara: string) => mascara.slice(1).split(',').filter(Boolean).map(Number)
 
 const incisivo = boca('incisivoSuperior', { erro: 0 })
 let b: Boca = incisivo
@@ -73,10 +78,36 @@ const seis = () => [b.marcas.coroa, ...b.marcas.apices, b.marcas.mesial, b.marca
 const pedido = () => document.querySelector('[data-pedido]')?.textContent ?? ''
 const botao = (nome: string | RegExp) => screen.getByRole('button', { name: nome }) as HTMLButtonElement
 
-let gravadas = 0
-const aceita: Rota = (p) => { gravadas += 1; return { corpo: { itens: (p.corpo as { cortes: unknown[] }).cortes.map((_, i) => ({ id: gravadas * 1000 + i, versao: 'v1', anterior: null })) } } }
+interface Linha { id: number; nome: string; plano: string; corte: number; mascara: string; atualizado_em: string; pixels: number }
+let banco: Linha[] = []
+let versao = 0
+const noBanco = () => banco.reduce((t, l) => t + lugares(l.mascara).length, 0)
+type Lote = { nome: string; cortes: { plano: string; corte: number; mascara: string }[] }
+/** soma cada corte ao que havia, e devolve o que havia antes */
+function gravar({ nome, cortes }: Lote) {
+  return cortes.map((c) => {
+    const era = banco.find((l) => l.nome === nome && l.corte === c.corte && l.plano === c.plano)
+    const soma = [...new Set([...lugares(era?.mascara ?? 'm'), ...lugares(c.mascara)])].sort((x, y) => x - y)
+    const nova = { id: era?.id ?? ++versao, nome, plano: c.plano, corte: c.corte, mascara: `m${soma.join(',')}`, atualizado_em: `v${++versao}`, pixels: soma.length }
+    banco = [...banco.filter((l) => l !== era), nova]
+    return { id: nova.id, versao: nova.atualizado_em, anterior: era?.mascara ?? null }
+  })
+}
+const aceita: Rota = (p) => ({ corpo: { itens: gravar(p.corpo as Lote) } })
+const desfaz: Rota = (p) => {
+  const { itens } = p.corpo as { itens: { id: number; versao: string; anterior: string | null }[] }
+  if (!itens.every((i) => banco.some((l) => l.id === i.id && l.atualizado_em === i.versao))) return { status: 409, corpo: { detail: 'A pintura mudou depois. Nada foi desfeito.' } }
+  for (const i of itens) banco = i.anterior === null ? banco.filter((l) => l.id !== i.id) : banco.map((l) => (l.id === i.id ? { ...l, mascara: i.anterior!, atualizado_em: `v${++versao}` } : l))
+  return { corpo: { desfeitos: itens.length } }
+}
+/** a pessoa apaga com o pincel metade de um corte */
+function comOPincel() {
+  const l = banco[40]
+  const restou = lugares(l.mascara).slice(0, 50)
+  banco[40] = { ...l, mascara: `m${restou.join(',')}`, pixels: 50, atualizado_em: `v${++versao}` }
+}
 function abrir({ nome = 'Dente 11', numero = 11 as number | null, comLinha = true, rotas = {} as Record<string, Rota> } = {}) {
-  const s = servidorFalso({ 'GET /segmentacoes-pessoais/ficha/1': { corpo: { itens: [] } }, 'POST /segmentacoes-pessoais/ficha/1/lote': aceita, 'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': { corpo: { desfeitos: 9 } }, ...rotas })
+  const s = servidorFalso({ 'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens: banco } }), 'POST /segmentacoes-pessoais/ficha/1/lote': aceita, 'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': desfaz, ...rotas })
   const tela = montarTela(<Bancada nome={nome} numero={numero} comLinha={comLinha} />)
   return { ...s, tela, feitos: () => s.alteracoes().map((p) => p.caminho.replace('/segmentacoes-pessoais/ficha/1/', '')) }
 }
@@ -87,7 +118,7 @@ async function denteProntoEFechado() {
   fireEvent.click(botao('fechar 3D'))
 }
 
-beforeEach(() => { b = incisivo; gravadas = 0; irParaCorte.mockClear(); vista = { axial: 0, sagital: 0, coronal: 0 } })
+beforeEach(() => { b = incisivo; banco = []; versao = 0; irParaCorte.mockClear(); vista = { axial: 0, sagital: 0, coronal: 0 } })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('Dente rápido nas telas', () => {
@@ -106,7 +137,7 @@ describe('Dente rápido nas telas', () => {
     expect(cortes.every((c) => c.plano === 'axial')).toBe(true)
     // o dente inteiro: cada corte com a area do gabarito, e o volume dele
     expect(cortes.length).toBeGreaterThan(70)
-    expect(cortes.reduce((t, c) => t + Number(c.mascara.slice(1)), 0) / b.voxels).toBeGreaterThan(0.95)
+    expect(cortes.reduce((t, c) => t + lugares(c.mascara).length, 0) / b.voxels).toBeGreaterThan(0.95)
     expect(screen.getByText(/“Dente 11” gravada em \d+ cortes/)).toBeTruthy()
   })
 
@@ -154,7 +185,9 @@ describe('Dente rápido nas telas', () => {
     const m = b.marcas.mesial
     await arrastar(m, { ...m, coluna: m.coluna + 2 })
     await waitFor(() => expect(s.feitos()).toEqual(['lote', 'lote/desfazer', 'lote']))
-    expect((s.alteracoes()[1].corpo as { itens: { id: number }[] }).itens[0].id).toBe(1000) // a primeira gravacao
+    // o que ficou e so o dente novo
+    const novo = (s.alteracoes()[2].corpo as Lote).cortes
+    await waitFor(() => expect(noBanco()).toBe(novo.reduce((t, c) => t + lugares(c.mascara).length, 0)))
     expect(janela()).toBeNull()
     fireEvent.click(await screen.findByRole('button', { name: 'Ver em 3D' }))
     expect(janela()).toBeTruthy()
@@ -203,13 +236,71 @@ describe('Dente rápido nas telas', () => {
     expect(s.feitos()).toHaveLength(2)
   })
 
-  it('a pessoa pintou por cima depois: refazer é recusado, e nada é gravado', async () => {
-    const s = abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': { status: 409, corpo: { detail: 'A pintura mudou depois.' } } } })
+  // Revisao do PR 763: so a primeira vez era recusada; a segunda somava o dente novo ao antigo
+  it.each([['arrastando de novo', false], ['depois de um Ctrl+Z recusado', true]])('a pessoa corrigiu com o pincel depois: refazer é recusado sempre (%s), e a correção fica', async (_c, comCtrlZ) => {
+    const s = abrir()
+    await denteProntoEFechado()
+    comOPincel()
+    const guardado = JSON.stringify(banco)
+    if (comCtrlZ) {
+      await act(async () => { dente.voltar() })
+      expect(await screen.findByText('A pintura mudou depois. Nada foi desfeito.')).toBeTruthy()
+    }
+    const m = b.marcas.mesial
+    await arrastar(m, { ...m, coluna: m.coluna + 2 })
+    expect(await screen.findByText(/^Você pintou neste dente depois do Dente rápido/)).toBeTruthy()
+    fireEvent.click(botao('Tentar de novo'))
+    await waitFor(() => expect(botao('Recomeçar').disabled).toBe(false))
+    await arrastar({ ...m, coluna: m.coluna + 2 }, m)
+    await waitFor(() => expect(botao('Recomeçar').disabled).toBe(false))
+    expect(screen.getByText(/^Você pintou neste dente depois do Dente rápido/)).toBeTruthy()
+    expect(s.feitos()).toEqual(['lote', 'lote/desfazer'])
+    expect(JSON.stringify(banco)).toBe(guardado)
+    // apagou a estrutura na lixeira: nao ha mais o que preservar
+    banco = []
+    fireEvent.click(botao('Tentar de novo'))
+    await waitFor(() => expect(s.feitos()).toEqual(['lote', 'lote/desfazer', 'lote']))
+  })
+
+  it.each([['a gravação entrou', true], ['a gravação não entrou', false]])('sem resposta do servidor, e %s: arrastar um ponto deixa só o dente novo', async (_c, entrou) => {
+    let falhas = 3
+    const s = abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => {
+      const itens = falhas > 0 && !entrou ? [] : gravar(p.corpo as Lote)
+      return falhas-- > 0 ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : { corpo: { itens } }
+    } } })
+    // ja havia pintura da pessoa num dos cortes: ela tem de continuar
+    gravar({ nome: 'Dente 11', cortes: [{ plano: 'axial', corte: b.marcas.mesial.corte, mascara: 'm3,4,5' }] })
+    for (const v of seis()) await clicar(v)
+    expect(await screen.findByText(/Não deu para confirmar/, {}, { timeout: 15_000 })).toBeTruthy()
+    const m = b.marcas.mesial
+    await arrastar(m, { ...m, coluna: m.coluna + 2 })
+    await waitFor(() => expect(s.feitos()).toEqual(['lote', 'lote', 'lote', ...(entrou ? ['lote/desfazer'] : []), 'lote']))
+    const novo = (s.alteracoes().at(-1)!.corpo as Lote).cortes
+    await waitFor(() => expect(noBanco()).toBe(3 + novo.reduce((t, c) => t + lugares(c.mascara).length, 0)))
+  }, 30_000)
+
+  it('o dente anterior saiu, e o novo não entrou: a tela diz', async () => {
+    let vez = 0
+    abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => (vez++ === 1 ? { status: 422, corpo: { detail: 'Não coube.' } } : { corpo: { itens: gravar(p.corpo as Lote) } }) } })
     await denteProntoEFechado()
     const m = b.marcas.mesial
     await arrastar(m, { ...m, coluna: m.coluna + 2 })
-    expect(await screen.findByText('A pintura mudou depois.')).toBeTruthy()
-    expect(s.feitos()).toEqual(['lote', 'lote/desfazer'])
+    expect(await screen.findByText('Não coube. O dente calculado antes já tinha sido retirado. Clique em Tentar de novo.')).toBeTruthy()
+    expect(noBanco()).toBe(0)
+    fireEvent.click(botao('Tentar de novo'))
+    await waitFor(() => expect(noBanco()).toBeGreaterThan(1000))
+  })
+
+  it.each(['conflitos', 'mudandoInteira'] as const)('durante a conta, a pintura entrou em %s: o resultado não é gravado sozinho', async (qual) => {
+    let t: { onmessage: ((ev: { data: unknown }) => void) | null; postMessage: (p: unknown) => void; terminate: () => void }
+    vi.stubGlobal('Worker', function Worker() { t = { onmessage: null, postMessage: () => undefined, terminate: () => undefined }; return t })
+    const s = abrir()
+    for (const v of seis()) await clicar(v)
+    await act(async () => { if (qual === 'conflitos') comum.mudar('conflitos', [{ id: 1, nome: 'Dente 11' } as never], []); else comum.mudar('mudandoInteira', true, false) })
+    const caixa = { coluna: 0, linha: 0, corte: 0, colunas: 2, linhas: 2, cortes: 2 }
+    await act(async () => { t.onmessage!({ data: { caixa, mascara: new Uint8Array(8).fill(1), voxels: 8, aviso: null, estimados: [], ignorados: [] } }) })
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 50)) })
+    expect(s.feitos()).toEqual([])
   })
 
   it('o servidor recusou a gravação: "Tentar de novo" grava o mesmo dente, sem outra conta', async () => {

@@ -3152,7 +3152,9 @@
       "ignorados": "{n, plural, one {# punto más no pudo atenderse} other {# puntos más no pudieron atenderse}}. Marque más cerca del borde del diente, o corrija con el pincel.",
       "foraDaLinha": "Hay un punto fuera de la línea escudo o de sus cortes. Arrástrelo hacia dentro, o amplíe la línea.",
       "juntos": "Los puntos no forman un diente. Revise que la corona y la raíz no estén cambiadas y que los lados no estén en el mismo lugar.",
-      "grande": "El área es demasiado grande para el cálculo. Ajuste la línea escudo alrededor del diente."
+      "grande": "El área es demasiado grande para el cálculo. Ajuste la línea escudo alrededor del diente.",
+      "pintouDepois": "Usted pintó en este diente después del Diente rápido. Para no perder ni mezclar su trabajo, no se rehace: nada cambió. Siga con el pincel o, para empezar de nuevo, borre la estructura en la papelera y calcule.",
+      "anteriorSaiu": "El diente calculado antes ya se había retirado. Haga clic en Intentar de nuevo."
     },
     "propagar": {
       "botao": "Propagar ±2 cortes",

@@ -45,6 +45,7 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
   const [, setDesenhandoEscudo] = useComum(comum, 'desenhandoEscudo', false)
   const [semDentro, setSemDentro] = useComum(comum, 'semDentro', true)
   const [ferramenta] = useComum(comum, 'ferramenta', 'pincel')
+  const [mudandoInteira] = useComum(comum, 'mudandoInteira', false)
   const conta = useRef<(() => void) | null>(null)
   const arrastando = useRef<{ i: number; antes: PontoDoDente[]; andou: boolean } | null>(null)
   // o arrastar chega mais depressa que a tela redesenha
@@ -87,6 +88,9 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
     setPorGravar(null)
     if (pontosRef.current.length > 0) setMudou(true)
   }, [qualEscudo])
+
+  // a estrutura esta sendo apagada, ou mudando de nome: o resultado nao pode cria-la de novo
+  useEffect(() => { if (mudandoInteira) largarConta() }, [mudandoInteira])
 
   async function salvar(previa: ParaGravar, abrir: boolean) {
     setPorGravar(previa)

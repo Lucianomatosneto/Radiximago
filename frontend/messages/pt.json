@@ -3152,7 +3152,9 @@
       "ignorados": "{n, plural, one {# ponto a mais não pôde ser atendido} other {# pontos a mais não puderam ser atendidos}}. Marque mais perto da borda do dente, ou acerte com o pincel.",
       "foraDaLinha": "Há ponto fora da linha escudo ou dos cortes dela. Arraste o ponto para dentro, ou aumente a linha.",
       "juntos": "Os pontos não formam um dente. Confira se a coroa e a raiz não estão trocadas e se os lados não estão no mesmo lugar.",
-      "grande": "A área é grande demais para a conta. Aperte a linha escudo em volta do dente."
+      "grande": "A área é grande demais para a conta. Aperte a linha escudo em volta do dente.",
+      "pintouDepois": "Você pintou neste dente depois do Dente rápido. Para não perder nem misturar o seu trabalho, ele não se refaz: nada mudou. Continue com o pincel ou, para começar de novo, apague a estrutura na lixeira e calcule.",
+      "anteriorSaiu": "O dente calculado antes já tinha sido retirado. Clique em Tentar de novo."
     },
     "propagar": {
       "botao": "Propagar ±2 cortes",

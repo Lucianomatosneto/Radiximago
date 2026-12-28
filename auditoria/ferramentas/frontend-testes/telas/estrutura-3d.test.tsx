@@ -179,6 +179,28 @@ describe('estrutura em 3D', () => {
       expect(fechou).toHaveBeenCalledTimes(1)
     })
 
+    // RDX-178: a janela abre sozinha, com o foco ainda atras. A Estacao trocava de ferramenta por baixo
+    it('com a janela aberta, as teclas não chegam à tela de trás; o foco vem para ela e volta ao fechar', async () => {
+      servidorFalso({ 'GET /segmentacoes/ficha/1/estrutura3d?*': { corpo: DADOS } })
+      const atras = document.body.appendChild(document.createElement('button'))
+      atras.focus()
+      const ouviu: string[] = []
+      const ouvir = (e: KeyboardEvent) => { ouviu.push(e.key) }
+      window.addEventListener('keydown', ouvir)
+      const { unmount } = montarTela(<Estrutura3d curationId={1} nome="Dente 36" onFechar={() => undefined} />)
+      await screen.findByText('Superfície com 1234 triângulos')
+      expect(document.activeElement).toBe(screen.getByRole('dialog'))
+      for (const key of ['Escape', 'd', 'ArrowUp']) fireEvent.keyDown(atras, { key })
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'd' })
+      expect(ouviu).toEqual([])
+      unmount()
+      expect(document.activeElement).toBe(atras)
+      fireEvent.keyDown(atras, { key: 'd' })
+      expect(ouviu).toEqual(['d'])
+      window.removeEventListener('keydown', ouvir)
+      atras.remove()
+    })
+
     it('arquivo sem o tamanho do pixel: diz que o 1 mm é provisório', async () => {
       servidorFalso({ 'GET /segmentacoes/ficha/1/estrutura3d?*': { corpo: { ...DADOS, espacamento_mm: [1, 1, 1], calibrado: false, pixel_provisorio: true } } })
       montarTela(<Estrutura3d curationId={1} nome="Dente 36" onFechar={vi.fn()} />)

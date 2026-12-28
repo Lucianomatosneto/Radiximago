@@ -114,6 +114,11 @@ test('6 pontos e a linha escudo: pintado no lugar certo e o 3D aberto; arrastar 
   expect(Math.min(...feito.cortes)).toBeLessThanOrEqual(CENTRO - RAIO + 3)
   expect(Math.max(...feito.cortes)).toBeGreaterThanOrEqual(CENTRO + RAIO - 3)
   await foto(page, 'rdx-178-3d')
+  // com o 3D na frente, o teclado e dele: o Ctrl+Z apagava o dente recem-gravado, por baixo
+  const gravados = guardadas.length
+  for (const tecla of ['b', 'd', 'Control+z']) await page.keyboard.press(tecla)
+  await page.waitForTimeout(500)
+  expect(guardadas).toHaveLength(gravados)
   await page.keyboard.press('Escape')
   await expect(janela).toHaveCount(0)
   // o Esc e so da janela: a ferramenta continua a mesma
