@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "o botao e a tela dizem a mesma coisa, com teste; a hipotese do giro reproduzida e corrigida, ou descartada com evidencia"
@@ -22,6 +22,11 @@
       "quando": "2026-12-28T14:43:55+00:00",
       "quem": "Rodada Radix 2026-12-28 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-28T23:41:15+00:00",
+      "quem": "Rodada Radix 2026-12-28 20h",
+      "o_que": "planejada: Defeito claro e com criterio. A RDX-202 (P2) mexe na mesma conta do PR 788, que espera o Luciano: fica para depois dele"
     }
   ]
 }
