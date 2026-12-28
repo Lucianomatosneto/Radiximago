@@ -486,6 +486,7 @@ export class Cena {
         // apareciam no tamanho novo quando o 3D, bem mais demorado, terminava
         const planos = mudaram.filter((p) => p !== 'tresD')
         if (mudaram.length > 0) this.segurar3d()
+        if (mudaram.includes('tresD')) this.aliviarSeVaiCrescer()
         motor.resize(false, true)
         if (planos.length > 0) motor.renderViewports(planos)
         quadro = requestAnimationFrame(() => {
@@ -528,8 +529,21 @@ export class Cena {
     if (!this.tresDPronto || this.areaMedida === null) return
     const pontos = this.pontosDo3d()
     const encolheu = this.parouSimples && pontos > 0 && pontos * CRESCEU < this.areaMedida
-    if (encolheu || pontos > this.areaMedida * CRESCEU) this.refinar3d()
+    if (this.aliviado || encolheu || pontos > this.areaMedida * CRESCEU) this.refinar3d()
   }
+  /**
+   * RDX-125: o detalhe que a placa aguenta no quadro pequeno pode ser demais no grande. Volta ao
+   * leve ANTES do primeiro desenho no tamanho novo; depois dele, `medirSeCresceu` mede de novo.
+   */
+  private aliviarSeVaiCrescer() {
+    if (!this.tresDPronto || this.areaMedida === null) return
+    const { clientWidth, clientHeight } = this.elementos.tresD ?? { clientWidth: 0, clientHeight: 0 }
+    if (clientWidth * clientHeight * (window.devicePixelRatio || 1) ** 2 <= this.areaMedida * CRESCEU) return
+    this.vezRefino++ // a medicao em andamento era do tamanho de antes
+    this.aliviado = true
+    this.amostrar3d(Math.max(this.amostras3d, AMOSTRAS_INICIAIS))
+  }
+  private aliviado = false
 
   /**
    * O motor e o cubo de orientacao pedem o desenho do 3D assim que ele muda de tamanho.
@@ -1404,6 +1418,7 @@ export class Cena {
     this.amostras3d = fina ? 0.5 : 1
     if (!this.tresDPronto) return
     this.vezRefino++ // a escolha da pessoa vale na hora, sem os passos do inicio
+    this.aliviado = false
     this.areaMedida = null
     this.amostrar3d(this.amostras3d)
     this.ouvintes.ao3dDetalhe?.('total')
@@ -1424,7 +1439,7 @@ export class Cena {
 
   /** RDX-111: recomeca do 3D leve (ao abrir, e quando o quadro cresce: mais pontos pesam mais) */
   private refinar3d() {
-    this.parouSimples = false
+    this.parouSimples = this.aliviado = false
     this.areaMedida = this.pontosDo3d()
     this.ouvintes.ao3dDetalhe?.('melhorando')
     this.amostrar3d(Math.max(this.amostras3d, AMOSTRAS_INICIAIS))

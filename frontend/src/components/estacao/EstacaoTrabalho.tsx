@@ -661,6 +661,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   const [caixaArrasto, setCaixaArrasto] = useState<{ plano: Plano; x0: number; y0: number; x1: number; y1: number } | null>(null)
   const [fino3d, setFino3d] = useState(false)
   const [detalhe3d, setDetalhe3d] = useState<Detalhe3d>('total')
+  const [foto3d, setFoto3d] = useState<'esperando' | 'escondido' | null>(null)
+  const gradeAgora = useRef(areas(layout, ativo))
   // etapa 1b: serie por angulacao
   const [gerDe, setGerDe] = useState(-10)
   const [gerAte, setGerAte] = useState(10)
@@ -738,6 +740,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     setVolume(null)
     setMedidas([])
     guardadas.trocarNomes({})
+    setFoto3d(null)
     setProtocolo(null)
     setPlan((p) => ({ ...p, canal: [], marcandoCanal: false, implante: null }))
     setArcada([])
@@ -1149,16 +1152,16 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     }
   }
 
-  const [foto3d, setFoto3d] = useState<'esperando' | 'escondido' | null>(null)
   async function baixarFoto(plano: Plano = ativo) {
     const daVez = cena.current
     if (plano === 'tresD') { // RDX-111: espera o detalhe chegar
       if (foto3d === 'esperando') return
       if (!grade.area.tresD) { setFoto3d('escondido'); return } // quadro fora da tela nao desenha
       setFoto3d('esperando')
-      await daVez?.detalheDo3dPronto()
-      setFoto3d(null)
-      if (cena.current !== daVez) return // trocou de serie durante a espera
+      await daVez?.detalheDo3dPronto().catch(() => undefined)
+      if (cena.current !== daVez) return // trocou de serie durante a espera (o aviso ja saiu com ela)
+      setFoto3d(gradeAgora.current.area.tresD ? null : 'escondido')
+      if (!gradeAgora.current.area.tresD) return
     }
     const url = daVez?.foto(plano)
     if (!url) return
@@ -1547,6 +1550,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   }, [escolher])
 
   const grade = useMemo(() => areas(layout, ativo), [layout, ativo])
+  gradeAgora.current = grade
   // onde da para pintar: os planos a vista, menos as miniaturas do quadro unico
   const quadrosDePintar = useMemo(() => (['axial', 'sagital', 'coronal'] as Plano2d[]).filter((p) => grade.area[p] && (layout !== 'um' || p === ativo)), [grade, layout, ativo])
   const cortesNaTela = { axial: info.axial?.corte, sagital: info.sagital?.corte, coronal: info.coronal?.corte }

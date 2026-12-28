@@ -1664,11 +1664,22 @@ it('RDX-125: a foto do 3D espera o detalhe, com o botão desligado; se a série 
     fireEvent.keyDown(window, { key: '1' })
     expect(screen.queryByText(/O 3D não está na tela/)).toBeNull()
 
+    // saiu da tela durante a espera: a foto nao sai, e a tela diz
+    motor.detalhe = new Promise<void>((ok) => { soltar = ok })
+    fireEvent.click(botao())
+    fireEvent.keyDown(window, { key: '3' })
+    await act(async () => soltar())
+    expect(screen.getByText(/O 3D não está na tela/)).toBeTruthy()
+    expect(baixar).toHaveBeenCalledTimes(1)
+    fireEvent.keyDown(window, { key: '1' })
+
     motor.detalhe = new Promise<void>((ok) => { soltar = ok })
     fireEvent.click(botao())
     act(() => (motor.callbacks as unknown as { aoPerderImagem: (m: string) => void }).aoPerderImagem('parou'))
     fireEvent.click(screen.getByRole('button', { name: 'Recarregar imagem' })) // outra cena
     await waitFor(() => expect(motor.abrir).toHaveBeenCalledTimes(2))
+    await volumeChegou()
+    expect(botao().disabled).toBe(false) // a espera era da outra
     await act(async () => soltar())
     expect(baixar).toHaveBeenCalledTimes(1)
   } finally {

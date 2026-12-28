@@ -981,6 +981,49 @@ describe('3D avancado (etapa 1c)', () => {
     }
   })
 
+  // revisao do PR 771: o detalhe ganho no quadro pequeno ia inteiro para o primeiro desenho no grande
+  it.each([['e o motor mede o quadro que cresceu', false], ['e o quadro volta ao tamanho de antes no meio', true]])('RDX-125: placa fraca, 3D encolhe e cresce: o 1o desenho no tamanho maior e leve (%s)', async (_n, desiste) => {
+    const Motor = RenderingEngineDosTestes.prototype as unknown as { resize: () => void }
+    const resize = vi.spyOn(Motor, 'resize').mockImplementation(() => undefined)
+    // 2 s na qualidade total com 400 pontos de largura; metade disso com 200
+    placa.ms = (a) => (estado.viewports.tresD.canvas.width * 5) / a
+    try {
+      const { cena, els, ouvintes } = await abrirCena()
+      const vp = estado.viewports.tresD as unknown as { render: () => void; amostragem: number; canvas: { width: number; height: number } }
+      let largura = 400
+      const tela = Object.assign(document.createElement('canvas'), { className: 'cornerstone-canvas', width: 400, height: 100 })
+      Object.defineProperties(tela, { clientWidth: { get: () => largura }, clientHeight: { get: () => 100 } })
+      Object.defineProperties(els.tresD, { clientWidth: { get: () => largura }, clientHeight: { get: () => 100 } })
+      els.tresD.append(tela)
+      Object.assign(vp.canvas, { width: 400, height: 100 })
+      await volumeCompleto()
+      expect(ouvintes.ao3dDetalhe).toHaveBeenLastCalledWith('simples')
+      const desenhos: [number, number][] = []
+      vp.render = () => { tela.width = largura; vp.canvas.width = largura; desenhos.push([largura, vp.amostragem]) }
+      resize.mockImplementation(() => vp.render())
+      const mudar = async (l: number) => { largura = l; cena.redimensionar(); vi.runAllTimers(); await volumeCompleto() }
+      await mudar(200)
+      expect([vp.amostragem, ouvintes.ao3dDetalhe.mock.calls.at(-1)![0]]).toEqual([1, 'total'])
+      desenhos.length = 0
+      if (desiste) {
+        largura = 400
+        cena.redimensionar()
+        await mudar(200)
+        expect(desenhos.filter(([l, a]) => l === 400 && a < 4)).toEqual([])
+        // nao cresceu, afinal: o detalhe volta, em vez de ficar leve dizendo que esta total
+        expect([vp.amostragem, ouvintes.ao3dDetalhe.mock.calls.at(-1)![0]]).toEqual([1, 'total'])
+      } else {
+        await mudar(400)
+        expect(desenhos[0]).toEqual([400, 4])
+        expect(ouvintes.ao3dDetalhe).toHaveBeenLastCalledWith('simples')
+      }
+      cena.fechar()
+    } finally {
+      resize.mockRestore()
+      placa.ms = () => 0
+    }
+  })
+
   it('RDX-125: quadro 3D bem menor pesa menos: o que ficou simples ganha a qualidade total; a foto espera o detalhe que recomecou', async () => {
     const resize = vi.spyOn(RenderingEngineDosTestes.prototype as unknown as { resize: () => void }, 'resize').mockImplementation(() => undefined)
     try {
