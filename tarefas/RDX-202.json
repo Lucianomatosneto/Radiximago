@@ -1,0 +1,27 @@
+{
+  "id": "RDX-202",
+  "titulo": "Dente rapido: raiz do incisivo de baixo ainda sai fina",
+  "descricao": "Achado da revisao do PR 784, em exame artificial (forma do revisor): lados no corte a que a tela leva, Dice 0,954 (osso comum), 0,848 (tons iguais), 0,877 (casca). Com tons iguais, a raiz pintada cai de 58% para 23% rumo a ponta. O incisivo de baixo e estreito de lado a lado e espesso da frente para tras: os 78% da largura (VL_PELA_LARGURA) nao bastam. Avaliar usar o tipo do dente, pelo numero, na forma esperada.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Forma do incisivo inferior em apoio-dentes-rapidos.ts; teste que falha antes; os outros dentes sem piora"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T14:35:44+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
