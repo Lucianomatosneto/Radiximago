@@ -110,10 +110,12 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
 
   useEffect(() => {
     function tecla(e: KeyboardEvent) {
-      if (e.key === 'Escape') aoEsc.current()
+      if (e.key !== 'Escape') return
+      e.stopPropagation() // o Esc e desta janela: a Estacao, por baixo, trocava a ferramenta para "Linhas"
+      aoEsc.current()
     }
-    window.addEventListener('keydown', tecla)
-    return () => window.removeEventListener('keydown', tecla)
+    window.addEventListener('keydown', tecla, true)
+    return () => window.removeEventListener('keydown', tecla, true)
   }, [])
 
   // o aviso fica no fim do painel, que rola; ao sair dele, o foco volta ao botao

@@ -1677,7 +1677,7 @@ function PintorSegmentacaoImpl({
         w: () => escolher('varinha'),
         l: () => escolher('laco'),
         g: () => { if (podeVolumetria) escolher('sementes') },
-        f: () => { if (quadro?.dente) escolher('dente') },
+        n: () => { if (quadro?.dente) escolher('dente') },
         e: alternarApagar,
         c: () => setContorno((v) => !v),
         h: esconderAteSoltar,
@@ -2009,7 +2009,7 @@ function PintorSegmentacaoImpl({
     { id: 'laco', icone: '➰', tecla: 'L' },
     // precisão (Workstation): segmentação assistida por sementes
     ...(podeVolumetria ? [{ id: 'sementes' as const, icone: '🌱', tecla: 'G' }] : []),
-    ...(quadro?.dente ? [{ id: 'dente' as const, icone: '🦷', tecla: 'F' }] : []),
+    ...(quadro?.dente ? [{ id: 'dente' as const, icone: '🦷', tecla: 'N' }] : []),
   ]
   const chip = (ligado: boolean) =>
     `rounded-lg border px-2 py-1 text-xs font-semibold transition ${
