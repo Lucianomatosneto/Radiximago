@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Reabrir mostra os pontos e as raizes; arrastar um ponto depois de reabrir troca a pintura antiga, sem sobra; retoque manual nunca e apagado sem aviso; ida e volta da migracao testadas"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 789,
-  "evidencias": [],
+  "evidencias": [
+    "3a revisao aprovada (e79895bb); verificacoes verdes; falta conferir no exame real"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-28T20:39:18+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "em_revisao: PR 789 aberto; revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-28T21:39:55+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "concluida: PR 789 integrado em redesign-ui; tem 1 migracao (b9d1f3a5c7e8), so cria tabela"
     }
   ]
 }
