@@ -1,0 +1,27 @@
+{
+  "id": "RDX-206",
+  "titulo": "Dente rapido: ponto do lado um pouco errado nao pode estragar o dente, e molar de 2 raizes",
+  "descricao": "Teste do Luciano na v212 (28/12), itens 1 e 2. (a) Dente 11: ponto M 4 voxels para dentro derruba a area do corte 150 de 379 para 207 e a do 142 de 389 para 280. Reproduzido em exame artificial: 4 voxels para dentro tiram ate 35% da area na raiz (incisivo com casca clara, mesial) e 25% no corte dos lados; no molar, ate 16%. Causa: os quatro pontos dao a largura do dente, sem conferir a borda da imagem. Direcao: usar o ponto como guia e procurar a borda perto dele, na linha do meio ao ponto; sem borda clara (dente encostado), fica o ponto. (b) Dente 46 com 2 raizes: igual ao da v211 em 6 cortes, porque a mudanca da RDX-199 foi feita so para uma raiz; falta esmalte na borda do corte 111. Falta reproduzir (b): coroa inclinada, cuspide 197,266,119; lados no corte 102 (M 189,237; D 193,273; V 173,252; L 209,250); apices 186,260,50 e 172,275,55.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Nos exames artificiais, ponto 4 voxels para dentro muda a area da raiz em no maximo 15%; esmalte da coroa do molar inteiro acima dos lados; sem piora nos MINIMO atuais; no exame real, 90% ou mais nos cortes 137, 142, 146 e 150 do dente 11"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T15:58:12+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
