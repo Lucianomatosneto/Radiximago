@@ -3038,8 +3038,9 @@
       "publicar": "Publicar {nome} no acervo",
       "publicarDica": "Publicar {nome} no acervo oficial (todos verão); sua cópia pessoal é mantida",
       "publicando": "publicando…",
-      "publicadoOk": "'{nome}' publicada no acervo ({total})",
+      "publicadoOk": "“{nome}” publicada no acervo ({total})",
       "cor": "Cor do 3D",
+      "corOutra": "Escolher outra cor",
       "corBranca": "Branca",
       "corDaPintura": "A da pintura"
     },

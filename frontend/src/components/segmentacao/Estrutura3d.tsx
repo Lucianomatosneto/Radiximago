@@ -223,10 +223,10 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
             </label>
             {dados && (
               <div role="group" aria-label={t('cor')} className="flex flex-wrap items-center gap-1.5">
-                <label className="flex flex-1 items-center gap-2 text-slate-300">
-                  {t('cor')}
-                  <input type="color" value={cor} onChange={(e) => setCor(e.target.value)} className={`h-6 w-9 cursor-pointer rounded border border-white/20 bg-transparent p-0.5 ${FOCO}`} />
-                </label>
+                <span className="flex flex-1 items-center gap-2 text-slate-300">
+                  <span aria-hidden="true">{t('cor')}</span>
+                  <input type="color" aria-label={t('corOutra')} title={t('corOutra')} value={cor} onChange={(e) => setCor(e.target.value)} className={`h-6 w-9 cursor-pointer rounded border border-white/20 bg-transparent p-0.5 ${FOCO}`} />
+                </span>
                 {[['corBranca', BRANCO_DO_DENTE], ['corDaPintura', dados.cor]].map(([texto, valor]) => (
                   <button key={texto} type="button" aria-pressed={cor === valor} onClick={() => setCor(valor)} className={`rounded-lg px-2 py-1 ${cor === valor ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
                     {t(texto as 'corBranca' | 'corDaPintura')}

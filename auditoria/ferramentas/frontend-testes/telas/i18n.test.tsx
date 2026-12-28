@@ -135,3 +135,15 @@ describe('etiqueta de data e numero por idioma', async () => {
     expect(langHtml(idioma)).toBe(lang)
   })
 })
+
+// RDX-188: no formato das mensagens, apostrofo colado na chave desliga a variavel: "Publicar"
+// respondia "{nome} publicada no acervo", com as chaves
+it('nenhuma mensagem tem apostrofo colado numa variavel', () => {
+  const achadas: string[] = []
+  const olhar = (o: object, caminho: string) => Object.entries(o).forEach(([k, v]) => {
+    if (typeof v === 'object' && v) olhar(v, `${caminho}.${k}`)
+    else if (/'[{}]/.test(String(v))) achadas.push(`${caminho}.${k}`)
+  })
+  for (const [idioma, textos] of Object.entries({ pt, en, es, fr })) olhar(textos, idioma)
+  expect(achadas).toEqual([])
+})
