@@ -999,6 +999,7 @@ function PintorSegmentacaoImpl({
       void talvezPelaLinha(e)
     } finally {
       criadaPorMim.current = false
+      esvaziou.current = false
     }
   }
 

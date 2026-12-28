@@ -1940,6 +1940,27 @@ describe('nos quadros da Estação', () => {
     expect(avisaAoSair()).toBe(true)
   })
 
+  it('RDX-097: uma recusada, outra desfeita durante a criação; a primeira é recusada de novo e continua no aviso', async () => {
+    const { s } = await montarQuadros([], { 'POST /segmentacoes-pessoais/ficha/1': { status: 422, corpo: { detail: 'Limite.' } } })
+    criar()
+    tracar('axial', [[50, 20], [55, 20]])
+    await screen.findByRole('alert', { name: 'Pintura não salva' })
+    const soltar = segurarCriacao()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Tipo de estrutura' }), { target: { value: 'lesao' } })
+    criar()
+    await waitFor(() => { tracar('axial', [[80, 40], [90, 40]]); expect(s.alteracoes()).toHaveLength(2) })
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
+    await waitFor(() => expect(pintados(document.querySelector('[data-camada-pintura="axial"] canvas') as HTMLCanvasElement)).toBe(0))
+    await soltar()
+    const aviso = screen.getByRole('alert', { name: 'Pintura não salva' })
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Tentar de novo' }))
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(3))
+    expect(s.alteracoes()[2].corpo).toMatchObject({ nome: 'Dente' })
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 150)) })
+    expect(screen.getByRole('alert', { name: 'Pintura não salva' })).toBeTruthy()
+    expect(avisaAoSair()).toBe(true)
+  })
+
   it('RDX-097: desistir quando a estrutura já tinha chegado ao servidor: ela sai de lá e da tela', async () => {
     let noBanco: Record<string, unknown>[] = []
     await montarQuadros([], {

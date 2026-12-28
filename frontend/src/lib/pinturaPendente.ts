@@ -266,8 +266,9 @@ export function criarComTraco(l: LugarDaPintura, t: ComTraco): Promise<Segmentac
   const chave = chaveDoNascimento(l, t.nome)
   const este: PorCriar = {
     lugar: l, usuario: t.usuario, nome: t.nome, situacao: 'enviando',
-    // de novo, sempre com o desenho guardado: o quadro ja pode estar com outra estrutura
-    tentar: () => { const guardado = este.mascara ?? mascara; return criarComTraco(l, { ...t, mascara: () => guardado }) },
+    // de novo, sempre com o desenho guardado: o quadro ja pode estar com outra estrutura, e o que se
+    // desfaz nele nao e mais deste desenho
+    tentar: () => { const guardado = este.mascara ?? mascara; return criarComTraco(l, { ...t, mascara: () => guardado, esvaziou: undefined }) },
   }
   const mascara = t.mascara()
   porCriar.set(chave, este)
@@ -287,7 +288,14 @@ export function criarComTraco(l: LugarDaPintura, t: ComTraco): Promise<Segmentac
           if (!este.desistiu) nova ??= await t.criar(mascara)
           if (este.desistiu) {
             // a tela ja releu o exame ao desistir; sem reler agora, ela mostraria a que saiu
-            if (nova) await t.apagar(nova.id, achada).finally(conferirExameDeNovo)
+            // (com a rede fora do ar, so depois: reler a cada tentativa tiraria os pontos marcados em outra)
+            if (nova) {
+              await t.apagar(nova.id, achada).catch((e: { status?: number }) => {
+                if (e.status !== undefined && e.status < 500 && e.status !== 401) conferirExameDeNovo()
+                throw e
+              })
+              conferirExameDeNovo()
+            }
             throw Object.assign(new Error('desistiu'), { status: 400 })
           }
           if (!nova) throw new Error('sem resposta') // nao acontece: criar devolve ou lanca
