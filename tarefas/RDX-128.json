@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "serie com canal leva PatientOrientation; teste com marca so de um lado, nos dois sentidos da curva"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 772,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-28T08:41:25+00:00",
       "quem": "Rodada Radix 2026-12-28 01h",
       "o_que": "em_testes: PR 772 aberto"
+    },
+    {
+      "quando": "2026-12-28T08:41:27+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "em_revisao: revisao separada pedida"
     }
   ]
 }
