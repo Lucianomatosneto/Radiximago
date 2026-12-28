@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Reabrir mostra os pontos e as raizes; arrastar um ponto depois de reabrir troca a pintura antiga, sem sobra; retoque manual nunca e apagado sem aviso; ida e volta da migracao testadas"
@@ -22,6 +22,11 @@
       "quando": "2026-12-28T15:58:16+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-28T15:58:18+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "planejada: teste do Luciano na v212, 28/12; pacote unico, reversivel"
     }
   ]
 }
