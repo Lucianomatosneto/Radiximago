@@ -255,7 +255,7 @@ describe('Dente rápido nas telas', () => {
     }
     const m = b.marcas.mesial
     await arrastar(m, { ...m, coluna: m.coluna + 2 })
-    expect(await screen.findByText(/^Você pintou neste dente depois do Dente rápido/)).toBeTruthy()
+    expect((await screen.findByText(/^Você pintou neste dente depois do Dente rápido/)).textContent).not.toMatch(/Não deu para confirmar/) // RDX-187: uma frase desmentia a outra
     fireEvent.click(botao('Tentar de novo'))
     await waitFor(() => expect(botao('Recomeçar').disabled).toBe(false))
     await arrastar({ ...m, coluna: m.coluna + 2 }, m)
@@ -322,6 +322,164 @@ describe('Dente rápido nas telas', () => {
     expect(s.feitos()).toEqual(['lote', 'lote', 'lote'])
     expect(JSON.stringify(banco)).toBe(guardado)
   }, 30_000)
+
+  // ---- RDX-187: achados menores das revisoes dos PRs 762 e 763
+  const OCUPADO = { status: 503, corpo: { detail: 'Servidor ocupado.' } }
+  const somaDoEnvio = () => ultimoEnvio.reduce((t, c) => t + lugares(c.mascara).length, 0)
+
+  it('sem resposta, mas entrou; a nova tentativa é recusada (422): o que entrou já saiu, e refazer deixa só o dente novo', async () => {
+    let envios = 0
+    const s = abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => {
+      envios += 1
+      if (envios === 4) return { status: 422, corpo: { detail: 'Não coube.' } }
+      const itens = gravar(p.corpo as Lote)
+      return envios < 4 ? OCUPADO : { corpo: { itens } }
+    } } })
+    for (const v of seis()) await clicar(v)
+    expect(await screen.findByText(/Não deu para confirmar/, {}, { timeout: 15_000 })).toBeTruthy()
+    fireEvent.click(botao('Tentar de novo'))
+    expect(await screen.findByText(/^Não coube\. O dente calculado antes já tinha sido retirado/)).toBeTruthy()
+    expect(noBanco()).toBe(0)
+    const m = b.marcas.mesial
+    await arrastar(m, { ...m, coluna: m.coluna + 2 })
+    await waitFor(() => expect(s.feitos()).toEqual(['lote', 'lote', 'lote', 'lote/desfazer', 'lote', 'lote']))
+    await waitFor(() => expect(noBanco()).toBe(somaDoEnvio()))
+  }, 30_000)
+
+  it('"Desfazer" sem resposta num dente não muda a recusa de outro', async () => {
+    let falhas = 0
+    const s = abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': (p) => (falhas-- > 0 ? OCUPADO : (desfaz as (q: typeof p) => { corpo: unknown })(p)) } })
+    const escolher = (nome: string, numero: number) => act(async () => { comum.mudar('estrutura', { nome, dente: numero, cor: '#fff' }, null); comum.mudar('escudos', [{ ...b.tubo, nome, ligada: true, atualizado_em: null }], []) })
+    await escolher('Dente 21', 21)
+    await denteProntoEFechado()
+    await escolher('Dente 11', 11)
+    await denteProntoEFechado()
+    falhas = 3
+    await act(async () => { dente.voltar() })
+    expect(await screen.findByText(/Não deu para confirmar/, {}, { timeout: 15_000 })).toBeTruthy()
+    // o 21 mudou depois: refazer e recusado logo, sem procurar uma resposta perdida que nao e dele
+    const i = banco.findIndex((l) => l.nome === 'Dente 21')
+    banco[i] = { ...banco[i], atualizado_em: 'outra' }
+    await escolher('Dente 21', 21)
+    for (const v of seis()) await clicar(v)
+    expect(await screen.findByText(/^Você pintou neste dente depois do Dente rápido/)).toBeTruthy()
+    const ordem = s.pedidos.map((p) => (p.metodo === 'GET' ? 'ler' : p.caminho.split('/').at(-1)))
+    expect(ordem.slice(ordem.lastIndexOf('desfazer') + 1).filter((o) => o === 'ler')).toHaveLength(1)
+  }, 30_000)
+
+  it('o anterior saiu e a leitura seguinte falhou: a tela também diz que ele saiu', async () => {
+    let ruins = 0
+    abrir({ rotas: {
+      'GET /segmentacoes-pessoais/ficha/1': () => (ruins-- > 0 ? OCUPADO : { corpo: { itens: banco } }),
+      'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': (p) => { ruins = 3; return (desfaz as (q: typeof p) => { corpo: unknown })(p) },
+    } })
+    await denteProntoEFechado()
+    const m = b.marcas.mesial
+    await arrastar(m, { ...m, coluna: m.coluna + 2 })
+    expect(await screen.findByText(/O dente calculado antes já tinha sido retirado/, {}, { timeout: 15_000 })).toBeTruthy()
+    expect(noBanco()).toBe(0)
+  }, 30_000)
+
+  it.each([['entrou: sai o dente inteiro', true], ['não entrou: a tela diz, e nada muda', false]])('Ctrl+Z depois de uma gravação sem resposta que %s; os pontos ficam', async (_c, entrou) => {
+    const s = abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => { if (entrou) gravar(p.corpo as Lote); return OCUPADO } } })
+    for (const v of seis()) await clicar(v)
+    expect(await screen.findByText(/Não deu para confirmar/, {}, { timeout: 15_000 })).toBeTruthy()
+    await act(async () => { expect(dente.voltar()).toBe(true) })
+    expect(await screen.findByText(entrou ? '“Dente 11” voltou ao que era antes.' : 'Não há gravação de “Dente 11” para desfazer.')).toBeTruthy()
+    expect(noBanco()).toBe(0)
+    expect(s.feitos()).toEqual(['lote', 'lote', 'lote', ...(entrou ? ['lote/desfazer'] : [])])
+    expect(pedido()).toBe('') // os seis continuam marcados
+    await waitFor(() => expect(botao('Calcular o dente').disabled).toBe(false))
+    expect(gravadaPorFora({ ficha: 1, camada: 'pessoal' })?.certo).not.toBe(false)
+  }, 30_000)
+
+  // revisao do PR 780
+  it('entrou na 1ª tentativa, e a repetição automática foi recusada (422): refazer deixa só o dente novo', async () => {
+    let envios = 0
+    abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => {
+      envios += 1
+      if (envios === 2) return { status: 422, corpo: { detail: 'Não coube.' } }
+      const itens = gravar(p.corpo as Lote)
+      return envios === 1 ? OCUPADO : { corpo: { itens } }
+    } } })
+    for (const v of seis()) await clicar(v)
+    expect(await screen.findByText(/^Não coube/, {}, { timeout: 10_000 })).toBeTruthy()
+    const m = b.marcas.mesial
+    await arrastar(m, { ...m, coluna: m.coluna + 2 })
+    await waitFor(() => expect(envios).toBe(3))
+    await waitFor(() => expect(noBanco()).toBe(somaDoEnvio()))
+  }, 30_000)
+
+  it('gravação e Ctrl+Z sem resposta, e os dois valeram: o Ctrl+Z seguinte diz que voltou, e o selo não fica em falha', async () => {
+    abrir({ rotas: {
+      'POST /segmentacoes-pessoais/ficha/1/lote': (p) => { gravar(p.corpo as Lote); return OCUPADO },
+      'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': (p) => { (desfaz as (q: typeof p) => unknown)(p); return OCUPADO },
+    } })
+    for (const v of seis()) await clicar(v)
+    expect(await screen.findByText(/Não deu para confirmar/, {}, { timeout: 15_000 })).toBeTruthy()
+    const livre = () => waitFor(() => expect(botao('Recomeçar').disabled).toBe(false), { timeout: 15_000 })
+    await livre()
+    await act(async () => { dente.voltar() })
+    await livre()
+    expect(noBanco()).toBe(0)
+    expect(gravadaPorFora({ ficha: 1, camada: 'pessoal' })?.certo).toBe(false)
+    await act(async () => { dente.voltar() })
+    expect(await screen.findByText('“Dente 11” voltou ao que era antes.')).toBeTruthy()
+    expect(gravadaPorFora({ ficha: 1, camada: 'pessoal' })?.certo).toBe(true)
+  }, 40_000)
+
+  /** o que a tela faz ao trocar o nome: o servidor muda a versao de cada corte */
+  const trocarNome = (de: string, para: string) => act(async () => {
+    banco = banco.map((l) => (l.nome === de ? { ...l, nome: para, atualizado_em: `v${++versao}` } : l))
+    comum.mudar('estrutura', (e) => e && { ...e, nome: para }, null)
+    comum.mudar('escudos', (lista) => lista.map((e) => ({ ...e, nome: para })), [])
+    comum.mudar('nomeTrocado', { de: de.toLowerCase(), para }, null)
+  })
+
+  it.each([['arrastar um ponto refaz', false], ['um Ctrl+Z tira o dente', true]])('a estrutura mudou de nome: os pontos ficam, e %s', async (_c, comCtrlZ) => {
+    const s = abrir()
+    await denteProntoEFechado()
+    await trocarNome('Dente 11', 'Incisivo')
+    expect(botao('Ver em 3D').disabled).toBe(false)
+    if (comCtrlZ) {
+      await act(async () => { dente.voltar() })
+      expect(await screen.findByText('“Incisivo” voltou ao que era antes.')).toBeTruthy()
+      expect(noBanco()).toBe(0)
+      return
+    }
+    const m = b.marcas.mesial
+    await arrastar(m, { ...m, coluna: m.coluna + 2 })
+    await waitFor(() => expect(s.feitos()).toEqual(['lote', 'lote/desfazer', 'lote']))
+    expect((s.alteracoes().at(-1)!.corpo as Lote).nome).toBe('Incisivo')
+    await waitFor(() => expect(noBanco()).toBe(somaDoEnvio()))
+  })
+
+  it('trocou o nome e apagou um corte inteiro: refazer e desfazer recusam, sem pintar o corte de novo', async () => {
+    abrir()
+    await denteProntoEFechado()
+    await trocarNome('Dente 11', 'Incisivo')
+    banco = banco.filter((_, i) => i !== 40)
+    const guardado = JSON.stringify(banco)
+    await act(async () => { dente.voltar() })
+    expect(await screen.findByText('A pintura mudou depois. Nada foi desfeito.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Desfazer/ })).toBeNull()
+    const m = b.marcas.mesial
+    await arrastar(m, { ...m, coluna: m.coluna + 2 })
+    expect(await screen.findByText(/^Você pintou neste dente depois do Dente rápido/)).toBeTruthy()
+    expect(JSON.stringify(banco)).toBe(guardado)
+  })
+
+  it('a troca de nome não leva os pontos para outra estrutura escolhida depois', async () => {
+    abrir()
+    await denteProntoEFechado()
+    await trocarNome('Dente 11', 'Incisivo')
+    const escolher = (nome: string) => act(async () => { comum.mudar('estrutura', { nome, dente: 11, cor: '#fff' }, null); comum.mudar('escudos', [{ ...b.tubo, nome, ligada: true, atualizado_em: null }], []) })
+    await escolher('Dente 11') // criada de novo, com o nome antigo
+    expect(pedido()).toMatch(/Ponto 1 de 6/)
+    await clicar(b.marcas.coroa)
+    await escolher('Incisivo')
+    expect(pedido()).toMatch(/Ponto 1 de 6/)
+  })
 
   it('voltar a um dente já calculado, depois de outro, e marcar de novo: refaz, sem somar', async () => {
     const s = abrir()

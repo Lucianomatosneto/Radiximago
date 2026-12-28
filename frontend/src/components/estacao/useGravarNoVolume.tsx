@@ -42,14 +42,19 @@ async function ehSoma(total: string, a: string | undefined, b: string, largura: 
 /** refazer apagaria o trabalho da pessoa: nada foi gravado, e tudo ficou como estava */
 class PintouDepois extends Error {}
 
-export interface ParaGravar {
-  regiao: Regiao3d
+/** o que e preciso para saber, depois, o que uma gravacao mudou */
+interface Enviada {
   exame: Tamanho3d
   estrutura: EstruturaEscolhida
   /** ja tentou gravar: o que havia em cada corte antes, para "Desfazer" */
   antes?: Map<number, Segmentacao>
   /** o que foi mandado nessa tentativa */
   enviados?: CorteDaRegiao[]
+  /** entrou, com certeza: corte que falta agora foi a pessoa que apagou */
+  entrou?: boolean
+}
+export interface ParaGravar extends Enviada {
+  regiao: Regiao3d
 }
 interface CorteDaRegiao { plano: 'axial'; corte: number; mascara: string }
 
@@ -63,12 +68,12 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
   const [mudandoInteira] = useComum(comum, 'mudandoInteira', false)
   const [renomeando] = useComum(comum, 'renomeando', null)
   const [, setApagada] = useComum(comum, 'apagada', null)
-  /** "Desfazer" ficou sem resposta: pode ja ter valido */
-  const desfezSemResposta = useRef(false)
+  /** as estruturas em que "Desfazer" ficou sem resposta: pode ja ter valido */
+  const desfezSemResposta = useRef(new Set<string>())
   /** por estrutura: a gravacao que ficou sem resposta. Pode ter entrado, e a proxima nao pode so somar a ela */
-  const duvidas = useRef(new Map<string, ParaGravar>())
+  const duvidas = useRef(new Map<string, Enviada>())
   /** por estrutura: a ultima gravacao, para refazer mesmo depois de passar por outro dente */
-  const gravadas = useRef(new Map<string, CorteDoLote[]>())
+  const gravadas = useRef(new Map<string, { itens: CorteDoLote[]; enviada: Enviada }>())
   /** as estruturas em que a pessoa pintou depois da gravacao: refazer apagaria, ou somaria ao, trabalho dela */
   const pintouDepois = useRef(new Set<string>())
   // a gravacao pode comecar sozinha, segundos depois do clique (dente rapido): vale o de agora
@@ -103,7 +108,7 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
       await gravar(() => { enviou = true })
       certo = true
     } catch (e) {
-      const talvez = enviou && semCerteza(e)
+      const talvez = enviou && !(e instanceof PintouDepois) && semCerteza(e)
       if ((desfazendo && !talvez) || e instanceof PintouDepois) certo = null // a pintura gravada continua la: o selo nao muda
       setRecado({ texto: talvez ? `${(e as Error).message} ${t('sementes3d.duvida')}` : (e as Error).message, falha: true })
     } finally {
@@ -128,7 +133,7 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
         try {
           await desfazerVariosCortes(curationId, itens)
         } catch (e) {
-          if ((tentativa === 0 && !desfezSemResposta.current) || (e as { status?: number }).status !== 409) throw e
+          if ((tentativa === 0 && !desfezSemResposta.current.has(chaveDaEstrutura(nome))) || (e as { status?: number }).status !== 409) throw e
           // recusou a repeticao: a primeira pode ter valido, e so a resposta se perdeu
           const agora = new Map((await listarSegmentacoesPessoais(curationId, PRAZO_DO_LOTE_MS)).map((s) => [s.id, s.mascara]))
           if (!itens.every((i) => (agora.get(i.id) ?? null) === i.anterior)) throw e
@@ -140,10 +145,10 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
         gravadas.current.delete(chaveDaEstrutura(nome))
         pintouDepois.current.add(chaveDaEstrutura(nome))
       }
-      if (semCerteza(e)) desfezSemResposta.current = true
+      if (semCerteza(e)) desfezSemResposta.current.add(chaveDaEstrutura(nome))
       throw e
     }
-    desfezSemResposta.current = false
+    desfezSemResposta.current.delete(chaveDaEstrutura(nome))
     gravadas.current.delete(chaveDaEstrutura(nome))
     setFeito(null)
   }
@@ -158,28 +163,37 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
   }
 
   /** os cortes que uma gravacao sem resposta chegou a mudar */
-  async function oQueEntrou({ estrutura: { nome }, antes, enviados = [] }: ParaGravar, largura: number, altura: number): Promise<CorteDoLote[]> {
+  async function oQueEntrou({ exame, estrutura: { nome }, antes, enviados = [], entrou }: Enviada): Promise<CorteDoLote[]> {
+    const { largura, altura } = tamanhoDaMascara(exame.colunas, exame.linhas)
     const itens: CorteDoLote[] = []
+    let faltou = false
     const depois = await insistir(() => pinturasDe(nome))
     for (const { corte, mascara } of enviados) {
       const [era, esta] = [antes?.get(corte), depois.get(corte)]
-      if (!esta || esta.mascara === era?.mascara) continue
+      if (!esta || esta.mascara === era?.mascara) {
+        faltou ||= !!entrou && !(era && await ehSoma(era.mascara, era.mascara, mascara, largura, altura)) // ja estava tudo pintado antes
+        continue
+      }
       if (!(await ehSoma(esta.mascara, era?.mascara, mascara, largura, altura))) { // tem traco da pessoa
         pintouDepois.current.add(chaveDaEstrutura(nome))
         return []
       }
       itens.push({ id: esta.id, versao: esta.atualizado_em ?? '', anterior: era?.mascara ?? null })
     }
+    if (faltou && itens.length > 0) { // apagou um corte inteiro, e deixou os outros
+      pintouDepois.current.add(chaveDaEstrutura(nome))
+      return []
+    }
     return itens
   }
 
   /** Antes de refazer: tira a gravacao anterior desta estrutura. Devolve se tirou algo. Se a
    *  pessoa pintou nela depois, recusa, agora e nas proximas vezes, ate a estrutura ser apagada. */
-  async function tirarAnterior(previa: ParaGravar, largura: number, altura: number, enviando: () => void): Promise<boolean> {
+  async function tirarAnterior(previa: ParaGravar, enviando: () => void): Promise<boolean> {
     const { nome } = previa.estrutura
     const chave = chaveDaEstrutura(nome)
     const duvida = duvidas.current.get(chave)
-    const itens = duvida ? await oQueEntrou(duvida, largura, altura) : gravadas.current.get(chave) ?? []
+    const itens = duvida ? await oQueEntrou(duvida) : gravadas.current.get(chave)?.itens ?? []
     if (!pintouDepois.current.has(chave) && itens.length > 0) {
       enviando()
       try {
@@ -202,7 +216,7 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
   /** Grava a regiao na estrutura, somando ao que ja havia. `trocar`: antes, desfaz a gravacao
    *  anterior desta estrutura, se foi a ultima. false = nao gravou; o recado diz por que. */
   const gravar = (previa: ParaGravar, escudo: Escudo | undefined, trocar = false) => comATelaParada(previa.estrutura.nome, async (enviando) => {
-    const { regiao, exame, estrutura: { nome, dente, cor } } = previa
+    const { regiao, exame } = previa
     const { largura, altura } = tamanhoDaMascara(exame.colunas, exame.linhas)
     const cortes: CorteDaRegiao[] = []
     for (let k = 0; k < regiao.caixa.cortes; k++) {
@@ -213,7 +227,16 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
       if (m?.includes(1)) cortes.push({ plano: 'axial', corte, mascara: codificar(m, largura, altura) })
       if (k % 8 === 7) await pausa(0) // a tela continua respondendo
     }
-    const saiu = trocar && await tirarAnterior(previa, largura, altura, enviando)
+    const saiu = trocar && await tirarAnterior(previa, enviando)
+    try {
+      await somar(previa, cortes, largura, altura, enviando)
+    } catch (e) {
+      if (saiu) (e as Error).message += ` ${t('denteRapido.anteriorSaiu')}`
+      throw e
+    }
+  })
+  async function somar(previa: ParaGravar, cortes: CorteDaRegiao[], largura: number, altura: number, enviando: () => void) {
+    const { exame, estrutura: { nome, dente, cor } } = previa
     const pinturas = () => pinturasDe(nome)
     const deOutraVez = previa.antes // ja tentou gravar esta previa, e nao deu certo
     const antes = await insistir(pinturas)
@@ -248,20 +271,53 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
       }
     } catch (e) {
       if (!semCerteza(e) && !repetiu && !jaHavia) duvidas.current.delete(chave) // recusou: nada entrou
-      if (saiu) (e as Error).message += ` ${t('denteRapido.anteriorSaiu')}`
       throw e
     }
-    desfezSemResposta.current = false
+    desfezSemResposta.current.delete(chave)
     duvidas.current.delete(chave)
-    if (itens.length > 0) gravadas.current.set(chave, itens)
+    if (itens.length > 0) gravadas.current.set(chave, { itens, enviada: { exame, estrutura: previa.estrutura, antes, enviados: cortes, entrou: true } })
     setFeito(itens.length > 0 ? { nome, itens } : null)
     setRecado({ texto: itens.length > 0 ? t('sementes3d.gravada', { nome, n: itens.length }) : t('sementes3d.jaEstava', { nome }) })
-  })
-  const desfazer = () => feito && comATelaParada(feito.nome, async (enviando) => {
-    enviando()
-    await voltarAtras(feito.nome, feito.itens)
-    setRecado({ texto: t('sementes3d.desfeita', { nome: feito.nome }) })
-  }, true)
+  }
+  /** `nome`: a estrutura cuja gravacao sai; sem ele, a ultima desta ferramenta */
+  const desfazer = async (nome = feito?.nome) => {
+    if (nome === undefined) return false
+    const chave = chaveDaEstrutura(nome)
+    const duvida = duvidas.current.get(chave)
+    const largarBotao = () => setFeito((f) => (f && chaveDaEstrutura(f.nome) === chave ? null : f)) // o de outra estrutura fica
+    return comATelaParada(nome, async (enviando) => {
+      const itens = duvida ? await oQueEntrou(duvida) : feito?.itens ?? []
+      if (duvida && pintouDepois.current.has(chave)) { largarBotao(); throw new PintouDepois(t('sementes3d.mudouDepois')) }
+      if (itens.length === 0) { // ficou em duvida, e nao esta no servidor
+        const jaDesfez = desfezSemResposta.current.delete(chave) // o Ctrl+Z de antes valeu, e so a resposta se perdeu
+        duvidas.current.delete(chave)
+        largarBotao()
+        if (jaDesfez) avisarGravadaPorFora({ ficha: curationId, camada: 'pessoal' })
+        setRecado({ texto: t(jaDesfez ? 'sementes3d.desfeita' : 'sementes3d.nadaADesfazer', { nome }) })
+        return
+      }
+      enviando()
+      await voltarAtras(nome, itens)
+      duvidas.current.delete(chave)
+      setRecado({ texto: t('sementes3d.desfeita', { nome }) })
+    }, true)
+  }
+  /** a gravacao desta estrutura ficou sem resposta (ou mudou de nome): so o servidor sabe o que entrou */
+  const emDuvida = (nome: string) => duvidas.current.has(chaveDaEstrutura(nome))
+
+  // A estrutura mudou de nome: a lembranca vai junto. A troca muda a versao de cada corte no
+  // servidor, e por isso o que foi gravado e conferido pela pintura, como numa resposta perdida
+  const [nomeTrocado] = useComum(comum, 'nomeTrocado', null)
+  useEffect(() => {
+    if (!nomeTrocado) return
+    const { de, para } = nomeTrocado
+    const [chave, estava] = [chaveDaEstrutura(para), duvidas.current.get(de) ?? gravadas.current.get(de)?.enviada]
+    gravadas.current.delete(de)
+    duvidas.current.delete(de)
+    if (estava) duvidas.current.set(chave, { ...estava, estrutura: { ...estava.estrutura, nome: para } })
+    for (const quais of [pintouDepois, desfezSemResposta]) if (quais.current.delete(de)) quais.current.add(chave)
+    setFeito((f) => (f && chaveDaEstrutura(f.nome) === de ? { ...f, nome: para } : f))
+  }, [nomeTrocado])
 
   /** `comRecado`: a dica de uma ferramenta nao fica na tela com outra em uso */
   const resultado = (comRecado: boolean) => ((recado && comRecado) || feito) && (
@@ -271,5 +327,5 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
     </div>
   )
 
-  return { fase, setFase, recado, setRecado, feito, setFeito, gravar, desistir, desfazer, resultado }
+  return { fase, setFase, recado, setRecado, feito, setFeito, gravar, desistir, desfazer, emDuvida, resultado }
 }

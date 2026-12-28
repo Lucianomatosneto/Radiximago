@@ -332,6 +332,7 @@ function PintorSegmentacaoImpl({
   const [recadoInteira, setRecadoInteira] = useState('')
   /** RDX-086: o campo aberto para dar outro nome */
   const [renomeando, setRenomeando] = useComum(comum, 'renomeando', null)
+  const [, setNomeTrocado] = useComum(comum, 'nomeTrocado', null)
   const [gravandoEscudo, setGravandoEscudo] = useComum(comum, 'gravandoEscudo', false)
   const esperaInteira = t(renomeando?.salvando ? 'nome.aguarde' : gravandoEscudo ? 'escudo.aguarde' : 'inteira.aguarde')
   // acabou: a espera sai do aviso em todos os quadros
@@ -1893,6 +1894,7 @@ function PintorSegmentacaoImpl({
         setSegs((lista) => lista.map((s) => (s.plano ? trocar(s) : s)))
         linhasMudaram()
         escudo.renomear(qual as string, novo)
+        setNomeTrocado({ de: qual as string, para: novo })
         if (quadro) setOcultas((o) => o.map((x) => (x === qual ? chaveDaEstrutura(novo) : x)))
       }
       setRenomeando(null)

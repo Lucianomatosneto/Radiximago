@@ -210,6 +210,23 @@ describe('dente rápido na boca sintética', () => {
     expect(r.ignorados).toEqual([longe])
   })
 
+  // RDX-187: nada falhava se o caminho ate o ponto de dentro passasse por cima de um de fora
+  it('o caminho até um ponto de dentro não passa por cima de um de fora', () => {
+    const b = boca('incisivoSuperior', { erro: 0 })
+    const tubo: Tubo = { ...b.tubo, pontos: [[0.2, 0.05], [0.9, 0.05], [0.9, 0.95], [0.2, 0.95]] }
+    const longe = { ...b.marcas.distal, coluna: b.marcas.distal.coluna + 14, dentro: true }
+    // so com o de dentro: por onde o caminho passa
+    const semBarreira = calcularDente(pedidoDe(b, { ...b.marcas, extras: [longe] }, tubo))
+    expect(semBarreira.ignorados).toEqual([])
+    const { caixa: c } = semBarreira
+    const pintado = (m: Uint8Array, p: { coluna: number; linha: number; corte: number }) => m[p.coluna - c.coluna + c.colunas * (p.linha - c.linha + c.linhas * (p.corte - c.corte))]
+    const barreira = { ...longe, coluna: longe.coluna - 3, dentro: false }
+    expect(pintado(semBarreira.mascara, barreira), 'o caminho passa por ali').toBe(1)
+    const r = calcularDente(pedidoDe(b, { ...b.marcas, extras: [longe, barreira] }, tubo))
+    expect(r.ignorados.some((p) => !p.dentro)).toBe(false)
+    expect(pedacos(r.mascara, 1, r.caixa)).toBe(1)
+  })
+
   it('ponto "fora" longe do dente, além da caixa da conta: já está atendido', () => {
     const b = boca('incisivoSuperior', { erro: 0 })
     const semEle = calcularDente(pedidoDe(b))

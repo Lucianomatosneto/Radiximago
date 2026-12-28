@@ -55,6 +55,8 @@ export interface ValoresComuns {
   recadoEscudo: { chave: string; texto: string; fora?: { cortes: number; pixels: number } } | null
   /** RDX-167: por estrutura, a linha escudo (ou a mudanca nela) que o servidor nao gravou */
   linhasNaoSalvas: Record<string, PedidoDaLinha>
+  /** a ultima troca de nome que valeu: `de` = a chave de antes (RDX-187) */
+  nomeTrocado: { de: string; para: string } | null
   /** a ultima estrutura que perdeu um corte: a secao dela e pedida de novo */
   apagada: { chave: string } | null
 }

@@ -28,7 +28,7 @@ const MAX_RAIZES = 3
 
 export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: () => Cena | null; curationId: number; comum: Comum; aoCalibrar?: () => void }): DenteRapido {
   const t = useTranslations('Segmentacao')
-  const { fase, setFase, recado, setRecado, feito, gravar, desistir, desfazer, resultado } = useGravarNoVolume({ curationId, comum, quem: 'dente' })
+  const { fase, setFase, recado, setRecado, feito, gravar, desistir, desfazer, emDuvida, resultado } = useGravarNoVolume({ curationId, comum, quem: 'dente' })
   const [pontos, setPontos] = useState<PontoDoDente[]>([])
   const [exame, setExame] = useState<Tamanho3d | null>(null)
   const [raizesEscolhidas, setRaizes] = useState<number | null>(null)
@@ -44,6 +44,7 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
   const [escudos] = useComum(comum, 'escudos', [])
   const [, setDesenhandoEscudo] = useComum(comum, 'desenhandoEscudo', false)
   const [semDentro, setSemDentro] = useComum(comum, 'semDentro', true)
+  const [nomeTrocado] = useComum(comum, 'nomeTrocado', null)
   const [ferramenta] = useComum(comum, 'ferramenta', 'pincel')
   const [mudandoInteira] = useComum(comum, 'mudandoInteira', false)
   const conta = useRef<(() => void) | null>(null)
@@ -76,8 +77,16 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
     if (cancelar) setFase('livre')
   }
   useEffect(() => () => { conta.current?.(); conta.current = null }, [])
-  // outra estrutura: os pontos eram do outro dente
+  // outra estrutura: os pontos eram do outro dente. So o nome mudou: sao os mesmos (RDX-187)
+  const visto = useRef({ chave, nomeTrocado })
   useEffect(() => {
+    const [era, trocouAgora] = [visto.current.chave, nomeTrocado !== visto.current.nomeTrocado]
+    visto.current = { chave, nomeTrocado }
+    if (era === chave) return
+    if (trocouAgora && nomeTrocado && nomeTrocado.de === era && chaveDaEstrutura(nomeTrocado.para) === chave) {
+      setPorGravar((p) => p && { ...p, estrutura: { ...p.estrutura, nome: nomeTrocado.para } })
+      return
+    }
     largarConta()
     arrastando.current = null
     trocarPontos([])
@@ -86,7 +95,7 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
     largarGravacao()
     setMudou(false)
     setRecado(null)
-  }, [chave])
+  }, [chave, nomeTrocado])
   // mudou a linha escudo: o dente calculado era o da linha anterior
   useEffect(() => {
     largarConta()
@@ -276,6 +285,11 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
     voltar() {
       if (parado) return true
       if (feito && chaveDaEstrutura(feito.nome) === chave) { void desfazer(); return true } // a gravacao inteira, de uma vez
+      // ficou sem resposta, e pode ter entrado: sai o dente, e nao o ultimo ponto
+      if (escolhida && porGravar && emDuvida(escolhida.nome)) {
+        void desfazer(escolhida.nome).then((certo) => { if (certo) { largarGravacao(); setMudou(true) } })
+        return true
+      }
       if (pontosRef.current.length === 0) return false
       trocarPontos(pontosRef.current.slice(0, -1))
       largarGravacao()
