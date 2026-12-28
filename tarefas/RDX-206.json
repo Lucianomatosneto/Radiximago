@@ -5,13 +5,13 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Nos exames artificiais, ponto 4 voxels para dentro muda a area da raiz em no maximo 15%; esmalte da coroa do molar inteiro acima dos lados; sem piora nos MINIMO atuais; no exame real, 90% ou mais nos cortes 137, 142, 146 e 150 do dente 11"
   ],
   "responsavel": "Conversa viva 2026-12-28",
-  "reservada_em": "2026-12-28T16:12:40+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-28T16:12:40+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-28T16:41:48+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "em_testes: codigo e testes no ramo tarefa/rdx-206-borda-guia; 50 testes do Dente rapido passaram"
     }
   ]
 }
