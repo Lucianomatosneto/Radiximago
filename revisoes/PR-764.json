@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 764,
+    "sha": "1847dcd0d378340d4d15726949e05275ad0887b1",
+    "autor": "Rodada Radix 2026-12-27 20h",
+    "revisor": "Agente revisor separado 764-1",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Na bancada com vtk.js real, Dente 11 laranja abriu com o centro da foto em [237,234,225], sem pixel estourado e com relevo; A da pintura levou a [225,156,0]; lista e pintura guardada iguais.",
+      "arquitetura": "ehDente e BRANCO_DO_DENTE em lib/segmentacao3d.ts, cor() na cena ao lado de opacidade(); sem dependencia, servidor ou migracao.",
+      "seguranca": "So muda a tela: nenhuma rota, permissao, dado enviado ou segredo.",
+      "desempenho": "Trocar a cor nao refaz a superficie; a mutacao que remontava o 3D foi reprovada pelo teste.",
+      "qualidade": "Codigo curto e claro; cor invalida cai no azul padrao; a regra do nome tem falhas menores.",
+      "testes": "73 de 73, tsc sem erro, bancada 4 de 4; de 8 mutacoes no vitest, 7 reprovadas; na bancada, desligar toda a sombra passa.",
+      "regressoes": "atorDaEstrutura e stl() nao mudaram; stl-tamanho passou; a luz nova vale para todas as cores, e o laranja mediu perto da cor pura."
+    },
+    "achados": [
+      "Menor: o teste da sombra conta a borda e passaria com o dente chapado",
+      "Menor: plurais (Lesoes 45, Implantes 11) abrem brancos",
+      "Menor: nomes livres de outras estruturas com numero de dente abrem brancos (Carie, Seio maxilar)",
+      "Menor: no 3D da tomografia a cor da pintura continua; avisar o Luciano",
+      "Menor: falta teste para dados antes da cena pronta",
+      "Menor: em frances, Couleur du 3D destoa de Photo de la 3D",
+      "Menor: grupo e campo de cor com o mesmo nome no leitor de tela"
+    ],
+    "quando": "2026-12-28T04:17:59+00:00"
+  }
+]
