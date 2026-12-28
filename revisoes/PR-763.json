@@ -49,5 +49,29 @@
       "Menor: falta teste de apagar ou renomear que termina antes da conta"
     ],
     "quando": "2026-12-28T03:40:23+00:00"
+  },
+  {
+    "pr": 763,
+    "sha": "3897ef0598be37ab3b1d83e7f91d7152e59a892c",
+    "autor": "Rodada Radix 2026-12-27 20h",
+    "revisor": "Agente revisor separado 763-3",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Bancada com motor real: 6 cliques e a linha escudo geraram o dente e abriram o 3D em 1125 ms (100% dentro da esfera), arrastar refez e um Ctrl+Z tirou tudo; os 4 idiomas tem as mesmas chaves, lidas uma a uma. Os dois defeitos da 2a revisao nao se repetem.",
+      "arquitetura": "A gravacao fica so em useGravarNoVolume.tsx, dividida com a semente; a memoria por estrutura nao passa de um exame a outro.",
+      "seguranca": "O PR nao muda o servidor; desfazer o lote confere acesso, dono e versao de cada corte.",
+      "desempenho": "1125 ms do ultimo ponto ao 3D em exame sintetico; sem pedido de rede a mais no caminho normal. Exame real nao medido.",
+      "qualidade": "Ensaio aleatorio de 8000 sequencias com falhas em cada passo: nenhuma pintura da pessoa perdida nem dente duplicado; restam recados imprecisos.",
+      "testes": "320 testes e tsc passaram; o mesmo ensaio na versao anterior acusou 973 duplicacoes em 3000; de 9 mutacoes, 6 pegas.",
+      "regressoes": "Semente em 3D: 2500 sequencias identicas nas duas versoes; atalhos com o painel Atalhos aberto voltam a funcionar; stl-tamanho passou."
+    },
+    "achados": [
+      "Menor: a recusa por pintura posterior sai seguida da frase 'Nao deu para confirmar', que a contradiz",
+      "Menor: falta teste para resposta perdida seguida de 422",
+      "Menor: desfazer sem resposta e lembrado para todas as estruturas juntas, e pode recusar sem motivo",
+      "Menor: se o anterior saiu e a leitura seguinte falha, a tela nao diz que ele saiu",
+      "Menor: depois de gravacao sem resposta que entrou, Ctrl+Z tira o ultimo ponto, e nao o dente"
+    ],
+    "quando": "2026-12-28T04:03:14+00:00"
   }
 ]
