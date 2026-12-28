@@ -1,0 +1,27 @@
+{
+  "id": "RDX-208",
+  "titulo": "Dente rapido: Desfazer do dente anterior, Recomecar mantem as raizes, e Sair da conta",
+  "descricao": "Teste do Luciano na v212, itens 6 e 7 e sugestao. Confirmado no codigo: o botao Desfazer usa a ultima gravacao, de qualquer estrutura (resultado em useGravarNoVolume). O item 7 precisa ser reproduzido: o botao Recomecar nao zera setRaizes. O botao Sair da Estacao encerra a conta: trocar o texto para Sair da conta, nos 4 idiomas.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "So aparece o Desfazer da estrutura aberta; ao voltar a outra, o dela reaparece; Recomecar mantem 3 raizes; texto novo nos 4 idiomas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T15:58:20+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
