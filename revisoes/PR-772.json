@@ -20,5 +20,26 @@
       "Menor: a curva sem lado definido e a reconstrução sem pontos guardados não têm teste na rota do canal; conferidas à parte nesta revisão, funcionam."
     ],
     "quando": "2026-12-28T08:44:34+00:00"
+  },
+  {
+    "pr": 772,
+    "sha": "51fb47122752c04d01faf325db600a1f77f13a9a",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "A série com canal leva PatientOrientation igual à da panorâmica de origem (L\\F ou R\\F), e há teste com marca só de um lado nos dois sentidos da curva; nada além disso foi mudado. A junção com redesign-ui não alterou o servidor em relação ao commit 23c1f595, já revisado, e manteve as linhas dos dois lados no README.",
+      "arquitetura": "Uma linha em router.py reaproveita lados_da_curva e o parâmetro lados de gerar_instancia, que já existiam; sem migração nem dependência.",
+      "seguranca": "Não muda acesso nem anonimização; o campo novo só diz direções anatômicas, sem identificar o paciente.",
+      "desempenho": "Só acrescenta uma conta sobre os poucos pontos da curva (no máximo 60), já guardados no registro.",
+      "qualidade": "Curva sem lado definido, parametros vazio e pontos ausentes ou nulos geram a série normalmente, sem a orientação; reconstrução antiga sem o campo no arquivo passa a tê-lo na série com canal.",
+      "testes": "Sem a mudança, os 2 testes da série com canal falham; com os lados trocados de propósito falham os 4 da marca, e eles também pegam a imagem espelhada, que os testes antigos não pegavam. Esses defeitos de propósito foram ensaiados no commit 23c1f595, com o mesmo código de servidor.",
+      "regressoes": "Neste commit, 92 testes de reconstrução passaram; os cortes transversais seguem sem o campo e nenhuma tela o lê. O que veio de redesign-ui entrou sem alteração."
+    },
+    "achados": [
+      "Menor, já existia: pelo padrão DICOM, PatientOrientation é do tipo 2C; quando a orientação não é conhecida, o campo deveria existir vazio. Hoje ele fica ausente nos cortes transversais e na curva sem lado definido, e o teste novo fixa essa ausência nos cortes. Sugestão: tarefa própria.",
+      "Menor: a curva sem lado definido e a reconstrução sem pontos guardados não têm teste na rota do canal; conferidas à parte nesta revisão, funcionam."
+    ],
+    "quando": "2026-12-28T08:45:41+00:00"
   }
 ]
