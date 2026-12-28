@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 776,
+    "sha": "59dbb23765143d3c1a9ae3c9c8429e353e7823cd",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 776)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os casos 2, 3, 4 e 5 estão atendidos. O caso 1 funciona com uma ferramenta só, mas a correção apaga também a falha da outra ferramenta (achado 1): o selo deixa de dizer 'Não foi salvo' com um dente ainda por gravar.",
+      "arquitetura": "Reaproveita gravadasPorFora e useGravarNoVolume, sem dependência nova. O defeito vem daí: a falha é guardada uma vez por ficha e camada, sem dizer de qual ferramenta é, e useSementes3d e useDenteRapido convivem na mesma tela (PinturaNosQuadros.tsx, linhas 161 e 162).",
+      "seguranca": "Li as mudanças de frontend: não há rota, permissão, dado pessoal nem segredo novo, e o que é guardado no navegador não mudou. O problema é de integridade do aviso de salvamento, não de acesso.",
+      "desempenho": "Um Map a mais por ficha e um aviso aos ouvintes por corte propagado (até 4 por clique); a conta de semDirecao percorre só os trechos entre pontos. Conferido por leitura; não medi tempo.",
+      "qualidade": "Código curto e claro. A chave semDirecao existe nos 4 idiomas, com o mesmo sentido. Falha de lógica: largarPrevia chama desistir() para qualquer prévia, mesmo a que nunca foi enviada, sem conferir se a falha é dela.",
+      "testes": "Executei os 5 arquivos de teste alterados (267 passaram), tsc sem erro e a bancada real escala.spec.ts (4 passaram). Retirei cada correção: os testes de desistir, Propagar (hora e 'Salvando'), Desfazer, aviso no alto, zoomPintura, semDirecao e barra (unitário e motor real) falharam, como devem. Falta teste com as duas ferramentas juntas; minha sonda temporária, com os dois hooks reais e servidor simulado, mostrou o defeito. Não rodei a suíte inteira nem testei no sistema publicado.",
+      "regressoes": "Há regressão: antes, cancelar uma prévia não mexia no selo, e a falha do dente rápido continuava à vista; agora some. Escala com e sem marca, medidas e pintura separada continuaram passando nos testes executados."
+    },
+    "achados": [
+      "IMPEDE A INTEGRAÇÃO: a falha de uma ferramenta é apagada pela outra. Passos: o dente rápido é recusado (422) e fica com 'Tentar de novo'; na mesma estrutura, a pessoa abre Sementes, cresce uma prévia (nunca enviada) e clica em Cancelar. Na sonda, gravadaPorFora passou de certo=false para null, com 'Tentar de novo' ainda na tela e nada gravado no banco simulado. Pela conta do PintorSegmentacao.tsx, o selo some ou volta a 'Salvo às…'. Pela leitura, o inverso também ocorre: com uma prévia da semente que falhou ainda aberta, desistir do dente rápido (Recomeçar, desfazer ponto ou calcular de novo) limpa a falha da semente. Onde: useSementes3d.tsx (largarPrevia), useDenteRapido.tsx (largarGravacao) e esquecerLoteComFalha em pinturaPendente.ts. Sugestão: guardar a falha por ferramenta; cada uma só retira a sua, e o selo mostra erro enquanto restar alguma. Incluir teste com as duas ferramentas, nos dois sentidos.",
+      "Menor, mesma origem (por leitura, sem sonda): avisarGravadaPorFora grava certo=true por cima de uma falha pendente do dente rápido ou da semente, então Propagar passa a esconder o 'Não foi salvo'. Segue a regra já existente 'vale o que aconteceu por último' (RDX-137), que já valia para o traço comum, mas antes deste PR Propagar não fazia isso. A correção por ferramenta pode resolver os dois.",
+      "Menor (sonda): ao refazer o dente rápido, se o anterior já saiu e o novo é recusado, Recomeçar devolve o selo à hora da gravação que foi retirada, com o banco simulado vazio. A tela avisou antes que o dente anterior saiu, mas Recomeçar também apaga esse recado. Vale esquecer essa hora quando a gravação anterior é retirada.",
+      "Menor (por leitura): enquanto Propagar trabalha, 'Salvando…' passa na frente de um traço que falhou; o erro volta ao selo quando Propagar termina, e o aviso geral de pintura não salva continua."
+    ],
+    "quando": "2026-12-28T10:57:02+00:00"
+  }
+]
