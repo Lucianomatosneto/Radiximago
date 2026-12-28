@@ -284,7 +284,7 @@ export function criarComTraco(l: LugarDaPintura, t: ComTraco): Promise<Segmentac
           if (este.desistiu) throw Object.assign(new Error('desistiu'), { status: 400 })
           const nova = (falhou ? await t.procurar(mascara) : undefined) ?? (await t.criar(mascara))
           if (porCriar.get(chave) === este) porCriar.delete(chave)
-          gravadasPorFora.set(chaveDaFicha(l), { em: Date.now(), certo: true })
+          anotarPorFora(l, true)
           return nova
         } catch (e) {
           const status = (e as { status?: number }).status
@@ -533,16 +533,37 @@ const chaveDaFicha = (d: Ficha) => `${d.ficha}|${d.camada}`
 /** O que cada ficha gravou por ultimo fora da fila dos tracos, nesta pagina: varios cortes de uma
  *  vez, ou o 1o traco de um corte, que ja nasce gravado. E a hora do selo "Salvo as" (RDX-137) */
 const gravadasPorFora = new Map<string, { em: number; certo: boolean }>()
+/** a falha acima, sem perder a hora do ultimo lote que entrou */
+const loteCerto = new Map<string, { em: number; certo: boolean }>()
+function anotarPorFora(d: Ficha, certo: boolean) {
+  const este = { em: Date.now(), certo }
+  gravadasPorFora.set(chaveDaFicha(d), este)
+  if (certo) loteCerto.set(chaveDaFicha(d), este)
+}
+/** gravou um corte fora da fila, com os quadros ja atualizados (Propagar) */
+export function avisarGravadaPorFora(d: Ficha) {
+  anotarPorFora(d, true)
+  mudou()
+}
+/** a pessoa desistiu dos cortes que falharam: nao ha mais o que salvar (RDX-146) */
+export function esquecerLoteComFalha(d: Ficha) {
+  const chave = chaveDaFicha(d)
+  if (gravadasPorFora.get(chave)?.certo !== false) return
+  const antes = loteCerto.get(chave)
+  if (antes) gravadasPorFora.set(chave, antes)
+  else gravadasPorFora.delete(chave)
+  mudou()
+}
 export const gravadaPorFora = (d: Ficha) => gravadasPorFora.get(chaveDaFicha(d)) ?? null
 /** varios cortes nao entraram, e nada chegou a ser enviado */
 export function avisarLoteNaoEnviado(d: Ficha) {
-  gravadasPorFora.set(chaveDaFicha(d), { em: Date.now(), certo: false })
+  anotarPorFora(d, false)
   mudou()
 }
 /** RDX-042: varios cortes mudaram no servidor de uma vez: os quadros releem o exame.
  *  `certo` = false: falhou, ou a resposta se perdeu (e pode ter entrado); null: nada mudou */
 export function avisarLoteGravado(d: Ficha, certo: boolean | null) {
-  if (certo !== null) gravadasPorFora.set(chaveDaFicha(d), { em: Date.now(), certo })
+  if (certo !== null) anotarPorFora(d, certo)
   criadas += 1
   mudou()
   conferirExameDeNovo()
@@ -600,6 +621,7 @@ export function esquecerPendentesDaMemoria() {
   terminadas.clear()
   semEspaco.clear()
   gravadasPorFora.clear()
+  loteCerto.clear()
   seguradas = 0
   if (marcada !== null) clearTimeout(marcada)
   marcada = null

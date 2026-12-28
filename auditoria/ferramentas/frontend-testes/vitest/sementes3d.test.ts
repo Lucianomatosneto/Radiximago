@@ -55,7 +55,13 @@ describe('semente em 3D na arcada sintética', () => {
     const valores = new Float32Array(1000)
     const [caixa, pontos] = [{ coluna: 0, linha: 0, corte: 0, colunas: 10, linhas: 10, cortes: 10 }, [{ coluna: 5, linha: 5, corte: 5, dentro: true }]]
     expect(crescer3d({ valores, caixa, exame: { colunas: 10, linhas: 10, cortes: 10 }, espacamento: [1, 1, 1], pontos }).aviso).toBeNull()
-    expect(crescer3d({ valores, caixa, exame: { colunas: 10, linhas: 10, cortes: 11 }, espacamento: [1, 1, 1], pontos }).aviso).toBe('cortada')
+    const fina = { coluna: 0, linha: 0, corte: 0, colunas: 3, linhas: 3, cortes: 10 }
+    const aoLongo = [{ coluna: 1, linha: 1, corte: 2, dentro: true }, { coluna: 1, linha: 1, corte: 6, dentro: true }]
+    expect(crescer3d({ valores: new Float32Array(90), caixa: fina, exame: { colunas: 3, linhas: 3, cortes: 11 }, espacamento: [1, 1, 1], pontos: aoLongo }).aviso).toBe('cortada')
+    // RDX-146: com um so ponto dentro nao ha ponta nem lado; dizia sempre "cortada"
+    for (const exame of [{ colunas: 10, linhas: 10, cortes: 11 }, { colunas: 14, linhas: 14, cortes: 10 }]) {
+      expect(crescer3d({ valores, caixa, exame, espacamento: [1, 1, 1], pontos }).aviso).toBe('semDirecao')
+    }
   })
 
   it('voxel muito pequeno: a folga diminui, e um dente de 22 mm ainda cabe', () => {

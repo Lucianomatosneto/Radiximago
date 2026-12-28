@@ -24,7 +24,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
 import { contar, contornoDosPontos, growCut, preencherPoligono, type SementeGrowCut } from '../../../../frontend/src/lib/pinturaAlgoritmos'
-import { conferirExameDeNovo, esquecerPendentesDaMemoria } from '../../../../frontend/src/lib/pinturaPendente'
+import { conferirExameDeNovo, esquecerPendentesDaMemoria, segurarSaida } from '../../../../frontend/src/lib/pinturaPendente'
 import { useSementes3d } from '../../../../frontend/src/components/estacao/useSementes3d'
 import { useComumDaPintura } from '../../../../frontend/src/lib/pinturaNoQuadro'
 import type { Caixa3d, Pedido3d } from '../../../../frontend/src/lib/sementes3d'
@@ -643,7 +643,8 @@ describe('ferramentas de pintura', () => {
       expect(screen.getAllByRole('button', { name: /Propagar/ }), f).toHaveLength(1)
     }
     await usuario.click(screen.getByRole('button', { name: /Propagar/ }))
-    expect(screen.getByText(/Selecione a estrutura que você quer propagar/)).toBeTruthy()
+    // na tela separada o aviso fica no alto; nos quadros, embaixo, por causa das letras (RDX-138)
+    expect(screen.getByText(/Selecione a estrutura que você quer propagar/).className).toMatch(/\btop-3\b/)
   })
 
   it('sementes: ponto "Fora" fica vermelho; sem plano Workstation a ferramenta não aparece', async () => {
@@ -1098,6 +1099,26 @@ describe('no corte da tomografia', () => {
     expect(criados.length).toBeGreaterThan(0)
     expect(criados).not.toContain(35)
     expect(criados).not.toContain(36)
+  })
+
+  it('RDX-146: propagar conta no selo: "Salvando…" e, no fim, a hora dela', async () => {
+    const usuario = userEvent.setup()
+    await montarNoCorte()
+    const selo = () => screen.queryByRole('group', { name: 'Estado do salvamento' })?.textContent ?? ''
+    const camada = document.querySelector('[data-pintura]') as HTMLElement
+    fireEvent.pointerEnter(camada)
+    await usuario.click(ferramenta('Pincel'))
+    arrastar(camada, [[25, 15], [30, 20], [35, 25]])
+    await waitFor(() => expect(selo()).toMatch(/^Salvo às/), { timeout: 4000 })
+    const agora = vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2040, 0, 2, 0, 30)) // 21:30 em Brasilia
+    try {
+      fireEvent.click(screen.getByRole('button', { name: /Propagar/ }))
+      expect(selo()).toMatch(/^Salvando/)
+      await screen.findByText(/propagada para/i, {}, { timeout: 4000 })
+      await waitFor(() => expect(selo()).toMatch(/^Salvo às 21:30$/))
+    } finally {
+      agora.mockRestore()
+    }
   })
 
   it('RDX-027: a imagem de um vizinho falha no meio: diz o que falhou e quantos cortes já foram feitos', async () => {
@@ -2000,6 +2021,55 @@ describe('nos quadros da Estação', () => {
       } finally {
         agora.mockRestore()
       }
+    })
+
+    it.each([['e nada tinha sido gravado', false], ['depois de outra que gravou', true]])('RDX-146: a semente falha, %s, e a pessoa cancela: o selo não continua dizendo "Não foi salvo"', async (_o, jaGravou) => {
+      const respostas = { lote: 200 }
+      await marcarESementes({
+        'POST /segmentacoes-pessoais/ficha/1/lote': (p) => (respostas.lote === 200 ? (aceita as (q: typeof p) => object)(p) : { status: respostas.lote, corpo: { detail: 'Limite.' } }) as never,
+      })
+      const selo = () => screen.queryByRole('group', { name: 'Estado do salvamento' })?.textContent ?? ''
+      let antes = ''
+      if (jaGravou) {
+        clicarEm('Crescer em 3D')
+        await screen.findByText(/^Prévia de/)
+        clicarEm('Aceitar')
+        await waitFor(() => expect(selo()).toMatch(/^Salvo às/))
+        antes = selo()
+        tracar('axial', [[5, 5]])
+        clicarEm(/Dentro \(0\)/)
+        tracar('axial', [[30, 20]])
+      }
+      respostas.lote = 422
+      clicarEm('Crescer em 3D')
+      const aberta = await screen.findByRole('group', { name: 'Prévia da estrutura em 3D' })
+      clicarEm('Aceitar')
+      await waitFor(() => expect(selo()).toBe('Não foi salvo.'))
+      await waitFor(() => expect((within(aberta).getByRole('button', { name: 'Cancelar' }) as HTMLButtonElement).disabled).toBe(false))
+      fireEvent.click(within(aberta).getByRole('button', { name: 'Cancelar' }))
+      await waitFor(() => expect(selo()).toBe(antes))
+    })
+
+    it('RDX-146: "Desfazer" que desiste antes de enviar não muda o selo', async () => {
+      const s = await marcarESementes({ 'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': { corpo: {} } })
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      clicarEm('Aceitar')
+      const desfazer = await screen.findByRole('button', { name: /^Desfazer “Dente”/ })
+      const selo = () => screen.getByRole('group', { name: 'Estado do salvamento' }).textContent
+      const antes = selo()
+      const soltar = segurarSaida() // ha um traco a caminho, e ele nao termina
+      fireEvent.click(desfazer)
+      const agora = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000) // passou o prazo de espera
+      try {
+        expect(await screen.findByText(/^Há pintura que ainda não foi salva/)).toBeTruthy()
+      } finally {
+        agora.mockRestore()
+        soltar()
+      }
+      expect(selo()).toBe(antes)
+      expect(s.alteracoes().filter((p) => p.caminho.endsWith('/desfazer'))).toHaveLength(0)
+      expect(screen.getByRole('button', { name: /^Desfazer “Dente”/ })).toBeTruthy()
     })
 
     it('traço às 19:55 e semente às 20:00: vale a semente (o caso do relatório de 24/12)', async () => {

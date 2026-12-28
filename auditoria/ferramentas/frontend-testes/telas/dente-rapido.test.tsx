@@ -14,6 +14,7 @@ import { useEffect } from 'react'
 import { useDenteRapido } from '../../../../frontend/src/components/estacao/useDenteRapido'
 import type { Cena, Plano2d } from '../../../../frontend/src/lib/estacao/cena'
 import type { Voxel } from '../../../../frontend/src/lib/denteRapido'
+import { esquecerPendentesDaMemoria, gravadaPorFora } from '../../../../frontend/src/lib/pinturaPendente'
 import { useComumDaPintura, type Comum, type DenteRapido } from '../../../../frontend/src/lib/pinturaNoQuadro'
 import { lugarNoPlano, type Caixa3d } from '../../../../frontend/src/lib/sementes3d'
 import { boca, type Boca } from '../vitest/apoio-dentes-rapidos'
@@ -120,7 +121,7 @@ async function denteProntoEFechado() {
   fireEvent.click(botao('fechar 3D'))
 }
 
-beforeEach(() => { b = incisivo; banco = []; versao = 0; irParaCorte.mockClear(); vista = { axial: 0, sagital: 0, coronal: 0 } })
+beforeEach(() => { esquecerPendentesDaMemoria(); b = incisivo; banco = []; versao = 0; irParaCorte.mockClear(); vista = { axial: 0, sagital: 0, coronal: 0 } })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('Dente rápido nas telas', () => {
@@ -376,6 +377,16 @@ describe('Dente rápido nas telas', () => {
     fireEvent.click(botao('Tentar de novo'))
     await waitFor(() => expect(janela()).toBeTruthy())
     expect(s.alteracoes()[1].corpo).toEqual(s.alteracoes()[0].corpo)
+  })
+
+  it('RDX-146: o servidor recusou e a pessoa recomeça: o selo não fica em "Não foi salvo"', async () => {
+    abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': { status: 422, corpo: { detail: 'Não coube.' } } } })
+    for (const v of seis()) await clicar(v)
+    expect(await screen.findByText('Não coube.')).toBeTruthy()
+    const lote = () => gravadaPorFora({ ficha: 1, camada: 'pessoal' })
+    expect(lote()?.certo).toBe(false)
+    fireEvent.click(botao(/^Recomeçar/))
+    expect(lote()?.certo).not.toBe(false)
   })
 
   it('sem a linha escudo, ou sem o número do dente, explica e não marca', async () => {

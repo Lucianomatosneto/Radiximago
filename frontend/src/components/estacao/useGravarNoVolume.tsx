@@ -9,7 +9,7 @@ import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { codificar, decodificarOuNulo } from '../../lib/mascaraPng'
 import { useComum, type Comum, type EstruturaEscolhida } from '../../lib/pinturaNoQuadro'
-import { avisarLoteGravado, avisarLoteNaoEnviado, segurarSaida, temPinturaACaminho } from '../../lib/pinturaPendente'
+import { avisarLoteGravado, avisarLoteNaoEnviado, esquecerLoteComFalha, segurarSaida, temPinturaACaminho } from '../../lib/pinturaPendente'
 import { tirarNovosDeFora, tuboNoCorte } from '../../lib/linhaEscudo'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
 import { desfazerVariosCortes, listarSegmentacoesPessoais, pintarVariosCortes, PRAZO_DO_LOTE_MS, tamanhoDaMascara, type CorteDoLote, type Escudo, type Segmentacao } from '../../lib/segmentacoes'
@@ -260,5 +260,8 @@ export function useGravarNoVolume({ curationId, comum }: { curationId: number; c
     </div>
   )
 
-  return { fase, setFase, recado, setRecado, feito, setFeito, gravar, desfazer, resultado }
+  /** a pessoa largou o que nao entrou: o selo nao pode continuar dizendo "Nao foi salvo" */
+  const desistir = () => esquecerLoteComFalha({ ficha: curationId, camada: 'pessoal' })
+
+  return { fase, setFase, recado, setRecado, feito, setFeito, gravar, desistir, desfazer, resultado }
 }

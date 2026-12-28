@@ -27,7 +27,7 @@ import {
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
 import {
-  avisarLoteGravado, conferirExameDeNovo, conferirPendentes, temPinturaACaminho, contadorDeCriadas, criacaoFalhando, criarComTraco, desenhoRecusado, esquecerRecusado, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, pintorAberto, gravadaPorFora, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, trocarGuardada, trocarNaFila, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
+  avisarGravadaPorFora, avisarLoteGravado, conferirExameDeNovo, conferirPendentes, temPinturaACaminho, contadorDeCriadas, criacaoFalhando, criarComTraco, desenhoRecusado, esquecerRecusado, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, pintorAberto, gravadaPorFora, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, trocarGuardada, trocarNaFila, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
   type DonoPintura, type LugarDaPintura, type PinturaGuardada,
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
@@ -1085,7 +1085,7 @@ function PintorSegmentacaoImpl({
   // traco de um corte ja nasce gravado. Vale o que aconteceu por ultimo (RDX-137)
   const salvoEm = ultimoSalvamento(doExame)
   const lote = [gravadaPorFora(dono.current)].find((l) => l && l.em > (salvoEm?.getTime() ?? 0))
-  const estadoDosTracos = criacaoFalhou ? 'erro' : nasceNoTraco && criando ? 'salvando' : (['erro', 'salvando'] as const).find((e) => estados.includes(e))
+  const estadoDosTracos = criacaoFalhou ? 'erro' : propagando || (nasceNoTraco && criando) ? 'salvando' : (['erro', 'salvando'] as const).find((e) => estados.includes(e))
   const salvamento = estadoDosTracos ?? (lote ? (lote.certo ? 'salvo' : 'erro') : estados.includes('salvo') ? 'salvo' : undefined)
   // nos quadros da Estacao, o alto e da letra de orientacao e dos botoes (RDX-138)
   const lugarDoAviso = quadro ? 'bottom-9' : 'top-3'
@@ -1543,6 +1543,7 @@ function PintorSegmentacaoImpl({
             corte: cv,
           })
           setTodasTc((lista) => [...lista, nova])
+          avisarGravadaPorFora(dono.current)
           feitos++
           base = { mascara: levada, cinza: cinzaV }
         }

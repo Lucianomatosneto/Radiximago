@@ -30,8 +30,8 @@ vi.mock('../../../../frontend/src/components/curadoria/MarcadorAchado', () => ({
 }))
 
 vi.mock('../../../../frontend/src/components/segmentacao/PintorSegmentacao', () => ({
-  default: (p: { urlImagem?: string; corteTc?: { plano: string; corte: number }; curationId: number }) => (
-    <div data-testid="pintor" data-url={p.urlImagem} data-corte={p.corteTc ? `${p.corteTc.plano}:${p.corteTc.corte}` : ''} data-ficha={p.curationId} />
+  default: (p: { urlImagem?: string; corteTc?: { plano: string; corte: number }; curationId: number; aoMudarSessao?: (s: { zoom: number }) => void }) => (
+    <div data-testid="pintor" onDoubleClick={() => p.aoMudarSessao?.({ zoom: 2 })} data-url={p.urlImagem} data-corte={p.corteTc ? `${p.corteTc.plano}:${p.corteTc.corte}` : ''} data-ficha={p.curationId} />
   ),
 }))
 
@@ -280,6 +280,17 @@ describe('pintura no corte', () => {
     seta(document.body)
     expect(corte()).toBe('axial:91') // marcacao recolhida
     fora.remove()
+  })
+
+  it('RDX-146: na pintura, o % e o do pintor, e nao o das formas', async () => {
+    await abrirComFicha()
+    fireEvent.click(screen.getByRole('button', { name: 'Aproximar' }))
+    expect(screen.getByText('125%')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Pintura' }))
+    fireEvent.doubleClick(screen.getByTestId('pintor')) // o pintor avisa que esta em 200%
+    expect(screen.getByText('200%')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Formas' }))
+    expect(screen.getByText('125%')).toBeTruthy()
   })
 
   it('na pintura, a roda do mouse fica com o pincel (zoom), sem passar o corte', async () => {

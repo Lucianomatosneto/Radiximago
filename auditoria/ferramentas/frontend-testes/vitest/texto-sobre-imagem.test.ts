@@ -1,6 +1,6 @@
 // RDX-034 e RDX-120: onde os textos do motor cabem no quadro.
 import { expect, it } from 'vitest'
-import { apoioDoTexto, encostarBarra, escalaCabe, larguraDoTextoDaEscala, tamanhoDaBarra } from '../../../../frontend/src/lib/estacao/textoSobreImagem'
+import { alturaDaBarra, apoioDoTexto, encostarBarra, escalaCabe, larguraDoTextoDaEscala, tamanhoDaBarra } from '../../../../frontend/src/lib/estacao/textoSobreImagem'
 
 const LINHAS = ['Área: 120,3 mm² (não calibrado)', 'Média: 1500 HU', 'Mín.: 1500 HU · Máx.: 1500 HU', 'Desvio-padrão: 0'] // ~300 x 118
 const desenho = (x0: number, y0: number, x1: number, y1: number) => [[x0, y0], [x1, y0], [x0, y1], [x1, y1]] as [number, number][]
@@ -36,4 +36,14 @@ it('RDX-154: na miniatura (114 px) a escala some inteira; nos quadros comuns, co
     expect(escalaCabe(274, comMarca)).toBe(true)
   }
   expect(escalaCabe(0, true)).toBe(true) // sem saber a largura, nao mexe
+})
+
+it('RDX-146: a barra fica acima da letra de baixo, que ocupa os ultimos 20 pontos', () => {
+  for (const altura of [150, 200, 380, 480, 900]) for (const comMarca of [true, false]) {
+    const y = altura * 0.95 // onde o motor a poria
+    expect(alturaDaBarra(y, altura, comMarca), `${altura} ${comMarca}`).toBeLessThanOrEqual(altura - 22)
+    expect(alturaDaBarra(y, altura, comMarca)).toBeLessThanOrEqual(y)
+  }
+  expect(alturaDaBarra(855, 900, false)).toBe(855) // quadro alto: nao mexe
+  expect(alturaDaBarra(100, Infinity, true)).toBe(86) // sem saber a altura, so a marca
 })
