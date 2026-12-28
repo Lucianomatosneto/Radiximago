@@ -25,12 +25,21 @@ for (const [nome, estudo] of [['axial', CALIBRADO], ['coronal', CORONAL], ['sagi
       await irParaCorte(page, mudado, 34)
       await page.waitForTimeout(600)
       expect(await cortes(page), `linhas a vista, mudou o ${mudado}`).toEqual(antes)
-      // trocar de ferramenta e voltar liga e solta a mesma ferramenta das linhas
-      for (const nome of [/^Distância/, /^Linhas/]) {
-        await page.getByRole('navigation', { name: 'Ferramentas' }).getByRole('button', { name: nome }).click()
-        await page.waitForTimeout(600)
-        expect(await cortes(page), `${nome}, depois do ${mudado}`).toEqual(antes)
-      }
     }
+  })
+
+  // com as linhas ocultas, escolher a ferramenta Linhas a religa por outro caminho
+  test(`série ${nome}: voltar à ferramenta Linhas, com elas ocultas, mantém os cortes`, async ({ page }) => {
+    await abrir(page, estudo)
+    const ferramenta = (n: RegExp) => page.getByRole('navigation', { name: 'Ferramentas' }).getByRole('button', { name: n }).click()
+    await page.locator('[data-teste="alternar-linhas"]').click()
+    await ferramenta(/^Distância/)
+    const antes = await cortes(page)
+    antes[0] = '41'
+    await irParaCorte(page, 'axial', 41)
+    await expect.poll(() => cortes(page)).toEqual(antes)
+    await ferramenta(/^Linhas/)
+    await page.waitForTimeout(600)
+    expect(await cortes(page)).toEqual(antes)
   })
 }
