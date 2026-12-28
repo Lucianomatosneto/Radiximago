@@ -163,3 +163,29 @@ def test_curador_nao_assume_rascunho_que_o_professor_nao_enviou(client, pessoa, 
     assert client.post(f"/curation/{cid}/enviar-sugestao", headers=prof.cab).status_code == 200
     r = client.post(f"/curation/{ref.id}", headers=curador.cab, json={"tipo_radiografia": "tomografia"})
     assert r.status_code == 200 and r.json()["curation_id"] == cid
+
+
+def test_guardar_e_enviar_levam_o_exame_do_professor_e_so_ele(client, pessoa, serie, db):
+    prof, outro, curador = pessoa(UserRole.professor), pessoa(UserRole.professor), pessoa(UserRole.curador)
+    analise = {"analise_destinatario_id": curador.id}
+    refs = serie((prof, "fila", {}), (prof, "fila", {}), (prof, "analise", analise), (outro, "pessoal", {}))
+    cid = client.post(f"/curation/{refs[0].id}", headers=prof.cab, json={"tipo_radiografia": "tomografia"}).json()["curation_id"]
+    assert _na_fila(client, curador, refs) == []
+    assert client.post(f"/curation/{cid}/guardar-para-mim", headers=prof.cab).status_code == 200
+    assert [d for d, _ in _estado(db, refs)] == ["pessoal", "pessoal", "analise", "pessoal"]
+    assert _na_fila(client, curador, refs) == []   # guardado so para ele: nao reaparece por outro corte
+    assert client.post(f"/curation/{cid}/enviar-sugestao", headers=prof.cab).status_code == 200
+    assert [d for d, _ in _estado(db, refs)] == ["fila", "fila", "analise", "pessoal"]
+    assert _na_fila(client, curador, refs) == [refs[0].id]
+
+
+@pytest.mark.parametrize("situacao", ["em_analise", "aprovada"])
+def test_guardar_nao_tira_da_fila_o_corte_que_ja_tem_outra_ficha(client, pessoa, serie, db, situacao):
+    prof, curador = pessoa(UserRole.professor), pessoa(UserRole.curador)
+    refs = serie((prof, "fila", {}), (prof, "fila", {}), (prof, "fila", {}))
+    r = client.post(f"/curation/{refs[1].id}", headers=curador.cab, json={"tipo_radiografia": "tomografia"})
+    db.get(Curation, r.json()["curation_id"]).status = situacao
+    db.commit()
+    cid = client.post(f"/curation/{refs[0].id}", headers=prof.cab, json={"tipo_radiografia": "tomografia"}).json()["curation_id"]
+    assert client.post(f"/curation/{cid}/guardar-para-mim", headers=prof.cab).status_code == 200
+    assert [d for d, _ in _estado(db, refs)] == ["pessoal", "fila", "pessoal"]
