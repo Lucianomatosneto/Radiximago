@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Cada item corrigido com teste, ou descartado com motivo"
@@ -22,6 +22,11 @@
       "quando": "2026-12-28T04:03:25+00:00",
       "quem": "Rodada Radix 2026-12-27 20h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-28T12:22:09+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "planejada: clara, nivel 1, com criterio; defeito achado em revisao ou teste"
     }
   ]
 }
