@@ -107,6 +107,8 @@ export interface EstadoVolume {
   /** cortes NAO axiais (ex.: serie gerada por angulacao): o 1o quadro mostra
    *  o plano da propria serie (etapa 1b) */
   nativo: boolean
+  /** RDX-200: que plano do corpo cada quadro mostra. So muda em serie gravada em coronal ou sagital */
+  mostra?: Record<Plano2d, Plano2d>
   /** 05/12/2026 (Documento Mestre 4.7): o DICOM NAO traz o tamanho do pixel
    *  (Pixel Spacing) - as medidas em mm nao tem escala fisica garantida */
   semEscalaFisica?: boolean
@@ -201,6 +203,23 @@ export function contaParaFrente(linha: number[], coluna: number[], passo: number
 }
 
 export type Plano2d = 'axial' | 'sagital' | 'coronal'
+
+/**
+ * QUE PLANO DO CORPO CADA QUADRO MOSTRA (RDX-200). O 1o quadro mostra os cortes gravados; os
+ * outros dois, os planos que atravessam as colunas e as linhas da imagem. Em serie axial isso e
+ * axial, sagital e coronal. Em serie gravada em coronal, e coronal, sagital e axial: sem esta
+ * conta, dois quadros mostravam o coronal e nenhum o axial.
+ */
+export function planosDosQuadros(linha: number[], coluna: number[], passo: number[]): Record<Plano2d, Plano2d> {
+  const plano = (d: number[]): Plano2d => {
+    const [x, y, z] = d.map(Math.abs)
+    return z >= x && z >= y ? 'axial' : x >= y ? 'sagital' : 'coronal'
+  }
+  const mostra = { axial: plano(passo), sagital: plano(linha), coronal: plano(coluna) }
+  // cortes empilhados na altura, retos ou inclinados, e casos em que a conta repetiria um plano: como sempre foi
+  if (mostra.axial === 'axial' || new Set(Object.values(mostra)).size < 3) return { axial: 'axial', sagital: 'sagital', coronal: 'coronal' }
+  return mostra
+}
 /** a imagem inteira de um corte, em pontos do quadro: o canto e os dois lados */
 export interface Encaixe { origem: [number, number]; x: [number, number]; y: [number, number] }
 /** foto das câmeras dos 3 planos (para desfazer/refazer a angulação) */
@@ -333,12 +352,17 @@ export class Cena {
     if (this.fechada) return
     // as linhas e as colunas da imagem, no espaco do exame (ver quadroDosCortes)
     const d = Array.from((volume as unknown as { direction?: ArrayLike<number> }).direction ?? [])
+    let mostra: Record<Plano2d, Plano2d> = { axial: 'axial', sagital: 'sagital', coronal: 'coronal' }
     if (d.length === 9) {
       const [linha, coluna, passo] = [d.slice(0, 3), d.slice(3, 6), d.slice(6, 9)]
       this.eixos = { ...this.eixos, sagital: linha, coronal: coluna }
       // o 1o quadro mostra os cortes como foram gravados: conta na direcao deles (RDX-075)
-      if (nativo) this.eixos.axial = contaParaFrente(linha, coluna, passo) ? passo : passo.map((x) => -x)
+      if (nativo) {
+        this.eixos.axial = contaParaFrente(linha, coluna, passo) ? passo : passo.map((x) => -x)
+        mostra = planosDosQuadros(linha, coluna, passo)
+      }
     }
+    this.estadoVolume = { ...this.estadoVolume, mostra }
     soltarImagem3d(this.volumeId)
     const motor = pedirMotor('estacao')
     this.motor = motor
@@ -350,7 +374,7 @@ export class Cena {
         viewportId: p,
         type: core.Enums.ViewportType.ORTHOGRAPHIC,
         element: elementos[p],
-        defaultOptions: { orientation: p === 'axial' && nativo ? O.ACQUISITION : O[ORIENTACAO[p].toUpperCase()], background: preto },
+        defaultOptions: { orientation: p === 'axial' && nativo ? O.ACQUISITION : O[ORIENTACAO[mostra[p]].toUpperCase()], background: preto },
       })),
       {
         viewportId: 'tresD',
@@ -2379,8 +2403,19 @@ export class Cena {
     const dito = PLANOS_2D.find((p) => p === m.viewportId)
     const normal = m.viewPlaneNormal && Array.from(m.viewPlaneNormal)
     if (dito || !normal) return dito ?? null
+    return this.quadroDaDirecao(normal)
+  }
+  private quadroDaDirecao(normal: number[]): Plano2d {
     const alinhado = (p: Plano2d) => Math.abs(produtoEscalar(normal, this.direcaoDoQuadro(p)))
     return PLANOS_2D.reduce((melhor, p) => (alinhado(p) > alinhado(melhor) ? p : melhor))
+  }
+  /**
+   * RDX-200: o quadro que mostra hoje uma marca ou medida guardada. Antes, em serie gravada em
+   * coronal ou sagital, o mesmo quadro mostrava outro plano; vale a direcao em que ela foi feita.
+   */
+  quadroDoGuardado(dito: Plano2d, normal: number[] | null | undefined): Plano2d {
+    const trocou = this.estadoVolume.mostra && this.estadoVolume.mostra.axial !== 'axial'
+    return !trocou || !normal || Math.abs(produtoEscalar(normal, this.direcaoDoQuadro(dito))) > 0.7 ? dito : this.quadroDaDirecao(normal)
   }
 
   /** o numero do corte (o mostrado no quadro) de um ponto; null se a medida foi feita com as linhas giradas */
@@ -2493,7 +2528,7 @@ export class Cena {
           annotationUID: m.uid, highlighted: false, isLocked: false, isVisible: true,
           invalidated: true, // o motor recalcula ao desenhar
           metadata: {
-            toolName: FERRAMENTAS[m.tipo], viewportId: m.plano, FrameOfReferenceUID,
+            toolName: FERRAMENTAS[m.tipo], viewportId: this.quadroDoGuardado(m.plano, m.normal), FrameOfReferenceUID,
             viewPlaneNormal: m.normal, viewUp: m.cima, cameraFocalPoint: pontos[0],
           },
           data: {

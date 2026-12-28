@@ -22,9 +22,11 @@ export type GravarFn = (
   aoComecar: (parar: () => void) => void,
 ) => Promise<Blob>
 
-export default function GravarVideo({ ativo, quadro, marcas, gravar }: {
+export default function GravarVideo({ ativo, mostrado, quadro, marcas, gravar }: {
   /** quadro ativo da Estacao */
   ativo: Plano
+  /** o plano que o quadro mostra, para o nome do arquivo (RDX-200); sem isto, o do proprio quadro */
+  mostrado?: string
   /** corte atual e total do quadro ativo (planos 2D) */
   quadro?: { corte: number; total: number }
   /** Inicio/Fim marcados no mesmo plano do quadro ativo (numeros da tela) */
@@ -75,7 +77,7 @@ export default function GravarVideo({ ativo, quadro, marcas, gravar }: {
       if (!blob.size) throw new Error('vazio')
       setPronto({
         url: URL.createObjectURL(blob),
-        nome: nomeDoVideo(modo, ativo, formato.extensao, new Date()),
+        nome: nomeDoVideo(modo, mostrado ?? ativo, formato.extensao, new Date()),
         mb: (blob.size / 1_048_576).toFixed(1).replace('.', ','),
       })
     } catch {

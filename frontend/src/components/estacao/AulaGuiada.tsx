@@ -41,6 +41,8 @@ const PASSOS_MAX = 30
 export interface EstadoTela {
   layout: 'quatro' | 'principal' | 'tres' | 'um'
   quadro: 'axial' | 'sagital' | 'coronal' | 'tresD'
+  /** RDX-200: o plano do corpo que o quadro mostrava, quando nao e o do nome dele */
+  mostra?: 'axial' | 'sagital' | 'coronal' | null
   janela: 'osso' | 'partesMoles' | 'dentes' | 'implante' | 'original'
   espessura_mm: number
   modo: 'mip' | 'media' | 'minip'

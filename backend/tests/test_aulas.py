@@ -52,6 +52,13 @@ def test_professor_cria_edita_compartilha_e_aluno_responde_sem_ver_a_resposta(cl
         assert aula["passos"][0]["centro"] == [10.12, 20.0, 30.0]
         assert aula["passos"][0]["alvo"] is None  # cena nao guarda resposta
         assert aula["passos"][1]["alvo"] == [12.0, 22.0, 30.0]
+        # RDX-200: o plano que o quadro mostrava, em serie nao axial; passo sem isso continua valendo
+        assert aula["passos"][0]["mostra"] is None
+        for mostra, situacao in (("axial", 200), ("obliquo", 422), (None, 200)):
+            r = client.put(f"/aulas/{aula['id']}", json={"titulo": "Mandíbula", "passos": [{**CENA, "mostra": mostra}, PERGUNTA]}, headers=cabecalho_auth(t_prof))
+            assert r.status_code == situacao, r.text
+            if situacao == 200:
+                assert r.json()["passos"][0]["mostra"] == mostra
         # antes de compartilhar: o aluno nao ve
         assert client.get(f"/aulas?serie={serie}", headers=cabecalho_auth(t_aluno)).json()["compartilhadas"] == []
         assert client.get(f"/aulas/{aula['id']}", headers=cabecalho_auth(t_aluno)).status_code == 404
