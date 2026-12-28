@@ -58,6 +58,7 @@ export async function abrirEstacao(page: Page, serie = `${CALIBRADO}.1`, novaTel
       guardadas.push(...itens)
       return responder(r, { nome: itens[0].nome, cortes: itens.length })
     }
+    if (pedido.url().endsWith('/dentes-rapidos')) return responder(r, { itens: [] }) // RDX-207
     if (pedido.method() === 'GET') return responder(r, { itens: guardadas })
     if (pedido.method() === 'DELETE' && pedido.url().includes('/estrutura?')) {
       const nome = new URL(pedido.url()).searchParams.get('nome')

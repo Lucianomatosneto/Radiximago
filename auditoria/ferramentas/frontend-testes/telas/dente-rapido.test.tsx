@@ -87,23 +87,34 @@ interface Linha { id: number; nome: string; plano: string; corte: number; mascar
 let banco: Linha[] = []
 let ultimoEnvio: Lote['cortes'] = []
 let versao = 0
+/** os pontos guardados no servidor (RDX-207), e a pintura como cada gravacao a deixou */
+let dentes: { nome: string; pontos: unknown[]; raizes: number; cortes: { corte: number; mascara: string; anterior: string | null }[] }[] = []
 const noBanco = () => banco.reduce((t, l) => t + lugares(l.mascara).length, 0)
-type Lote = { nome: string; cortes: { plano: string; corte: number; mascara: string }[] }
+type Lote = { nome: string; cortes: { plano: string; corte: number; mascara: string }[]; dente_rapido?: { pontos: unknown[]; raizes: number }; trocar?: boolean }
 /** soma cada corte ao que havia, e devolve o que havia antes */
-function gravar({ nome, cortes }: Lote) {
+function gravar({ nome, cortes, dente_rapido, trocar }: Lote) {
   ultimoEnvio = cortes
-  return cortes.map((c) => {
+  if (trocar) banco = banco.filter((l) => l.nome !== nome)
+  const itens = cortes.map((c) => {
     const era = banco.find((l) => l.nome === nome && l.corte === c.corte && l.plano === c.plano)
     const soma = [...new Set([...lugares(era?.mascara ?? 'm'), ...lugares(c.mascara)])].sort((x, y) => x - y)
     const nova = { id: era?.id ?? ++versao, nome, plano: c.plano, corte: c.corte, mascara: `m${soma.join(',')}`, atualizado_em: `v${++versao}`, pixels: soma.length }
     banco = [...banco.filter((l) => l !== era), nova]
     return { id: nova.id, versao: nova.atualizado_em, anterior: era?.mascara ?? null }
   })
+  if (dente_rapido) dentes = [...dentes.filter((d) => d.nome !== nome), { nome, ...dente_rapido, cortes: itens.map((i) => { const l = banco.find((x) => x.id === i.id)!; return { corte: l.corte, mascara: l.mascara, anterior: i.anterior } }) }]
+  return itens
 }
+/** como o servidor: nulo quando a pintura ja nao e a que a conta deixou */
+const guardados: Rota = () => ({ corpo: { itens: dentes.filter((d) => banco.some((l) => l.nome === d.nome)).map(({ nome, pontos, raizes, cortes }) => {
+  const atuais = cortes.map((c) => ({ c, l: banco.find((l) => l.nome === nome && l.corte === c.corte && l.mascara === c.mascara) }))
+  return { nome, pontos, raizes, itens: atuais.every((a) => a.l) ? atuais.map(({ c, l }) => ({ id: l!.id, versao: l!.atualizado_em, anterior: c.anterior })) : null }
+}) } })
 const aceita: Rota = (p) => ({ corpo: { itens: gravar(p.corpo as Lote) } })
 const desfaz: Rota = (p) => {
   const { itens } = p.corpo as { itens: { id: number; versao: string; anterior: string | null }[] }
   if (!itens.every((i) => banco.some((l) => l.id === i.id && l.atualizado_em === i.versao))) return { status: 409, corpo: { detail: 'A pintura mudou depois. Nada foi desfeito.' } }
+  dentes = dentes.map((d) => (itens.some((i) => banco.some((l) => l.id === i.id && l.nome === d.nome)) ? { ...d, cortes: [] } : d))
   for (const i of itens) banco = i.anterior === null ? banco.filter((l) => l.id !== i.id) : banco.map((l) => (l.id === i.id ? { ...l, mascara: i.anterior!, atualizado_em: `v${++versao}` } : l))
   return { corpo: { desfeitos: itens.length } }
 }
@@ -114,7 +125,7 @@ function comOPincel() {
   banco[40] = { ...l, mascara: `m${restou.join(',')}`, pixels: 50, atualizado_em: `v${++versao}` }
 }
 function abrir({ nome = 'Dente 11', numero = 11 as number | null, comLinha = true, rotas = {} as Record<string, Rota> } = {}) {
-  const s = servidorFalso({ 'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens: banco } }), 'POST /segmentacoes-pessoais/ficha/1/lote': aceita, 'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': desfaz, ...rotas })
+  const s = servidorFalso({ 'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens: banco } }), 'GET /segmentacoes-pessoais/ficha/1/dentes-rapidos': guardados, 'POST /segmentacoes-pessoais/ficha/1/lote': aceita, 'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': desfaz, ...rotas })
   const tela = montarTela(<Bancada nome={nome} numero={numero} comLinha={comLinha} />)
   return { ...s, tela, feitos: () => s.alteracoes().map((p) => p.caminho.replace('/segmentacoes-pessoais/ficha/1/', '')) }
 }
@@ -125,7 +136,7 @@ async function denteProntoEFechado() {
   fireEvent.click(botao('fechar 3D'))
 }
 
-beforeEach(() => { esquecerPendentesDaMemoria(); b = incisivo; banco = []; versao = 0; irParaCorte.mockClear(); vista = { axial: 0, sagital: 0, coronal: 0 } })
+beforeEach(() => { esquecerPendentesDaMemoria(); b = incisivo; banco = []; dentes = []; versao = 0; irParaCorte.mockClear(); vista = { axial: 0, sagital: 0, coronal: 0 } })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('Dente rápido nas telas', () => {
@@ -255,17 +266,19 @@ describe('Dente rápido nas telas', () => {
     }
     const m = b.marcas.mesial
     await arrastar(m, { ...m, coluna: m.coluna + 2 })
-    expect((await screen.findByText(/^Você pintou neste dente depois do Dente rápido/)).textContent).not.toMatch(/Não deu para confirmar/) // RDX-187: uma frase desmentia a outra
-    fireEvent.click(botao('Tentar de novo'))
-    await waitFor(() => expect(botao('Recomeçar').disabled).toBe(false))
+    expect((await screen.findByText(/^Há pintura neste dente/)).textContent).not.toMatch(/Não deu para confirmar/) // RDX-187: uma frase desmentia a outra
+    fireEvent.click(botao('Deixar como está'))
+    fireEvent.click(botao('Calcular o dente'))
+    expect(await screen.findByText(/^Há pintura neste dente/)).toBeTruthy()
     await arrastar({ ...m, coluna: m.coluna + 2 }, m)
     await waitFor(() => expect(botao('Recomeçar').disabled).toBe(false))
-    expect(screen.getByText(/^Você pintou neste dente depois do Dente rápido/)).toBeTruthy()
+    expect(screen.getByText(/^Há pintura neste dente/)).toBeTruthy()
     expect(s.feitos()).toEqual(['lote', 'lote/desfazer'])
     expect(JSON.stringify(banco)).toBe(guardado)
     // apagou a estrutura na lixeira: nao ha mais o que preservar
     banco = []
-    fireEvent.click(botao('Tentar de novo'))
+    fireEvent.click(botao('Deixar como está'))
+    fireEvent.click(botao('Calcular o dente'))
     await waitFor(() => expect(s.feitos()).toEqual(['lote', 'lote/desfazer', 'lote']))
   })
 
@@ -278,6 +291,7 @@ describe('Dente rápido nas telas', () => {
     // ja havia pintura da pessoa num dos cortes: ela tem de continuar
     gravar({ nome: 'Dente 11', cortes: [{ plano: 'axial', corte: b.marcas.mesial.corte, mascara: 'm3,4,5' }] })
     for (const v of seis()) await clicar(v)
+    fireEvent.click(await screen.findByRole('button', { name: 'Somar' }))
     expect(await screen.findByText(/Não deu para confirmar/, {}, { timeout: 15_000 })).toBeTruthy()
     const m = b.marcas.mesial
     await arrastar(m, { ...m, coluna: m.coluna + 2 })
@@ -315,7 +329,7 @@ describe('Dente rápido nas telas', () => {
     comOPincel()
     const guardado = JSON.stringify(banco)
     fireEvent.click(botao('Tentar de novo'))
-    expect(await screen.findByText(/^Você pintou neste dente depois do Dente rápido/)).toBeTruthy()
+    expect(await screen.findByText(/^Há pintura neste dente/)).toBeTruthy()
     const m = b.marcas.mesial
     await arrastar(m, { ...m, coluna: m.coluna + 2 })
     await waitFor(() => expect(botao('Recomeçar').disabled).toBe(false))
@@ -361,9 +375,11 @@ describe('Dente rápido nas telas', () => {
     const i = banco.findIndex((l) => l.nome === 'Dente 21')
     banco[i] = { ...banco[i], atualizado_em: 'outra' }
     await escolher('Dente 21', 21)
+    await waitFor(() => expect(botao('Ver em 3D')).toBeTruthy()) // os pontos dele voltaram (RDX-207)
+    fireEvent.click(botao('Recomeçar'))
     for (const v of seis()) await clicar(v)
-    expect(await screen.findByText(/^Você pintou neste dente depois do Dente rápido/)).toBeTruthy()
-    const ordem = s.pedidos.map((p) => (p.metodo === 'GET' ? 'ler' : p.caminho.split('/').at(-1)))
+    expect(await screen.findByText(/^Há pintura neste dente/)).toBeTruthy()
+    const ordem = s.pedidos.filter((p) => !p.caminho.endsWith('dentes-rapidos')).map((p) => (p.metodo === 'GET' ? 'ler' : p.caminho.split('/').at(-1)))
     expect(ordem.slice(ordem.lastIndexOf('desfazer') + 1).filter((o) => o === 'ler')).toHaveLength(1)
   }, 30_000)
 
@@ -465,7 +481,7 @@ describe('Dente rápido nas telas', () => {
     expect(screen.queryByRole('button', { name: /^Desfazer/ })).toBeNull()
     const m = b.marcas.mesial
     await arrastar(m, { ...m, coluna: m.coluna + 2 })
-    expect(await screen.findByText(/^Você pintou neste dente depois do Dente rápido/)).toBeTruthy()
+    expect(await screen.findByText(/^Há pintura neste dente/)).toBeTruthy()
     expect(JSON.stringify(banco)).toBe(guardado)
   })
 
@@ -674,5 +690,134 @@ describe('Dente rápido nas telas', () => {
     await act(async () => { comum.mudar('escudos', (l) => l.map((e) => ({ ...e, corte_final: e.corte_final - 1 })), []) })
     fireEvent.click(botao('Calcular o dente'))
     await waitFor(() => expect(s.feitos()).toEqual(['lote', 'lote/desfazer', 'lote']))
+  })
+
+  // ------------------------------------------------------------------ RDX-207: reabrir o exame
+  /** fecha a pagina e abre de novo: so o servidor lembra */
+  async function reabrir(opcoes: Parameters<typeof abrir>[0] = {}) {
+    cleanup()
+    esquecerPendentesDaMemoria()
+    const t = abrir(opcoes)
+    await waitFor(() => expect(screen.queryByText(/Procurando os pontos/)).toBeNull())
+    return t
+  }
+
+  it('reabrir o exame: os pontos e as raízes voltam, e arrastar um deles troca a pintura, sem sobra', async () => {
+    abrir()
+    await denteProntoEFechado()
+    const antes = noBanco()
+    const t = await reabrir()
+    await waitFor(() => expect(botao('Ver em 3D')).toBeTruthy())
+    expect(pedido()).toBe('')
+    const { mesial } = b.marcas
+    await arrastar(mesial, { ...mesial, coluna: mesial.coluna + 5 })
+    await waitFor(() => expect(t.feitos()).toEqual(['lote/desfazer', 'lote']))
+    // so o dente novo: nem um ponto do antigo ficou por baixo
+    await waitFor(() => expect(noBanco()).toBe(ultimoEnvio.reduce((n, c) => n + lugares(c.mascara).length, 0)))
+    expect(noBanco()).not.toBe(antes)
+  })
+
+  it('reabrir: três raízes continuam três, e Ctrl+Z não tira ponto do dente que já estava pronto', async () => {
+    b = boca('molarInferior', { erro: 0 })
+    abrir({ nome: 'Dente 46', numero: 46 })
+    fireEvent.click(botao('3'))
+    const [a1, a2] = b.marcas.apices
+    for (const v of [b.marcas.coroa, a1, a2, { ...a2, linha: a2.linha + 3 }, b.marcas.mesial, b.marcas.distal, b.marcas.vestibular, b.marcas.lingual]) await clicar(v)
+    await waitFor(() => expect(janela()).toBeTruthy())
+    await reabrir({ nome: 'Dente 46', numero: 46 })
+    await waitFor(() => expect(botao('Ver em 3D')).toBeTruthy())
+    expect(botao('3').getAttribute('aria-pressed')).toBe('true')
+    await act(async () => { expect(dente.voltar()).toBe(false) })
+    expect(pedido()).toBe('')
+  })
+
+  it('retocou com o pincel e reabriu: pergunta antes, "Deixar como está" não muda nada, e "Trocar" põe só o dente novo', async () => {
+    abrir()
+    await denteProntoEFechado()
+    comOPincel()
+    const [retocado, t] = [JSON.stringify(banco), await reabrir()]
+    await waitFor(() => expect(botao('Ver em 3D')).toBeTruthy())
+    const { mesial } = b.marcas
+    await arrastar(mesial, { ...mesial, coluna: mesial.coluna + 5 })
+    await waitFor(() => expect(botao('Trocar a pintura')).toBeTruthy())
+    expect(screen.queryByRole('button', { name: 'Somar' })).toBeNull()
+    fireEvent.click(botao('Deixar como está'))
+    expect(t.feitos()).toEqual([])
+    expect(JSON.stringify(banco)).toBe(retocado)
+    fireEvent.click(botao('Calcular o dente'))
+    await waitFor(() => expect(botao('Trocar a pintura')).toBeTruthy())
+    fireEvent.click(botao('Trocar a pintura'))
+    await waitFor(() => expect(t.feitos()).toEqual(['lote']))
+    await waitFor(() => expect(noBanco()).toBe(ultimoEnvio.reduce((n, c) => n + lugares(c.mascara).length, 0)))
+    expect((t.alteracoes().at(-1)!.corpo as Lote).trocar).toBe(true)
+  })
+
+  it('a estrutura já tinha pintura de outra ferramenta: pergunta, e "Somar" mantém as duas', async () => {
+    banco = [{ id: 900, nome: 'Dente 11', plano: 'axial', corte: 2, mascara: 'm1,2,3', atualizado_em: 'v0', pixels: 3 }]
+    const t = abrir()
+    for (const v of seis()) await clicar(v)
+    await waitFor(() => expect(botao('Somar')).toBeTruthy())
+    expect(t.feitos()).toEqual([])
+    fireEvent.click(botao('Somar'))
+    await waitFor(() => expect(janela()).toBeTruthy())
+    expect(banco.find((l) => l.id === 900)?.mascara).toBe('m1,2,3')
+    fireEvent.click(botao('fechar 3D'))
+    // ja escolheu: refazer nao pergunta de novo, e a pintura dela continua
+    const { mesial } = b.marcas
+    await arrastar(mesial, { ...mesial, coluna: mesial.coluna + 5 })
+    await waitFor(() => expect(t.feitos()).toEqual(['lote', 'lote/desfazer', 'lote']))
+    expect(banco.find((l) => l.id === 900)?.mascara).toBe('m1,2,3')
+  })
+
+  // Revisao do PR 789: "Tentar de novo" somava, sem dizer
+  it('"Trocar" com o servidor fora do ar: tentar de novo ainda troca, e um dente recalculado pergunta outra vez', async () => {
+    banco = [{ id: 900, nome: 'Dente 11', plano: 'axial', corte: 2, mascara: 'm1,2,3', atualizado_em: 'v0', pixels: 3 }]
+    let falhas = 3
+    const t = abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => (falhas-- > 0 ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : aceita(p) as { corpo: unknown }) } })
+    for (const v of seis()) await clicar(v)
+    fireEvent.click(await screen.findByRole('button', { name: 'Trocar a pintura' }))
+    await waitFor(() => expect(botao('Tentar de novo').disabled).toBe(false), { timeout: 15_000 })
+    const { mesial } = b.marcas
+    await arrastar(mesial, { ...mesial, coluna: mesial.coluna + 5 })
+    await waitFor(() => expect(botao('Trocar a pintura')).toBeTruthy())
+    falhas = 3
+    fireEvent.click(botao('Trocar a pintura'))
+    await waitFor(() => expect(botao('Tentar de novo').disabled).toBe(false), { timeout: 15_000 })
+    fireEvent.click(botao('Tentar de novo'))
+    await waitFor(() => expect(janela()).toBeTruthy())
+    expect(t.alteracoes().every((p) => (p.corpo as Lote).trocar === true)).toBe(true)
+    expect(banco.some((l) => l.id === 900)).toBe(false)
+  }, 40_000)
+
+  // 2a revisao do PR 789
+  it.each([['retocou o dente novo', true], ['não mexeu em nada', false]])('"Trocar" entrou, mas a resposta se perdeu, e a pessoa %s: só pergunta de novo se houver retoque', async (_c, retocou) => {
+    banco = [{ id: 900, nome: 'Dente 11', plano: 'axial', corte: 2, mascara: 'm1,2,3', atualizado_em: 'v0', pixels: 3 }]
+    let falhas = 3
+    const t = abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => { const itens = gravar(p.corpo as Lote); return falhas-- > 0 ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : { corpo: { itens } } } } })
+    for (const v of seis()) await clicar(v)
+    fireEvent.click(await screen.findByRole('button', { name: 'Trocar a pintura' }))
+    await waitFor(() => expect(botao('Tentar de novo').disabled).toBe(false), { timeout: 15_000 })
+    if (retocou) comOPincel()
+    const era = JSON.stringify(banco)
+    fireEvent.click(botao('Tentar de novo'))
+    if (!retocou) { await waitFor(() => expect(janela()).toBeTruthy()); return }
+    await waitFor(() => expect(botao('Trocar a pintura')).toBeTruthy())
+    expect(t.alteracoes()).toHaveLength(3)
+    expect(JSON.stringify(banco)).toBe(era)
+    // agora sabendo do retoque
+    fireEvent.click(botao('Trocar a pintura'))
+    await waitFor(() => expect(janela()).toBeTruthy())
+    expect(noBanco()).toBe(ultimoEnvio.reduce((n, c) => n + lugares(c.mascara).length, 0))
+  }, 40_000)
+
+  it('os pontos guardados não chegaram: marca de novo, e o dente antigo sai', async () => {
+    abrir()
+    await denteProntoEFechado()
+    let falhas = 1
+    const t = await reabrir({ rotas: { 'GET /segmentacoes-pessoais/ficha/1/dentes-rapidos': (p) => (falhas-- > 0 ? { status: 500, corpo: { detail: 'erro' } } : guardados(p)) } })
+    expect(pedido()).toContain('Ponto 1 de 6')
+    for (const v of seis().map((p, i) => (i === 2 ? { ...p, coluna: p.coluna + 5 } : p))) await clicar(v)
+    await waitFor(() => expect(t.feitos()).toEqual(['lote/desfazer', 'lote']))
+    await waitFor(() => expect(noBanco()).toBe(ultimoEnvio.reduce((n, c) => n + lugares(c.mascara).length, 0)))
   })
 })

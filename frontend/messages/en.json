@@ -3160,8 +3160,14 @@
       "foraDaLinha": "A point is outside the shield line or its slices. Drag it inside, or enlarge the line.",
       "juntos": "The points do not form a tooth. Check that crown and root are not swapped and that the sides are not in the same place.",
       "grande": "The area is too large to calculate. Tighten the shield line around the tooth.",
-      "pintouDepois": "You painted on this tooth after Quick tooth. To avoid losing or mixing your work, it is not redone: nothing changed. Keep going with the brush or, to start over, delete the structure with the bin and calculate.",
-      "anteriorSaiu": "The tooth calculated before had already been removed. Click Try again."
+      "pintouDepois": "This tooth has painting that did not come from Quick tooth, such as a touch-up of yours. Nothing changed. Replace removes all of its painting and puts the new tooth in place; the previous one stays in \"Deleted structures\" for 30 days.",
+      "anteriorSaiu": "The tooth calculated before had already been removed. Click Try again.",
+      "jaPintada": "This structure already has painting. Nothing changed. Replace puts the new tooth in its place, and it stays in \"Deleted structures\" for 30 days. Add keeps both together.",
+      "perguntaTitulo": "What to do with the existing painting",
+      "trocar": "Replace the painting",
+      "somar": "Add",
+      "deixar": "Leave as is",
+      "procurando": "Looking for this tooth’s points…"
     },
     "propagar": {
       "botao": "Spread ±2 slices",

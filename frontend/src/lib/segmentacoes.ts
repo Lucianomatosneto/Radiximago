@@ -8,6 +8,7 @@ import type { VolumeEstrutura } from './segmentacao3d'
 import { dentesDoQuadrante } from './dentesFdi'
 import { fetchOuNulo } from './fetchSeguro'
 import type { Tubo } from './linhaEscudo'
+import type { PontoDoDente } from './roteiroDoDente'
 
 const SEM_CONEXAO = 'Sem conexão com o servidor. Tente de novo.'
 
@@ -270,12 +271,20 @@ async function enviarLote<T>(caminho: string, corpo: object, padrao: string): Pr
   estruturasMudaram(null)
   return r.json()
 }
-/** Soma a pintura a varios cortes: ou entra tudo, ou nada. Repetir nao muda nada. */
-export const pintarVariosCortes = async (curationId: number, dados: { nome: string; dente: number | null; cor: string; cortes: { plano: 'axial'; corte: number; mascara: string }[] }) =>
+/** RDX-207: de onde a conta do dente rapido partiu */
+export interface PontosDoDente { pontos: PontoDoDente[]; raizes: number }
+/** Soma a pintura a varios cortes: ou entra tudo, ou nada. Repetir nao muda nada. `trocar`: a que
+ *  a estrutura ja tem sai, e fica nas apagadas. */
+export const pintarVariosCortes = async (curationId: number, dados: { nome: string; dente: number | null; cor: string; cortes: { plano: 'axial'; corte: number; mascara: string }[]; dente_rapido?: PontosDoDente; trocar?: boolean }) =>
   (await enviarLote<{ itens: CorteDoLote[] }>(`${curationId}/lote`, dados, 'Não foi possível salvar a pintura.')).itens
 /** Volta os cortes do lote ao que eram; recusa (409) se algum mudou depois. */
 export const desfazerVariosCortes = (curationId: number, itens: CorteDoLote[]) =>
   enviarLote<{ desfeitos: number }>(`${curationId}/lote/desfazer`, { itens }, 'Não foi possível desfazer.')
+
+/** Os dentes rapidos desta pessoa no exame. `itens`: o que tira a pintura de cada um; nulo = ela mudou depois. */
+export interface DenteGuardado extends PontosDoDente { nome: string; itens: CorteDoLote[] | null }
+export const listarDentesRapidos = async (curationId: number) =>
+  (await pedirDaEstrutura<{ itens: DenteGuardado[] }>(true, `${curationId}/dentes-rapidos`, 'GET', 'Não foi possível carregar os pontos do dente.')).itens
 
 /** 20/12/2026 (PR 3): o CURADOR publica a PRÓPRIA pintura pessoal no acervo
  *  oficial (camada de ensino). Copia (mantém a pessoal). Devolve quantas foram. */
