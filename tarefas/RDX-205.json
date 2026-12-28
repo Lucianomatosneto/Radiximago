@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Desenhar em qualquer dos tres quadros; o limite que vale aparece nos tres; tela e servidor com a mesma conta; todas as ferramentas, a semente em 3D e o Dente rapido respeitam; linhas ja guardadas continuam iguais; migracao so acrescenta, ida e volta testadas; textos nos 4 idiomas"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 790,
-  "evidencias": [],
+  "evidencias": [
+    "revisao aprovada (b4332002); verificacoes verdes; falta conferir no exame real"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -52,6 +54,11 @@
       "quando": "2026-12-28T21:40:04+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "em_revisao: PR 790 aberto; revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-28T22:06:25+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "concluida: PR 790 integrado em redesign-ui; tem 1 migracao (c0e2a4f6b8d1), so acrescenta duas colunas"
     }
   ]
 }
