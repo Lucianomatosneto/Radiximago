@@ -142,10 +142,42 @@ def test_acompanha_o_nome_e_a_estrutura_apagada(exame, client):
     assert exame.desfazer(d["itens"]).status_code == 200
 
 
+@pytest.mark.parametrize("trocar", [False, True])
+def test_refazer_mantem_o_filtro_de_densidade(exame, db, trocar):
+    exame.lote()
+    db.query(SegmentacaoPessoal).filter(SegmentacaoPessoal.usuario_id == exame.usuario.id).update({"limiar_min": 300, "limiar_max": 2000})
+    db.commit()
+    if not trocar:
+        assert exame.desfazer(exame.dentes()[0]["itens"]).status_code == 200
+    assert exame.lote(NOVO, cortes=(6, 7, 8), trocar=trocar).status_code == 201
+    assert [(s["corte"], s["limiar_min"], s["limiar_max"]) for s in exame.itens()] == [(c, 300, 2000) for c in (6, 7, 8)]
+
+
+def test_desfazer_outra_ferramenta_mantem_o_dente(exame):
+    primeiro = exame.lote().json()["itens"]
+    semente = exame.lote((12, 6, 22, 14), dente=False).json()["itens"]
+    assert exame.dentes()[0]["itens"] is None
+    assert exame.desfazer(semente).status_code == 200
+    assert [i["id"] for i in exame.dentes()[0]["itens"]] == [i["id"] for i in primeiro]
+
+
+def test_pontos_de_uma_que_saiu_nao_passam_para_a_renomeada(exame, client, db):
+    exame.desfazer(exame.lote().json()["itens"])
+    exame.lote(nome="Outra", dente=False)
+    client.put(f"{exame.base}/estrutura-nome", headers=exame.cabecalho, json={"nome": "Outra", "novo_nome": "Dente 11"})
+    assert exame.dentes() == []
+    assert db.query(DenteDaEstrutura).filter(DenteDaEstrutura.dono_id == exame.usuario.id).count() == 0
+
+
 def test_so_o_dono_ve(exame, client, criar_usuario):
     exame.lote()
     _, outro = _user(client, criar_usuario, UserRole.curador)
     assert exame.dentes(outro) == []
+    # com uma estrutura de mesmo nome, no mesmo exame
+    corpo = {"nome": "Dente 11", "dente": 11, "cor": "#56b4e9", "mascara": _png(40, 20, caixa=MANUAL), "plano": "axial", "corte": 5}
+    assert client.post(exame.base, headers=outro, json=corpo).status_code == 201
+    assert exame.dentes(outro) == []
+    client.delete(f"{exame.base}/estrutura", params={"nome": "Dente 11"}, headers=outro)
     assert client.get(f"{exame.base}/dentes-rapidos").status_code == 401
 
 

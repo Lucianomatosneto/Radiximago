@@ -131,9 +131,10 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
   // a estrutura esta sendo apagada, ou mudando de nome: o resultado nao pode cria-la de novo
   useEffect(() => { if (mudandoInteira) largarConta() }, [mudandoInteira])
 
-  async function salvar(previa: ParaGravar, abrir: boolean, modo: Modo = 'refazer') {
+  async function salvar(previa: ParaGravar, abrir: boolean, modo: Modo = previa.modo ?? 'refazer') {
+    previa.modo = modo
     setPorGravar(previa)
-    if (!(await gravar(previa, escudo, modo))) return
+    if (!(await gravar(previa, escudo))) return
     setPorGravar(null)
     setGuardado(false) // daqui em diante, quem sabe e `feito`
     if (abrir) setVer3d(previa.estrutura.nome)

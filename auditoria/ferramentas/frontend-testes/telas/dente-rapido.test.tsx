@@ -769,6 +769,26 @@ describe('Dente rápido nas telas', () => {
     expect(banco.find((l) => l.id === 900)?.mascara).toBe('m1,2,3')
   })
 
+  // Revisao do PR 789: "Tentar de novo" somava, sem dizer
+  it('"Trocar" com o servidor fora do ar: tentar de novo ainda troca, e um dente recalculado pergunta outra vez', async () => {
+    banco = [{ id: 900, nome: 'Dente 11', plano: 'axial', corte: 2, mascara: 'm1,2,3', atualizado_em: 'v0', pixels: 3 }]
+    let falhas = 3
+    const t = abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => (falhas-- > 0 ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : aceita(p) as { corpo: unknown }) } })
+    for (const v of seis()) await clicar(v)
+    fireEvent.click(await screen.findByRole('button', { name: 'Trocar a pintura' }))
+    await waitFor(() => expect(botao('Tentar de novo').disabled).toBe(false), { timeout: 15_000 })
+    const { mesial } = b.marcas
+    await arrastar(mesial, { ...mesial, coluna: mesial.coluna + 5 })
+    await waitFor(() => expect(botao('Trocar a pintura')).toBeTruthy())
+    falhas = 3
+    fireEvent.click(botao('Trocar a pintura'))
+    await waitFor(() => expect(botao('Tentar de novo').disabled).toBe(false), { timeout: 15_000 })
+    fireEvent.click(botao('Tentar de novo'))
+    await waitFor(() => expect(janela()).toBeTruthy())
+    expect(t.alteracoes().every((p) => (p.corpo as Lote).trocar === true)).toBe(true)
+    expect(banco.some((l) => l.id === 900)).toBe(false)
+  }, 40_000)
+
   it('os pontos guardados não chegaram: marca de novo, e o dente antigo sai', async () => {
     abrir()
     await denteProntoEFechado()

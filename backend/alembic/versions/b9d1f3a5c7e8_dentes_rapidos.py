@@ -29,6 +29,8 @@ def upgrade() -> None:
         sa.Column("pontos", sa.JSON(), nullable=False),
         sa.Column("raizes", sa.Integer(), nullable=False),
         sa.Column("cortes", sa.JSON(), nullable=False),
+        sa.Column("limiar_min", sa.Float(), nullable=True),
+        sa.Column("limiar_max", sa.Float(), nullable=True),
         sa.Column("apagada_lote", sa.String(32), nullable=True),
         sa.Column("atualizado_em", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=True),
     )

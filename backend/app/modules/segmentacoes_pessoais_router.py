@@ -45,7 +45,7 @@ from app.modules.segmentacoes import (
     somar_mascaras,
 )
 from app.modules.segmentacoes_apagadas import NaoCabe, apagar_estrutura, listar_apagadas, recuperar_estrutura
-from app.modules.segmentacoes_dentes import DenteRapido, desfez, guardar_dente, listar_dentes
+from app.modules.segmentacoes_dentes import DenteRapido, dente_da_estrutura, desfez, faixa_de, guardar_dente, listar_dentes
 from app.modules.segmentacoes_escudo import EscudoDaEstrutura, area_da_ficha, copiar_escudo, escudo_da_estrutura, esperar_a_vez
 from app.modules.pintura_e_giro import conferir_imagem, esperar_o_giro, imagem_da_pintura, segurar_imagem
 from app.modules.segmentacoes_pessoais import (
@@ -218,6 +218,16 @@ class LoteEntrada(BaseModel):
         return self
 
 
+def _faixa_da_estrutura(db: Session, ficha: Curation, usuario_id: int, nome: str) -> tuple[float | None, float | None]:
+    cortes = db.query(SegmentacaoPessoal).filter(
+        minhas_neste_exame(ficha, usuario_id), SegmentacaoPessoal.plano.isnot(None),
+        func.lower(func.trim(SegmentacaoPessoal.nome)) == nome.lower()).order_by(SegmentacaoPessoal.id).all()
+    if cortes:
+        return faixa_de(cortes)
+    antes = dente_da_estrutura(db, area_da_ficha(ficha, usuario_id), nome)
+    return (antes.limiar_min, antes.limiar_max) if antes else (None, None)
+
+
 def _ja_entrou(db: Session, ficha: Curation, usuario_id: int, dados: LoteEntrada) -> bool:
     """O pedido de trocar repetido, porque a resposta se perdeu: a estrutura ja e exatamente esta."""
     atuais = {
@@ -247,6 +257,8 @@ def pintar_varios_cortes(
     nome = dados.nome.strip()
     _esperar_a_vez(db, usuario.id)
     trocados = None
+    # o filtro de densidade e da estrutura, e entra no volume: refazer o dente nao pode tira-lo em silencio
+    faixa = _faixa_da_estrutura(db, ficha, usuario.id, nome) if dados.dente_rapido is not None else (None, None)
     if dados.trocar and not _ja_entrou(db, ficha, usuario.id, dados):
         trocados = apagar_estrutura(db, ficha, usuario.id, nome, so_a_pintura=True)
     minhas = (
@@ -281,6 +293,7 @@ def pintar_varios_cortes(
                 series_instance_uid=ficha.orthanc_reference.series_instance_uid,
                 nome=nome, dente=dados.dente, cor=dados.cor,
                 mascara=png, largura=largura, altura=altura, plano=c.plano, corte=c.corte,
+                limiar_min=faixa[0], limiar_max=faixa[1],
             )
             db.add(s)
             mudaram.append((s, None))
@@ -364,11 +377,12 @@ def desfazer_lote(
     )
     if len(linhas) != len(pedidos) or any(s.atualizado_em != pedidos[s.id].versao for s in linhas):
         raise HTTPException(status_code=409, detail="A pintura mudou depois. Nada foi desfeito.")
-    desfez(db, area_da_ficha(ficha, usuario.id), linhas)
+    voltaram: list[tuple[SegmentacaoPessoal, bytes | None]] = []
     linhas_escudo: dict[str, EscudoDaEstrutura | None] = {}
     for s in linhas:
         anterior = pedidos[s.id].anterior
         if anterior is None:
+            voltaram.append((s, None))
             db.delete(s)
             continue
         png, largura, altura = _sanitizar(anterior)
@@ -377,6 +391,8 @@ def desfazer_lote(
         conferir_escudo(linhas_escudo[s.nome], s.plano, s.corte, s.mascara, png)
         guardar_versao(db, s, png)
         s.mascara, s.largura, s.altura = png, largura, altura
+        voltaram.append((s, png))
+    desfez(db, area_da_ficha(ficha, usuario.id), voltaram)
     _registrar_auditoria(
         db, usuario.id, "segmentacao_pessoal_lote_desfeito", ficha.id, "sucesso",
         f"Pintura pessoal: {len(linhas)} cortes voltaram ao que eram antes de um lote.",

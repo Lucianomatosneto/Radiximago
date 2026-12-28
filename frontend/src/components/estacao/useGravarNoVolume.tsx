@@ -64,6 +64,8 @@ export interface ParaGravar extends Enviada {
   regiao: Regiao3d
   /** dente rapido: os pontos vao junto, para reabrir o exame com eles */
   pontosDoDente?: PontosDoDente
+  /** o que a pessoa escolheu para esta: "Tentar de novo" repete a escolha */
+  modo?: Modo
 }
 interface CorteDaRegiao { plano: 'axial'; corte: number; mascara: string }
 
@@ -215,11 +217,12 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
       const guardado = (await insistir(() => listarDentesRapidos(curationId))).find((d) => chaveDaEstrutura(d.nome) === chave)
       if (guardado?.itens === null) pintouDepois.current.add(chave)
       itens = guardado?.itens ?? []
-      if (itens.length === 0 && !pintouDepois.current.has(chave) && !escolheuSomar.current.has(chave) && await temPintura(chave)) {
-        throw new PintouDepois(t('denteRapido.jaPintada'), { podeSomar: true })
-      }
     }
     itens ??= []
+    // tambem depois de uma troca que nao entrou: o que ela ia tirar continua la
+    if (itens.length === 0 && !pintouDepois.current.has(chave) && !escolheuSomar.current.has(chave) && await temPintura(chave)) {
+      throw new PintouDepois(t('denteRapido.jaPintada'), { podeSomar: true })
+    }
     if (!pintouDepois.current.has(chave) && itens.length > 0) {
       enviando()
       try {
@@ -240,8 +243,8 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
 
   /** Grava a regiao na estrutura (ver `Modo`). false = nao gravou; o recado diz por que, e
    *  `pergunta` diz o que a pessoa pode escolher. */
-  const gravar = (previa: ParaGravar, escudo: Escudo | undefined, modo: Modo = 'somar') => comATelaParada(previa.estrutura.nome, async (enviando) => {
-    const { regiao, exame } = previa
+  const gravar = (previa: ParaGravar, escudo: Escudo | undefined) => comATelaParada(previa.estrutura.nome, async (enviando) => {
+    const { regiao, exame, modo = 'somar' } = previa
     const { largura, altura } = tamanhoDaMascara(exame.colunas, exame.linhas)
     const cortes: CorteDaRegiao[] = []
     for (let k = 0; k < regiao.caixa.cortes; k++) {

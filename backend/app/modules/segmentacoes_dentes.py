@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import (
     JSON,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     String,
@@ -51,6 +52,9 @@ class DenteDaEstrutura(Base):
     raizes: Mapped[int] = mapped_column(Integer, nullable=False)
     # [{plano, corte, sha, anterior}]: o que a ultima gravacao mudou; vazio = foi desfeita
     cortes: Mapped[list] = mapped_column(JSON, nullable=False)
+    # o filtro de densidade que a pintura tinha ao ser desfeita: a proxima gravacao o devolve
+    limiar_min: Mapped[float | None] = mapped_column(Float, nullable=True)
+    limiar_max: Mapped[float | None] = mapped_column(Float, nullable=True)
     # a estrutura foi apagada inteira (segmentacoes_apagadas): espera com ela
     apagada_lote: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     atualizado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
@@ -118,12 +122,22 @@ def guardar_dente(db: Session, area: Area, nome: str, dente: DenteRapido, mudara
     guardado.cortes = [{"plano": s.plano, "corte": s.corte, "sha": _digital(s.mascara), "anterior": antes} for s, antes in mudaram]
 
 
-def desfez(db: Session, area: Area, linhas: list[SegmentacaoPessoal]) -> None:
-    """Estes cortes voltaram ao que eram: a gravacao do dente que os mudou ja nao vale."""
-    cortes = {(_chave(s.nome), s.plano, s.corte) for s in linhas}
+def faixa_de(pinturas: list[SegmentacaoPessoal]) -> tuple[float | None, float | None]:
+    """O filtro de densidade da estrutura: vale para todos os cortes dela."""
+    return next(((s.limiar_min, s.limiar_max) for s in pinturas if s.limiar_min is not None or s.limiar_max is not None), (None, None))
+
+
+def desfez(db: Session, area: Area, voltaram: list[tuple[SegmentacaoPessoal, bytes | None]]) -> None:
+    """Estes cortes voltaram a esta mascara (nula = sairam). Se ja nao e a que a conta deixou, a
+    gravacao do dente que os mudou ja nao vale."""
+    depois = {(_chave(s.nome), s.plano, s.corte): mascara for s, mascara in voltaram}
     for d in _dentes(db, area):
-        if any((_chave(d.nome), c["plano"], c["corte"]) in cortes for c in d.cortes):
-            d.cortes = []
+        for c in d.cortes:
+            qual = (_chave(d.nome), c["plano"], c["corte"])
+            if qual in depois and (depois[qual] is None or _digital(depois[qual]) != c["sha"]):
+                d.cortes = []
+                d.limiar_min, d.limiar_max = faixa_de([s for s, _ in voltaram if _chave(s.nome) == _chave(d.nome)])
+                break
 
 
 def listar_dentes(db: Session, area: Area, pinturas: list[SegmentacaoPessoal]) -> list[dict]:
@@ -151,6 +165,10 @@ def listar_dentes(db: Session, area: Area, pinturas: list[SegmentacaoPessoal]) -
 # ------------------------------------------- acompanha a estrutura inteira
 def renomear_dente(db: Session, area: Area, nome: str, novo: str) -> None:
     d = dente_da_estrutura(db, area, nome)
+    # quem chama ja viu que nao ha outra estrutura com o nome novo: os pontos dela sao de uma que saiu
+    for sobra in _dentes(db, area):
+        if sobra is not d and _chave(sobra.nome) == _chave(novo):
+            db.delete(sobra)
     if d is not None:
         d.nome = novo
 
