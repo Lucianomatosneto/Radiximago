@@ -23,5 +23,29 @@
       "Menor: total de cortes conta a serie toda."
     ],
     "quando": "2026-12-28T05:02:40+00:00"
+  },
+  {
+    "pr": 765,
+    "sha": "ac8d758804567dac7576e9cc601704c196a44533",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Retirar, pedir analise, decidir, guardar e enviar sugestao alcancam so os cortes da pessoa, conferido em series de donos diferentes; excecoes escritas na secao 1.9.",
+      "arquitetura": "_mudar_destino reaproveita propagar_ao_exame; filtro das listas unico em orthanc_references.py.",
+      "seguranca": "Cenario que impedia refeito: exame guardado nao aparece na fila; recusas por perfil conferidas.",
+      "desempenho": "Filtro igual ao medido antes (0,027 s contra 0,44 s com 40 mil cortes); guardar e enviar ganham uma consulta, avaliada por leitura.",
+      "qualidade": "Funcao curta, origem e destino explicitos; radiografias e imagens sem serie testadas.",
+      "testes": "12 passam; sem a mudanca, 11 falham; tirar cada protecao tambem faz testes falharem.",
+      "regressoes": "323 testes ligados passam; painel e fila batem."
+    },
+    "achados": [
+      "Menor: agrupar a tomografia tambem na lista do professor.",
+      "Menor: rever a limpeza dos dados do envio ao enviar a sugestao.",
+      "Menor: duas fichas no mesmo exame ainda sao possiveis (RDX-073).",
+      "Menor: enviar muda o destino de cortes ja retirados, que seguem desativados.",
+      "Menor: total de cortes conta a serie toda."
+    ],
+    "quando": "2026-12-28T05:08:06+00:00"
   }
 ]
