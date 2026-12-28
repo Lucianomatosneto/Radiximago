@@ -46,8 +46,9 @@ export function sorteio(semente: number) {
 
 export interface Boca { valores: Float32Array; certo: Uint8Array; exame: Tamanho3d; espacamento: [number, number, number]; marcas: MarcasDoDente; tubo: Tubo; voxels: number; marcar: (semente: number, erro: number) => MarcasDoDente }
 
-/** `erro`: quantos voxels a mao erra em cada ponto. `mm`: o voxel de verdade */
-export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7 }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number } = {}): Boca {
+/** `erro`: quantos voxels a mao erra em cada ponto. `mm`: o voxel de verdade. `pino`: metal na polpa e no
+ *  canal. `polpa`: a largura da camara, em partes da do dente */
+export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7, pino = false, polpa = 0.32 }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number; pino?: boolean; polpa?: number } = {}): Boca {
   const f = FORMAS[tipo]
   const T = TONS[osso]
   const exame = { colunas: Math.round(42 / mm), linhas: Math.round(26 / mm), cortes: Math.round(30 / mm) }
@@ -92,14 +93,14 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
       const xd = x - qual * contato
       if (d <= 0) {
         if (qual === 0) { certo[p] = 1; voxels++ }
-        const camara = h > f.furca + 1 && h > f.colo - 4 && h < f.colo + 3 && Math.hypot(xd / (naTabela(f.md, h) * 0.32), y / (naTabela(f.vl, h) * 0.32)) < 1
+        const camara = h > f.furca + 1 && h > f.colo - 4 && h < f.colo + 3 && Math.hypot(xd / (naTabela(f.md, h) * polpa), y / (naTabela(f.vl, h) * polpa)) < 1
         const u = f.furca > 0 ? Math.min(1, h / f.furca) : 0
         const canal = h > 1 && h < Math.max(f.furca + 1.5, f.colo - 3) && canais.some(([a, b], q) => {
           const r = f.raizes[q]
           return Math.hypot(xd - (r ? a + u * (r.de[0] - a) : 0), y - (r ? b + u * (r.de[1] - b) : 0)) < 0.4
         })
         const esmalte = Math.min(1.2, 0.3 * (h - f.colo))
-        tom = camara || canal ? T.polpa : h > f.colo && (d > -esmalte || h > f.altura - 1.8) ? T.esmalte : T.dentina
+        tom = camara || canal ? (pino ? 8000 : T.polpa) : h > f.colo && (d > -esmalte || h > f.altura - 1.8) ? T.esmalte : T.dentina
       } else {
         if (d < 0.3 && h < f.colo - 1.5) tom = T.ligamento
         if (tom === T.osso || tom === T.ligamento) tom += 220 * Math.sin(i * mm * 2.1 + k * mm * 0.7) * Math.sin(j * mm * 2.3 - i * mm * 0.5) * Math.sin(k * mm * 1.9 + j * mm * 0.6)

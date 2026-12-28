@@ -423,24 +423,35 @@ function ligarAoMiolo(p: Voxel, miolo: number[], sementes: Uint8Array, pode: (i:
 
 /** ate onde se procura a borda em volta de um dos quatro lados, em partes da largura do dente ali */
 const PERTO_DO_LADO = 0.3
+/** o vao entre dois dentes e mais escuro que esta parte do tom da dentina; o canal, borrado, nao chega la */
+const VAO = 0.65
 /** o clique a ate tantos voxels da borda fica como esta */
 const ERRO_NORMAL = 2
 /** queda de tom, em dois voxels, que ja e a borda do dente, e nao o contato com o vizinho */
 const QUEDA_DA_BORDA = 28
 
-/** O tom da dentina deste dente: o do meio, entre os do miolo da forma. A polpa e o esmalte sao minoria. */
+/** quanto o tom de um tecido varia em volta do dele, com o grao */
+const VARIA = 8
+/** acima disto pode ser metal, que enche o fim da escala */
+const METAL = 240
+/** um tecido com menos que esta parte do que mais aparece no miolo nao e a dentina */
+const MINORIA = 0.4
+/** O tom da dentina deste dente: entre os tons que mais se repetem no miolo da forma, o mais claro.
+ *  O meio deles nao serve: a polpa do dente jovem, ou um pino, pode ocupar metade da raiz. */
 function tomDaDentina(forma: Forma, tons: Uint8Array, c: Caixa3d, e: Mm): number {
   const quantos = new Uint32Array(256)
-  let total = 0
-  // um a cada dois, nas tres direcoes: e so uma mediana
+  // um a cada dois, nas tres direcoes: basta para contar
   for (let k = 0; k < c.cortes; k += 2) for (let j = 0; j < c.linhas; j += 2) for (let x = 0; x < c.colunas; x += 2) {
     if (forma.lado([(c.coluna + x) * e[0], (c.linha + j) * e[1], (c.corte + k) * e[2]]) !== DENTRO) continue
     quantos[tons[x + c.colunas * (j + c.linhas * k)]]++
-    total++
   }
-  let tom = 0
-  for (let soma = quantos[0]; soma < total / 2; soma += quantos[tom]) tom++
-  return tom
+  const perto = Array.from({ length: METAL + 1 }, (_, tom) => quantos.subarray(Math.max(0, tom - VARIA), tom + VARIA + 1).reduce((s, v) => s + v, 0))
+  const maior = perto.reduce((s, v) => Math.max(s, v))
+  for (let tom = METAL; tom > 0; tom--) {
+    const pico = perto.slice(Math.max(0, tom - VARIA), tom + VARIA + 1).every((v) => v <= perto[tom])
+    if (pico && perto[tom] >= MINORIA * maior) return tom
+  }
+  return 0
 }
 
 /** Os quatro lados sao um guia (RDX-206): um clique 4 voxels para dentro tirava ate um terco da
@@ -469,11 +480,15 @@ function ladosNaBorda(m: MarcasDoDente, daDentina: number, tons: Uint8Array, noT
       const [antes, aqui, depois] = [perfil[i - 1], perfil[i], perfil[i + 1]]
       if (antes === null || aqui === null || depois === null) continue // fora da linha escudo
       const [atras, adiante] = [perfil.slice(i - 3, i), perfil.slice(i + 1, i + 4)].map((v) => v.filter((x) => x !== null))
-      // O tom cai e volta antes do clique: e o canal ou a polpa, com a dentina dos dois lados. So e um
-      // vao entre dois dentes, com o clique ja no vizinho, se antes dele vem o esmalte
-      const voltou = perfil.slice(i + 1, longe + 1).some((v) => v !== null && v >= daDentina - BORDA)
-      const temEsmalte = perfil.slice(0, i).some((v) => v !== null && v >= daDentina + BORDA)
-      if (voltou && !temEsmalte) continue
+      // Para dentro do clique, so vale se ele esta mesmo fora do dente. Se o tom volta ao da dentina
+      // antes dele, e o canal, a polpa ou um pino. A nao ser que haja um vao fundo depois do
+      // esmalte: ai o clique ja esta no dente vizinho
+      const ateOClique = perfil.slice(i + 1, longe + 1).map((v) => v ?? 0)
+      const volta = ateOClique.findIndex((v, k) => v >= daDentina - BORDA && ateOClique.slice(0, k + 1).some((x) => x < daDentina - BORDA))
+      if (ateOClique.some((v) => v >= daDentina - BORDA)) {
+        const temEsmalte = perfil.slice(0, i).some((v) => v !== null && v >= daDentina + BORDA)
+        if (volta < 0 || !temEsmalte || Math.min(...ateOClique.slice(0, volta)) > VAO * daDentina) continue
+      }
       // a borda desce abaixo do tom de dentro; do esmalte para a dentina (a do vizinho, ali) nao e borda
       const queda = Math.min(...adiante) < daDentina - QUEDA_DA_BORDA && antes - depois >= QUEDA_DA_BORDA ? antes - depois : 0
       // dois dentes encostados: o vale raso entre os dois esmaltes. Vale fundo e um vao, e a borda vem antes

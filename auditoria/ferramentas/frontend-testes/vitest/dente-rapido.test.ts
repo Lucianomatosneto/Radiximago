@@ -246,6 +246,28 @@ describe('dente rápido na boca sintética', () => {
     }
   }, 120_000)
 
+  // 2a revisao do PR 788: a borda de um pino de metal, ou da polpa larga do dente jovem, tambem e de
+  // dentro do dente. O pior caso caia de 0,89 para 0,15
+  it.each([['pino de metal', { pino: true }, 0.7], ['polpa larga', { polpa: 0.55 }, 0.74]] as const)('dente com %s: o ponto não é levado para dentro', (_, mais, minimo) => {
+    for (const tipo of ['incisivoSuperior', 'preMolarInferior', 'molarInferior'] as const) for (const osso of ['comum', 'parecido'] as const) {
+      const b = boca(tipo, { osso, grao: 150, semente: 31, inclina: [0.2, -0.3], ...mais })
+      const { coroa, mesial } = b.marcas
+      const { ponta } = comoNaTela(b)
+      for (const v of [0.25, 0.4, 0.5]) {
+        const marcas = ladosNoMesmoCorte(b, b.marcas, Math.round(coroa.corte + (ponta - coroa.corte) * v) - mesial.corte)
+        const caso = `${tipo}, osso ${osso}, altura ${v}`
+        const certo = dice(b, calcularDente(pedidoDe(b, marcas)))
+        expect(certo, caso).toBeGreaterThan(v === 0.25 ? 0.85 : minimo)
+        if (v !== 0.25) continue
+        // 2 voxels errado, para dentro e para fora
+        for (const erro of [2, -2]) for (const [lado, eixo, sinal] of [['mesial', 'coluna', 1], ['distal', 'coluna', -1], ['vestibular', 'linha', -1]] as const) {
+          const r = calcularDente(pedidoDe(b, { ...marcas, [lado]: { ...marcas[lado], [eixo]: marcas[lado][eixo] + sinal * erro } }))
+          expect(Math.abs(dice(b, r) - certo), `${caso}, ${lado} ${erro}`).toBeLessThan(0.05)
+        }
+      }
+    }
+  }, 120_000)
+
   // o esmalte continua no do dente vizinho, sem borda, e ia para ele: faltavam ate 19% da coroa
   it.each(TIPOS)('%s encostado nos vizinhos: a coroa sai com o esmalte dos lados, e sem o do vizinho', (tipo) => {
     for (const inclina of [[0.1, -0.15], [0.1, -0.4], [0.1, 0.4]] as [number, number][]) {
