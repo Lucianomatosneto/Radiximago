@@ -28,7 +28,7 @@ export default function SeletorIdioma() {
   }
 
   return (
-    <div className="inline-flex items-center gap-0.5 rounded-full border border-white/20 bg-black/60 p-0.5 text-xs shadow-lg backdrop-blur-md">
+    <div className="inline-flex items-center gap-0.5 rounded-full border border-white/20 bg-black/70 p-0.5 text-xs shadow-lg backdrop-blur-md">
       {IDIOMAS_SUPORTADOS.map((idioma) => (
         <button
           key={idioma}
@@ -37,7 +37,7 @@ export default function SeletorIdioma() {
           disabled={pendente}
           aria-current={idioma === idiomaAtual}
           className={`rounded-full px-2.5 py-1 font-medium transition-colors disabled:opacity-60 ${
-            idioma === idiomaAtual ? 'bg-white text-black' : 'text-slate-300 hover:text-white'
+            idioma === idiomaAtual ? 'bg-white text-black' : 'text-[#cbd5e1] hover:text-white' /* fixo: a caixa e escura tambem no tema claro */
           }`}
         >
           {t(idioma)}
