@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-177"
   ],
@@ -15,7 +15,7 @@
     "Textos nos 4 idiomas"
   ],
   "responsavel": "Rodada Radix 2026-12-27 20h",
-  "reservada_em": "2026-12-28T02:33:36+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -36,6 +36,11 @@
       "quando": "2026-12-28T02:33:36+00:00",
       "quem": "Rodada Radix 2026-12-27 20h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-28T02:56:15+00:00",
+      "quem": "Rodada Radix 2026-12-27 20h",
+      "o_que": "em_testes: PR 763, ramo tarefa/rdx-178-telas-dente-rapido; bancada com motor real passou aqui"
     }
   ]
 }
