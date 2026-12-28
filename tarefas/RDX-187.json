@@ -1,0 +1,27 @@
+{
+  "id": "RDX-187",
+  "titulo": "Dente rapido: ajustes menores das revisoes dos PRs 762 e 763",
+  "descricao": "Achados menores, sem perda de dados: (1) a recusa 'Voce pintou neste dente' sai seguida de 'Nao deu para confirmar', que a contradiz; (2) teste para resposta perdida seguida de 422; (3) desfazer sem resposta e lembrado para todas as estruturas juntas; (4) se o anterior saiu e a leitura seguinte falha, dizer; (5) Ctrl+Z depois de gravacao sem resposta tira o ultimo ponto, e nao o dente; (6) estrutura renomeada perde a lembranca da gravacao; (7) testes do caminho do ponto de dentro. Detalhe nos registros de revisao.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Cada item corrigido com teste, ou descartado com motivo"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T04:03:25+00:00",
+      "quem": "Rodada Radix 2026-12-27 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
