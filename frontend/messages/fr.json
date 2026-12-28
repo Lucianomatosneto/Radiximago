@@ -3038,8 +3038,9 @@
       "publicar": "Publier {nome} dans le fonds",
       "publicarDica": "Publier {nome} dans le fonds officiel (tout le monde le voit) ; votre copie personnelle est conservée",
       "publicando": "publication…",
-      "publicadoOk": "'{nome}' publiée dans le fonds ({total})",
-      "cor": "Couleur du 3D",
+      "publicadoOk": "« {nome} » publiée dans le fonds ({total})",
+      "cor": "Couleur de la 3D",
+      "corOutra": "Choisir une autre couleur",
       "corBranca": "Blanche",
       "corDaPintura": "Celle de la peinture"
     },

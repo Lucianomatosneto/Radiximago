@@ -36,10 +36,14 @@ async function cores(page: Page) {
     x.drawImage(img, 0, 0)
     const { data } = x.getImageData(0, 0, img.width, img.height)
     const em = (i: number) => [data[i], data[i + 1], data[i + 2]]
+    // so o miolo: na borda, a estrutura se mistura com o fundo, e ate um dente chapado teria escuro (RDX-188)
+    const daEstrutura = (x: number, y: number) => x >= 0 && y >= 0 && x < img.width && y < img.height && Math.max(...em(4 * (y * img.width + x))) >= 60
+    const MARGEM = 6
+    const noMiolo = (i: number) => { const [x, y] = [(i / 4) % img.width, Math.floor(i / 4 / img.width)]; return [[MARGEM, 0], [-MARGEM, 0], [0, MARGEM], [0, -MARGEM]].every(([dx, dy]) => daEstrutura(x + dx, y + dy)) }
     let [clara, escura, total, estourados] = [0, 255, 0, 0]
     for (let i = 0; i < data.length; i += 4) {
       const maior = Math.max(...em(i))
-      if (maior < 60) continue
+      if (maior < 60 || !noMiolo(i)) continue
       total += 1
       if (Math.min(...em(i)) >= 254) estourados += 1
       clara = Math.max(clara, maior)

@@ -190,7 +190,7 @@ describe('estrutura em 3D', () => {
       const montagens = cena.mostrar.mock.calls.length
       fireEvent.click(screen.getByRole('button', { name: 'A da pintura' }))
       expect(cena.cor).toHaveBeenLastCalledWith('#e69f00')
-      fireEvent.change(screen.getByLabelText('Cor do 3D', { selector: 'input' }), { target: { value: '#00ff00' } })
+      fireEvent.change(screen.getByLabelText('Escolher outra cor'), { target: { value: '#00ff00' } })
       expect(cena.cor).toHaveBeenLastCalledWith('#00ff00')
       expect(cena.mostrar).toHaveBeenCalledTimes(montagens)
       // continua a escolhida ao atualizar
@@ -202,6 +202,23 @@ describe('estrutura em 3D', () => {
       montarTela(<Estrutura3d curationId={1} nome="Canal radicular 36" onFechar={() => undefined} />)
       await screen.findByText('Superfície com 1234 triângulos')
       expect(cena.cor).toHaveBeenLastCalledWith('#e69f00')
+    })
+
+    // RDX-188
+    it('os dados chegam antes da cena: a cor e o 3D entram quando ela fica pronta', async () => {
+      let abrirCena!: () => void
+      const espera = new Promise<void>((ok) => { abrirCena = ok })
+      vi.resetModules()
+      vi.doMock('../../../../frontend/src/components/segmentacao/cena3dEstrutura', async () => { await espera; return { criarCena3dEstrutura: () => cena } })
+      servidorFalso({ 'GET /segmentacoes/ficha/1/estrutura3d?*': { corpo: DADOS } })
+      montarTela(<Estrutura3d curationId={1} nome="Dente 36" onFechar={() => undefined} />)
+      expect(await screen.findByRole('group', { name: 'Cor do 3D' })).toBeTruthy() // os dados ja estao na tela
+      expect(cena.cor).not.toHaveBeenCalled()
+      expect(cena.mostrar).not.toHaveBeenCalled()
+      abrirCena()
+      await screen.findByText('Superfície com 1234 triângulos')
+      expect(cena.cor).toHaveBeenLastCalledWith('#f2efe6')
+      expect(cena.cor.mock.invocationCallOrder[0]).toBeLessThan(cena.mostrar.mock.invocationCallOrder[0])
     })
 
     // RDX-178: a janela abre sozinha, com o foco ainda atras. A Estacao trocava de ferramenta por baixo
