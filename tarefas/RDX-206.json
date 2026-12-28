@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Nos exames artificiais, ponto 4 voxels para dentro muda a area da raiz em no maximo 15%; esmalte da coroa do molar inteiro acima dos lados; sem piora nos MINIMO atuais; no exame real, 90% ou mais nos cortes 137, 142, 146 e 150 do dente 11"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Conversa viva 2026-12-28",
+  "reservada_em": "2026-12-28T16:12:40+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-28T15:58:14+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "planejada: teste do Luciano na v212, 28/12; pacote unico, reversivel"
+    },
+    {
+      "quando": "2026-12-28T16:12:40+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
