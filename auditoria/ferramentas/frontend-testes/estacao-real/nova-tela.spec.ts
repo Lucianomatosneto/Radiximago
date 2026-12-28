@@ -84,3 +84,28 @@ test('RDX-038: imagem com 65% da tela, e trocar de tela não perde nada', async 
   await semDeformar(page, '1280 x 720')
   await foto(page, 'rdx-038-1280x720')
 })
+
+// RDX-095: no celular, o painel ao lado deixava os quadros com uns 80 px
+test('no celular, o painel fica embaixo e a imagem usa a largura toda', async ({ page }) => {
+  await abrir(page)
+  await trocar(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  const [quadros, painel] = [page.locator('[data-estacao] > main'), page.getByRole('complementary', { name: 'Painel de ajustes' })]
+  if (!(await painel.isVisible())) await page.locator('[data-modo="ver"]').click()
+  await expect(painel).toBeVisible()
+  const [q, p] = [(await quadros.boundingBox())!, (await painel.boundingBox())!]
+  expect(q.width).toBeGreaterThan(300)
+  expect(q.height).toBeGreaterThan(280)
+  expect(p.y).toBeGreaterThanOrEqual(q.y + q.height)
+  expect(p.height).toBeGreaterThan(200)
+  await semDeformar(page, 'celular com painel')
+  await foto(page, 'rdx-095-celular')
+  // sem o painel, a imagem fica com o lugar dele, e o rodape continua no fim
+  await page.keyboard.press('p')
+  await expect(painel).toBeHidden()
+  await expect.poll(async () => (await quadros.boundingBox())!.height).toBeGreaterThan(q.height + 200)
+  await semDeformar(page, 'celular sem painel')
+  const rodape = (await page.getByRole('contentinfo').boundingBox())!
+  expect(rodape.y + rodape.height).toBeLessThanOrEqual(844)
+  expect(rodape.height).toBeLessThan(40)
+})

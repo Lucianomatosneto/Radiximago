@@ -3044,12 +3044,12 @@
       "corDaPintura": "Celle de la peinture"
     },
     "limiar": {
-      "titulo": "Densité (HU)",
-      "dica": "Dans la zone peinte de « {nome} », le volume ne compte que les voxels dont la densité (HU) est dans cette plage. La peinture ne change pas.",
+      "titulo": "Densité (UH)",
+      "dica": "Dans la zone peinte de « {nome} », le volume ne compte que les voxels dont la densité (UH) est dans cette plage. La peinture ne change pas.",
       "min": "Minimum",
       "max": "Maximum",
       "osso": "Os",
-      "ossoDica": "Plage typique os/dent (300 à 3071 HU)",
+      "ossoDica": "Plage typique os/dent (300 à 3071 UH)",
       "aplicar": "Appliquer au volume",
       "aplicando": "Application…",
       "semFiltro": "Sans filtre",
@@ -3057,7 +3057,7 @@
       "volume": "Volume",
       "calculando": "calcul…",
       "cm3": "{cm3, number} cm³",
-      "faltaFaixa": "Renseignez le minimum et le maximum (HU), ou utilisez « Sans filtre ».",
+      "faltaFaixa": "Renseignez le minimum et le maximum (UH), ou utilisez « Sans filtre ».",
       "minMaior": "Le minimum ne peut pas être supérieur au maximum."
     },
     "fundo": {
@@ -4664,7 +4664,7 @@
       "ferramentas": {
         "titulo": "Mesurer, c’est juste choisir et cliquer",
         "texto": "Dans la barre de gauche : distance, angle, densité (UH), aire, rectangle et flèche. L’astuce sous l’écran explique chacun. Les mesures apparaissent dans la liste du panneau et peuvent être effacées.",
-        "textoNovaTela": "Choisissez le mode Mesurer, en haut. La barre de gauche affiche alors distance, angle, densité (HU), surface, rectangle et flèche. L'aide en bas de l'écran explique chaque outil, et la liste des mesures se trouve dans le panneau."
+        "textoNovaTela": "Choisissez le mode Mesurer, en haut. La barre de gauche affiche alors distance, angle, densité (UH), aire, rectangle et flèche. L'aide en bas de l'écran explique chaque outil, et la liste des mesures se trouve dans le panneau."
       },
       "painel": {
         "titulo": "Le panneau de droite ajuste l’image",
@@ -5340,7 +5340,7 @@
       },
       "medir": {
         "nome": "Mesurer",
-        "dica": "Mesures, étalonnage, densité, surfaces et profil"
+        "dica": "Mesures, étalonnage, densité, aires et profil"
       },
       "reconstruir": {
         "nome": "Reconstruire",
