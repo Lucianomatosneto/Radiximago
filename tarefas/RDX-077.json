@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "causa identificada com medicao; travamento reduzido ou justificado; tempos registrados mesmo quando o teste reprova"
@@ -22,6 +22,11 @@
       "quando": "2026-12-23T14:17:31+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-28T05:37:38+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "planejada: clara e com criterio"
     }
   ]
 }
