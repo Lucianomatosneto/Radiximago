@@ -1,0 +1,27 @@
+{
+  "id": "RDX-199",
+  "titulo": "Dente rapido: falta tinta no meio do dente e na raiz em exame real",
+  "descricao": "Teste do Luciano na versao 211 (28/12/2026), dente 11 inclinado, escudo nos cortes 111 a 192, os 4 lados marcados todos no corte 131. Coroa boa, mas nos cortes 142, 150 e 165 faltam a parte da frente e o lado palatino; 3D com saliencias e lascas. Pontos a mais (3 'Dentro' no corte 150) so mudaram perto do ponto (245 para 328 pontos; 142 e 165 iguais) e viraram caroco. Apice estimado nos cortes 173 a 188. Conta em frontend/src/lib/denteRapido.ts.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Exame artificial com dente inclinado e os 4 lados no mesmo corte reproduz a falta e passa a sair inteiro; ponto a mais corrige tambem os cortes vizinhos, de forma gradual; testes que falham sem a correcao; os testes atuais continuam passando"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-28T13:36:41+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
