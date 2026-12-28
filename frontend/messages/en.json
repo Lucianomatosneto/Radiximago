@@ -3207,6 +3207,8 @@
       "salvando": "Saving…",
       "cancelar": "Cancel",
       "tracoACaminho": "A stroke is still being saved. Wait a moment and rename again.",
+      "valeu": "The answer was lost on the way, but the change was saved: “{de}” is now called “{nome}”.",
+      "sumiu": "“{de}” is no longer in this exam. Another tab or person may have renamed or deleted it. Check the list.",
       "aguarde": "Renaming the structure. Please wait a moment."
     },
     "carregandoLista": "Loading this exam’s structures…",

@@ -3207,6 +3207,8 @@
       "salvando": "Salvando…",
       "cancelar": "Cancelar",
       "tracoACaminho": "Um traço ainda está sendo salvo. Espere um instante e troque o nome de novo.",
+      "valeu": "A resposta se perdeu no caminho, mas a troca valeu: “{de}” agora se chama “{nome}”.",
+      "sumiu": "“{de}” não está mais neste exame. Outra aba ou pessoa pode ter mudado o nome dela ou a apagado. Confira a lista.",
       "aguarde": "Trocando o nome da estrutura. Aguarde um instante."
     },
     "carregandoLista": "Carregando as estruturas deste exame…",
