@@ -13,6 +13,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { soltarObservadores } from './apoio/ohif'
 
 const SCRIPT = readFileSync(resolve(__dirname, '../../../../ohif/app-config.template.js'), 'utf8')
 
@@ -87,6 +88,7 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/viewer')
 })
 afterEach(() => {
+  soltarObservadores()
   vi.useRealTimers()
   document.body.innerHTML = ''
   delete (window as unknown as { services?: unknown }).services

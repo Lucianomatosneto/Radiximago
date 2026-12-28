@@ -5,11 +5,13 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { soltarObservadores } from './apoio/ohif'
 
 const SCRIPT = readFileSync(resolve(__dirname, '../../../../ohif/app-config.template.js'), 'utf8')
 const ID = 'RADIX-0A1B2C3D4E5F60718293'
 
 afterEach(() => {
+  soltarObservadores()
   vi.useRealTimers()
   document.body.innerHTML = ''
 })

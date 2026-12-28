@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { soltarObservadores } from './apoio/ohif'
 
 const SCRIPT = readFileSync(resolve(__dirname, '../../../../ohif/app-config.template.js'), 'utf8')
 
@@ -49,6 +50,7 @@ const escondido = (el: Element | null) => {
 }
 
 afterEach(() => {
+  soltarObservadores()
   vi.useRealTimers()
   document.head.innerHTML = ''
   document.body.innerHTML = ''

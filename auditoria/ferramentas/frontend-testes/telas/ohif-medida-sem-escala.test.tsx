@@ -13,6 +13,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { soltarObservadores } from './apoio/ohif'
 
 const SCRIPT = readFileSync(resolve(__dirname, '../../../../ohif/app-config.template.js'), 'utf8')
 
@@ -46,6 +47,7 @@ function carregarScript() {
 }
 
 afterEach(async () => {
+  soltarObservadores()
   // o script vigia a pagina: esvazia-la marca um tempo. Com o relogio de verdade
   // ja de volta, ele batia depois do fim do teste ("document is not defined")
   document.body.innerHTML = ''
