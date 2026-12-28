@@ -3101,7 +3101,8 @@
       "jaEstava": "“{nome}” ya estaba pintada así. Nada cambió.",
       "desfazer": "Deshacer “{nome}” ({n, plural, one {# corte} other {# cortes}})",
       "desfeita": "“{nome}” volvió a como estaba antes.",
-      "naoTinhaEntrado": "La grabación de “{nome}” no había entrado: no hay nada que deshacer.",
+      "nadaADesfazer": "No hay ninguna grabación de “{nome}” que deshacer.",
+      "mudouDepois": "La pintura cambió después. No se deshizo nada.",
       "duvida": "No se pudo confirmar si la pintura se guardó. Revise los cortes y, si falta, inténtelo de nuevo: repetir no duplica nada."
     },
     "denteRapido": {

@@ -3101,7 +3101,8 @@
       "jaEstava": "“{nome}” was already painted this way. Nothing changed.",
       "desfazer": "Undo “{nome}” ({n, plural, one {# slice} other {# slices}})",
       "desfeita": "“{nome}” is back to how it was.",
-      "naoTinhaEntrado": "“{nome}” had not been saved: there is nothing to undo.",
+      "nadaADesfazer": "There is no saved “{nome}” to undo.",
+      "mudouDepois": "The painting changed afterwards. Nothing was undone.",
       "duvida": "It was not possible to confirm whether the painting was saved. Check the slices and, if it is missing, try again: repeating does not duplicate anything."
     },
     "denteRapido": {

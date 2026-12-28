@@ -2207,6 +2207,26 @@ describe('nos quadros da Estação', () => {
       await waitFor(() => expect(selo()).toMatch(/^Salvo às/))
     })
 
+    it('RDX-187: trocar o nome da estrutura leva junto o "Desfazer" da semente', async () => {
+      let nome = 'Dente'
+      let gravou = false
+      await marcarESementes({
+        'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens: gravou ? [{ ...SEG, id: 100, nome, dente: null, plano: 'axial', corte: 10 }] : [] } }),
+        'POST /segmentacoes-pessoais/ficha/1/lote': (p) => { gravou = true; return (aceita as (q: typeof p) => { corpo: unknown })(p) },
+        'PUT /segmentacoes-pessoais/ficha/1/estrutura-nome': () => { nome = 'Raiz'; return { corpo: { nome, cortes: 1 } } },
+      })
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      clicarEm('Aceitar')
+      expect(await screen.findByRole('button', { name: /^Desfazer “Dente”/ })).toBeTruthy()
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Trocar o nome de Dente' }) as HTMLButtonElement).disabled).toBe(false))
+      clicarEm('Trocar o nome de Dente')
+      const campo = screen.getByRole('textbox', { name: 'Novo nome de Dente' })
+      fireEvent.change(campo, { target: { value: 'Raiz' } })
+      fireEvent.submit(campo)
+      expect(await screen.findByRole('button', { name: /^Desfazer “Raiz”/ })).toBeTruthy()
+    })
+
     it('RDX-146: "Desfazer" que desiste antes de enviar não muda o selo', async () => {
       const s = await marcarESementes({ 'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': { corpo: {} } })
       clicarEm('Crescer em 3D')

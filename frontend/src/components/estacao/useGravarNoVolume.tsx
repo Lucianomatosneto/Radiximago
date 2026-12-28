@@ -50,6 +50,8 @@ interface Enviada {
   antes?: Map<number, Segmentacao>
   /** o que foi mandado nessa tentativa */
   enviados?: CorteDaRegiao[]
+  /** entrou, com certeza: corte que falta agora foi a pessoa que apagou */
+  entrou?: boolean
 }
 export interface ParaGravar extends Enviada {
   regiao: Regiao3d
@@ -161,18 +163,26 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
   }
 
   /** os cortes que uma gravacao sem resposta chegou a mudar */
-  async function oQueEntrou({ exame, estrutura: { nome }, antes, enviados = [] }: Enviada): Promise<CorteDoLote[]> {
+  async function oQueEntrou({ exame, estrutura: { nome }, antes, enviados = [], entrou }: Enviada): Promise<CorteDoLote[]> {
     const { largura, altura } = tamanhoDaMascara(exame.colunas, exame.linhas)
     const itens: CorteDoLote[] = []
+    let faltou = false
     const depois = await insistir(() => pinturasDe(nome))
     for (const { corte, mascara } of enviados) {
       const [era, esta] = [antes?.get(corte), depois.get(corte)]
-      if (!esta || esta.mascara === era?.mascara) continue
+      if (!esta || esta.mascara === era?.mascara) {
+        faltou ||= !!entrou && !(era && await ehSoma(era.mascara, era.mascara, mascara, largura, altura)) // ja estava tudo pintado antes
+        continue
+      }
       if (!(await ehSoma(esta.mascara, era?.mascara, mascara, largura, altura))) { // tem traco da pessoa
         pintouDepois.current.add(chaveDaEstrutura(nome))
         return []
       }
       itens.push({ id: esta.id, versao: esta.atualizado_em ?? '', anterior: era?.mascara ?? null })
+    }
+    if (faltou && itens.length > 0) { // apagou um corte inteiro, e deixou os outros
+      pintouDepois.current.add(chaveDaEstrutura(nome))
+      return []
     }
     return itens
   }
@@ -265,26 +275,30 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
     }
     desfezSemResposta.current.delete(chave)
     duvidas.current.delete(chave)
-    if (itens.length > 0) gravadas.current.set(chave, { itens, enviada: { exame, estrutura: previa.estrutura, antes, enviados: cortes } })
+    if (itens.length > 0) gravadas.current.set(chave, { itens, enviada: { exame, estrutura: previa.estrutura, antes, enviados: cortes, entrou: true } })
     setFeito(itens.length > 0 ? { nome, itens } : null)
     setRecado({ texto: itens.length > 0 ? t('sementes3d.gravada', { nome, n: itens.length }) : t('sementes3d.jaEstava', { nome }) })
   }
   /** `nome`: a estrutura cuja gravacao sai; sem ele, a ultima desta ferramenta */
   const desfazer = async (nome = feito?.nome) => {
     if (nome === undefined) return false
-    const duvida = duvidas.current.get(chaveDaEstrutura(nome))
+    const chave = chaveDaEstrutura(nome)
+    const duvida = duvidas.current.get(chave)
+    const largarBotao = () => setFeito((f) => (f && chaveDaEstrutura(f.nome) === chave ? null : f)) // o de outra estrutura fica
     return comATelaParada(nome, async (enviando) => {
       const itens = duvida ? await oQueEntrou(duvida) : feito?.itens ?? []
-      if (duvida && pintouDepois.current.has(chaveDaEstrutura(nome))) throw new PintouDepois(t('denteRapido.pintouDepois'))
-      if (itens.length === 0) { // ficou em duvida, e o servidor diz que nao entrou
-        duvidas.current.delete(chaveDaEstrutura(nome))
-        setFeito(null)
-        setRecado({ texto: t('sementes3d.naoTinhaEntrado', { nome }) })
+      if (duvida && pintouDepois.current.has(chave)) { largarBotao(); throw new PintouDepois(t('sementes3d.mudouDepois')) }
+      if (itens.length === 0) { // ficou em duvida, e nao esta no servidor
+        const jaDesfez = desfezSemResposta.current.delete(chave) // o Ctrl+Z de antes valeu, e so a resposta se perdeu
+        duvidas.current.delete(chave)
+        largarBotao()
+        if (jaDesfez) avisarGravadaPorFora({ ficha: curationId, camada: 'pessoal' })
+        setRecado({ texto: t(jaDesfez ? 'sementes3d.desfeita' : 'sementes3d.nadaADesfazer', { nome }) })
         return
       }
       enviando()
       await voltarAtras(nome, itens)
-      duvidas.current.delete(chaveDaEstrutura(nome))
+      duvidas.current.delete(chave)
       setRecado({ texto: t('sementes3d.desfeita', { nome }) })
     }, true)
   }

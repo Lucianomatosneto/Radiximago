@@ -385,13 +385,48 @@ describe('Dente rápido nas telas', () => {
     for (const v of seis()) await clicar(v)
     expect(await screen.findByText(/Não deu para confirmar/, {}, { timeout: 15_000 })).toBeTruthy()
     await act(async () => { expect(dente.voltar()).toBe(true) })
-    expect(await screen.findByText(entrou ? '“Dente 11” voltou ao que era antes.' : 'A gravação de “Dente 11” não tinha entrado: não há o que desfazer.')).toBeTruthy()
+    expect(await screen.findByText(entrou ? '“Dente 11” voltou ao que era antes.' : 'Não há gravação de “Dente 11” para desfazer.')).toBeTruthy()
     expect(noBanco()).toBe(0)
     expect(s.feitos()).toEqual(['lote', 'lote', 'lote', ...(entrou ? ['lote/desfazer'] : [])])
     expect(pedido()).toBe('') // os seis continuam marcados
     await waitFor(() => expect(botao('Calcular o dente').disabled).toBe(false))
     expect(gravadaPorFora({ ficha: 1, camada: 'pessoal' })?.certo).not.toBe(false)
   }, 30_000)
+
+  // revisao do PR 780
+  it('entrou na 1ª tentativa, e a repetição automática foi recusada (422): refazer deixa só o dente novo', async () => {
+    let envios = 0
+    abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => {
+      envios += 1
+      if (envios === 2) return { status: 422, corpo: { detail: 'Não coube.' } }
+      const itens = gravar(p.corpo as Lote)
+      return envios === 1 ? OCUPADO : { corpo: { itens } }
+    } } })
+    for (const v of seis()) await clicar(v)
+    expect(await screen.findByText(/^Não coube/, {}, { timeout: 10_000 })).toBeTruthy()
+    const m = b.marcas.mesial
+    await arrastar(m, { ...m, coluna: m.coluna + 2 })
+    await waitFor(() => expect(envios).toBe(3))
+    await waitFor(() => expect(noBanco()).toBe(somaDoEnvio()))
+  }, 30_000)
+
+  it('gravação e Ctrl+Z sem resposta, e os dois valeram: o Ctrl+Z seguinte diz que voltou, e o selo não fica em falha', async () => {
+    abrir({ rotas: {
+      'POST /segmentacoes-pessoais/ficha/1/lote': (p) => { gravar(p.corpo as Lote); return OCUPADO },
+      'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': (p) => { (desfaz as (q: typeof p) => unknown)(p); return OCUPADO },
+    } })
+    for (const v of seis()) await clicar(v)
+    expect(await screen.findByText(/Não deu para confirmar/, {}, { timeout: 15_000 })).toBeTruthy()
+    const livre = () => waitFor(() => expect(botao('Recomeçar').disabled).toBe(false), { timeout: 15_000 })
+    await livre()
+    await act(async () => { dente.voltar() })
+    await livre()
+    expect(noBanco()).toBe(0)
+    expect(gravadaPorFora({ ficha: 1, camada: 'pessoal' })?.certo).toBe(false)
+    await act(async () => { dente.voltar() })
+    expect(await screen.findByText('“Dente 11” voltou ao que era antes.')).toBeTruthy()
+    expect(gravadaPorFora({ ficha: 1, camada: 'pessoal' })?.certo).toBe(true)
+  }, 40_000)
 
   /** o que a tela faz ao trocar o nome: o servidor muda a versao de cada corte */
   const trocarNome = (de: string, para: string) => act(async () => {
@@ -417,6 +452,21 @@ describe('Dente rápido nas telas', () => {
     await waitFor(() => expect(s.feitos()).toEqual(['lote', 'lote/desfazer', 'lote']))
     expect((s.alteracoes().at(-1)!.corpo as Lote).nome).toBe('Incisivo')
     await waitFor(() => expect(noBanco()).toBe(somaDoEnvio()))
+  })
+
+  it('trocou o nome e apagou um corte inteiro: refazer e desfazer recusam, sem pintar o corte de novo', async () => {
+    abrir()
+    await denteProntoEFechado()
+    await trocarNome('Dente 11', 'Incisivo')
+    banco = banco.filter((_, i) => i !== 40)
+    const guardado = JSON.stringify(banco)
+    await act(async () => { dente.voltar() })
+    expect(await screen.findByText('A pintura mudou depois. Nada foi desfeito.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Desfazer/ })).toBeNull()
+    const m = b.marcas.mesial
+    await arrastar(m, { ...m, coluna: m.coluna + 2 })
+    expect(await screen.findByText(/^Você pintou neste dente depois do Dente rápido/)).toBeTruthy()
+    expect(JSON.stringify(banco)).toBe(guardado)
   })
 
   it('a troca de nome não leva os pontos para outra estrutura escolhida depois', async () => {
