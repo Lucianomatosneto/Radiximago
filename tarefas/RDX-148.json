@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Sem escala, perfil, voxel e cursor no plano do corte saem em px, ou nao aparecem; teste que falha sem a correcao"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 773,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-28T08:50:11+00:00",
       "quem": "Rodada Radix 2026-12-28 01h",
       "o_que": "em_testes: PR 773 aberto"
+    },
+    {
+      "quando": "2026-12-28T08:50:14+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "em_revisao: revisao separada pedida"
     }
   ]
 }
