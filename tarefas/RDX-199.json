@@ -5,13 +5,13 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Exame artificial com dente inclinado e os 4 lados no mesmo corte reproduz a falta e passa a sair inteiro; ponto a mais corrige tambem os cortes vizinhos, de forma gradual; testes que falham sem a correcao; os testes atuais continuam passando"
   ],
   "responsavel": "Conversa viva 2026-12-28",
-  "reservada_em": "2026-12-28T13:39:14+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-28T13:39:14+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-28T14:07:50+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "em_testes: Codigo e testes no ramo tarefa/rdx-199-dente-rapido-raiz"
     }
   ]
 }
