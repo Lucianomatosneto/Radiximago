@@ -21,5 +21,28 @@
       "Menor (por leitura): enquanto Propagar trabalha, 'Salvando…' passa na frente de um traço que falhou; o erro volta ao selo quando Propagar termina, e o aviso geral de pintura não salva continua."
     ],
     "quando": "2026-12-28T10:57:02+00:00"
+  },
+  {
+    "pr": 776,
+    "sha": "ebdc433021fdb93663c669213e667c152d38118b",
+    "autor": "Rodada Radix 2026-12-28 06h",
+    "revisor": "Agente revisor separado (PR 776)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Casos 2, 3, 4 e 5 atendidos. O caso 1 está resolvido quando a falha chega com a ferramenta aberta e o lote na tela, e a falha de uma ferramenta não é mais apagada pela outra. Mas o mesmo sintoma do caso 1 (selo preso) volta por dois caminhos novos (achado 1).",
+      "arquitetura": "lotesParados por ficha, camada e ferramenta é o desenho certo e fica em pinturaPendente.ts, junto do que já existe. Falta ligar a marca à existência do lote na tela: ela é criada mesmo sem dono.",
+      "seguranca": "Li a mudança em frontend/src: sem rota, permissão, dado pessoal, segredo ou campo novo guardado no navegador.",
+      "desempenho": "Um Map pequeno e uma consulta a duas chaves por desenho da tela. Conferido por leitura; não medi tempo.",
+      "qualidade": "Código claro e comentado, e semDirecao nos 4 idiomas. Falha no tratamento de erro tardio: o fim de comATelaParada marca 'parado' sem conferir se a ferramenta ainda está aberta ou com aquele lote.",
+      "testes": "Executei os 5 arquivos alterados mais os de vitest/pintura (9 arquivos, 324 passaram), tsc sem erro e a bancada real escala.spec.ts (4 passaram). Nesta versão retirei 5 partes novas: 3 fizeram teste falhar (falha por ferramenta, limpeza ao fechar, hora da saída do anterior) e 2 não (achado 2). As demais correções foram retiradas uma a uma na versão anterior, e os testes falharam. Duas sondas temporárias mostraram o achado 1. Não rodei a suíte inteira nem testei no sistema publicado.",
+      "regressoes": "Há regressão: uma falha tardia, que antes saía na gravação seguinte, agora fica no selo por cima de tudo o que for salvo depois. Nos testes executados, escala, pintura separada, sementes e dente rápido continuaram passando após a junção com a redesign-ui (PR 775)."
+    },
+    "achados": [
+      "IMPEDE A INTEGRAÇÃO: o selo fica preso em 'Não foi salvo' quando a falha chega depois de a ferramenta largar o lote. Dois caminhos: (a) com o dente rápido gravando, a pessoa escolhe outra estrutura na lista, ou clica em '+ Criar' (selecionar e escolherEstrutura, em PintorSegmentacao.tsx, não conferem 'gravando'); largarGravacao roda antes da falha e não acha nada para limpar; (b) com a gravação a caminho, a tela da pintura é fechada, ou a série é trocada (PinturaNosQuadros usa key={serie}); a limpeza do fechamento roda antes, e a falha chega depois. Nas duas sondas (hooks reais, servidor simulado que recusa com 422), lotesParados ficou marcado sem 'Tentar de novo' na tela, continuou marcado ao reabrir e também depois de avisarGravadaPorFora. No dente, Recomeçar não limpa, porque só desiste se houver porGravar. Só sai se a mesma ferramenta gravar, se a semente crescer outra prévia (no caso dela) ou ao fechar a tela de novo. Antes deste PR, a gravação seguinte tirava o aviso; agora 'parado' vence todas, e o selo passa a desmentir traços que foram salvos. Sugestão: ao receber a falha, só marcar como parado se a ferramenta ainda estiver aberta e com aquele lote na tela; senão, registrar a falha comum, que a próxima gravação substitui. Incluir teste dos dois caminhos.",
+      "Falta teste (não é erro de funcionamento): retirei 'l.parado ||' do PintorSegmentacao.tsx, que faz a falha do lote valer mesmo com um traço salvo depois, e os testes RDX-146 de dente-rapido e pintor-segmentacao continuaram passando. O mesmo ao retirar a regra de o traço que falhou passar na frente do 'Salvando…' de Propagar. São as duas promessas novas do selo na tela; os testes atuais conferem só gravadaPorFora.",
+      "Menor (por leitura): 'Desfazer' sem resposta ainda marca a falha comum. Se depois a pessoa cresce outra prévia da semente, o botão Desfazer some e o 'Não foi salvo' fica até a próxima gravação. Já era assim antes do PR.",
+      "Menor (por leitura): ao refazer o dente, a saída do anterior atualiza a hora do selo enquanto o novo ainda está a caminho, então o selo pode dizer 'Salvo às…' por instantes. O painel da ferramenta mostra 'Salvando…'. Antes o selo também não mostrava o lote a caminho, mas a hora não mudava."
+    ],
+    "quando": "2026-12-28T11:06:35+00:00"
   }
 ]
