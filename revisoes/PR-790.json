@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 790,
+    "sha": "b43320024ea4b253eceba12b6e5c84a207163fc7",
+    "autor": "Conversa viva 2026-12-28",
+    "revisor": "agente revisor separado af9162f907ce46c75",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "A linha comeca por qualquer plano, so se pinta onde todas deixam e o limite aparece nos quadros; conferido no diff, nos testes de tela e na bancada com motor real.",
+      "arquitetura": "Duas colunas nulas, a mesma conta em segmentacoes_escudo.py e linhaEscudo.ts, tuboNaCaixa no lugar de contas repetidas; migracao com ida, volta e ida.",
+      "seguranca": "Nenhuma rota nova; permissoes pelo mesmo _abrir; campos novos limitados e validados.",
+      "desempenho": "Medido em 512 x 512 x 400: servidor 4,2 ms por corte axial e 32 ms no sagital; tela 3 a 5 ms por corte e volume em 0,45 s.",
+      "qualidade": "Codigo claro e erros tratados por plano; textos nos 4 idiomas.",
+      "testes": "Os novos falham sem a conta; 600 casos sorteados, tela contra servidor, sem diferenca.",
+      "regressoes": "Suites completas sem falha (2061 no servidor, 3144 nas telas) e bancada 3 de 3; pagina antiga nao apaga as linhas novas."
+    },
+    "achados": [
+      "BAIXA: nenhum teste cobre a copia das linhas novas ao publicar",
+      "BAIXA: em serie gravada em coronal ou sagital, a lista usa o nome interno do plano",
+      "BAIXA: duas janelas abertas: a ultima gravacao vale para todos os planos",
+      "INFORMATIVO: Apagar a linha numa pagina antiga apaga as de todos os planos"
+    ],
+    "quando": "2026-12-28T22:00:48+00:00"
+  }
+]
