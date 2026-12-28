@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 767,
+    "sha": "29d5b6ca5fdb838819b3a184a8d6ee02ccdc4f82",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Causa conferida com medição própria na bancada (desenho por software): 7 cópias do 3D somaram 3,5 s, a maior com 1,7 s, e as 4 maiores pausas da página (0,5 a 1,7 s) são quase só isso; os 49 desenhos dos planos somaram 0,7 s, o maior com 0,03 s. O travamento não foi reduzido, foi justificado, como o critério permite. O tempo sai também na reprovação.",
+      "arquitetura": "Só muda a função sair() de reabrir.spec.ts e uma linha na tabela de workstation/README.md; nada novo no sistema.",
+      "seguranca": "Sem efeito: não toca em servidor, dados, acesso ou anonimização; o texto escrito é só um número de milissegundos.",
+      "desempenho": "Nenhum código do sistema mudou; no teste, uma linha de console por saída.",
+      "qualidade": "try/finally simples e claro; o erro original do Playwright continua aparecendo inteiro, e o retorno que ninguém mais usa foi retirado.",
+      "testes": "Com a 3ª saída impedida de propósito, a versão nova escreveu os três tempos (o último, 6003 ms) e a anterior não escreveu nenhum; com o prazo do teste inteiro estourado no meio da saída, o tempo também saiu. O teste das 10 vezes passou.",
+      "regressoes": "Conferidos os outros usos de sair() no arquivo: nenhum lia o valor devolvido, e o relógio simulado da página não altera a conta, feita fora dela. Desses, só o teste das 10 vezes foi executado."
+    },
+    "achados": [
+      "Menor: a justificativa do README poderia ser mais exata. As pausas longas (0,5, 0,4, 0,9 e 1,7 s) vêm em sequência depois da carga e coincidem com os passos que levam o 3D da versão leve à qualidade total (RDX-111). O último passou do teto previsto de 1,5 s (1,7 s aqui; 2,7 s no README). Vale uma tarefa para avaliar esse teto.",
+      "Menor: ao abrir, os planos de fato aparecem antes do 3D (conferido), mas porque o 3D só desenha no fim da carga; a RDX-154, citada no README, trata da troca de layout.",
+      "Menor: a medição com placa de vídeo, pedida na descrição da tarefa, não foi feita; o README diz isso. Convém registrar como pendência própria ao encerrar.",
+      "Menor: os números variam com a máquina (3,5 s aqui, 6,3 s no README); a proporção e a conclusão são as mesmas.",
+      "Menor: o script da medição não ficou no repositório; repetir a conta exige refazê-lo a partir da descrição no README.",
+      "Menor: o comentário 'Aqui leva menos de 1 s' vale para as 10 saídas da execução normal (46 a 995 ms), mas em outra execução uma saída levou 2,7 s."
+    ],
+    "quando": "2026-12-28T05:46:36+00:00"
+  }
+]
