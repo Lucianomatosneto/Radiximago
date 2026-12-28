@@ -16,6 +16,7 @@ const falso = vi.hoisted(() => {
     registerUnknown: vi.fn(),
     registerLoader: vi.fn(),
     limite: vi.fn(),
+    acordarFila: vi.fn(),
     limparTexturas: vi.fn(),
     bloqueado: false,
     volumes: { aberto: { textureSets: [{}] }, semImagem: { textureSets: [] } } as Record<string, unknown>,
@@ -47,7 +48,7 @@ vi.mock('@cornerstonejs/core', () => ({
   cache: { getVolume: (id: string) => falso.volumes[id] },
   ImageVolume: { clearTextureSets: falso.limparTexturas },
   isWebGLBlocked: () => falso.bloqueado,
-  imageLoadPoolManager: { setMaxSimultaneousRequests: falso.limite },
+  imageLoadPoolManager: { setMaxSimultaneousRequests: falso.limite, startGrabbing: falso.acordarFila },
 }))
 vi.mock('@cornerstonejs/tools', () => {
   const f = falso.ferramenta
@@ -64,7 +65,7 @@ vi.mock('@cornerstonejs/tools', () => {
 vi.mock('@cornerstonejs/dicom-image-loader', () => ({ default: { init: falso.initLoader } }))
 vi.mock('@cornerstonejs/metadata', () => ({ registerDefaultProviders: falso.providers }))
 
-import { criarComAviso, pintorAberto, salvarPintura } from '../../../../frontend/src/lib/pinturaPendente'
+import { criarComAviso, criarComTraco, pintorAberto, salvarPintura } from '../../../../frontend/src/lib/pinturaPendente'
 import { FERRAMENTAS, PEDIDOS_SIMULTANEOS, MAXIMO_DE_GUARDADOS, destruirMotor, devolverMotor, navegadorDesenha, pedirMotor, porQueNaoDesenha, semAreaDeDesenho, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
 
 it('liga o motor uma vez, sem reduzir o volume, e registra as ferramentas', async () => {
@@ -232,12 +233,16 @@ it('RDX-065: com a pintura aberta os cortes cedem a internet, e mais ainda duran
     const d = { usuario: 1, ficha: 2, camada: 'pessoal' as const, id: 3 }
     const salvo = salvarPintura(d, 'm', { confirmada: null, versao: null }, () => new Promise((ok) => { responder = ok }))
     expect(limite()).toBe(1)
-    await vi.advanceTimersByTimeAsync(60_000)
+    await vi.advanceTimersByTimeAsync(10_000)
     expect(limite()).toBe(1) // nunca zero: a carga nao para
+    falso.acordarFila.mockClear()
     responder({ id: 3 } as never)
     await salvo
     await vi.advanceTimersByTimeAsync(1000)
     expect(limite()).toBe(4)
+    // RDX-130: o corte que estava a caminho pode ter travado, e so ele acordaria a fila
+    expect(falso.acordarFila).toHaveBeenCalledTimes(1)
+    expect(falso.acordarFila.mock.invocationCallOrder[0]).toBeGreaterThan(falso.limite.mock.invocationCallOrder.at(-1)!)
 
     // criar a estrutura tambem passa na frente, e a falha devolve a vez
     let falhar!: (e: Error) => void
@@ -247,9 +252,61 @@ it('RDX-065: com a pintura aberta os cortes cedem a internet, e mais ainda duran
     expect(await criada).toBe('falhou')
     fecharDois()
     fecharDois() // repetir nao conta duas vezes
+    falso.acordarFila.mockClear()
     await vi.advanceTimersByTimeAsync(1000)
     expect(limite()).toBe(16)
+    expect(falso.acordarFila).toHaveBeenCalledTimes(1) // e a fila sabe que pode pedir os 16
   } finally {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  }
+})
+
+it('RDX-130: salvamento sem resposta, ou esperando para tentar de novo, nao segura a carga', async () => {
+  await iniciarMotor()
+  vi.useFakeTimers()
+  vi.stubGlobal('window', { addEventListener: () => undefined, removeEventListener: () => undefined })
+  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ id: 1, nome: 'Teste', email: 't@teste.example', perfil: 'curador', plano: 'workstation', foto_perfil_url: null }), { status: 200, headers: { 'content-type': 'application/json' } }))
+  const limite = () => falso.limite.mock.calls.filter(([tipo]) => tipo === 'prefetch').at(-1)![1]
+  const fechar = pintorAberto()
+  try {
+    // o servidor nunca responde: depois do prazo a carga volta ao ritmo da pintura aberta
+    let responder!: (s: never) => void
+    const d = { usuario: 1, ficha: 2, camada: 'pessoal' as const, id: 9 }
+    const salvo = salvarPintura(d, 'm', { confirmada: null, versao: null }, () => new Promise((ok) => { responder = ok }))
+    await vi.advanceTimersByTimeAsync(14_000)
+    pintorAberto()() // trocar de corte remonta o pintor: o prazo nao recomeca
+    expect(limite()).toBe(1)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(limite()).toBe(4)
+    // um traco novo atras do travado passa na frente quando sai
+    void salvarPintura(d, 'n', { confirmada: null, versao: null }, vi.fn())
+    expect(limite()).toBe(4)
+    responder({ id: 9 } as never)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(limite()).toBe(1)
+    responder({ id: 9 } as never)
+    await salvo
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(limite()).toBe(4)
+
+    // a criacao que falhou: entre uma tentativa e outra nao ha nada a caminho
+    let tentativa!: { falhar: (e: Error) => void; certo: (s: never) => void }
+    const criar = () => new Promise<never>((certo, falhar) => { tentativa = { certo, falhar } })
+    const nasce = criarComTraco({ ficha: 2, camada: 'pessoal' }, { usuario: 1, nome: 'Dente', mascara: () => 'm', criar, procurar: async () => undefined })
+    expect(limite()).toBe(1)
+    tentativa.falhar(Object.assign(new Error('fora'), { status: 503 }))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(limite()).toBe(4)
+    await vi.advanceTimersByTimeAsync(4500) // 5 s: tenta de novo, e volta a passar na frente
+    expect(limite()).toBe(1)
+    tentativa.certo({ id: 10 } as never)
+    await nasce
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(limite()).toBe(4)
+  } finally {
+    fechar()
+    await vi.advanceTimersByTimeAsync(1000)
     vi.unstubAllGlobals()
     vi.useRealTimers()
   }

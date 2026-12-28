@@ -61,10 +61,47 @@ test('o traco e salvo em ate 3 s com os cortes ainda chegando, e a carga termina
     await page.mouse.up()
     tempos.push(await relogio('salvar', () => expect.poll(() => guardadas[0].mascara, { intervals: [50], timeout: 30_000 }).not.toBe(antes)))
   }
-  expect(conta.cortes, 'a carga precisa estar no meio').toBeLessThan(80)
+  // os tempos primeiro: se o salvamento demorar, e isso que a falha tem de dizer
   expect(Math.max(criar, ...tempos)).toBeLessThanOrEqual(3000)
+  expect(conta.cortes, 'a carga precisa estar no meio').toBeLessThan(80)
   // quem espera um salvamento nao fica parado depois dele
   await expect.poll(() => conta.cortes, { timeout: 60_000 }).toBeGreaterThanOrEqual(80)
   console.log(`carga: ${conta.ultimo - conta.primeiro} ms`)
   expect(conta.ultimo - conta.primeiro).toBeLessThan(80 * CORTE_MS * 1.25)
+})
+
+// RDX-130: na biblioteca, a fila de cortes so anda quando um corte chega. Durante o
+// salvamento ha um so a caminho: se ele travar, nada mais a acordava.
+test('um corte travado durante o salvamento nao para a carga', async ({ page }) => {
+  let modo: 'normal' | 'travar' = 'normal'
+  let [aCaminho, travados] = [0, 0]
+  const prontos = new Set<string>() // o mesmo corte pode ser pedido duas vezes
+  await page.route('**/frames/**', async (r) => {
+    if (modo === 'travar' && aCaminho === 0 && travados === 0) { travados = 1; return } // nunca responde
+    aCaminho += 1
+    const resposta = await r.fetch()
+    await new Promise((ok) => setTimeout(ok, 150))
+    aCaminho -= 1
+    prontos.add(r.request().url())
+    await r.fulfill({ response: resposta }).catch(() => undefined)
+  })
+  const guardadas = await abrirEstacao(page, `${CALIBRADO}.1`, false, false)
+  await page.getByRole('button', { name: 'Pintar estruturas na tomografia (seu uso)' }).click()
+  await expect(page.locator('[data-pintura]')).toBeVisible()
+  // a criacao so termina depois de o unico corte a caminho travar
+  let liberar!: () => void
+  const presa = new Promise<void>((ok) => { liberar = ok })
+  await page.route('**/segmentacoes-pessoais/**', async (r) => {
+    if (r.request().method() === 'POST') { modo = 'travar'; await presa }
+    await r.fallback()
+  })
+  await page.getByRole('button', { name: /^\+ Criar/ }).click()
+  await expect.poll(() => travados, { timeout: 30_000 }).toBe(1)
+  const parados = prontos.size
+  expect(parados, 'a carga precisa estar no meio').toBeLessThan(70)
+  await page.waitForTimeout(1500)
+  expect(prontos.size, 'com um so por vez, e ele travado, nada anda').toBe(parados)
+  liberar()
+  await expect.poll(() => guardadas.length).toBe(1)
+  await expect.poll(() => prontos.size, { timeout: 30_000 }).toBeGreaterThanOrEqual(79)
 })

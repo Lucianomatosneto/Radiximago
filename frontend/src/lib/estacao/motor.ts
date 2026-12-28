@@ -19,7 +19,7 @@ import * as core from '@cornerstonejs/core'
 import * as tools from '@cornerstonejs/tools'
 import { criarLinhasRadix } from './linhas'
 import { cabecalhosCorte } from './cabecalhos'
-import { ouvirPintura, usoDaPintura } from '../pinturaPendente'
+import { ouvirPintura, restoDaVezMs, usoDaPintura } from '../pinturaPendente'
 import { anotarPasso, anotarPlaca, contarMotores, contasDosMotores } from './diagnosticoPlaca'
 import dicomImageLoader from '@cornerstonejs/dicom-image-loader'
 import { registerDefaultProviders } from '@cornerstonejs/metadata'
@@ -61,6 +61,7 @@ export const PEDIDOS_COM_PINTURA = { aberta: 4, salvando: 1 } as const
 const ESPERA_PARA_SOLTAR_MS = 500
 let limiteAtual = PEDIDOS_SIMULTANEOS
 let soltar: ReturnType<typeof setTimeout> | undefined
+let conferir: ReturnType<typeof setTimeout> | undefined
 function limitarPedidos(n: number) {
   limiteAtual = n
   const R = core.Enums.RequestType as unknown as Record<string, string>
@@ -69,11 +70,18 @@ function limitarPedidos(n: number) {
 }
 function darAVezAPintura() {
   clearTimeout(soltar)
+  clearTimeout(conferir)
   const uso = usoDaPintura()
+  // salvamento sem resposta: ninguem avisa quando o prazo dele passa
+  if (uso === 'salvando') conferir = setTimeout(darAVezAPintura, restoDaVezMs() + 50)
   const n = uso ? PEDIDOS_COM_PINTURA[uso] : PEDIDOS_SIMULTANEOS
   if (n < limiteAtual) limitarPedidos(n)
-  // ha sempre um corte a caminho: ao chegar, ele puxa os outros
-  else if (n > limiteAtual) soltar = setTimeout(() => limitarPedidos(n), ESPERA_PARA_SOLTAR_MS)
+  else if (n > limiteAtual) soltar = setTimeout(() => {
+    limitarPedidos(n)
+    // mudar o limite nao acorda a fila: ela so anda quando um corte chega, e o unico a
+    // caminho pode ter travado (RDX-130)
+    ;(core.imageLoadPoolManager as unknown as { startGrabbing: () => void }).startGrabbing() // interno: a bancada confere
+  }, ESPERA_PARA_SOLTAR_MS)
 }
 
 export function iniciarMotor(): Promise<void> {
