@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 791,
+    "sha": "c2d7bf7dc05a067a5bb847dc0baca5aed8728327",
+    "autor": "Conversa viva 2026-12-28",
+    "revisor": "agente revisor separado a5db772da0b95ea11",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Ha tinta ou aviso no Preenchido, no Contorno, com 0% e apos lote; Desfazer so da estrutura aberta, raizes mantidas e Sair da conta nos 4 idiomas.",
+      "arquitetura": "Reaproveita todasTc, Comum e contadorDeCriadas; AvisoDaTinta pequeno e isolado.",
+      "seguranca": "Nenhuma rota, permissao ou dado novo.",
+      "desempenho": "Procura de tinta so durante a espera; avaliado por leitura, sem medir.",
+      "qualidade": "O aviso e calculado depois das folhas e considera erro de imagem e estrutura escondida.",
+      "testes": "377 de 377 nos tres arquivos; 3 dos 4 testes novos da 2a versao falham no codigo anterior.",
+      "regressoes": "Restrito aos quadros; radiografia, area da ficha e tela separada nao mudam."
+    },
+    "achados": [
+      "BAIXA: o teste do aviso com tinta a vista nao espera o bastante para provar a correcao",
+      "BAIXA: estrutura escondida pode calar o aviso de outra",
+      "BAIXA: a previa tambem nao aparece logo depois do primeiro traco de um corte; vale o aviso",
+      "1a revisao reprovada: sem aviso no Contorno, aviso com tinta a vista e lista velha; corrigidos"
+    ],
+    "quando": "2026-12-28T22:50:35+00:00"
+  }
+]
