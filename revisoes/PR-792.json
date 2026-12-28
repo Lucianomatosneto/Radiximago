@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 792,
+    "sha": "6f5c4ccc14b630343d730b1899ad3a04e982026b",
+    "autor": "Conversa viva 2026-12-28",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Diff de 1 arquivo de teste, +6/-4. Causa confirmada com sonda: a janela de 390 passa por 69 px antes de 329, e a de 600 por 279 antes de 319.",
+      "arquitetura": "Usa expect.poll, padrao ja presente no arquivo; sem dependencia nova.",
+      "seguranca": "So medidas de tela em teste, com exame sintetico; sem acesso, segredo ou dado pessoal.",
+      "desempenho": "Nao altera o sistema; a espera termina assim que a condicao vale.",
+      "qualidade": "Limites iguais (>300, >280, >40% da altura); o de 280 fica a 1 px da arrumacao errada, como ja era.",
+      "testes": "Executado pelo revisor: 6 de 6; 16 de 16 em repeticao; com o aviso de tamanho atrasado 700 ms, o antigo falha com 69 e 279 e o novo passa; sem o aviso, o novo reprova nos 3 casos. Nao executou o arquivo inteiro nem o resto da bancada.",
+      "regressoes": "Nenhum codigo do sistema muda. As leituras unicas de q e p saem da mesma atualizacao de tela; sem corrida observada."
+    },
+    "achados": [
+      "Menor: a espera so exige largura maior que o limite; se voltar a falhar, exigir tambem menor que a janela.",
+      "2 de 24 trocas levaram 1,4 s e 3,0 s na bancada, sem placa de video; causa nao determinada."
+    ],
+    "quando": "2026-12-28T23:23:46+00:00"
+  }
+]
