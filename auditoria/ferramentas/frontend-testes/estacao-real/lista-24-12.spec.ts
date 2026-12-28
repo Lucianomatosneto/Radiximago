@@ -119,3 +119,26 @@ test('a falha do ZIP aparece com o menu Salvar fechado', async ({ page }) => {
   await page.getByRole('button', { name: 'Fechar o aviso' }).click()
   await expect(aviso).toHaveCount(0)
 })
+
+test('RDX-193: na barra curta, os botões, o menu Salvar e o aviso cabem na tela', async ({ page }) => {
+  // o visualizador pede tela cheia ao abrir, e em tela cheia o navegador nao deixa mudar a janela
+  await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('sem tela cheia neste ensaio')) })
+  await abrirEstacao(page, `${CALIBRADO}.1`, true)
+  await page.route(/zip/i, (r) => r.fulfill({ status: 500, headers: { 'Access-Control-Allow-Origin': new URL(page.url()).origin, 'Access-Control-Allow-Credentials': 'true' }, json: { detail: 'falhou' } }))
+  const barra = page.locator('[data-estacao] header').first()
+  const aviso = page.locator('[data-aviso-acoes]')
+  for (const [width, height] of [[360, 740], [390, 844], [700, 800], [880, 700], [960, 700]]) {
+    await page.setViewportSize({ width, height })
+    // a barra se arruma depois que o tamanho novo e medido
+    await expect(barra.getByRole('button', { name: 'Sair' }), `${width}`).toBeInViewport({ ratio: 1 })
+    for (const b of await barra.getByRole('button').all()) if (await b.isVisible()) await expect(b, `${width}`).toBeInViewport({ ratio: 1 })
+    await barra.locator('[data-menu-acoes]').click()
+    for (const n of [/Imagens \(ZIP\)/, /DICOM \(ZIP\)/]) await expect(barra.getByRole('button', { name: n }), `${width}`).toBeInViewport({ ratio: 1 })
+    await foto(page, `rdx-193-menu-${width}`)
+    await barra.getByRole('button', { name: /Imagens \(ZIP\)/ }).click()
+    await expect(aviso.getByRole('alert')).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('Escape')
+    await expect(aviso.getByRole('alert'), `${width}`).toBeInViewport({ ratio: 1 })
+    await page.getByRole('button', { name: 'Fechar o aviso' }).click()
+  }
+})
