@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "serie com canal leva PatientOrientation; teste com marca so de um lado, nos dois sentidos da curva"
@@ -22,6 +22,11 @@
       "quando": "2026-12-24T19:39:18+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-28T08:39:36+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "planejada: clara"
     }
   ]
 }
