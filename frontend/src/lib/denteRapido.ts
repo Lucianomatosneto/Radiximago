@@ -309,36 +309,29 @@ function trechosEstimados(borda: (number | null)[], primeiro: number): [number, 
   return trechos.filter(([de, ate]) => ate - de + 1 >= minimo)
 }
 
-const lugarNaCaixa = (p: Voxel, c: Caixa3d) => p.coluna - c.coluna + c.colunas * (p.linha - c.linha + c.linhas * (p.corte - c.corte))
+/** o indice do voxel na caixa; -1 = fora dela */
+function lugarNaCaixa(p: Voxel, c: Caixa3d): number {
+  const [x, y, z] = [p.coluna - c.coluna, p.linha - c.linha, p.corte - c.corte]
+  return x < 0 || y < 0 || z < 0 || x >= c.colunas || y >= c.linhas || z >= c.cortes ? -1 : x + c.colunas * (y + c.linhas * z)
+}
 
-/** O ponto a mais de dentro, longe da forma esperada, viraria um pedaco solto: um caminho de
- *  "dentro", de face em face, leva dele ao miolo mais perto, sem sair da linha escudo. */
+/** O ponto a mais de dentro, longe da forma esperada, viraria um pedaco solto: um caminho reto
+ *  de "dentro" leva dele ao lugar mais perto do miolo da forma. Se a linha escudo, ou um ponto
+ *  "fora", esta no caminho, para ali. */
 function ligarAoMiolo(p: Voxel, miolo: number[], sementes: Uint8Array, pode: (i: number) => boolean, c: Caixa3d, e: Mm) {
-  const passos = [1, c.colunas, c.colunas * c.linhas]
-  const inicio = lugarNaCaixa(p, c)
-  const daqui = [p.coluna - c.coluna, p.linha - c.linha, p.corte - c.corte]
-  const ate = (i: number) => [i % c.colunas, Math.floor(i / c.colunas) % c.linhas, Math.floor(i / passos[2])]
-  let [perto, falta] = [Infinity, [0, 0, 0]]
+  let [perto, passo] = [Infinity, [0, 0, 0]]
   for (const i of miolo) {
-    if (i === inicio) continue
-    const [x, y, z] = ate(i)
-    const d = [x - daqui[0], y - daqui[1], z - daqui[2]]
+    const d = [c.coluna + (i % c.colunas) - p.coluna, c.linha + (Math.floor(i / c.colunas) % c.linhas) - p.linha, c.corte + Math.floor(i / (c.colunas * c.linhas)) - p.corte]
     const mm = Math.hypot(d[0] * e[0], d[1] * e[1], d[2] * e[2])
-    if (mm < perto) [perto, falta] = [mm, d]
+    if (mm < perto) [perto, passo] = [mm, d]
   }
-  const total = falta.map(Math.abs)
-  const dados = [0, 0, 0]
-  for (let i = inicio, n = total[0] + total[1] + total[2]; n > 0; n--) {
-    // anda no eixo que esta mais atrasado
-    let eixo = 0
-    for (const k of [1, 2]) if ((total[k] - dados[k]) * (total[eixo] || 1) > (total[eixo] - dados[eixo]) * (total[k] || 1)) eixo = k
-    if (total[eixo] === dados[eixo]) eixo = [0, 1, 2].find((k) => dados[k] < total[k])!
-    dados[eixo]++
-    i += Math.sign(falta[eixo]) * passos[eixo]
-    if (!pode(i)) return // a linha escudo, ou um ponto "fora", esta no caminho
+  const total = Math.max(...passo.map(Math.abs))
+  for (let n = 1; n <= total; n++) {
+    const [coluna, linha, corte] = [p.coluna, p.linha, p.corte].map((v, k) => v + Math.round((passo[k] * n) / total))
+    if (!pode(lugarNaCaixa({ coluna, linha, corte }, c))) return
     // tres voxels de largura: mais fino, a limpeza das pontas o apagaria
     for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) {
-      const k = i + x + y * passos[1] + z * passos[2]
+      const k = lugarNaCaixa({ coluna: coluna + x, linha: linha + y, corte: corte + z }, c)
       if (pode(k)) sementes[k] = DENTRO
     }
   }
@@ -359,7 +352,8 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
     const [coluna, linha, corte] = [c.coluna + x, c.linha + j, c.corte + k]
     if (corte < tubo.corte_inicial || corte > tubo.corte_final || !contorno[linha * exame.colunas + coluna]) { sementes[i] = FORA; continue }
     noTubo[i] = 1
-    let lado: number = forma.lado([coluna * e[0], linha * e[1], corte * e[2]])
+    const daForma = forma.lado([coluna * e[0], linha * e[1], corte * e[2]])
+    let lado: number = daForma
     // o ponto a mais vale mais que a forma: em volta dele o lado volta a ser disputado
     for (const p of extras) {
       const mm = Math.hypot((p.coluna - coluna) * e[0], (p.linha - linha) * e[1], (p.corte - corte) * e[2])
@@ -367,10 +361,11 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
       else if (mm < p.raio && lado === (p.dentro ? FORA : DENTRO)) lado = 0
     }
     sementes[i] = lado
-    if (lado === DENTRO) miolo.push(i)
+    // sem os pontos a mais: o dente e o que se liga ao miolo da forma
+    if (lado === DENTRO && daForma === DENTRO) miolo.push(i)
   }
   const deFora = new Set(extras.filter((p) => !p.dentro).map((p) => lugarNaCaixa(p, c)))
-  for (const p of extras) if (p.dentro) ligarAoMiolo(p, miolo, sementes, (i) => noTubo[i] === 1 && !deFora.has(i), c, e)
+  for (const p of extras) if (p.dentro) ligarAoMiolo(p, miolo, sementes, (i) => i >= 0 && noTubo[i] === 1 && !deFora.has(i), c, e)
   aoAndar?.(0.15)
   const tons = paraTons(alisar(valores, c))
   aoAndar?.(0.3)

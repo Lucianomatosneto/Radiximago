@@ -176,6 +176,67 @@ describe('dente rápido na boca sintética', () => {
     expect(r.ignorados).toEqual([])
   })
 
+  // Revisao do PR 762: os dois pontos se ligavam um ao outro, e nao ao dente
+  it('raiz que ninguém marcou, corrigida com dois pontos: sai ligada ao dente', () => {
+    const b = boca('molarSuperior', { erro: 0 })
+    const [a1, a2, a3] = b.marcas.apices
+    // na 3a raiz, a 1,5 e a 3 mm da ponta
+    const naRaiz = (mm: number) => {
+      const corte = a3.corte - Math.round(mm / 0.3)
+      const n = b.exame.colunas * b.exame.linhas
+      let [x, y, q] = [0, 0, 0]
+      for (let i = 0; i < n; i++) {
+        const [u, v] = [i % b.exame.colunas, Math.floor(i / b.exame.colunas)]
+        if (b.certo[corte * n + i] && Math.hypot(u - a3.coluna, v - a3.linha) < 8) { x += u; y += v; q++ }
+      }
+      return { coluna: Math.round(x / q), linha: Math.round(y / q), corte, dentro: true }
+    }
+    const extras = [naRaiz(1.5), naRaiz(3)]
+    const r = calcularDente(pedidoDe(b, { ...b.marcas, apices: [a1, a2], extras }))
+    expect(pedacos(r.mascara, 1, r.caixa)).toBe(1)
+    expect(r.ignorados).toEqual([])
+  })
+
+  it('ponto a mais separado do dente pela linha escudo: não sobra pedaço solto, e ela diz que não o atendeu', () => {
+    const b = boca('incisivoSuperior', { erro: 0 })
+    const { exame: { colunas, linhas }, marcas } = b
+    const x = (v: number) => v / colunas
+    // uma parede de 2 voxels entre o dente e o ponto, aberta so bem longe, na frente
+    const parede = marcas.distal.coluna + 5
+    const tubo: Tubo = { ...b.tubo, pontos: [[0.2, 0.05], [0.9, 0.05], [0.9, 0.95], [x(parede + 2), 0.95], [x(parede + 2), 0.1], [x(parede), 0.1], [x(parede), 0.95], [0.2, 0.95]] }
+    const longe = { coluna: parede + 10, linha: Math.round(linhas / 2), corte: marcas.mesial.corte, dentro: true }
+    const r = calcularDente(pedidoDe(b, { ...marcas, extras: [longe] }, tubo))
+    expect(pedacos(r.mascara, 1, r.caixa)).toBe(1)
+    expect(r.ignorados).toEqual([longe])
+  })
+
+  it('ponto "fora" longe do dente, além da caixa da conta: já está atendido', () => {
+    const b = boca('incisivoSuperior', { erro: 0 })
+    const semEle = calcularDente(pedidoDe(b))
+    for (let coluna = 0; coluna < 12; coluna++) for (const linha of [0, 30, 60]) {
+      const pedido = pedidoDe(b, { ...b.marcas, extras: [{ coluna, linha, corte: b.marcas.mesial.corte, dentro: false }] })
+      const r = calcularDente({ ...pedido, caixa: semEle.caixa, valores: pedidoDe(b).valores })
+      expect(r.ignorados).toEqual([])
+      if (coluna === 0) expect(r.voxels).toBe(semEle.voxels)
+    }
+  }, 60_000)
+
+  // pior caso: o dente de cima encosta na coroa inteira, sem borda nenhuma entre os dois
+  it.each(['molarInferior', 'preMolarInferior'] as const)('%s com o antagonista encostado: passa pouco da coroa', (tipo) => {
+    const b = boca(tipo)
+    const n = b.exame.colunas * b.exame.linhas
+    const topo = pontas(b.certo, n)[1]
+    // desde 3 cortes antes da ponta: a borda borrada da coroa tambem some
+    b.valores.fill(2600, (topo - 2) * n)
+    // a linha escudo nao ajuda: vai ate o fim do exame
+    const tubo = { ...b.tubo, corte_final: b.exame.cortes - 1 }
+    for (const mao of TREMORES) {
+      const r = calcularDente(pedidoDe(b, b.marcar(mao, 1), tubo))
+      const acima = r.mascara.subarray((topo + 1 - r.caixa.corte) * r.caixa.colunas * r.caixa.linhas).reduce((s, v) => s + v, 0)
+      expect(acima / b.voxels, `mão ${mao}`).toBeLessThan(0.006)
+    }
+  })
+
   it('um ponto "fora" no meio do dente não abre um buraco: ela diz que não o atendeu', () => {
     const b = boca('incisivoSuperior', { erro: 0 })
     const { mesial, distal, vestibular, lingual } = b.marcas
