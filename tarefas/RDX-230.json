@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Reproduzir em exame artificial com a coroa cheia de cuspides e a linha escudo justa; esmalte mesial com 95% ou mais, com teste que falha antes"
@@ -22,6 +22,11 @@
       "quando": "2026-12-29T11:02:42+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-29T16:40:52+00:00",
+      "quem": "Rodada Radix 2026-12-29 16h",
+      "o_que": "planejada: Clara e com criterio; P1 de menor numero"
     }
   ]
 }
