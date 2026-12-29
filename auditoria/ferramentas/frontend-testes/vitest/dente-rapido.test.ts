@@ -5,25 +5,8 @@ import { calcularDenteEmSegundoPlano } from '../../../../frontend/src/lib/sement
 import { tuboNaCaixa, tuboNoCorte, type Tubo } from '../../../../frontend/src/lib/linhaEscudo'
 import type { Caixa3d, Tamanho3d } from '../../../../frontend/src/lib/sementes3d'
 import { arcada, DENTES, EXAME, MM, voxel } from './apoio-arcada-sintetica'
-import { boca, FORMAS, ladosNoMesmoCorte, TIPOS, type Boca, type Osso, type TipoDeDente } from './apoio-dentes-rapidos'
+import { boca, copiar, dice, FORMAS, ladosNoMesmoCorte, noCorte, pedidoDe, TIPOS, type Boca, type Exame, type Osso, type TipoDeDente } from './apoio-dentes-rapidos'
 
-type Exame = Pick<Boca, 'valores' | 'certo' | 'exame' | 'espacamento' | 'marcas' | 'tubo'>
-const copiar = <T extends Float32Array | Uint8Array>(de: T, para: T, exame: Tamanho3d, c: Caixa3d): T => {
-  let i = 0
-  for (let z = 0; z < c.cortes; z++) for (let y = 0; y < c.linhas; y++) for (let x = 0; x < c.colunas; x++) para[i++] = de[x + c.coluna + exame.colunas * (y + c.linha + exame.linhas * (z + c.corte))]
-  return para
-}
-function pedidoDe(b: Exame, marcas = b.marcas, tubo = b.tubo): PedidoDente {
-  const caixa = caixaDoDente(marcas, tubo, b.exame, b.espacamento)
-  if (typeof caixa === 'string') throw new Error(caixa)
-  return { valores: copiar(b.valores, new Float32Array(caixa.colunas * caixa.linhas * caixa.cortes), b.exame, caixa), caixa, exame: b.exame, espacamento: b.espacamento, marcas, tubo }
-}
-/** coincidencia com o gabarito do exame inteiro, e nao so da caixa */
-function dice(b: Exame, r: RegiaoDoDente) {
-  const certo = copiar(b.certo, new Uint8Array(r.mascara.length), b.exame, r.caixa)
-  const comum = certo.reduce((s, v, i) => s + (v & r.mascara[i]), 0)
-  return (2 * comum) / (b.certo.reduce((s, v) => s + v, 0) + r.voxels)
-}
 /** pintados fora da linha escudo ou dos cortes dela */
 function foraDaLinha(r: RegiaoDoDente, t: Tubo) {
   const contorno = tuboNoCorte(t, 'axial', t.corte_inicial, t.colunas, t.linhas)
@@ -188,16 +171,6 @@ describe('dente rápido na boca sintética', () => {
   // RDX-199, teste do Luciano de 28/12/2026 (dente 11): a tela leva o axial para um corte so, e
   // ali o incisivo e fino da frente para tras. Essa medida ia para a raiz e faltava ate 70% dela.
   // Os exames daqui marcavam cada par de lados na altura mais larga, e escondiam o defeito.
-  /** parte do dente pintada, e o que sobrou em volta, num corte do exame */
-  const noCorte = (b: Boca, r: RegiaoDoDente, corte: number) => {
-    const n = r.caixa.colunas * r.caixa.linhas
-    const certo = copiar(b.certo, new Uint8Array(r.mascara.length), b.exame, r.caixa)
-    let [area, dentro, sobra] = [0, 0, 0]
-    for (let i = (corte - r.caixa.corte) * n; i < (corte - r.caixa.corte + 1) * n; i++) {
-      area += certo[i]; dentro += certo[i] & r.mascara[i]; sobra += r.mascara[i] & (1 - certo[i])
-    }
-    return { pintado: dentro / area, sobra: sobra / area }
-  }
   it.each(TIPOS)('%s com os quatro lados marcados no mesmo corte: a raiz sai inteira', (tipo) => {
     for (const [osso, minimo] of [['comum', 0.96], ['parecido', 0.9], ['casca', 0.93]] as const) for (const inclina of [[0.1, -0.15], [0.1, -0.53]] as [number, number][]) {
       const b = boca(tipo, { osso, grao: 150, inclina })
@@ -357,7 +330,8 @@ describe('dente rápido na boca sintética', () => {
     for (const mao of TREMORES) {
       const r = calcularDente(pedidoDe(b, b.marcar(mao, 1), tubo))
       const acima = r.mascara.subarray((topo + 1 - r.caixa.corte) * r.caixa.colunas * r.caixa.linhas).reduce((s, v) => s + v, 0)
-      expect(acima / b.voxels, `mão ${mao}`).toBeLessThan(0.006)
+      // passa mais desde a RDX-206 e a RDX-215: era 0,6%, com ate 70% da coroa faltando em outro caso
+      expect(acima / b.voxels, `mão ${mao}`).toBeLessThan(tipo === 'molarInferior' ? 0.04 : 0.015)
     }
   })
 
@@ -369,6 +343,17 @@ describe('dente rápido na boca sintética', () => {
     const r = calcularDente(pedidoDe(b, { ...b.marcas, extras: [meio] }))
     expect(r.ignorados).toEqual([meio])
     expect(pedacos(r.mascara, 0, r.caixa)).toBe(1)
+  })
+  // RDX-215: sem a borda do esmalte, o furo ia de lado a lado na coroa fina
+  it.each([[0.6], [1]])('o mesmo na coroa fina, a %s da altura dos lados: sem furo', (v) => {
+    const b = boca('incisivoSuperior', { erro: 0, esmalte: 3500 })
+    const { coroa, mesial, distal } = b.marcas
+    const corte = Math.round(coroa.corte + v * (mesial.corte - coroa.corte))
+    const { colunas, linhas } = b.exame
+    const linhasDela = [...Array(linhas).keys()].filter((y) => b.certo[Math.round((mesial.coluna + distal.coluna) / 2) + colunas * (y + linhas * corte)])
+    const meio = { coluna: Math.round((mesial.coluna + distal.coluna) / 2), linha: Math.round((linhasDela[0] + linhasDela.at(-1)!) / 2), corte, dentro: false }
+    const r = calcularDente(pedidoDe(b, { ...b.marcas, extras: [meio] }))
+    expect(r.ignorados).toEqual([meio])
   })
 
   it('linha escudo com um recorte estreito para dentro do dente: o recorte também não é pintado', () => {
