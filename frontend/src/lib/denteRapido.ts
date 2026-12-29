@@ -571,10 +571,10 @@ const QUEDA_NA_RAIZ = 20
 const DESACORDO = 0.2
 /** So corrige o que e claramente mais largo: ate a primeira parte, vale a forma esperada; da segunda em diante, a
  *  medida. Diferenca pequena, ou raiz mais fina, a disputa na imagem ja resolve */
-const MAIS_LARGA = [1.2, 1.45]
-/** quanto um lado pode passar do oposto, quando o oposto nao e mais largo que o esperado: a casca clara do osso,
- *  encostada na raiz, engana de um lado so */
-const A_MAIS_QUE_O_OPOSTO = 0.3
+const MAIS_LARGA = [1.1, 1.35]
+/** das alturas medidas, as da metade de perto da coroa; e quanto a ponta pode passar delas */
+const PERTO_DA_COROA = 13
+const MAIS_NA_PONTA = 0.1
 /** sem borda, a medida vale cada vez menos: some em tantas alturas */
 const ATE_SUMIR = 6
 /** A borda da raiz, altura por altura e lado por lado (RDX-229). A coroa nao diz a espessura da raiz: no incisivo do
@@ -617,16 +617,21 @@ function medirRaiz(forma: Forma, daDentina: number, tons: Uint8Array, noTubo: Ui
     const lisas = achadas.map((_, n) => { if (n === 0) return 1; const v = achadas.slice(Math.max(0, n - 3), n + 4).filter((x) => x !== null).sort((x, y) => x - y); return v.length < 2 ? null : v[Math.floor(v.length / 2)] })
     const erros = achadas.flatMap((v, n) => (v === null || lisas[n] === null ? [] : [Math.abs(v - lisas[n]!)])).sort((x, y) => x - y)
     if (erros[Math.floor(erros.length * 0.75)] > DESACORDO) return null
-    return lisas
+    // Para a ponta, a raiz afina e a casca clara do osso segue ao lado dela: lida no lugar da raiz, a parte cresceria sem
+    // parar. Nao passa do que se mede na metade de perto da coroa, onde a raiz e mais larga e a borda e certa
+    const perto = lisas.slice(1, PERTO_DA_COROA).filter((v) => v !== null).sort((x, y) => x - y)
+    if (perto.length < 2) return null
+    const teto = Math.max(1, perto[Math.floor(perto.length / 2)]) + MAIS_NA_PONTA
+    return lisas.map((v) => (v === null ? null : Math.min(v, teto)))
   }
   /** `oposto`: so da frente para tras, onde fica a casca. De mesial a distal, um lado maior que o outro e a raiz curva */
   const corrigir = (lisas: (number | null)[] | null, oposto: (number | null)[] | null = null): number[] => {
-    if (!lisas) return Array<number>(ALTURAS_MEDIDAS).fill(1)
     const doOposto = (oposto ?? []).filter((v) => v !== null).sort((x, y) => x - y)
+    // so um lado mais largo: e a casca clara do osso, encostada na raiz
     const soDesteLado = (doOposto[Math.floor(doOposto.length / 2)] ?? Infinity) < MAIS_LARGA[0]
-    const usadas = lisas.map((lida, n) => {
-      if (lida === null) return null
-      const v = soDesteLado ? Math.min(lida, (oposto?.[n] ?? Infinity) + A_MAIS_QUE_O_OPOSTO) : lida
+    if (!lisas || soDesteLado) return Array<number>(ALTURAS_MEDIDAS).fill(1)
+    const usadas = lisas.map((v) => {
+      if (v === null) return null
       return 1 + (Math.max(1, v) - 1) * Math.max(0, Math.min(1, (v - MAIS_LARGA[0]) / (MAIS_LARGA[1] - MAIS_LARGA[0])))
     })
     return usadas.map((v, n) => {
