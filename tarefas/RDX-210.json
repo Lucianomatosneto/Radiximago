@@ -5,14 +5,14 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "depois de girar e restaurar, os tres quadros voltam ao corte em que estavam nas series axial, coronal e sagital, no motor real; o guia nao diz cor errada"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-28 20h",
+  "reservada_em": "2026-12-29T01:11:11+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-29T01:11:09+00:00",
       "quem": "Rodada Radix 2026-12-28 20h",
       "o_que": "planejada: Resolvida no PR 793, junto da RDX-203"
+    },
+    {
+      "quando": "2026-12-29T01:11:11+00:00",
+      "quem": "Rodada Radix 2026-12-28 20h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
