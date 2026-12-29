@@ -5,13 +5,13 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Reproduzir em exame artificial com a coroa cheia de cuspides e a linha escudo justa; esmalte mesial com 95% ou mais, com teste que falha antes"
   ],
   "responsavel": "Rodada Radix 2026-12-29 16h",
-  "reservada_em": "2026-12-29T16:40:55+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-29T16:40:55+00:00",
       "quem": "Rodada Radix 2026-12-29 16h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-29T17:35:32+00:00",
+      "quem": "Rodada Radix 2026-12-29 16h",
+      "o_que": "em_testes: Causa: o miolo da coroa seguia a cuspide marcada. 246 sorteios: Dice 0,951 para 0,956"
     }
   ]
 }
