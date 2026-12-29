@@ -9,7 +9,7 @@
 // imagens foi conferido num Chrome de verdade com um volume sintetico
 // (auditoria/ferramentas/estacao/servidor_dicomweb_teste.py).
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EstacaoTrabalho from '../../../../frontend/src/components/estacao/EstacaoTrabalho'
 import { anotarPlaca } from '../../../../frontend/src/lib/estacao/diagnosticoPlaca'
 import { montarTela, servidorFalso } from './apoio/montar'
@@ -2553,39 +2553,41 @@ it('RDX-038: seis modos na ordem do trabalho; cada um volta na seção em que fi
   }
 })
 
-it('RDX-222: enquanto o volume carrega, Segmentar diz o que o painel espera; se a carga falha, só o erro', async () => {
-  window.localStorage.setItem(NOVA, '1')
-  const espera = () => document.querySelector('[data-espera-volume]')?.textContent
-  try {
-    await abrir({ curationId: 7, orthancReferenceId: 3, painelFicha: <p>ficha aqui</p> })
-    fireEvent.click(modo('Segmentar'))
-    expect(espera()).toBe('As ferramentas de pintura aparecem aqui quando o volume terminar de carregar. Os cortes já podem ser vistos.Carregando o volume… 0%')
+const esperaDoVolume = () => document.querySelector('[data-espera-volume]')?.textContent
+const segmentarCarregando = async () => {
+  await abrir({ curationId: 7, orthancReferenceId: 3 })
+  fireEvent.click(modo('Segmentar'))
+}
+describe('RDX-222: Segmentar enquanto o volume carrega', () => {
+  beforeEach(() => window.localStorage.setItem(NOVA, '1'))
+  afterEach(() => window.localStorage.removeItem(NOVA))
+
+  it('diz o que o painel espera, até o volume chegar', async () => {
+    await segmentarCarregando()
+    expect(esperaDoVolume()).toBe('As ferramentas de pintura aparecem aqui quando o volume terminar de carregar. Os cortes já podem ser vistos.Carregando o volume… 0%')
     await volumeChegou({ carregado: false, progresso: 40 })
-    expect(espera()).toContain('Carregando o volume… 40%')
+    expect(esperaDoVolume()).toContain('Carregando o volume… 40%')
     // nos outros modos, o painel tem o que mostrar
     fireEvent.click(modo('Ver'))
-    expect(espera()).toBeUndefined()
+    expect(esperaDoVolume()).toBeUndefined()
     fireEvent.click(modo('Segmentar'))
     await volumeChegou()
-    expect(espera()).toBeUndefined()
-    cleanup()
+    expect(esperaDoVolume()).toBeUndefined()
+  })
 
-    // com a placa de video parada, quem fala e o aviso dela
-    await abrir({ curationId: 7, orthancReferenceId: 3 })
-    fireEvent.click(modo('Segmentar'))
-    expect(espera()).toBeTruthy()
+  it('com a placa de vídeo parada, quem fala é o aviso dela', async () => {
+    await segmentarCarregando()
+    expect(esperaDoVolume()).toBeTruthy()
     act(() => (motor.callbacks as unknown as { aoPerderImagem: (m: string) => void }).aoPerderImagem('recusou'))
-    expect(espera()).toBeUndefined()
-    cleanup()
+    expect(esperaDoVolume()).toBeUndefined()
+  })
 
+  it('se a carga falha, só o erro', async () => {
     motor.abrir.mockRejectedValueOnce(new Error('rede'))
-    await abrir({ curationId: 7, orthancReferenceId: 3 })
-    fireEvent.click(modo('Segmentar'))
+    await segmentarCarregando()
     await screen.findByText(/Não foi possível carregar as imagens/)
-    expect(espera()).toBeUndefined()
-  } finally {
-    window.localStorage.removeItem(NOVA)
-  }
+    expect(esperaDoVolume()).toBeUndefined()
+  })
 })
 
 it('RDX-038: Segmentar sem ficha explica o que falta, e voltar à tela anterior não deixa o painel vazio', async () => {
