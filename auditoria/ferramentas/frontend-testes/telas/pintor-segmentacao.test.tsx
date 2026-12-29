@@ -3415,6 +3415,63 @@ describe('nos quadros da Estação', () => {
         expect((doMetodo(s, 'PUT')[0].corpo as Linha).pontos).toEqual([[0.1, 0.2], [0.6, 0.2], [0.6, 0.9], [0.1, 0.9]])
       })
 
+      it('com zoom, o lado levado para fora do quadro continua na mão, grava ao soltar e não prende o quadro', async () => {
+        // a imagem 4 vezes maior que o quadro: o lado esquerdo do limite na tela 80, e o direito fora
+        const grande = { origem: [-240, -40] as [number, number], x: [1600, 0] as [number, number], y: [0, 400] as [number, number] }
+        const s = await abrir([linha({ pontos: QUADRADO })], [], {}, { encaixe: grande })
+        await waitFor(() => expect(alca('axial', 'esquerda')).toBeTruthy())
+        expect(alca('axial', 'direita')).toBeNull()
+        fireEvent.pointerDown(alca('axial', 'esquerda'), { button: 0, pointerId: 1, clientX: 80, clientY: 100 })
+        fireEvent.pointerMove(alca('axial', 'esquerda'), { pointerId: 1, clientX: -80, clientY: 100 })
+        expect(alca('axial', 'esquerda')).toBeTruthy()
+        fireEvent.pointerMove(alca('axial', 'esquerda'), { pointerId: 2, clientX: 200, clientY: 100 }) // outro dedo
+        fireEvent.pointerUp(alca('axial', 'esquerda'), { pointerId: 1 })
+        await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
+        expect((doMetodo(s, 'PUT')[0].corpo as Linha).pontos[0]).toEqual([0.1, 0.2])
+        expect(ocupado.current).toBe(false)
+      })
+
+      it('Esc desiste só do ajuste: os pontos já marcados na ferramenta Pontos ficam', async () => {
+        await abrir([linha({ pontos: QUADRADO })])
+        await waitFor(() => expect(alca('axial', 'cimaDireita')).toBeTruthy())
+        fireEvent.click(ferramenta('Pontos'))
+        for (const p of [[30, 15], [50, 15], [40, 30]] as [number, number][]) tracar('axial', [p])
+        const marcados = () => document.querySelectorAll('[data-camada-pintura="axial"] circle').length
+        expect(marcados()).toBe(3)
+        puxar(alca('axial', 'cimaDireita'), [18, 8], [8, 3])
+        fireEvent.keyDown(document.body, { key: 'Escape' })
+        expect(marcados()).toBe(3)
+        expect(ocupado.current).toBe(false)
+      })
+
+      it('movido pelas setas e trocado o corte antes de gravar: grava, e na mesma estrutura', async () => {
+        const s = await abrir([linha({ pontos: QUADRADO })])
+        await waitFor(() => expect(alca('axial', 'direita')).toBeTruthy())
+        fireEvent.keyDown(alca('axial', 'direita'), { key: 'ArrowRight', shiftKey: true })
+        expect(alca('axial', 'direita').parentElement!.textContent).toContain('Limite: 50 por 35 pontos da imagem')
+        clicarEm('outro corte')
+        await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
+        expect(doMetodo(s, 'PUT')[0].corpo).toMatchObject({ nome: 'Dente', pontos: [[0.1, 0.2], [0.6, 0.2], [0.6, 0.9], [0.1, 0.9]] })
+        expect(ocupado.current).toBe(false)
+      })
+
+      it('depois das setas, Tab sai do quadradinho, e o traço que começa mantém o corte preso', async () => {
+        const s = await abrir([linha({ pontos: QUADRADO })])
+        await waitFor(() => expect(alca('axial', 'direita')).toBeTruthy())
+        fireEvent.click(ferramenta('Pincel'))
+        const el = alca('axial', 'direita')
+        act(() => el.focus())
+        fireEvent.keyDown(el, { key: 'ArrowRight' })
+        expect(fireEvent.keyDown(el, { key: 'Tab' })).toBe(true) // nao foi cancelado
+        fireEvent.pointerDown(camadaDo('axial'), { button: 0, pointerId: 1, ...nela(40, 20) })
+        act(() => el.blur())
+        expect(ocupado.current).toBe(true)
+        fireEvent.pointerUp(camadaDo('axial'), { pointerId: 1 })
+        expect(ocupado.current).toBe(false)
+        await waitFor(() => expect(doMetodo(s, 'PUT').length).toBe(1))
+        await waitFor(() => expect(mascaras(s)).toHaveLength(1))
+      })
+
       it('sem linha ligada, desenhando ou medindo não há cantos; a falha deixa a mudança para tentar de novo', async () => {
         const todas = () => document.querySelectorAll('[data-alca-do-escudo]').length
         let cair = true

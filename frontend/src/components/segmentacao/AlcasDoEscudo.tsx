@@ -44,50 +44,78 @@ export function useAlcasDoEscudo({ escudo, corteTc, largura, altura, area, naTel
   const [novo, setNovo] = useState<Limite | null>(null)
   const novoAgora = useRef(novo)
   const mudar = (l: Limite | null) => { novoAgora.current = l; setNovo(l) }
-  const arrasto = useRef<{ alca: [number, number]; de: Xy; limite: Limite } | null>(null)
+  const arrasto = useRef<{ alca: [number, number]; de: Xy; limite: Limite; ponteiro: number } | null>(null)
   const espera = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [gravando, setGravando] = useState(false)
+  const gravandoAgora = useRef(false)
+  /** fomos nos que prendemos o corte: um traco que comeca depois tem a propria trava */
+  const presa = useRef(false)
+  const [comSetas, setComSetas] = useState(false)
 
   const { plano, corte } = corteTc ?? {}
   const vale = !!escudo?.ligada && !fora && !!largura
+  // pelo conteudo: a lista relida traz outro objeto com a mesma linha, e o arrasto se perderia
+  const qual = escudo && JSON.stringify([escudo.pontos, escudo.sagital ?? null, escudo.coronal ?? null, escudo.corte_inicial, escudo.corte_final])
   const limite = useMemo(
     () => (vale && plano && corte !== undefined ? limiteNoCorte(tuboNoCorte(escudo!, plano, corte, largura, altura), largura, altura) : null),
-    [vale, escudo, plano, corte, largura, altura],
+    [vale, qual, plano, corte, largura, altura], // eslint-disable-line react-hooks/exhaustive-deps
   )
   const mudanca = limite && novo && plano ? ajustarLimite(escudo!, plano, limite, novo) : null
 
+  function segurar() {
+    presa.current = true
+    prender(true)
+  }
   function largar() {
     clearTimeout(espera.current)
     arrasto.current = null
-    prender(false)
+    if (presa.current) prender(false)
+    presa.current = false
   }
   const desistir = () => { largar(); mudar(null) }
   async function confirmar() {
     const pedido = novoAgora.current && limite && plano ? ajustarLimite(escudo!, plano, limite, novoAgora.current) : {}
     largar()
     if (Object.keys(pedido).length === 0) { mudar(null); return }
+    gravandoAgora.current = true
     setGravando(true) // o limite novo fica na tela ate o servidor responder
-    try { await gravar(pedido) } finally { mudar(null); setGravando(false) }
+    try { await gravar(pedido) } finally { mudar(null); gravandoAgora.current = false; setGravando(false) }
   }
-  const agora = useRef({ desistir, confirmar, prender })
-  agora.current = { desistir, confirmar, prender }
+  const agora = useRef({ desistir, confirmar, largar })
+  agora.current = { desistir, confirmar, largar }
 
-  // Esc vale mesmo com o foco fora da alca
+  // Esc vale mesmo com o foco fora da alca. E o corte nao passa pelo teclado no meio do ajuste (Curadoria)
   const ajustando = novo !== null && !gravando
   useEffect(() => {
     if (!ajustando) return
-    const esc = (ev: KeyboardEvent) => {
-      if (ev.key !== 'Escape') return
+    const tecla = (ev: KeyboardEvent) => {
+      if (!/^(Escape|Page(Up|Down))$/.test(ev.key)) return
       ev.preventDefault()
       ev.stopPropagation()
-      agora.current.desistir()
+      if (ev.key === 'Escape') agora.current.desistir()
     }
-    window.addEventListener('keydown', esc, true)
-    return () => window.removeEventListener('keydown', esc, true)
-  }, [ajustando])
-  // outra estrutura, outro corte ou outra ferramenta no meio do ajuste: a mudanca era do limite anterior
-  useEffect(() => () => { if (novoAgora.current && !gravando) agora.current.desistir() }, [limite]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => { clearTimeout(espera.current); if (arrasto.current || novoAgora.current) agora.current.prender(false) }, [])
+    // depois das setas, um traco: a trava passa a ser dele. O foco sai da alca em seguida, e o ajuste grava
+    const apertou = (ev: Event) => {
+      if (arrasto.current || !presa.current || (ev.target as Element | null)?.closest?.('[data-alca-do-escudo]')) return
+      presa.current = false
+      prender(false)
+    }
+    window.addEventListener('keydown', tecla, true)
+    window.addEventListener('pointerdown', apertou, true)
+    return () => {
+      window.removeEventListener('keydown', tecla, true)
+      window.removeEventListener('pointerdown', apertou, true)
+    }
+  }, [ajustando]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Outra estrutura, outro corte ou outra ferramenta no meio do ajuste. O arrasto pela metade nao vale; o que ja foi
+  // movido pelas setas e trabalho feito, e grava (`gravar` e o desta estrutura, nao o da nova)
+  useEffect(() => () => {
+    const feito = novoAgora.current
+    if (!feito || gravandoAgora.current) return
+    const pedido = !arrasto.current && limite && plano ? ajustarLimite(escudo!, plano, limite, feito) : {}
+    agora.current.desistir()
+    if (Object.keys(pedido).length > 0) void gravar(pedido)
+  }, [limite]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** o lado pego anda; nao passa do outro nem sai da imagem */
   function andar([ax, ay]: [number, number], l: Limite, dx: number, dy: number): Limite {
@@ -113,7 +141,8 @@ export function useAlcasDoEscudo({ escudo, corteTc, largura, altura, area, naTel
     if (!o || !h || !v) return
     const rumo = (p: Xy) => Math.sign(Math.round((p.x - o.x) * seta[0] + (p.y - o.y) * seta[1]))
     const passo = ev.shiftKey ? 10 : 1
-    prender(true)
+    segurar()
+    setComSetas(true)
     mudar(andar(alca, novoAgora.current ?? limite, (rumo(h) * passo) / largura, (rumo(v) * passo) / altura))
     clearTimeout(espera.current)
     espera.current = setTimeout(() => void agora.current.confirmar(), ESPERA_DAS_SETAS_MS)
@@ -126,11 +155,12 @@ export function useAlcasDoEscudo({ escudo, corteTc, largura, altura, area, naTel
     const [centro, pontaA, pontaB] = [ponto(0, 0), ponto(ax || -1, ay || -1), ponto(ax || 1, ay || 1)]
     if (!centro || !pontaA || !pontaB) return null
     const canto = ax !== 0 && ay !== 0
-    if (!canto && Math.hypot(pontaA.x - pontaB.x, pontaA.y - pontaB.y) < LADO_CURTO) return null
+    if (!canto && !(arrasto.current?.alca[0] === ax && arrasto.current.alca[1] === ay) && Math.hypot(pontaA.x - pontaB.x, pontaA.y - pontaB.y) < LADO_CURTO) return null
     // o meio da parte do lado que esta a vista: com zoom, o meio do lado pode estar fora do quadro
     const daLinha = canto ? [ponto(ax, ay)!] : Array.from({ length: 21 }, (_, i) => ponto(ax || (i - 10) / 10, ay || (i - 10) / 10)!).filter(cabe)
-    const onde = daLinha[Math.floor(daLinha.length / 2)]
     const pega = arrasto.current?.alca[0] === ax && arrasto.current.alca[1] === ay
+    // a que esta na mao nunca some: levada para fora do quadro, fica encostada na borda dele
+    const onde = daLinha[Math.floor(daLinha.length / 2)] ?? (pega ? ponto(ax, ay) : null)
     if (!onde || (!cabe(onde) && !pega)) return null
     const meioDoLado = ponto(ax, ay)!
     const [rx, ry] = [meioDoLado.x - centro.x, meioDoLado.y - centro.y]
@@ -159,23 +189,30 @@ export function useAlcasDoEscudo({ escudo, corteTc, largura, altura, area, naTel
           if (!p) return
           clearTimeout(espera.current)
           ev.currentTarget.setPointerCapture(ev.pointerId)
-          prender(true)
-          arrasto.current = { alca: [ax, ay], de: p, limite: novoAgora.current ?? limite }
+          segurar()
+          setComSetas(false)
+          arrasto.current = { alca: [ax, ay], de: p, limite: novoAgora.current ?? limite, ponteiro: ev.pointerId }
           mudar(arrasto.current.limite)
         }}
         onPointerMove={(ev) => {
           const a = arrasto.current
-          const p = a && noCorte(ev.clientX, ev.clientY)
+          const p = a?.ponteiro === ev.pointerId && noCorte(ev.clientX, ev.clientY)
           if (a && p) mudar(andar(a.alca, a.limite, p.x - a.de.x, p.y - a.de.y))
         }}
-        onPointerUp={() => { if (arrasto.current) void confirmar() }}
-        onPointerCancel={() => { if (arrasto.current) desistir() }}
+        onPointerUp={(ev) => { if (arrasto.current?.ponteiro === ev.pointerId) void confirmar() }}
+        onPointerCancel={(ev) => { if (arrasto.current?.ponteiro === ev.pointerId) desistir() }}
+        onLostPointerCapture={(ev) => { if (arrasto.current?.ponteiro === ev.pointerId) desistir() }}
         onKeyDown={(ev) => comTecla(ev, [ax, ay])}
-        onBlur={() => { if (novoAgora.current && !arrasto.current && !gravando) void confirmar() }}
+        onBlur={() => { if (novoAgora.current && !arrasto.current && !gravandoAgora.current) void confirmar() }}
       >
         <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm border-2 border-[#0b1220] bg-white group-hover:scale-125 group-focus-visible:scale-125 group-focus-visible:ring-2 group-focus-visible:ring-sky-400" />
       </button>
     )
   })
-  return { escudo: mudanca ? { ...escudo!, ...mudanca } : escudo, alcas }
+  const dito = novo && comSetas ? t('escudo.medida', { largura: Math.round((novo.x1 - novo.x0) * largura), altura: Math.round((novo.y1 - novo.y0) * altura) }) : ''
+  return {
+    escudo: mudanca ? { ...escudo!, ...mudanca } : escudo,
+    ajustando,
+    alcas: alcas && <>{alcas}<p role="status" className="sr-only">{dito}</p></>,
+  }
 }

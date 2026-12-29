@@ -292,7 +292,11 @@ export function ajustarLimite(t: Tubo, plano: PlanoDoCorte, de: Limite, para: Li
   const mudou: ReturnType<typeof ajustarLimite> = {}
   // sem linha no axial, ela so nasce se nenhuma outra segura aquele lado
   const [colunaAqui, linhaAqui] = semAxial(t) ? [t.coronal ? null : coluna, t.sagital ? null : linha] : [coluna, linha]
-  if (colunaAqui || linhaAqui) mudou.pontos = levar(t.pontos, colunaAqui, linhaAqui)
+  if (colunaAqui || linhaAqui) {
+    mudou.pontos = levar(t.pontos, colunaAqui, linhaAqui)
+    // a imagem inteira, sozinha, seria "sem linha", e o servidor recusa. Um milionesimo a separa
+    if (!t.sagital && !t.coronal && semAxial({ ...t, pontos: mudou.pontos })) mudou.pontos[0] = [1e-6, 0]
+  }
   if (t.sagital && (linha || altura)) mudou.sagital = levar(t.sagital, linha, altura)
   if (t.coronal && (coluna || altura)) mudou.coronal = levar(t.coronal, coluna, altura)
   if (altura) {

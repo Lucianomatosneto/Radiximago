@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ajustarLimite, bordaDaMascara, faixasNoCorte, INTEIRA, limiteNoCorte, linhaDoDesenho, linhaEmVolta, segurarRegiao, tuboNaCaixa, tuboNoCorte, type Limite, type PlanoDoCorte, type PontoDaLinha, type Tubo } from '../../../../frontend/src/lib/linhaEscudo'
+import { ajustarLimite, bordaDaMascara, faixasNoCorte, INTEIRA, limiteNoCorte, linhaDoDesenho, linhaEmVolta, segurarRegiao, semAxial, tuboNaCaixa, tuboNoCorte, type Limite, type PlanoDoCorte, type PontoDaLinha, type Tubo } from '../../../../frontend/src/lib/linhaEscudo'
 import { caixaDosPontos, crescer3d } from '../../../../frontend/src/lib/sementes3d'
 import { arcada, DENTES, EXAME, MM, pontosDoRelatorio, recortar } from './apoio-arcada-sintetica'
 
@@ -167,6 +167,12 @@ describe('ajustar o limite arrastando', () => {
     expect(Object.keys(ajustarLimite(soCoronal, 'coronal', c, { ...c, x0: 0.1, y0: 0.1 }))).toEqual(['coronal'])
     const a = limite(soCoronal, 'axial', 25) // de cima a baixo nada segura: ali nasce a do axial
     expect(Object.keys(ajustarLimite(soCoronal, 'axial', a, { ...a, y0: 0.2 }))).toEqual(['pontos'])
+  })
+  it('o retângulo levado à imagem inteira continua sendo uma linha: "sem linha" o servidor recusaria', () => {
+    const t = tubo()
+    const novo = { ...t, ...ajustarLimite(t, 'axial', limite(t, 'axial', 25), { x0: 0, y0: 0, x1: 1, y1: 1 }) }
+    expect(semAxial(novo)).toBe(false)
+    expect(limite(novo, 'axial', 25)).toEqual({ x0: 0, y0: 0, x1: 1, y1: 1 })
   })
   it('arrastado além do outro lado ou da imagem, ainda sobra área, e os pontos são válidos', () => {
     for (const [, t] of exames) for (const [plano, corte] of PLANOS) {

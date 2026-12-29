@@ -3300,7 +3300,8 @@
       "apagarDoPlano": "Apagar a linha do {plano}",
       "ajustar": "Para ajustar, arraste os quadradinhos nos cantos e nos lados do limite, em qualquer um dos três quadros. O lado anda em todos os cortes. Esc desiste.",
       "alcaDica": "Arraste para ajustar a linha escudo. No teclado: as setas movem (com Shift, mais depressa), Enter salva e Esc desiste.",
-      "alca": "Ajustar a linha escudo: {onde, select, cima {lado de cima} baixo {lado de baixo} esquerda {lado esquerdo} direita {lado direito} cimaEsquerda {canto de cima, à esquerda} cimaDireita {canto de cima, à direita} baixoEsquerda {canto de baixo, à esquerda} other {canto de baixo, à direita}}"
+      "alca": "Ajustar a linha escudo: {onde, select, cima {lado de cima} baixo {lado de baixo} esquerda {lado esquerdo} direita {lado direito} cimaEsquerda {canto de cima, à esquerda} cimaDireita {canto de cima, à direita} baixoEsquerda {canto de baixo, à esquerda} other {canto de baixo, à direita}}",
+      "medida": "Limite: {largura} por {altura} pontos da imagem"
     },
     "carregandoTinta": "Carregando a pintura…"
   },

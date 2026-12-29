@@ -1636,6 +1636,7 @@ function PintorSegmentacaoImpl({
   // ---------------------------------------------------------------- atalhos
   useEffect(() => {
     function aoTeclar(ev: KeyboardEvent) {
+      if (alcas.ajustando && ev.key === 'Escape') return // desiste so do ajuste: os pontos marcados ficam (RDX-236)
       const alvo = ev.target as HTMLElement | null
       if (quadro ? !noComando || medindo || !quadro.temTeclado() || !!alvo?.closest?.('[role="dialog"]') : !dentro.current && !temTeclado?.(alvo)) return
       if (digitando(alvo)) return
@@ -1643,7 +1644,7 @@ function PintorSegmentacaoImpl({
       // com o mouse fora da imagem: na ficha, so desfazer e refazer; as outras teclas podem ser da
       // voz e da barra de salvar. Espaco (arrastar) so faz sentido sobre a imagem
       if (!quadro && !dentro.current && (ev.key === ' ' || !(pessoal || ((ev.ctrlKey || ev.metaKey) && /^[zy]$/i.test(ev.key))))) return
-      if (alvo?.closest?.('[data-alca-do-escudo]') && /^(Arrow.*|Enter| |Escape)$/.test(ev.key)) return // sao da alca (RDX-236)
+      if (alvo?.closest?.('[data-alca-do-escudo]') && /^(Arrow.*|Enter| |Escape|Tab)$/.test(ev.key)) return // sao da alca (RDX-236)
       const tecla = ev.key.toLowerCase()
       const ctrl = ev.ctrlKey || ev.metaKey
       if (escudo.desenhando && ev.key === 'Escape') { // tambem com o botao apertado

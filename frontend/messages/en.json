@@ -3300,7 +3300,8 @@
       "apagarDoPlano": "Delete the {plano} line",
       "ajustar": "To adjust it, drag the small squares on the corners and sides of the limit, in any of the three views. That side moves in every slice. Esc cancels.",
       "alcaDica": "Drag to adjust the shield line. On the keyboard: arrows move it (faster with Shift), Enter saves and Esc cancels.",
-      "alca": "Adjust the shield line: {onde, select, cima {top side} baixo {bottom side} esquerda {left side} direita {right side} cimaEsquerda {top left corner} cimaDireita {top right corner} baixoEsquerda {bottom left corner} other {bottom right corner}}"
+      "alca": "Adjust the shield line: {onde, select, cima {top side} baixo {bottom side} esquerda {left side} direita {right side} cimaEsquerda {top left corner} cimaDireita {top right corner} baixoEsquerda {bottom left corner} other {bottom right corner}}",
+      "medida": "Limit: {largura} by {altura} image points"
     },
     "carregandoTinta": "Loading the painting…"
   },
