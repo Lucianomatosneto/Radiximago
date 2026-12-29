@@ -1,0 +1,27 @@
+{
+  "id": "RDX-238",
+  "titulo": "Seguranca: semver com aviso moderado, e pillow sem correcao publicada",
+  "descricao": "npm audit em 29/12: semver 7.8.5 (moderado, lentidao ao ler faixa de versao; corrigido na 7.8.6, PR 580 do Dependabot). pip-audit: Pillow 13.0.0, CVE-2026-137940 (moderado), sem versao corrigida; a falha esta em ImageMath, que o Radix nao usa. Falta provar isso com um teste que barre o uso de ImageMath ate sair a correcao, e atualizar o semver.",
+  "prioridade": "P1",
+  "categoria": "seguranca",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "npm audit sem aviso no que vai ao ar; teste que falha se alguem usar ImageMath enquanto o Pillow estiver na versao com aviso; limite registrado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T19:41:02+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
