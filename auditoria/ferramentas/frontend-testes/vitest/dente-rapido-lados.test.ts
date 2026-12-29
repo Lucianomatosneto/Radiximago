@@ -68,4 +68,20 @@ describe('dente rápido, os lados como guia', () => {
       }
     }
   }, 60_000)
+
+  // RDX-215, teste do Luciano de 28/12/2026 na versao 214 (dente 11): o esmalte da frente ficava sem
+  // tinta. O "fora" entrava pelo contato com o dente vizinho e corria por dentro do esmalte
+  it.each([['incisivoSuperior', true, 0], ['preMolarInferior', false, 4]] as const)('%s com o esmalte bem mais claro que a dentina: a coroa sai com ele inteiro', (tipo, gasta, erro) => {
+    for (const esmalte of [2600, 3500]) for (const osso of ['comum', 'casca'] as const) for (const v of [0.18, 0.3]) {
+      const b = boca(tipo, { osso, grao: 150, inclina: [0.1, -0.45], semente: 11, esmalte, gasta })
+      const { marcas } = ladosA(b, v)
+      const r = calcularDente(pedidoDe(b, { ...marcas, mesial: { ...marcas.mesial, coluna: marcas.mesial.coluna + erro } }))
+      for (const altura of [0.2, 0.5, 0.8]) {
+        const { pintado, sobra } = noCorte(b, r, Math.round(marcas.mesial.corte + altura * (marcas.coroa.corte - marcas.mesial.corte)))
+        const caso = `esmalte ${esmalte}, osso ${osso}, lados a ${v}, altura ${altura}`
+        expect(pintado, caso).toBeGreaterThan(0.93)
+        expect(sobra, caso).toBeLessThan(0.1)
+      }
+    }
+  }, 120_000)
 })

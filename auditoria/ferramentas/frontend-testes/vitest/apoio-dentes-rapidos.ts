@@ -25,6 +25,8 @@ export const FORMAS: Record<'incisivoSuperior' | 'preMolarInferior' | 'molarInfe
     { de: [0, -2.4], ate: [0, -5], md: [[0, 0.5], [1, 1.2], [4, 1.8], [8.5, 2.5]], vl: FINA },
   ] },
 }
+/** incisivo de adulto: a borda gasta e grossa, com a dentina a vista entre as duas faces de esmalte */
+const GASTA: Tabela = [[0, 0.4], [1, 1.1], [3, 1.8], [7, 2.8], [13, 3.2], [15, 3.4], [19, 2.6], [23, 1.4]]
 export type TipoDeDente = keyof typeof FORMAS
 export const TIPOS = Object.keys(FORMAS) as TipoDeDente[]
 
@@ -48,9 +50,9 @@ export interface Boca { valores: Float32Array; certo: Uint8Array; exame: Tamanho
 
 /** `erro`: quantos voxels a mao erra em cada ponto. `mm`: o voxel de verdade. `pino`: o tom do metal na polpa e no
  *  canal (0 = sem pino). `polpa`: a largura da camara, em partes da do dente */
-export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7, pino = 0, polpa = 0.32 }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number; pino?: number; polpa?: number } = {}): Boca {
-  const f = FORMAS[tipo]
-  const T = TONS[osso]
+export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7, pino = 0, polpa = 0.32, esmalte: tomDoEsmalte, gasta = false }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number; pino?: number; polpa?: number; esmalte?: number; gasta?: boolean } = {}): Boca {
+  const f = gasta ? { ...FORMAS[tipo], vl: GASTA } : FORMAS[tipo]
+  const T = { ...TONS[osso], esmalte: tomDoEsmalte ?? TONS[osso].esmalte }
   const exame = { colunas: Math.round(42 / mm), linhas: Math.round(26 / mm), cortes: Math.round(30 / mm) }
   const { colunas: nx, linhas: ny, cortes: nz } = exame
   const [meioX, meioY, base] = [21, 13, 4]
@@ -99,8 +101,8 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
           const r = f.raizes[q]
           return Math.hypot(xd - (r ? a + u * (r.de[0] - a) : 0), y - (r ? b + u * (r.de[1] - b) : 0)) < 0.4
         })
-        const esmalte = Math.min(1.2, 0.3 * (h - f.colo))
-        tom = camara || canal ? (pino || T.polpa) : h > f.colo && (d > -esmalte || h > f.altura - 1.8) ? T.esmalte : T.dentina
+        const esmalte = Math.min(gasta ? 0.9 : 1.2, 0.3 * (h - f.colo))
+        tom = camara || canal ? (pino || T.polpa) : h > f.colo && (d > -esmalte || (!gasta && h > f.altura - 1.8)) ? T.esmalte : T.dentina
       } else {
         if (d < 0.3 && h < f.colo - 1.5) tom = T.ligamento
         if (tom === T.osso || tom === T.ligamento) tom += 220 * Math.sin(i * mm * 2.1 + k * mm * 0.7) * Math.sin(j * mm * 2.3 - i * mm * 0.5) * Math.sin(k * mm * 1.9 + j * mm * 0.6)

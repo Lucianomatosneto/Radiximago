@@ -107,7 +107,9 @@ const QUINA = 2.4
 /** a forma esperada: para cada lugar, em que parte da disputa ele esta */
 interface Forma { lado: (p: Mm) => 0 | typeof DENTRO | typeof FORA; cantos: Mm[]; raioDoExtra: number
   /** quanto este lugar da raiz (ou do tronco) esta longe do meio dela: 0 no meio, 1 na divisa esperada; null fora da raiz */
-  doMeio: (p: Mm) => number | null }
+  doMeio: (p: Mm) => number | null
+  /** no miolo da coroa, ou do comeco da raiz, onde ainda ha esmalte */
+  noMioloDaCoroa: (p: Mm) => boolean }
 
 /** o que um ponto a mais muda na forma, no lado do dente em que ele esta */
 interface Ajuste {
@@ -271,7 +273,8 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
   const cantos: Mm[] = []
   const topo = alto + 2 * ponta + SUBIDA * Math.hypot(a, b) * largura
   for (const x of [-mx, mx]) for (const y of [-my, my]) for (const z of [-maisLonge - 2 * ponta, topo]) cantos.push(mais(mais(mais(centro, paraMesial, x), paraVestibular, y), eixo, z))
-  return { lado, cantos, doMeio, raioDoExtra: RAIO_DO_EXTRA * menor }
+  const noMioloDaCoroa = (p: Mm) => noDente(p)[2] > -menor / 2 && lado(p) === DENTRO
+  return { lado, cantos, doMeio, noMioloDaCoroa, raioDoExtra: RAIO_DO_EXTRA * menor }
 }
 
 /** a caixa do exame em que a linha escudo cabe */
@@ -524,8 +527,12 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
   aoAndar?.(0.15)
   const marcada = formaEsperada(marcas, e)
   if (!marcada) throw new Error('juntos') // caixaDoDente ja recusou estes pontos
-  const forma = formaEsperada(ladosNaBorda(marcas, tomDaDentina(marcada, tons, noTubo, c, e), tons, noTubo, c, e), e) ?? marcada
-  const extras = (marcas.extras ?? []).map((p) => ({ ...p, raio: forma.raioDoExtra }))
+  const daDentina = tomDaDentina(marcada, tons, noTubo, c, e)
+  const forma = formaEsperada(ladosNaBorda(marcas, daDentina, tons, noTubo, c, e), e) ?? marcada
+  // um "fora" na dentina ou no esmalte, no miolo da coroa, abriria um furo de lado a lado: nao
+  // entra na conta, e sai em `ignorados`
+  const noDenteMesmo = (p: Voxel) => tons[lugarNaCaixa(p, c)] >= daDentina - BORDA && forma.noMioloDaCoroa([p.coluna * e[0], p.linha * e[1], p.corte * e[2]])
+  const extras = (marcas.extras ?? []).filter((p) => p.dentro || !noDenteMesmo(p)).map((p) => ({ ...p, raio: forma.raioDoExtra }))
   const miolo: number[] = []
   for (let k = 0, i = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let x = 0; x < nx; x++, i++) {
     const [coluna, linha, corte] = [c.coluna + x, c.linha + j, c.corte + k]
@@ -545,7 +552,10 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
   const deFora = new Set(extras.filter((p) => !p.dentro).map((p) => lugarNaCaixa(p, c)))
   for (const p of extras) if (p.dentro) ligarAoMiolo(p, miolo, sementes, (i) => i >= 0 && noTubo[i] === 1 && !deFora.has(i), c, e)
   aoAndar?.(0.3)
-  const lados = inundar(tons, c, e, sementes, (p) => aoAndar?.(0.3 + 0.5 * p))
+  // da dentina para o esmalte nao ha borda: os dois sao dente (RDX-215). Com a diferenca, o "fora"
+  // entrava pelo contato com o vizinho e corria por dentro do esmalte ate a face da frente
+  const semEsmalte = daDentina > 0 ? tons.map((v) => Math.min(v, daDentina)) : tons
+  const lados = inundar(semEsmalte, c, e, sementes, (p) => aoAndar?.(0.3 + 0.5 * p))
   let mascara = solido(lados.map((v) => (v === DENTRO ? 1 : 0)), miolo, c)
   mascara = acertarNaBorda(mascara, tons, sementes, c)
   aoAndar?.(0.9)

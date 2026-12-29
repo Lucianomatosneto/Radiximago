@@ -330,8 +330,8 @@ describe('dente rápido na boca sintética', () => {
     for (const mao of TREMORES) {
       const r = calcularDente(pedidoDe(b, b.marcar(mao, 1), tubo))
       const acima = r.mascara.subarray((topo + 1 - r.caixa.corte) * r.caixa.colunas * r.caixa.linhas).reduce((s, v) => s + v, 0)
-      // o molar passa mais desde a RDX-206: era 0,6%, com ate 19% da coroa faltando em outro caso
-      expect(acima / b.voxels, `mão ${mao}`).toBeLessThan(tipo === 'molarInferior' ? 0.035 : 0.006)
+      // passa mais desde a RDX-206 e a RDX-215: era 0,6%, com ate 70% da coroa faltando em outro caso
+      expect(acima / b.voxels, `mão ${mao}`).toBeLessThan(tipo === 'molarInferior' ? 0.04 : 0.015)
     }
   })
 
@@ -343,6 +343,17 @@ describe('dente rápido na boca sintética', () => {
     const r = calcularDente(pedidoDe(b, { ...b.marcas, extras: [meio] }))
     expect(r.ignorados).toEqual([meio])
     expect(pedacos(r.mascara, 0, r.caixa)).toBe(1)
+  })
+  // RDX-215: sem a borda do esmalte, o furo ia de lado a lado na coroa fina
+  it.each([[0.3], [0.6], [1]])('o mesmo na coroa fina, a %s da altura dos lados: sem furo', (v) => {
+    const b = boca('incisivoSuperior', { erro: 0, esmalte: 3500 })
+    const { coroa, mesial, distal } = b.marcas
+    const corte = Math.round(coroa.corte + v * (mesial.corte - coroa.corte))
+    const { colunas, linhas } = b.exame
+    const linhasDela = [...Array(linhas).keys()].filter((y) => b.certo[Math.round((mesial.coluna + distal.coluna) / 2) + colunas * (y + linhas * corte)])
+    const meio = { coluna: Math.round((mesial.coluna + distal.coluna) / 2), linha: Math.round((linhasDela[0] + linhasDela.at(-1)!) / 2), corte, dentro: false }
+    const r = calcularDente(pedidoDe(b, { ...b.marcas, extras: [meio] }))
+    expect(r.ignorados).toEqual([meio])
   })
 
   it('linha escudo com um recorte estreito para dentro do dente: o recorte também não é pintado', () => {
