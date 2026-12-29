@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 793,
+    "sha": "95214f0779b1b28d837ad6a98ef0c107c0c5f374",
+    "autor": "Rodada Radix 2026-12-28 20h",
+    "revisor": "Agente revisor separado (PR 793)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-203: no motor real, com as linhas ocultas, Esc, largar a Distancia, trocar de ferramenta, protocolo, troca de serie e reabertura apos calibrar as mantem ocultas e o botao do alto diz isso; o botao Linhas e a tecla L as mostram e o botao acompanha. A hipotese do giro foi reproduzida com as telas da base e nao ocorre com o PR. RDX-210: girar e restaurar devolve os tres cortes nas series axial, inclinada, coronal e sagital, e a linha do Axial e vermelha na serie coronal, como diz o guia.",
+      "arquitetura": "Segue a divisao atual: a intencao da pessoa fica em pedir (EstacaoTrabalho.tsx) e o estado do motor em linhasOcultas e endireitar (cena.ts). Reaproveita centroDasLinhas, normaisIniciais e planoMostrado, sem dependencia nova nem uso do OHIF.",
+      "seguranca": "Lidas todas as mudancas: so camera, cor e visibilidade no navegador. Nenhuma rota, permissao, dado pessoal, segredo ou pixel do arquivo original e tocado.",
+      "desempenho": "Por leitura, sem medicao de tempo: restaurar faz mais um setCamera por quadro, e girar resolve uma conta 3x3 em vez de ler o centro guardado.",
+      "qualidade": "Nomes e comentarios explicam o motivo de cada mudanca; camera ausente e planos sem cruzamento tem saida segura em cena.ts. tsc sem erros; README da workstation e VISUALIZADOR.md condizem com o codigo.",
+      "testes": "239 testes de estacao.test.tsx e estacao-cena.test.ts passam; com os dois arquivos de tela da base, 4 falham. Na bancada real, linhas.spec passa 16 de 16 com o PR; com as telas da base, 8 dos 10 testes novos falham; os outros 2 servem de protecao.",
+      "regressoes": "Conferidos todos os usos de escolherFerramenta, escolher e mostrarLinhas. Sondas no motor real com giros, restaurar, desfazer e refazer em 4 series: mesmos cortes. Aula guiada, marcar canal, panoramica e implante: so por leitura."
+    },
+    "achados": [
+      "Menor, ja existia: com as linhas ocultas e a ferramenta em estado neutro, o botao Linhas da barra e o do painel continuam acesos.",
+      "Menor, intencional e documentado: o protocolo ATM nao mostra mais as linhas ocultas.",
+      "Menor: o caminho alternativo de girarLinhas, sem cruzamento conhecido, ficou sem teste direto.",
+      "Fila: registrar a RDX-210, que este PR resolve."
+    ],
+    "quando": "2026-12-29T01:10:38+00:00"
+  }
+]
