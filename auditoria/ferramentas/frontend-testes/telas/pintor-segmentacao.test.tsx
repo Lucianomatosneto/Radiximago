@@ -1534,6 +1534,33 @@ describe('nos quadros da Estação', () => {
     await waitFor(() => expect(avisoDo('sagital')).toBeTruthy()) // nele nao ha tinta
     expect(avisoDo('axial')).toBeNull()
   })
+  it('RDX-231: a seção de outra estrutura não esconde o aviso da que ainda falta', async () => {
+    const vazia = (p: { caminho: string }) => { const c = Number(new URL(p.caminho, 'http://x').searchParams.get('corte')); return { corpo: { cortes: [{ corte: c, png: `c${c}` }] } } }
+    await montarQuadros([{ ...SEG, id: 8, nome: 'Antiga', plano: 'coronal', corte: 3 }, { ...SEG, id: 9, nome: 'Dente', plano: 'coronal', corte: 3 }], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': vazia }, { reslice: true })
+    const direto = globalThis.fetch
+    let soltar = () => {}
+    const espera = new Promise<void>((ok) => { soltar = ok })
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => { if (String(url).includes('nome=Dente')) await espera; return direto(url, init) }))
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    await waitFor(() => expect(document.querySelector('[data-camada-pintura="axial"] [data-secao="antiga"]')).toBeTruthy())
+    await waitFor(() => expect(avisoDo('axial')).toBeTruthy())
+    await act(async () => { soltar(); await new Promise((ok) => setTimeout(ok, 50)) })
+    await waitFor(() => expect(avisoDo('axial')).toBeNull())
+  })
+  it('RDX-231: a prévia que o navegador ainda não abriu não conta como tinta: avisa, e o aviso sai quando ela abre', async () => {
+    const presas: ImagemFalsa[] = []
+    class ImagemPresa extends ImagemFalsa {
+      get src() { return super.src }
+      set src(v: string) { if (v === 'data:mascara;lenta') { this.naturalWidth = 0; presas.push(this) } else super.src = v }
+    }
+    await comServidorPreso([{ ...PERTO, mascara: 'data:mascara;lenta' }])
+    vi.stubGlobal('Image', ImagemPresa)
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    await waitFor(() => expect(previa()).toBeTruthy())
+    await waitFor(() => expect(avisoDo('axial')).toBeTruthy())
+    act(() => presas.forEach((i) => { i.naturalWidth = L; i.complete = true; i.dispatchEvent(new Event('load')) }))
+    expect(avisoDo('axial')).toBeNull()
+  })
   it('RDX-209: gravação em lote depois da lista: não mostra a tinta de antes', async () => {
     await comServidorPreso([PERTO])
     act(() => { avisarLoteGravado({ ficha: 1, camada: 'pessoal' }, true, 'dente') })

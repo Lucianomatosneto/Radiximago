@@ -16,7 +16,9 @@ it('o motor já mostra outro corte: a tinta do corte de antes some na hora, e vo
   servidorFalso({ 'GET /reconstrucao/55/geometria': { corpo: { serie_uid: 's' } }, 'GET /segmentacoes-pessoais/*': { corpo: { itens: [] } } })
   let naImagem = 130
   let mudar = (_c: number) => {}
+  // a mesma funcao sempre, como na Estacao: uma nova a cada desenho refaria a conferencia sozinha
   const cena = { encaixeDoCorte: () => ({ origem: [0, 0], x: [100, 0], y: [0, 100] }), corteNaImagem: () => naImagem } as never
+  const cenaAtual = () => cena
   function Tela() {
     const [corte, setCorte] = useState(130)
     const [, setPronto] = useState(false)
@@ -27,7 +29,7 @@ it('o motor já mostra outro corte: a tinta do corte de antes some na hora, e vo
       <>
         <div ref={(el) => { quadro.current = el; if (el) setPronto(true) }} data-quadro />
         <PinturaNosQuadros ligada serie="s" refId={55} curationId={1} elementos={{ axial: quadro, sagital: vazio, coronal: vazio, tresD: vazio }} visiveis={['axial']} cortes={{ axial: corte }} ativo="axial"
-          cena={() => cena} espesso={false} pincel aoPegarPincel={() => {}} aoAtivar={() => {}} temTeclado={() => true} podePublicar podeVolumetria telaSeparada={null} />
+          cena={cenaAtual} espesso={false} pincel aoPegarPincel={() => {}} aoAtivar={() => {}} temTeclado={() => true} podePublicar podeVolumetria telaSeparada={null} />
       </>
     )
   }

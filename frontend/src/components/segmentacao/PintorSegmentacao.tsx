@@ -2066,7 +2066,8 @@ function PintorSegmentacaoImpl({
   }
   if (quadro) for (const [chave, u] of Object.entries(secoes)) if (!ocultas.includes(chave) && gruposTc.some((g) => g.chave === chave)) tintaDe(chave).url = u
   if (!quadro && mostrarReslice) for (const { chave, url } of resliceUrls) if (!segs.some((s) => oculta(s) && chaveDaEstrutura(s.nome) === chave)) tintaDe(chave).url = url
-  if (quadro && comum && planoTc && corteNum !== undefined && carregando && listaEmDia && !soBorda) for (const [chave, s] of tintaConhecida(comum, todasTc, planoTc, corteNum)) {
+  const daLista = quadro && comum && planoTc && corteNum !== undefined && carregando && listaEmDia ? tintaConhecida(comum, todasTc, planoTc, corteNum) : null
+  if (!soBorda) for (const [chave, s] of daLista ?? []) {
     if (!oculta(s)) tintaDe(chave).previa = s
   }
   // a ordem nao pode depender de quando cada secao chega: embaixo, as que so tem secao; por cima, as deste corte
@@ -2077,13 +2078,13 @@ function PintorSegmentacaoImpl({
     g.folhas.push(s)
   }
   /** a espera pela pintura, sem nenhuma tinta a vista: a pessoa pode achar que o corte nao esta pintado */
-  const comTinta = (g: (typeof tintas)[number]) => !!g.previa || g.folhas.some((s) => mascaras.current.get(s.id)?.includes(1))
+  const comTinta = (g: (typeof tintas)[number]) => (!!g.previa && !!comum?.mascaras.aberta(g.previa.mascara)) || g.folhas.some((s) => mascaras.current.get(s.id)?.includes(1))
   /** a secao de outra estrutura, que pode estar vazia, nao diz que a tinta desta chegou (RDX-231) */
   const faltaTintaDe = (g: (typeof gruposTc)[number]) => !(g.chave in secoes) && !tintas.some((x) => x.chave === g.chave && comTinta(x))
-    && ((carregando && !listaEmDia) || (buscandoSecoes && corteTc !== undefined && dependeDaSecao(g, todasTc, corteTc.plano, corteTc.corte)))
+    && ((carregando && (!listaEmDia || daLista?.has(g.chave))) || (buscandoSecoes && corteTc !== undefined && dependeDaSecao(g, todasTc, corteTc.plano, corteTc.corte)))
   const comPintura = gruposTc.filter((g) => g.cortes > 0 && !ocultas.includes(g.chave))
   const semTintaAinda = !!quadro && !erroImagem && (carregando || buscandoSecoes) && comPintura.length > 0
-    && (!tintas.some((g) => g.url || comTinta(g)) || (mostrarReslice && comPintura.some(faltaTintaDe)))
+    && (!tintas.some((g) => g.url || comTinta(g)) || comPintura.some(faltaTintaDe))
   const imagem = (
       <div
         ref={areaRef}
@@ -2125,7 +2126,7 @@ function PintorSegmentacaoImpl({
               {tintas.map((g) => (
                 <div key={g.chave} data-tinta-de={g.chave} className="absolute inset-0" style={{ opacity: soBorda ? 1 : opacidade }}>
                   {g.url && <SecaoPintada key={quadro ? 'secao' : g.url} chave={g.chave} url={g.url} tirados={tirados[g.chave]} contorno={soBorda} nitida={(quadro ? porPonto : zoom) >= 3} />}
-                  {!g.url && g.previa && !soBorda && comum && <PreviaDaTinta chave={g.chave} pintura={g.previa} abertas={comum.mascaras} nitida={porPonto >= 3} />}
+                  {!g.url && g.previa && !soBorda && comum && <PreviaDaTinta chave={g.chave} pintura={g.previa} abertas={comum.mascaras} nitida={porPonto >= 3} aoAbrir={redesenhar} />}
                   {g.folhas.map((s) => (
                     <canvas
                       key={s.id}

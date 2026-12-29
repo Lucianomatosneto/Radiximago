@@ -205,9 +205,10 @@ export function tintaConhecida({ listaDe: { dono, salvas } }: Comum, todas: Segm
 
 /** Sem a secao que o servidor faz, falta tinta desta estrutura neste corte? A lista so diz o que foi pintado nele. Vem do
  *  servidor o que foi pintado nos outros planos e o vao entre dois cortes pintados deste (RDX-231) */
-export function dependeDaSecao(g: GrupoEstrutura, todas: Segmentacao[], plano: Plano2d, corte: number): boolean {
-  if (g.planos.some((p) => p !== plano)) return true
-  const pintados = todas.filter((s) => s.plano === plano && s.pixels !== 0 && typeof s.corte === 'number' && chaveDaEstrutura(s.nome) === g.chave).map((s) => s.corte as number)
+export function dependeDaSecao({ chave }: Pick<GrupoEstrutura, 'chave'>, todas: Segmentacao[], plano: Plano2d, corte: number): boolean {
+  const dela = todas.filter((s) => s.plano && s.pixels !== 0 && chaveDaEstrutura(s.nome) === chave)
+  if (dela.some((s) => s.plano !== plano)) return true
+  const pintados = dela.map((s) => s.corte ?? -1)
   return !pintados.includes(corte) && pintados.some((c) => c < corte) && pintados.some((c) => c > corte)
 }
 

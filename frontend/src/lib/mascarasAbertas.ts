@@ -5,6 +5,8 @@
  */
 export interface MascarasAbertas {
   abrir: (mascara: string) => HTMLImageElement
+  /** ja da para desenhar? A que ainda abre, ou nao abriu, nao conta como tinta a vista */
+  aberta: (mascara: string) => boolean
   /** abre todas aos poucos, sem prender a tela. Devolve como parar */
   adiantar: (mascaras: string[]) => () => void
 }
@@ -25,6 +27,7 @@ export function criarMascarasAbertas(): MascarasAbertas {
   }
   return {
     abrir,
+    aberta: (mascara) => !!abertas.get(mascara)?.naturalWidth,
     adiantar(mascaras) {
       const faltam = mascaras.filter((m) => !abertas.has(m)).slice(0, MAX_ABERTAS)
       let hora: ReturnType<typeof setTimeout> | undefined

@@ -88,8 +88,11 @@ describe('a tinta enquanto os cortes passam', () => {
     imagens.find((i) => i.src === 'data:m5')!.chegar()
     mudar({ corte: 6 })
     expect(mascaras()).toEqual([])
+    passar(310)
+    expect(aviso()).toBeTruthy() // a que ainda nao abriu nao conta como tinta a vista
     imagens.filter((i) => i.src === 'data:lenta').forEach((i) => i.chegar())
     expect(mascaras()).toEqual(['data:lenta'])
+    expect(aviso()).toBeNull()
   })
 
   it('RDX-231: a seção de outra estrutura não esconde o aviso da que falta', () => {
@@ -101,6 +104,14 @@ describe('a tinta enquanto os cortes passam', () => {
     expect(aviso()).toBeTruthy() // o canino, pintado no sagital, so vem do servidor
     comum.secoes.noCorte = () => ({ 'dente 11': 'data:vazia', canino: 'data:c' })
     mudar({ corte: 10 })
+    expect(aviso()).toBeNull()
+  })
+
+  it('RDX-231: plano em que tudo foi apagado não faz esperar a seção', () => {
+    montar({ todasTc: [pintura(5), pintura(3, { plano: 'sagital', id: 92, pixels: 0 }), pintura(30, { nome: 'Canino', id: 91 })] })
+    comum.secoes.noCorte = () => ({ canino: 'data:vazia' })
+    mudar({ corte: 12 })
+    passar(310)
     expect(aviso()).toBeNull()
   })
 

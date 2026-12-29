@@ -6,7 +6,7 @@
  * o que a tela ja sabe do corte aberto: a pintura feita nele, a secao que veio com o corte vizinho e a linha.
  * Nada disto recebe o mouse, e nada e de outro corte: sem saber, avisa que esta carregando.
  */
-import type { RefObject } from 'react'
+import { useReducer, type RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import type { Encaixe, Plano2d } from '../../lib/estacao/cena'
 import { caixaDoCorte, dependeDaSecao, lerOpacidade, listaEmDia, tintaConhecida, type Comum } from '../../lib/pinturaNoQuadro'
@@ -30,6 +30,7 @@ export default function TintaDePassagem({ curationId, plano, corte, encaixe, com
   semTintaDesde: RefObject<number | null>
 }) {
   const t = useTranslations('Segmentacao')
+  const [, refazer] = useReducer((n: number) => n + 1, 0)
   const { todasTc = [], ocultas = [], estrutura, escudos = [], linhasNaoSalvas = {}, contorno, escondendo } = comum.valores
   const opacidade = comum.valores.opacidade ?? lerOpacidade()
   const soBorda = contorno || opacidade === 0
@@ -46,9 +47,10 @@ export default function TintaDePassagem({ curationId, plano, corte, encaixe, com
   const nadaAqui = !comSecoes && emDia && daqui.size === 0
   // sem encaixe, as linhas estao giradas: ali nao se pinta, e outro aviso ja diz isso
   const pintados = grupos.filter((g) => g.cortes > 0)
+  const aVista = (g: (typeof tintas)[number]) => !!g.url || (!!g.previa && comum.mascaras.aberta(g.previa.mascara))
   // a secao de outra estrutura, que pode estar vazia, nao diz que a tinta desta chegou (RDX-231)
-  const faltaAlguma = comSecoes && pintados.some((g) => !(g.chave in secoes) && (!emDia || (!daqui.has(g.chave) && dependeDaSecao(g, todasTc, plano, corte))))
-  const faltando = !!encaixe && pintados.length > 0 && !nadaAqui && (tintas.length === 0 || !caixa || faltaAlguma)
+  const faltaAlguma = pintados.some((g) => !secoes[g.chave] && (daqui.has(g.chave) ? !tintas.some((x) => x.chave === g.chave && aVista(x)) : comSecoes && (!emDia || dependeDaSecao(g, todasTc, plano, corte))))
+  const faltando = !!encaixe && pintados.length > 0 && !nadaAqui && (!tintas.some(aVista) || !caixa || faltaAlguma)
   const chave = estrutura ? chaveDaEstrutura(estrutura.nome) : null
   const escudo = escudos.find((e) => chaveDaEstrutura(e.nome) === chave)
   const naoSalva = chave === null ? undefined : desenhoDe(linhasNaoSalvas[chave], plano)
@@ -61,7 +63,7 @@ export default function TintaDePassagem({ curationId, plano, corte, encaixe, com
           <div className="absolute inset-0" style={{ visibility: escondendo ? 'hidden' : undefined }}>
             {tintas.map((g) => (
               <div key={g.chave} data-tinta-de={g.chave} className="absolute inset-0" style={{ opacity: soBorda ? 1 : opacidade }}>
-                {g.url ? <SecaoPintada chave={g.chave} url={g.url} contorno={soBorda} nitida={caixa.porPonto >= 3} /> : <PreviaDaTinta chave={g.chave} pintura={g.previa} abertas={comum.mascaras} nitida={caixa.porPonto >= 3} />}
+                {g.url ? <SecaoPintada chave={g.chave} url={g.url} contorno={soBorda} nitida={caixa.porPonto >= 3} /> : <PreviaDaTinta chave={g.chave} pintura={g.previa} abertas={comum.mascaras} nitida={caixa.porPonto >= 3} aoAbrir={refazer} />}
               </div>
             ))}
           </div>
