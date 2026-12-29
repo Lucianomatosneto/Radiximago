@@ -5,16 +5,16 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-206"
   ],
   "criterios": [
     "No exame artificial com esmalte fino e bem mais claro na vestibular, a tinta cobre o esmalte ate a borda externa, com teste que falha antes e sem piora nos outros dentes; no exame real, sagital 257 e axial 135 cobertos sem entrar no dente 21, e 3D sem fendas (teste do Luciano)"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Conversa viva 2026-12-28",
+  "reservada_em": "2026-12-29T04:26:25+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -29,6 +29,11 @@
       "quando": "2026-12-29T02:51:47+00:00",
       "quem": "Conversa da rodada 2026-12-28 20h",
       "o_que": "planejada: Teste do Luciano na v214; clara e com criterio"
+    },
+    {
+      "quando": "2026-12-29T04:26:25+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
