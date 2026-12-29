@@ -1,0 +1,27 @@
+{
+  "id": "RDX-216",
+  "titulo": "Tinta e linha escudo somem de 0,6 a 1,0 s ao trocar de corte, sem aviso",
+  "descricao": "A RDX-209 nao resolveu no exame real. Medido por ele: 0,60 a 0,72 s por corte, 0,6 s em saltos de 20, 1,0 s com a roda. Causa provavel, lida no codigo e nao ensaiada: PinturaNosQuadros.tsx espera 200 ms com o corte parado (PAUSA_NO_CORTE_MS) e esconde a camada nesse tempo (encaixe nulo); depois o pintor nasce de novo (key com o corte) e carrega; o aviso so conta 300 ms a partir dai (AvisoDaTinta.tsx), e por isso quase nunca aparece. Teste do Luciano na v214 (28/12, 23h29 a 23h48); relatorio no Projeto: claude/auditoria/RELATORIO_teste_v214_2026-12-28.md. Pacote do teste da 214: ele pediu que saia tudo numa versao so, facil de reverter, sem alterar as pinturas da ficha 2494.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Com os vizinhos ja conhecidos, a tinta e a linha trocam junto com a imagem; se demorar, aparece Carregando a pintura, contado desde a troca do corte; nunca aparece tinta do corte errado; teste com o motor real, medindo desde a troca, que falha antes"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T02:51:50+00:00",
+      "quem": "Conversa da rodada 2026-12-28 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
