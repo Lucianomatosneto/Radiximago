@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "A suite termina com folga no servidor lento (dividir em partes ou aliviar os testes do Dente rapido), sem tirar nenhum teste"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 801,
-  "evidencias": [],
+  "evidencias": [
+    "Revisao separada aprovada; 4 cancelamentos de 20 min conferidos na API do GitHub"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-29T16:14:39+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "em_revisao: Revisao separada feita"
+    },
+    {
+      "quando": "2026-12-29T16:28:53+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "concluida: Integrada"
     }
   ]
 }
