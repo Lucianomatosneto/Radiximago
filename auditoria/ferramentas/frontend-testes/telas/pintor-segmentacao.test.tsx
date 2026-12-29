@@ -74,6 +74,7 @@ function contexto(this: HTMLCanvasElement) {
     drawImage: (img: { src: string }) => {
       folha(c).fonte = img.src
     },
+    fillRect: () => {},
     getImageData: (_x: number, _y: number, w: number, h: number) => {
       const d = new Uint8ClampedArray(w * h * 4)
       const fonte = folha(c).fonte
@@ -102,9 +103,10 @@ function contexto(this: HTMLCanvasElement) {
     },
   }
 }
-class ImagemFalsa {
+class ImagemFalsa extends EventTarget {
   naturalWidth = L
   naturalHeight = A
+  complete = false
   onload: (() => void) | null = null
   onerror: (() => void) | null = null
   private _src = ''
@@ -113,7 +115,11 @@ class ImagemFalsa {
   }
   set src(v: string) {
     this._src = v
-    setTimeout(() => (v.includes('quebrada') ? this.onerror?.() : this.onload?.()))
+    setTimeout(() => {
+      this.complete = true
+      if (v.includes('quebrada')) this.onerror?.()
+      else { this.onload?.(); this.dispatchEvent(new Event('load')) }
+    })
   }
 }
 
@@ -1489,7 +1495,7 @@ describe('nos quadros da Estação', () => {
   })
 
   // RDX-209, teste do Luciano na v212: pular para um corte distante mostrava a imagem sem tinta por 0,7 a 3 s
-  const previa = () => document.querySelector('[data-camada-pintura="axial"] [data-previa-da-tinta]') as HTMLElement | null
+  const previa = () => document.querySelector('[data-camada-pintura="axial"] [data-previa-da-tinta]') as HTMLCanvasElement | null
   /** o servidor so responde quando mandarem */
   async function comServidorPreso(itens: unknown[], quais = /segmentacoes/) {
     await montarQuadros(itens, {}, { reslice: true })
@@ -1503,7 +1509,7 @@ describe('nos quadros da Estação', () => {
     const s = await comServidorPreso([{ ...SEG, id: 9, nome: 'Dente', plano: 'axial', corte: 36, cor: '#56b4e9' }])
     fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
     await waitFor(() => expect(previa()).toBeTruthy())
-    expect(previa()!.style.maskImage || previa()!.style.webkitMaskImage).toContain(SEG.mascara)
+    await waitFor(() => expect(folha(previa()!).fonte).toBe(SEG.mascara))
     await act(async () => { await new Promise((ok) => setTimeout(ok, 400)) })
     // com tinta a vista no axial, o aviso e so do sagital
     expect(camadaDo('axial').parentElement!.querySelector('[data-carregando-tinta]')).toBeNull()

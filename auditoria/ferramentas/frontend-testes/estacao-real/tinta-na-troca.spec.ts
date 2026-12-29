@@ -35,11 +35,15 @@ interface Olhada { t: number; corte: number; tintas: number[]; linha: boolean; a
 type Janela = { olhadas: Olhada[] }
 
 /** 60 cortes axiais pintados e com linha escudo; depois da preparacao, cada resposta do servidor demora `ms` */
-async function preparar(page: Page, plano: P2d, ms: number) {
+async function preparar(page: Page, plano: P2d, ms: number, outras = 0) {
   const guardadas = await abrirEstacao(page)
   const pintados = Array.from({ length: 60 }, (_, i) => 10 + i)
   for (const corte of pintados) {
     guardadas.push({ id: guardadas.length + 1, curation_id: 101, nome: 'Dente 11', dente: 11, cor: '#e69f00', plano: 'axial', corte, mascara: DESENHO[corte], pixels: LADO, largura: LADO, altura: LADO, atualizado_em: '2026-12-29T00:00:00Z' } as Guardada)
+  }
+  // as pinturas antigas do exame: chegam antes na ordem do nome, e a secao delas aqui vem vazia
+  for (let e = 0; e < outras; e += 1) for (const corte of [2, 3]) {
+    guardadas.push({ id: guardadas.length + 1, curation_id: 101, nome: `Antiga ${e}`, dente: null, cor: '#56b4e9', plano: 'axial', corte, mascara: DESENHO[corte], pixels: LADO, largura: LADO, altura: LADO, atualizado_em: '2026-12-29T00:00:00Z' } as Guardada)
   }
   let demora = 0
   const esperar = () => new Promise((ok) => setTimeout(ok, demora))
@@ -48,7 +52,7 @@ async function preparar(page: Page, plano: P2d, ms: number) {
     const q = new URL(r.request().url()).searchParams
     const [corte, n, deste] = [Number(q.get('corte')), Number(q.get('vizinhos') ?? 0), q.get('plano') as P2d]
     const cortes = Array.from({ length: 2 * n + 1 }, (_, i) => corte - n + i).filter((c) => c >= 0 && c < CORTES)
-    await responder(r, { cortes: cortes.map((c) => ({ corte: c, png: (deste === 'axial' && pintados.includes(c) ? DESENHO[c] : coluna(-1000, ...TAMANHO[deste])).split(',')[1] })) }).catch(() => undefined)
+    await responder(r, { cortes: cortes.map((c) => ({ corte: c, png: (deste === 'axial' && q.get('nome') === 'Dente 11' && pintados.includes(c) ? DESENHO[c] : coluna(-1000, ...TAMANHO[deste])).split(',')[1] })) }).catch(() => undefined)
   })
   for (const url of ['**/segmentacoes-pessoais/**', '**/reconstrucao/55/plano.png**', '**/segmentacoes/ficha/101/escudo**']) {
     await page.route(url, async (r) => { await esperar(); await r.fallback().catch(() => undefined) })
@@ -60,7 +64,7 @@ async function preparar(page: Page, plano: P2d, ms: number) {
   await irParaCorte(page, plano, 40) // a lista do exame, com a linha, e relida
   const quadro = page.locator(`[data-quadro-pintura="${plano}"]`)
   await expect(quadro.locator('[data-linha-escudo] :is(polygon, rect)').first()).toBeAttached()
-  await expect(quadro.locator('[data-secao]')).toHaveCount(1) // e as dos cortes ao lado
+  await expect(quadro.locator('[data-secao]')).toHaveCount(1 + outras, { timeout: 30_000 }) // e as dos cortes ao lado
   await page.waitForTimeout(1500)
   await page.evaluate(({ desenhos, inicio, p }) => {
     const deQuem = new Map(desenhos.map((d, c) => [d, c]))
@@ -75,9 +79,8 @@ async function preparar(page: Page, plano: P2d, ms: number) {
       const q = document.querySelector<HTMLElement>(`[data-quadro-pintura="${p}"]`)!
       const tintas = new Set<number>()
       const por = (c: number | undefined) => { if (c !== undefined) tintas.add(c + 1) }
-      q.querySelectorAll<HTMLElement>('[data-previa-da-tinta]').forEach((e) => por(deQuem.get(e.style.maskImage.slice(5, -2))))
-      q.querySelectorAll<HTMLImageElement>('img[data-secao]').forEach((e) => { if (e.complete && e.naturalWidth) por(deQuem.get(e.currentSrc)) })
-      q.querySelectorAll<HTMLCanvasElement>('[data-tinta-de] canvas').forEach((e) => por(daFolha(e)))
+      q.querySelectorAll<HTMLImageElement>('[data-tinta-de="dente 11"] img[data-secao]').forEach((e) => { if (e.complete && e.naturalWidth) por(deQuem.get(e.currentSrc)) })
+      q.querySelectorAll<HTMLCanvasElement>('[data-tinta-de="dente 11"] canvas').forEach((e) => por(daFolha(e)))
       w.olhadas.push({
         t: performance.now(), corte: Number(document.querySelector<HTMLInputElement>(`[data-barra-cortes="${p}"]`)!.value), tintas: [...tintas],
         linha: !!q.querySelector('[data-linha-escudo] :is(polygon, rect)'), aviso: !!q.querySelector('[data-carregando-tinta]'), aberto: q.hasAttribute('data-corte'),
@@ -150,4 +153,27 @@ test('passando cortes de que a tela ainda não sabe a tinta: avisa, contando des
   const depois = passando.slice(passando.indexOf(aviso))
   expect(depois.every((o) => o.aviso)).toBe(true)
   await expect(page.locator('[data-quadro-pintura="sagital"] [data-carregando-tinta]')).toHaveCount(0, { timeout: 20_000 })
+})
+
+// RDX-231, teste do Luciano na v215: com outras estruturas no exame, a secao delas (vazia ali) chegava antes, e a tela dava a tinta por vista
+test('com outras estruturas no exame: no axial a tinta vai com a imagem, e no sagital a seção vazia de outra não esconde o aviso', async ({ page }) => {
+  await preparar(page, 'axial', 700, 4)
+  for (const c of [41, 42, 62]) {
+    await irParaCorte(page, 'axial', c)
+    await page.waitForTimeout(1500)
+  }
+  for (const trecho of await porCorte(page)) {
+    const { corte } = trecho[0]
+    // a leitura e feita antes de cada quadro: a primeira ja tem de ter a tinta
+    expect(trecho[1]?.tintas ?? trecho[0].tintas, `sem tinta na troca para o ${corte}`).toEqual([corte])
+    expect(trecho.filter((o) => o.tintas.some((c) => c !== corte)), `tinta de outro corte no ${corte}`).toEqual([])
+    expect(trecho.slice(1).every((o) => o.tintas.length > 0), `piscou no ${corte}`).toBe(true)
+  }
+  const sagital = page.locator('[data-quadro-pintura="sagital"]')
+  await irParaCorte(page, 'sagital', 70)
+  await expect(sagital.locator('[data-carregando-tinta]')).toBeVisible()
+  // a primeira que chega e a que esta em uso
+  await expect(sagital.locator('[data-tinta-de="dente 11"] [data-secao]')).toBeAttached()
+  expect(await sagital.locator('[data-secao]').count()).toBeLessThan(5)
+  await expect(sagital.locator('[data-carregando-tinta]')).toHaveCount(0, { timeout: 20_000 })
 })
