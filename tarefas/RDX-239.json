@@ -1,0 +1,27 @@
+{
+  "id": "RDX-239",
+  "titulo": "SonarCloud: 2 bugs, 1 vulnerabilidade e o portao de qualidade reprovado",
+  "descricao": "Analise de 22/12 (commit e299f4a4): portao reprovado por confiabilidade do codigo novo (nota C). Apontamentos em RecadoPlano, VisualizadorNativo2D, PreviaCorte2d, SalvarComoTomografia, PainelAchadosFicha, NavegadorDescritores, CamadaMarcacoesNativo, AulaGuiada e pinturaAlgoritmos. A analise semanal de 28/12 foi cancelada: ver por que.",
+  "prioridade": "P1",
+  "categoria": "seguranca",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Apontamentos corrigidos ou recusados com motivo; nova analise com bugs 0, vulnerabilidades 0 e portao aprovado; a analise semanal volta a terminar"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T19:41:06+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
