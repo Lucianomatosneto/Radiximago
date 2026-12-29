@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 800,
+    "sha": "9b8e9e5c74c7621a233cd6e1ef267216c30d0e8b",
+    "autor": "Conversa viva 2026-12-28",
+    "revisor": "agente revisor separado (não escreveu o código)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Cantos e lados ajustam o limite nos quadros e gravam ao soltar. Com zoom, o lado levado para fora do quadro continua na mão e grava (1 PUT com o valor certo, quadro livre).",
+      "arquitetura": "A correção ficou no mesmo hook, com a trava própria (presa) separada da trava do traço, e grava por useLinhaEscudo.gravar. No pintor só mudaram duas condições de teclado.",
+      "seguranca": "Diff sem backend, rota, permissão ou dado pessoal. O servidor continua conferindo a linha inteira.",
+      "desempenho": "Por leitura, não medido: o limite é comparado pelo conteúdo e deixa de ser recalculado quando a lista relida traz a mesma linha.",
+      "qualidade": "Setas pendentes gravam ao trocar de corte. Se a gravação falha, aparece 'linha não salva' (testado com 503). Esc desiste só do ajuste. Outro dedo não mexe no arrasto.",
+      "testes": "264 testes passaram (linha-escudo e pintor-segmentacao) e tsc sem erro. Testes novos para zoom, Esc com Pontos, corte trocado com setas pendentes, Tab, traço depois das setas e retângulo inteiro.",
+      "regressoes": "Um segundo ajuste, seguido de troca de corte, grava certo e não usa estado velho. A área role=status não quebrou os testes. Teste no motor real não repetido pelo revisor."
+    },
+    "achados": [
+      "BAIXA: setas num quadro e, em menos de 1,2 s, arrastar a alça de outro quadro faz um dos dois ajustes não valer",
+      "BAIXA: trocar de estrutura enquanto a gravação anterior ainda responde pode mostrar o contorno da nova no lugar errado até a resposta (só visual, por leitura)"
+    ],
+    "quando": "2026-12-29T13:47:08+00:00"
+  }
+]
