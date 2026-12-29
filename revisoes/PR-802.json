@@ -50,5 +50,30 @@
       "Não executado: exame real, tela com o motor de imagem, testes de tela (telas/dente-rapido.test.tsx) e a suíte inteira. Não consultei o resultado do GitHub neste commit, como pedido. A cópia sem a condição 'em pé' rodou só os 13 testes ligados à mudança, e não os 84. Dos 160 sorteios de várias raízes, 16 foram descartados por erro ao montar o caso. O metal no dente vizinho foi simulado sem borrar a borda."
     ],
     "quando": "2026-12-29T19:06:38+00:00"
+  },
+  {
+    "pr": 802,
+    "sha": "fdba1b37b16dac16c6f7a2dc396dee91cc4790e9",
+    "autor": "Rodada Radix 2026-12-29 16h",
+    "revisor": "Agente revisor separado (PR 802)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "O critério da tarefa é atendido: no caso reproduzido, com 4 sementes (2 minhas) e 2 tipos de osso, o quarto mesial da coroa do molar de baixo foi de 63-70% para 98,0-99,3% pintado, com pior corte de 92,2%. No molar de cima, foi de 54-60% para 91,7-98,5% (pior corte, 76%). A mudança fica restrita aos dentes de 2 ou mais raízes.",
+      "arquitetura": "Li a diferença desde a segunda versão no código e nos testes. A regra do contato agora recebe uma função `noContato`, que exige altura acima dos quatro lados (`forma.altura` > 0), e a constante EM_PE saiu. Continua em funções puras de denteRapido.ts, sem dependência nova nem OHIF.",
+      "seguranca": "O diff só toca a conta, os testes com boca sintética e a documentação. Não há rota, permissão, segredo, dado pessoal nem mudança em anonimização.",
+      "desempenho": "Em 156 exames sorteados de 2 ou mais raízes, a média por conta foi de 495 ms na base e 451 ms no PR. A base rodou sempre primeiro e a máquina estava ocupada, então isso mostra só que não houve piora.",
+      "qualidade": "`npx tsc --noEmit` em frontend/ terminou sem erro. O comentário novo explica por que a regra não vale na raiz, e a documentação traz os números com metal e o pior caso do autor.",
+      "testes": "Nos dois arquivos, no commit exato, 85 de 85 passaram. Depois rodei só os 14 testes ligados à mudança em cópias alteradas. Com a conta da base falham 6; sem a parte 1 (cúspide), 2; sem a parte 2 (miolo a 65%), 3; sem a parte 3 (contato), 4. Tirando só o limite 'acima dos quatro lados' falha exatamente o teste novo do pino (sobra de 13,7%, limite 3%), que portanto prova a correção do achado anterior.",
+      "regressoes": "O achado que impedia está resolvido: em 48 contas (4 molares, 4 ossos, sem metal e com metal 6000 e 8000), o osso pintado ao lado da raiz ficou igual ao da base em todas, na precisão de 0,1%. Nos 156 sorteios, o Dice médio foi de 0,9469 para 0,9525: sem metal, 69 casos, de 0,9557 para 0,9606; com metal no canal ou no vizinho, 87 casos, de 0,9400 para 0,9461. 34 melhoraram mais de 0,01 e 2 pioraram mais de 0,004. Tinta no ar de 0,70% para 0,02%; no vizinho, de 0,08% para 0,06%; esmalte mesial de 96,9% para 98,8% e distal de 96,0% para 97,5%. Com antagonista, a pior invasão caiu nos 7 exames (por exemplo, de 10,8% para 7,2% e de 3,8% para 3,2%). Em 21 molares girados de 15 a 75 graus, o Dice médio subiu 0,002 e o pior caso caiu 0,003. Em 23 exames de uma raiz, o resultado foi idêntico. Resta uma piora restrita, no primeiro achado."
+    },
+    "achados": [
+      "Não impede, mas deve ser registrado como limite e virar tarefa: no pré-molar de 2 raízes, com os quatro lados marcados baixo, a 35% ou mais do caminho da coroa à ponta da raiz (a tela leva a 25%), pode faltar mais esmalte distal que na base. Os dois piores sorteios foram assim: distal de 90% para 40% (Dice de 0,943 para 0,908; lados a 36%, casca clara e metal 5000) e de 70% para 54% (Dice de 0,968 para 0,962; lados a 37%, osso comum, sem metal).",
+      "Por que não reprovei por isso: repeti esses dois dentes com 2 sementes novas e os lados a 15, 20, 25 e 30%. O distal ficou entre 96 e 99%, igual ou melhor que na base ou até 1 ponto abaixo, e o Dice subiu em todos. A 35%, a base já falha (distal de 73 a 95%) e o PR agrava em 3 de 4 (42 a 86%). É uma fraqueza que já existia, agravada fora da altura a que a tela conduz. Desligar a parte 1 ou a parte 2 recupera só uma parte da perda, então nenhuma delas é a causa única.",
+      "Menor: a documentação diz que, nos 170 sorteios sem metal, nenhum piorou mais de 0,002 e que, com metal, o pior caiu 0,008. Nos meus, que incluem lados marcados de 12 a 38% do caminho, os piores foram -0,006 sem metal e -0,035 com metal. Os números do autor não estão desmentidos, porque a amostra é outra, mas convém citar o limite da altura dos lados.",
+      "Menor: a proteção que sobrou em `emPe` (coroa e lados quase no mesmo corte) não é provada por nenhum dos 14 testes ligados à mudança: trocada por 'sempre', todos passam. O comentário de CORTES_DO_MIOLO_DE_VARIAS ainda diz 'só com o dente em pé', e o código já não mede isso diretamente.",
+      "Os números da documentação no caso reproduzido batem com o que medi (98% ou mais, pior corte 92%; de cima, 91% ou mais, pior corte 76%), e os do antagonista são coerentes com os meus 7 exames.",
+      "Não executado: exame real, tela com o motor de imagem, testes de tela (telas/dente-rapido.test.tsx) e a suíte inteira. Não consultei as verificações do GitHub neste commit: elas precisam estar verdes antes de integrar. As cópias alteradas rodaram só os 14 testes ligados à mudança, e não os 85. Não repeti os 170 e os 128 sorteios do autor, fiz os meus. Dos 170 meus, 14 foram descartados por erro ao montar o caso. O metal no dente vizinho foi simulado sem borrar a borda."
+    ],
+    "quando": "2026-12-29T19:48:47+00:00"
   }
 ]
