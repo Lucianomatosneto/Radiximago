@@ -2653,7 +2653,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
               dentro do 3D, no lugar certo do volume */}
           {novaTela && !(temPintura && podeWorkstation) && <div className="p-3 empty:hidden">{botaoPintura}</div>}
           {/* a carga leva ate 1 minuto, e sem isto o painel ficava vazio, sem dizer por que (RDX-222) */}
-          {segmentando && !volume?.carregado && !erro && (
+          {segmentando && !volume?.carregado && !erro && !imagemPerdida && (
             <div className="space-y-1 p-3 text-xs leading-relaxed text-slate-300" data-espera-volume>
               <p role="status">{t('modos.esperaVolume')}</p>
               <p className="font-semibold text-white">{t('carregandoVolume', { pct: volume?.progresso ?? 0 })}</p>

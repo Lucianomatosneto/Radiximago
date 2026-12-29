@@ -1065,6 +1065,13 @@ describe('duas áreas de pintura: a pessoal e a da ficha (RDX-060)', () => {
     expect(gravacoes(s)).toEqual([]) // nada copiado nem publicado sozinho
   })
 
+  it('RDX-222: sem o número da imagem, diz só o da ficha', async () => {
+    ligarServidor(comAreas(0, 0))
+    montarTela(<PintorSegmentacao curationId={1} dentesFicha={[]} pessoal urlImagem="http://api.teste/search/1/preview" />)
+    const area = await screen.findByRole('region', { name: 'Área de pintura' })
+    expect(area.textContent).toContain('Ficha nº 1. Você está pintando na sua área pessoal')
+  })
+
   it('na área pessoal: avisa das estruturas da ficha', async () => {
     const s = ligarServidor(comAreas(3, 1))
     await abrir(true)

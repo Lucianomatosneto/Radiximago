@@ -2570,6 +2570,14 @@ it('RDX-222: enquanto o volume carrega, Segmentar diz o que o painel espera; se 
     expect(espera()).toBeUndefined()
     cleanup()
 
+    // com a placa de video parada, quem fala e o aviso dela
+    await abrir({ curationId: 7, orthancReferenceId: 3 })
+    fireEvent.click(modo('Segmentar'))
+    expect(espera()).toBeTruthy()
+    act(() => (motor.callbacks as unknown as { aoPerderImagem: (m: string) => void }).aoPerderImagem('recusou'))
+    expect(espera()).toBeUndefined()
+    cleanup()
+
     motor.abrir.mockRejectedValueOnce(new Error('rede'))
     await abrir({ curationId: 7, orthancReferenceId: 3 })
     fireEvent.click(modo('Segmentar'))

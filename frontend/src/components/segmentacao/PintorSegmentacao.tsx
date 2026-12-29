@@ -2283,7 +2283,7 @@ function PintorSegmentacaoImpl({
         {/* RDX-060: sao duas areas de pintura, e cada tela so mostra a sua */}
         <section className="space-y-1" aria-label={t('area.titulo')}>
           <p className="text-slate-500">
-            <strong className="font-semibold text-ink">{t('area.fichaNumero', { numero: String(curationId), imagem: String(orthancReferenceId) })}</strong>{' '}
+            <strong className="font-semibold text-ink">{orthancReferenceId === undefined ? t('area.fichaNumero', { numero: String(curationId) }) : t('area.fichaEImagem', { numero: String(curationId), imagem: String(orthancReferenceId) })}</strong>{' '}
             {t(pessoal ? 'area.naPessoal' : 'area.naFicha')}
           </p>
           <div aria-live="polite">

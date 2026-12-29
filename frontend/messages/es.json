@@ -2867,7 +2867,8 @@
   "Segmentacao": {
     "area": {
       "titulo": "Área de pintura",
-      "fichaNumero": "Ficha n.º {numero} · imagen n.º {imagem}.",
+      "fichaNumero": "Ficha n.º {numero}.",
+      "fichaEImagem": "Ficha n.º {numero} · imagen n.º {imagem}.",
       "naPessoal": "Está pintando en su área personal, que solo usted ve.",
       "naFicha": "Está pintando en la ficha del examen.",
       "temNaFicha": "{n, plural, one {La ficha de este examen también tiene 1 estructura pintada en la Curaduría. No aparece aquí.} other {La ficha de este examen también tiene # estructuras pintadas en la Curaduría. No aparecen aquí.}}",
