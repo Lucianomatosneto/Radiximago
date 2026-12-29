@@ -198,6 +198,16 @@ describe('dente rápido, os lados como guia', () => {
     expect(partes.reduce((s, v) => s + v, 0) / partes.length).toBeGreaterThan(0.977)
   }, 60_000)
 
+  // 2a revisao do PR 802: com metal forte na imagem, o osso ao lado da raiz tem quase o tom da dentina, e passava por esmalte
+  it('molar com pino de metal e osso pouco contrastado: a tinta não passa da raiz para o osso', () => {
+    const b = boca('molarInferior', { osso: 'fraco', pino: 6000, sulcos: 0.5, inclina: [0.07, 0.06], semente: 3 })
+    const { marcas } = ladosA(b)
+    const r = calcularDente(pedidoDe(b, marcas))
+    const daRaiz = Array.from({ length: marcas.mesial.corte - r.caixa.corte }, (_, i) => r.caixa.corte + i).filter((k) => noCorte(b, r, k).pintado > 0)
+    expect(daRaiz.length).toBeGreaterThan(20)
+    expect(daRaiz.reduce((s, k) => s + noCorte(b, r, k).sobra, 0) / daRaiz.length).toBeLessThan(0.03)
+  })
+
   // O miolo que nao segue mais a cuspide chegava ao ar por cima da parte mais baixa da coroa, e aos sulcos
   it('molar inclinado, com sulcos: o ar acima da face de cima não é pintado', () => {
     for (const [inclina, cuspide] of [[[-0.28, -0.21], [-2.9, -1.8]], [[0.17, 0.32], [2.7, 2.4]]] as [number, number][][]) {

@@ -94,7 +94,6 @@ const ALTURA_DO_MIOLO_DE_VARIAS = 0.85
 /** A face de cima acompanha o plano dos dentes, e nao o eixo do molar inclinado: em cortes axiais, o miolo para antes, para
  *  nao entrar no ar por cima dela, nem no dente de cima encostado (RDX-230). So com o dente em pe: num deitado, os cortes nao dizem a altura */
 const CORTES_DO_MIOLO_DE_VARIAS = 0.65
-const EM_PE = 0.7
 /** ate onde a disputa vai para fora da forma esperada: partes da meia largura ali e, no minimo, do dente */
 const FAIXA = 0.5
 const FAIXA_MINIMA = 0.25
@@ -123,7 +122,9 @@ interface Forma { lado: (p: Mm) => 0 | typeof DENTRO | typeof FORA; cantos: Mm[]
    *  o dente. null com varias raizes */
   raioNaRaiz: (qual: keyof Medidas, v: number) => { de: Mm; para: Mm; raio: number } | null
   /** no miolo da coroa, ou do comeco da raiz, onde ainda ha esmalte */
-  noMioloDaCoroa: (p: Mm) => boolean }
+  noMioloDaCoroa: (p: Mm) => boolean
+  /** quanto este lugar fica acima dos quatro lados, para a coroa, em mm */
+  altura: (p: Mm) => number }
 
 /** o que um ponto a mais muda na forma, no lado do dente em que ele esta */
 interface Ajuste {
@@ -233,7 +234,7 @@ function formaEsperada(m: MarcasDoDente, e: Mm, medidas: Medidas | null = null):
     const [kx, ky] = pontas.length > 2 ? [RAIZ_DE_TRES, RAIZ_DE_TRES] : noMesial ? [RAIZ_NO_SENTIDO, RAIZ_NO_OUTRO] : [RAIZ_NO_OUTRO, RAIZ_NO_SENTIDO]
     return { px, py, pz, de: [lado[0] * a * 0.5, lado[1] * b * 0.5], kx, ky }
   })
-  const emPe = varias && Math.abs(eixo[2]) > EM_PE && Math.abs(coroa[2] - centro[2]) > alto / 2
+  const emPe = varias && Math.abs(coroa[2] - centro[2]) > alto / 2
   const lado = (p: Mm): 0 | typeof DENTRO | typeof FORA => {
     const [x, y, z] = noDente(p)
     // as outras cuspides, ou o dente inclinado, passam da altura do ponto marcado
@@ -339,7 +340,7 @@ function formaEsperada(m: MarcasDoDente, e: Mm, medidas: Medidas | null = null):
     if (qual === 'mesial' || qual === 'distal') return { de: noLugar(0, maisLargo * ry), para: (qual === 'mesial' ? paraMesial : paraMesial.map((k) => -k)) as Mm, raio: rx }
     return { de: noLugar(0, 0), para: (qual === 'vestibular' ? paraVestibular : paraVestibular.map((k) => -k)) as Mm, raio: ry }
   }
-  return { lado, cantos, raioNaRaiz, doMeio, noMioloDaCoroa, raioDoExtra: RAIO_DO_EXTRA * menor }
+  return { lado, cantos, raioNaRaiz, doMeio, noMioloDaCoroa, altura: (p) => noDente(p)[2], raioDoExtra: RAIO_DO_EXTRA * menor }
 }
 
 /** a caixa do exame em que a linha escudo cabe */
@@ -421,9 +422,9 @@ function solido(mascara: Uint8Array, miolo: number[], t: Tamanho3d): Uint8Array 
 
 /** A disputa deixa a divisa num dos pes da borda borrada, quase sempre no de dentro, e o dente
  *  saia ate 12% menor. Aqui cada voxel da divisa vai para o lado de tom mais proximo do seu.
- *  Sem borda ali (raiz e osso iguais), fica como esta. `contato`: o tom a partir do qual um vale raso
- *  entre dois tons claros e o encontro de dois esmaltes, e nao um vao (Infinity = nao procurar). */
-function acertarNaBorda(m: Uint8Array, tons: Uint8Array, sementes: Uint8Array, { colunas: nx, linhas: ny, cortes: nz }: Tamanho3d, contato: number): Uint8Array {
+ *  Sem borda ali (raiz e osso iguais), fica como esta. `noContato`: se um vale
+ *  com este tom, neste lugar, e o encontro de dois esmaltes, e nao um vao. */
+function acertarNaBorda(m: Uint8Array, tons: Uint8Array, sementes: Uint8Array, { colunas: nx, linhas: ny, cortes: nz }: Tamanho3d, noContato: (tom: number, x: number, y: number, z: number) => boolean): Uint8Array {
   let de = m
   for (let vez = 0; vez < VEZES_NA_BORDA; vez++) {
     const para = Uint8Array.from(de)
@@ -437,7 +438,7 @@ function acertarNaBorda(m: Uint8Array, tons: Uint8Array, sementes: Uint8Array, {
         const [dentro, fora] = [tons[i - 2 * s], Math.min(tons[i + s], tons[i + 2 * s])]
         if (dentro - fora <= BORDA) continue
         // dois esmaltes encostados: a divisa e o fundo do vale entre eles, e nao o meio da descida
-        const noVale = fora >= contato && Math.max(tons[i + 2 * s], tons[i + 3 * s] ?? 0) > fora
+        const noVale = Math.max(tons[i + 2 * s], tons[i + 3 * s] ?? 0) > fora && noContato(fora, x, y, z)
         votos += (noVale ? tons[i] > fora : 2 * tons[i] > dentro + fora) ? 1 : -1
       }
       if (votos !== 0) para[i] = votos > 0 ? 1 : 0
@@ -715,9 +716,9 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
   const semEsmalte = daDentina > 0 ? tons.map((v) => Math.min(v, daDentina)) : tons
   const lados = inundar(semEsmalte, c, e, sementes, (p) => aoAndar?.(0.3 + 0.5 * p))
   let mascara = solido(lados.map((v) => (v === DENTRO ? 1 : 0)), miolo, c)
-  // so no dente de varias raizes, em que o contato e largo e foi medido (RDX-230)
-  const contato = marcas.apices.length > 1 && daDentina > 0 ? daDentina - QUEDA_DA_BORDA : Infinity
-  mascara = acertarNaBorda(mascara, tons, sementes, c, contato)
+  // so na coroa do dente de varias raizes, em que o contato e largo (RDX-230). Na raiz, o osso claro ao lado passaria por esmalte
+  mascara = acertarNaBorda(mascara, tons, sementes, c, (tom, x, y, z) => marcas.apices.length > 1 && daDentina > 0 && tom >= daDentina - QUEDA_DA_BORDA
+    && forma.altura([(c.coluna + x) * e[0], (c.linha + y) * e[1], (c.corte + z) * e[2]]) > 0)
   aoAndar?.(0.9)
   mascara = solido(semPontas(mascara, c), miolo, c)
   let voxels = 0
