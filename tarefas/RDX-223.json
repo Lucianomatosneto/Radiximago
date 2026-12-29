@@ -1,0 +1,27 @@
+{
+  "id": "RDX-223",
+  "titulo": "Dente rapido: metal muito largo dentro do molar e tomado como dentina",
+  "descricao": "Achado medio da revisao do PR 788. Metal muito claro com 65% ou mais da largura do dente, em volta do colo: Dice no molar inferior de 0,975 (versao 214) para 0,719. Nao ocorre com 60% ou menos. Sugestao do revisor: se o anel for muito mais claro que a borda externa da raiz, nao mover os lados nem achatar os tons. Registrar o limite em docs/VISUALIZADOR.md, que hoje nao diz a largura. Junto: polpa de 80% da largura (perda ate 0,029) e ponto 'fora' marcado dentro do molar, a 70% do caminho ate a borda, que tira coroa sem aviso.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Metal de 65 a 80% da largura nao fica pior que na versao 214, com teste; limite na documentacao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T04:26:34+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
