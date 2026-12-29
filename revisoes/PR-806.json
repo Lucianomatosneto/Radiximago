@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 806,
+    "sha": "703fce5d66a320523a007d765461e015b1e1be03",
+    "autor": "Conversa viva 2026-12-29",
+    "revisor": "agente revisor separado, não escreveu a mudança",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Lidas as 8 alterações: ajustes de forma pedidos pelo SonarCloud, sem função nova; diferem só em casos de borda.",
+      "arquitetura": "Mudanças locais, sem dependência nem abstração nova.",
+      "seguranca": "email.py só ganhou comentário; conferido no smtplib que starttls() lança exceção se falhar e que o login só vem depois. A justificativa é verdadeira.",
+      "desempenho": "Um span a mais por estrutura em Contorno. Sem custo relevante, por leitura; não medido.",
+      "qualidade": "h.size = tamanho equivale ao anterior (o setter recria o anel). O reduce dá o mesmo resultado.",
+      "testes": "954 testes de telas, 110 de cena, 117 do servidor e tsc passaram. Foco do TrocarNome provado com teste temporário.",
+      "regressoes": "Conferidos os usos de SecaoPintada e TrocarNome e os seletores. Motor de imagem real não executado pelo revisor."
+    },
+    "achados": [
+      "Baixa: falta teste do foco do TrocarNome no projeto",
+      "Baixa, teórica: localeCompare e forma Unicode do acento",
+      "Baixa, já existia: o NOSONAR antigo afirma mais do que o código garante"
+    ],
+    "quando": "2026-12-29T22:23:26+00:00"
+  }
+]
