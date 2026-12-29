@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Apontamentos corrigidos ou recusados com motivo; nova analise com bugs 0, vulnerabilidades 0 e portao aprovado; a analise semanal volta a terminar"
@@ -67,6 +67,11 @@
       "quando": "2026-12-29T23:15:46+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_testes: PR 807 aberto; testes passaram aqui"
+    },
+    {
+      "quando": "2026-12-29T23:15:48+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_revisao: Revisao separada pedida"
     }
   ]
 }
