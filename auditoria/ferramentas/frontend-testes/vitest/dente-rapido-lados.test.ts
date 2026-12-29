@@ -23,7 +23,7 @@ describe('dente rápido, os lados como guia', () => {
       // para fora erra menos: basta um tipo de osso
       for (const erro of osso === 'parecido' ? [4, -4] : [4]) for (const [lado, eixo, sinal] of LADOS) {
         const r = calcularDente(pedidoDe(b, { ...marcas, [lado]: { ...marcas[lado], [eixo]: marcas[lado][eixo] + sinal * erro } }))
-        for (const corte of alturas) expect(Math.abs(area(r, corte) / area(certo, corte) - 1), `osso ${osso}, ${lado} ${erro > 0 ? 'para dentro' : 'para fora'}, corte ${corte}`).toBeLessThanOrEqual(0.15)
+        for (const corte of alturas) expect(Math.abs(area(r, corte) / area(certo, corte) - 1), `osso ${osso}, ${lado} ${erro > 0 ? 'para dentro' : 'para fora'}, corte ${corte}`).toBeLessThanOrEqual(tipo === 'incisivoInferior' ? 0.25 : 0.15) // nele, 4 voxels sao um quarto da largura, e a raiz tem so uns 55 pontos por corte
       }
     }
   }, 120_000)
