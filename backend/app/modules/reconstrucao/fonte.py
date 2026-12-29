@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import io
 import logging
+import math
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -103,7 +104,7 @@ def gravar_na_escala(ds: Dataset, escala: Escala) -> None:
     e a serie original nao mudam."""
     if escala.pixel_mm:
         ds.PixelSpacing = [round(escala.pixel_mm, 6)] * 2
-    elif escala.fator == 1.0:
+    elif math.isclose(escala.fator, 1.0, rel_tol=1e-9):
         return
     else:
         for campo in ("PixelSpacing", "ImagePositionPatient"):
