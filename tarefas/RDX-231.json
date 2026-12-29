@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Reproduzir na bancada depois do Dente rapido, no tamanho do exame real; tinta junto com o corte ou aviso em 0,3 s; nunca a de outro corte"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 803,
-  "evidencias": [],
+  "evidencias": [
+    "Revisao separada aprovada em 706ab771 (2a rodada); 424 testes de tela e 21 da bancada pelo revisor; verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-29T20:11:17+00:00",
       "quem": "Rodada Radix 2026-12-29 16h",
       "o_que": "em_revisao: PR aberto; revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-29T21:17:25+00:00",
+      "quem": "Rodada Radix 2026-12-29 16h",
+      "o_que": "concluida: Integrada. O sumico NAO se repetiu na bancada: a causa e hipotese (tinta por mask-image). So o teste no exame real, na proxima versao, diz se resolveu; se nao, reabrir"
     }
   ]
 }
