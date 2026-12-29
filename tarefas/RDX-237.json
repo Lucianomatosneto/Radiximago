@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "A suite termina com folga no servidor lento (dividir em partes ou aliviar os testes do Dente rapido), sem tirar nenhum teste"
@@ -22,6 +22,11 @@
       "quando": "2026-12-29T15:55:07+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-29T16:04:23+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "planejada: Trava a integracao do PR 799"
     }
   ]
 }
