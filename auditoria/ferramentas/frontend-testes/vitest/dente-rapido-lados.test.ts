@@ -14,7 +14,27 @@ const area = (r: RegiaoDoDente, corte: number) => { const n = r.caixa.colunas * 
 const LADOS = [['mesial', 'coluna', 1], ['distal', 'coluna', -1], ['vestibular', 'linha', -1], ['lingual', 'linha', 1]] as const
 
 describe('dente rápido, os lados como guia', () => {
-  it.each(TIPOS)('%s: um lado marcado 4 voxels fora do lugar muda pouco o dente', (tipo) => {
+  // No incisivo de baixo, 4 voxels sao um quarto da largura, e a raiz tem uns 55 pontos por corte: um corte
+  // chega a mudar 38% (32% antes da RDX-202). O que se exige e o dente inteiro, e nao ficar pior que sem o numero
+  it('incisivoInferior: com um lado 4 voxels fora do lugar, o dente continua certo, e melhor que com a conta dos outros dentes', () => {
+    for (const osso of ['comum', 'parecido', 'casca'] as const) {
+      const b = boca('incisivoInferior', { osso, grao: 150, inclina: [0.1, -0.4] })
+      const { marcas, ponta } = ladosA(b)
+      const inteiro = calcularDente(pedidoDe(b, marcas))
+      const certo = dice(b, inteiro)
+      const alturas = [0, 0.1, 0.3, 0.5, 0.7].map((v) => Math.round(marcas.mesial.corte + v * (ponta - marcas.mesial.corte)))
+      for (const [lado, eixo, sinal] of LADOS) {
+        const r = calcularDente(pedidoDe(b, { ...marcas, [lado]: { ...marcas[lado], [eixo]: marcas[lado][eixo] + sinal * 4 } }))
+        for (const corte of alturas) expect(Math.abs(area(r, corte) / area(inteiro, corte) - 1), `osso ${osso}, ${lado}, corte ${corte}`).toBeLessThanOrEqual(0.4)
+      }
+      const comErro = (dente?: number) => LADOS.map(([lado, eixo, sinal]) => dice(b, calcularDente(pedidoDe(b, { ...marcas, dente, [lado]: { ...marcas[lado], [eixo]: marcas[lado][eixo] + sinal * 4 } }))))
+      const [sem, com] = [comErro(), comErro(41)]
+      expect(Math.min(...com), osso).toBeGreaterThan(certo - 0.04)
+      expect(Math.min(...com), osso).toBeGreaterThan(Math.min(...sem))
+    }
+  }, 120_000)
+
+  it.each(TIPOS.filter((t) => t !== 'incisivoInferior'))('%s: um lado marcado 4 voxels fora do lugar muda pouco o dente', (tipo) => {
     for (const osso of ['comum', 'parecido', 'casca'] as const) {
       const b = boca(tipo, { osso, grao: 150, inclina: [0.1, -0.4] })
       const { marcas, ponta } = ladosA(b)

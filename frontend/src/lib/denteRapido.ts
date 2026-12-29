@@ -26,6 +26,8 @@ export interface MarcasDoDente {
   lingual: Voxel
   /** pontos a mais, para corrigir */
   extras?: Ponto3d[]
+  /** o numero do dente (FDI): a proporcao da raiz muda de um para outro (RDX-202) */
+  dente?: number | null
 }
 export interface PedidoDente {
   valores: Float32Array
@@ -68,6 +70,11 @@ const VL_NO_COLO = 0.87
  *  fina ia para a raiz inteira e faltava ate 70% dela (RDX-199). Por isso a espessura no colo
  *  e, no minimo, esta parte da largura maior da coroa. Valor escolhido em exame artificial */
 const VL_PELA_LARGURA = 0.78
+/** O incisivo de baixo e o mais estreito de lado a lado, e a raiz dele e espessa da frente para tras:
+ *  no colo, uns 5,3 mm, para 5 mm de largura da coroa (de memoria dos livros: conferir antes de citar). Com a medida dos outros
+ *  dentes, saia fina (RDX-202). Em exame artificial, 1,15 daria pouco mais, e pintaria mais osso */
+const VL_DO_INCISIVO_DE_BAIXO = 1.06
+const INCISIVOS_DE_BAIXO = [31, 32, 41, 42]
 /** a raiz sozinha, da divisa do tronco (0) ate a ponta (1) */
 const afinaSozinha = (v: number) => Math.max(0.02, Math.sqrt(Math.max(0, 1 - v)))
 /** onde o tronco do dente de varias raizes se divide, na mesma medida */
@@ -185,7 +192,7 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
     return (redondo(ux, uy) - 1) * r > alcance ? FORA : 0
   }
   const varias = pontas.length > 1
-  const vlNoColo = varias ? VL_NO_COLO : Math.max(VL_NO_COLO, (VL_PELA_LARGURA * a) / b)
+  const vlNoColo = varias ? VL_NO_COLO : Math.max(VL_NO_COLO, ((INCISIVOS_DE_BAIXO.includes(m.dente ?? 0) ? VL_DO_INCISIVO_DE_BAIXO : VL_PELA_LARGURA) * a) / b)
   const raizes = pontas.map(([px, py, pz]) => {
     // para que lado esta raiz se afasta das outras
     const [ux, uy] = [px / a, py / b]

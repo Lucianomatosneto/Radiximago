@@ -38,9 +38,9 @@ function pedacos(m: Uint8Array, valor: number, { colunas: nx, linhas: ny, cortes
 
 // Menor Dice aceito com erro de 1 e de 2 voxels em cada ponto: 0,005 a 0,01 abaixo do pior de 30 tremores de mao
 const MINIMO: Record<Osso, Record<TipoDeDente, [number, number]>> = {
-  comum: { incisivoSuperior: [0.975, 0.96], preMolarInferior: [0.975, 0.95], molarInferior: [0.98, 0.975], molarSuperior: [0.97, 0.925] },
-  parecido: { incisivoSuperior: [0.9, 0.87], preMolarInferior: [0.92, 0.885], molarInferior: [0.935, 0.91], molarSuperior: [0.91, 0.865] },
-  casca: { incisivoSuperior: [0.935, 0.92], preMolarInferior: [0.94, 0.925], molarInferior: [0.945, 0.945], molarSuperior: [0.94, 0.895] },
+  comum: { incisivoSuperior: [0.975, 0.96], incisivoInferior: [0.96, 0.88], preMolarInferior: [0.975, 0.95], molarInferior: [0.98, 0.975], molarSuperior: [0.97, 0.925] },
+  parecido: { incisivoSuperior: [0.9, 0.87], incisivoInferior: [0.845, 0.81], preMolarInferior: [0.92, 0.885], molarInferior: [0.935, 0.91], molarSuperior: [0.91, 0.865] },
+  casca: { incisivoSuperior: [0.935, 0.92], incisivoInferior: [0.895, 0.85], preMolarInferior: [0.94, 0.925], molarInferior: [0.945, 0.945], molarSuperior: [0.94, 0.895] },
 }
 const TREMORES = [1, 2, 3, 4, 5, 6]
 const estimados = (r: RegiaoDoDente) => r.estimados.reduce((s, [de, ate]) => s + ate - de + 1, 0)
@@ -172,7 +172,9 @@ describe('dente rápido na boca sintética', () => {
   // ali o incisivo e fino da frente para tras. Essa medida ia para a raiz e faltava ate 70% dela.
   // Os exames daqui marcavam cada par de lados na altura mais larga, e escondiam o defeito.
   it.each(TIPOS)('%s com os quatro lados marcados no mesmo corte: a raiz sai inteira', (tipo) => {
-    for (const [osso, minimo] of [['comum', 0.96], ['parecido', 0.9], ['casca', 0.93]] as const) for (const inclina of [[0.1, -0.15], [0.1, -0.53]] as [number, number][]) {
+    // o incisivo de baixo e o menor da boca: um voxel de erro na borda pesa mais no Dice
+    const minimos = tipo === 'incisivoInferior' ? [['comum', 0.96], ['parecido', 0.88], ['casca', 0.91]] as const : [['comum', 0.96], ['parecido', 0.9], ['casca', 0.93]] as const
+    for (const [osso, minimo] of minimos) for (const inclina of [[0.1, -0.15], [0.1, -0.53]] as [number, number][]) {
       const b = boca(tipo, { osso, grao: 150, inclina })
       const marcas = ladosNoMesmoCorte(b, b.marcas)
       const r = calcularDente(pedidoDe(b, marcas))
@@ -182,6 +184,23 @@ describe('dente rápido na boca sintética', () => {
       for (const corte of alturas) expect(noCorte(b, r, corte).pintado, `corte ${corte}, inclinado ${inclina}`).toBeGreaterThan(0.75)
     }
   }, 120_000)
+
+  // RDX-202: a raiz do incisivo de baixo saia fina. Antes: 0,89, 0,80 e 0,82; com a raiz 10% mais espessa, 0,79, 0,74 e 0,74
+  it('incisivo de baixo: a proporção da raiz é a dele, e vale também para raiz mais fina ou mais espessa que a do livro', () => {
+    for (const [osso, minimo] of [['comum', 0.955], ['parecido', 0.86], ['casca', 0.9]] as const) for (const espessura of [0.8, 1, 1.1]) {
+      const b = boca('incisivoInferior', { osso, grao: 150, espessura })
+      const marcas = ladosNoMesmoCorte(b, b.marcas)
+      const [semNumero, r] = [{ ...marcas, dente: undefined }, marcas].map((m) => calcularDente(pedidoDe(b, m)))
+      const caso = `osso ${osso}, espessura ${espessura}`
+      expect(dice(b, r), caso).toBeGreaterThanOrEqual(minimo)
+      expect(dice(b, r), caso).toBeGreaterThan(dice(b, semNumero))
+    }
+  }, 120_000)
+  it('o número só muda a conta dos incisivos de baixo', () => {
+    const b = boca('incisivoSuperior', { osso: 'parecido' })
+    const [sem, com] = [undefined, 11].map((dente) => calcularDente(pedidoDe(b, { ...b.marcas, dente })))
+    expect(com.mascara).toEqual(sem.mascara)
+  })
 
   // no mesmo teste, tres pontos "Dentro" so mudaram o corte deles, e viraram um caroco
   it.each(['incisivoSuperior', 'preMolarInferior'] as const)('%s: um ponto a mais corrige também os cortes vizinhos, cada vez menos', (tipo) => {

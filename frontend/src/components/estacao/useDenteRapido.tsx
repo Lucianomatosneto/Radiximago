@@ -160,8 +160,9 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
   }
 
   async function calcular(abrir: boolean) {
-    const marcas = marcasDe(pontosRef.current, raizes)
-    if (!escolhida || !marcas) return
+    const pontas = marcasDe(pontosRef.current, raizes)
+    if (!escolhida || !pontas) return
+    const marcas = { ...pontas, dente }
     if (!escudo) { setRecado({ texto: t('denteRapido.faltaEscudo'), dica: true }); return }
     setMudou(true) // ate a conta terminar
     largarGravacao()
