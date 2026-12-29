@@ -56,7 +56,7 @@ def test_porta_465_usa_ssl_e_587_usa_starttls(monkeypatch):
 
 
 # RDX-239: sem criptografia, a senha e o link de redefinicao iriam abertos pela internet
-@pytest.mark.parametrize("host", ["smtp.exemplo-radix.com.br", "203.0.113.9", "2001:db8::1"])
+@pytest.mark.parametrize("host", ["smtp.exemplo-radix.com.br", "203.0.113.9", "2001:db8::1", "3405803785", "0xCB007109"])
 def test_nao_manda_email_para_fora_sem_criptografia(monkeypatch, host):
     monkeypatch.setattr(smtplib, "SMTP", lambda *_a, **_k: pytest.fail("abriu a conexao"))
     monkeypatch.setattr(settings, "SMTP_HOST", host)
@@ -73,3 +73,14 @@ def test_a_caixa_de_teste_do_computador_continua_sem_criptografia(monkeypatch, h
     monkeypatch.setattr(settings, "SMTP_PORT", 1025)
     monkeypatch.setattr(settings, "SMTP_USE_TLS", False)
     assert modulo_email.abrir_conexao_smtp() == (host, 1025)
+
+
+def test_a_recusa_aparece_no_cartao_de_email_e_nao_vira_erro_500(monkeypatch):
+    from app.modules.integracoes_router import situacao_email
+
+    monkeypatch.setattr(settings, "SMTP_HOST", "smtp.exemplo-radix.com.br")
+    monkeypatch.setattr(settings, "SMTP_PORT", 587)
+    monkeypatch.setattr(settings, "SMTP_USE_TLS", False)
+    achado = situacao_email()
+    assert (achado["status"], achado["erro"]) == ("erro", "recusado")
+    assert not modulo_email.erro_passageiro(modulo_email.EmailSemCriptografia("x"))  # repetir nao adianta

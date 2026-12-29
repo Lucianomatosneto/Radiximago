@@ -20,7 +20,7 @@ import sys
 import time
 
 from app.core.config import settings
-from app.core.email import abrir_conexao_smtp, enviar_email, senha_smtp
+from app.core.email import EmailSemCriptografia, abrir_conexao_smtp, enviar_email, senha_smtp
 
 
 def ok(texto: str) -> None:
@@ -70,6 +70,9 @@ def principal() -> int:
     try:
         servidor = abrir_conexao_smtp(timeout=15)
         ok(f"conectou na porta {settings.SMTP_PORT} em {time.time() - inicio:.1f} s")
+    except EmailSemCriptografia as e:
+        falha(str(e), "troque para SMTP_USE_TLS=true no .env e rode: docker compose up -d radix-api")
+        return 1
     except Exception as e:  # noqa: BLE001 - diagnostico: mostrar qualquer falha
         falha(
             f"{type(e).__name__}: {e}",

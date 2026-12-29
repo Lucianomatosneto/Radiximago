@@ -103,13 +103,13 @@ def senha_smtp() -> str:
     return "".join((settings.SMTP_PASSWORD or "").split())
 
 
-class EmailSemCriptografia(RuntimeError):
+class EmailSemCriptografia(smtplib.SMTPException):
     """A configuracao mandaria e-mail para fora sem criptografia."""
 
 
 def no_proprio_computador(host: str) -> bool:
-    """localhost, ou o nome de um container (sem ponto: nao existe na internet)."""
-    return host in ("127.0.0.1", "::1") or ("." not in host and ":" not in host)
+    """localhost, ou o nome de um container (sem ponto: nao existe na internet; numero sozinho e um IP disfarcado)."""
+    return host in ("127.0.0.1", "::1") or ("." not in host and ":" not in host and not host[:1].isdigit())
 
 
 def abrir_conexao_smtp(timeout: int = 15) -> smtplib.SMTP:
