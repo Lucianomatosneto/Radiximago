@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "depois de girar e restaurar, os tres quadros voltam ao corte em que estavam nas series axial, coronal e sagital, no motor real; o guia nao diz cor errada"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 793,
-  "evidencias": [],
+  "evidencias": [
+    "PR 793 integrado; girar e restaurar devolve os tres cortes em 4 tipos de serie no motor real"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-29T01:11:17+00:00",
       "quem": "Rodada Radix 2026-12-28 20h",
       "o_que": "em_revisao: Revisao do PR 793 aprovada em 95214f07"
+    },
+    {
+      "quando": "2026-12-29T01:11:19+00:00",
+      "quem": "Rodada Radix 2026-12-28 20h",
+      "o_que": "concluida: Integrado em redesign-ui, nao publicado"
     }
   ]
 }
