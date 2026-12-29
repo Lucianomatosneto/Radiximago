@@ -287,14 +287,27 @@ function formaEsperada(m: MarcasDoDente, e: Mm, medidas: Medidas | null = null):
     // na mesma secao da forma: com o oval de antes, a raiz ja medida seria alargada duas vezes
     const [ux, uy] = (varias ? [sx / rx, sy / ry] : naSecao(sx, sy, rx, ry, z)).map(Math.abs)
     const q = redondo(ux, uy)
-    if (q > LONGE_DEMAIS || (!p.dentro && q < MIOLO)) continue
+    // Quantas vezes a forma teria de crescer para a divisa passar no ponto. Com a parte mais larga perto da frente, ali
+    // sobra pouco ate a borda, e `q` dispara com pouca distancia: o ponto seria tido como longe demais
+    let escala = q
+    if (!varias) {
+      let [de, ate] = [0.05, 2 * LONGE_DEMAIS]
+      for (let n = 0; n < 30; n++) {
+        const k = (de + ate) / 2
+        const [tx, ty] = naSecao(sx, sy, k * rx, k * ry, z)
+        if (redondo(Math.abs(tx), Math.abs(ty)) > 1) de = k
+        else ate = k
+      }
+      escala = ate
+    }
+    if (escala > LONGE_DEMAIS || (!p.dentro && q < MIOLO)) continue
     const maior = Math.max(ux, uy) || 1
     const doPonto = { z, sinal: [sx < 0 ? -1 : 1, sy < 0 ? -1 : 1] as [number, number], peso: [ux / maior, uy / maior] as [number, number], largura: 1, miolo: MIOLO, faixa: 1 }
     if (p.dentro) {
       // a divisa passa um pouco alem do ponto, e o miolo chega mais perto dele
-      const largura = Math.max(1, q / 0.95)
+      const largura = Math.max(1, escala / 0.95)
       ajustes.push({ ...doPonto, largura, miolo: Math.max(MIOLO, 0.8 * (q / largura)) })
-    } else if (q < 1) ajustes.push({ ...doPonto, largura: 0.92 * q })
+    } else if (q < 1) ajustes.push({ ...doPonto, largura: 0.92 * escala })
     else {
       // a pintura passou da forma: a disputa daquele lado termina no ponto. O miolo cresce,
       // para os dois lados se encontrarem perto da forma onde nao ha borda

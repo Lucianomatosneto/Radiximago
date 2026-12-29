@@ -128,6 +128,23 @@ describe('dente rápido, os lados como guia', () => {
     }
   }, 120_000)
 
+  // Revisao do PR 799: ali a forma acaba perto do meio, e o ponto era tido como longe demais. Na 215: 0,83
+  it('incisivo de corte triangular, raiz e osso de tons iguais: o ponto "dentro" onde falta tinta na frente corrige também os cortes vizinhos', () => {
+    const notas = [0.4, 0.55].flatMap((v) => [[0.1, 0.15], [0.03, 0.45]].map((inclina) => {
+      const b = boca('incisivoSuperior', { osso: 'parecido', grao: 150, inclina: inclina as [number, number], gasta: true, triangular: true, semente: 11, espessura: 1.1 })
+      const { coroa, apices, mesial } = b.marcas
+      const naAltura = (x: number) => Math.round(coroa.corte + x * (apices[0].corte - coroa.corte))
+      const marcas = ladosNoMesmoCorte(b, b.marcas, naAltura(0.25) - mesial.corte, true)
+      const [corte, { colunas, linhas }] = [naAltura(v), b.exame]
+      const doDente = Array.from({ length: colunas * linhas }, (_, i) => i).filter((i) => b.certo[corte * colunas * linhas + i])
+      const fileiras = doDente.map((i) => Math.floor(i / colunas))
+      const linha = b.marcas.vestibular.linha < b.marcas.lingual.linha ? Math.min(...fileiras) + 1 : Math.max(...fileiras) - 1
+      const nela = doDente.filter((i) => Math.floor(i / colunas) === linha).map((i) => i % colunas)
+      return dice(b, calcularDente(pedidoDe(b, { ...marcas, extras: [{ coluna: nela[Math.floor(nela.length / 2)], linha, corte, dentro: true }] })))
+    }))
+    expect(notas.reduce((s, v) => s + v, 0) / notas.length).toBeGreaterThan(0.83)
+  }, 120_000)
+
   // RDX-229, teste do Luciano de 29/12/2026 na versao 215 (dente 11): a raiz e mais espessa da frente para tras do que
   // a coroa faz esperar, e o corte e largo na frente e estreito atras. Faltava o lado do palato, e um ponto errado
   // em 4 voxels tirava 39% da raiz
