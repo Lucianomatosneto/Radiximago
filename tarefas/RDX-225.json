@@ -1,0 +1,27 @@
+{
+  "id": "RDX-225",
+  "titulo": "Linha escudo em tres planos: custo por corte com imagem grande",
+  "descricao": "Achado na revisao do PR 795: com linha no axial, sagital e coronal, cada corte passado refaz a conta do contorno: 16 ms em 768 x 768 e 8 ms em 512 x 512, na maquina de teste.",
+  "prioridade": "P4",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Medir passando cortes com 512 x 512 x 400; se passar de 16 ms por corte, guardar o contorno por corte"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T05:42:29+00:00",
+      "quem": "Rodada Radix 2026-12-29 01h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
