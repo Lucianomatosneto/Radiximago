@@ -179,6 +179,27 @@ def test_recuperar_traz_os_pontos_dela_e_nao_os_de_um_dente_desfeito(exame, clie
     assert d["raizes"] == 2 and len(d["pontos"]) == 7 and len(d["itens"]) == 3
 
 
+def test_trocar_desfazer_e_recuperar_traz_os_pontos_do_dente_antigo(exame, client):
+    """RDX-211: a troca punha os pontos novos por cima, e a pintura antiga voltava com eles."""
+    exame.lote(dente_rapido={"pontos": [*PONTOS, A_MAIS], "raizes": 2})
+    novo = exame.lote(NOVO, trocar=True)
+    assert exame.dentes()[0]["raizes"] == 1
+    exame.desfazer(novo.json()["itens"])
+    [apagada] = client.get(f"{exame.base}/apagadas", headers=exame.cabecalho).json()["itens"]
+    client.post(f"{exame.base}/apagadas/{apagada['lote']}/recuperar", headers=exame.cabecalho)
+    [d] = exame.dentes()
+    assert (d["raizes"], d["pontos"], len(d["itens"])) == (2, [*PONTOS, A_MAIS], 3)
+
+
+def test_trocar_e_recuperar_por_cima_mantem_os_pontos_do_novo(exame, client, db):
+    exame.lote(dente_rapido={"pontos": [*PONTOS, A_MAIS], "raizes": 2})
+    exame.lote(NOVO, trocar=True)
+    [apagada] = client.get(f"{exame.base}/apagadas", headers=exame.cabecalho).json()["itens"]
+    client.post(f"{exame.base}/apagadas/{apagada['lote']}/recuperar", headers=exame.cabecalho)
+    assert [d["raizes"] for d in exame.dentes()] == [1]
+    assert db.query(DenteDaEstrutura).filter(DenteDaEstrutura.dono_id == exame.usuario.id).count() == 1
+
+
 def test_so_o_dono_ve(exame, client, criar_usuario):
     exame.lote()
     _, outro = _user(client, criar_usuario, UserRole.curador)

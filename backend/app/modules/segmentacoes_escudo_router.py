@@ -58,20 +58,26 @@ class PedidoDaEstrutura(BaseModel):
 Contorno = Annotated[list[tuple[Fracao, Fracao]], Field(min_length=3, max_length=MAX_PONTOS)]
 
 
+# quem comeca por outro plano nao tem limite no axial
+AXIAL_INTEIRO = [[0, 0], [1, 0], [1, 1], [0, 1]]
+
+
 class LinhaEscudo(PedidoDaEstrutura):
-    pontos: Contorno
-    # RDX-205: nulo tira a linha daquele plano; campo que nao veio deixa a que ha (pagina aberta antes)
+    """RDX-211: o que nao veio fica como esta. Cada janela manda so o que mudou, e uma nao
+    desfaz o que a outra desenhou noutro plano."""
+    pontos: Contorno | None = None
+    # RDX-205: nulo tira a linha daquele plano
     sagital: Contorno | None = None
     coronal: Contorno | None = None
-    corte_inicial: Corte
+    corte_inicial: Corte | None = None
     corte_final: Corte | None = None  # nulo = ate o ultimo corte do exame
-    ligada: bool = True
+    ligada: bool | None = None
 
     @model_validator(mode="after")
     def _conferir(self):
         if not self.nome.strip():
             raise ValueError("Informe a estrutura.")
-        if self.corte_final is not None and self.corte_inicial > self.corte_final:
+        if self.corte_final is not None and self.corte_inicial is not None and self.corte_inicial > self.corte_final:
             raise ValueError("O corte inicial não pode ser maior que o final.")
         return self
 
@@ -117,21 +123,33 @@ def gravar(curation_id: int, pedido: LinhaEscudo, usuario: User = Depends(obter_
     """Uma linha por estrutura: desenhar de novo troca a anterior. A pintura nao muda."""
     ficha, area = _abrir(db, usuario, curation_id, pedido.pessoal, mudar=True)
     _g, grade, _origem = _grade_da_tomografia(db, ficha)  # antes da vez: pode demorar
-    corte_final = grade.cortes - 1 if pedido.corte_final is None else pedido.corte_final
-    if max(pedido.corte_inicial, corte_final) >= grade.cortes:
-        raise HTTPException(status_code=422, detail=f"A tomografia tem {grade.cortes} cortes.")
     esperar_a_vez(db, area)
     todas = escudos(db, area)
     e = next((x for x in todas if x.nome.strip().lower() == pedido.nome.strip().lower()), None)
     if e is None:
+        if not (pedido.pontos or pedido.sagital or pedido.coronal):  # apagada noutra janela: mudar os cortes nao a cria de novo
+            raise HTTPException(status_code=404, detail="Esta estrutura não tem mais linha escudo. Desenhe de novo.")
         if len(todas) >= MAX_ESCUDOS:
             raise HTTPException(status_code=422, detail=f"Limite de {MAX_ESCUDOS} linhas escudo por tomografia.")
-        e = EscudoDaEstrutura(**area._asdict(), nome=pedido.nome.strip())
-    e.pontos = [list(p) for p in pedido.pontos]
+        e = EscudoDaEstrutura(**area._asdict(), nome=pedido.nome.strip(), pontos=AXIAL_INTEIRO, corte_inicial=0, corte_final=grade.cortes - 1, ligada=True)
+    if pedido.pontos:
+        e.pontos = [list(p) for p in pedido.pontos]
     for plano in pedido.model_fields_set & {"sagital", "coronal"}:
         novo = getattr(pedido, plano)
         setattr(e, plano, novo and [list(p) for p in novo])
-    e.corte_inicial, e.corte_final, e.ligada = pedido.corte_inicial, corte_final, pedido.ligada
+    if pedido.model_fields_set & {"pontos", "sagital", "coronal"} and not (e.sagital or e.coronal) and e.pontos == AXIAL_INTEIRO:
+        # a tela nao sabia que o outro plano ja tinha saido: ficaria uma linha ligada, sem limite nenhum
+        raise HTTPException(status_code=409, detail="Esta é a única linha que restou. Para tirar o limite, use \"Apagar a linha\".")
+    if pedido.corte_inicial is not None:
+        e.corte_inicial = pedido.corte_inicial
+    if "corte_final" in pedido.model_fields_set:
+        e.corte_final = grade.cortes - 1 if pedido.corte_final is None else pedido.corte_final
+    if pedido.ligada is not None:
+        e.ligada = pedido.ligada
+    if max(e.corte_inicial, e.corte_final) >= grade.cortes:
+        raise HTTPException(status_code=422, detail=f"A tomografia tem {grade.cortes} cortes.")
+    if e.corte_inicial > e.corte_final:
+        raise HTTPException(status_code=422, detail="O corte inicial não pode ser maior que o final.")
     e.cortes, e.linhas, e.colunas = grade.cortes, grade.linhas, grade.colunas
     for pontos, largura, altura in ((e.pontos, grade.colunas, grade.linhas), (e.sagital, grade.linhas, grade.cortes), (e.coronal, grade.colunas, grade.cortes)):
         if pontos and not dentro_do_contorno(pontos, meios(largura), meios(altura)).any():

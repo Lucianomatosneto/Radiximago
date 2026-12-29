@@ -98,8 +98,9 @@ export async function abrirEstacao(page: Page, serie = `${CALIBRADO}.1`, novaTel
     if (pedido.method() === 'OPTIONS') return responder(r, {})
     if (url.pathname.endsWith('/escudos')) return responder(r, { itens: linhas })
     if (url.pathname.endsWith('/fora')) return responder(r, { cortes: 0, pixels: 0 })
-    const dados = pedido.postDataJSON() as { nome: string; corte_final: number | null }
-    const nova = { ...dados, corte_final: dados.corte_final ?? CORTES - 1, cortes: CORTES, linhas: LADO, colunas: LADO, atualizado_em: null }
+    const dados = pedido.postDataJSON() as { nome: string }
+    // o que nao veio fica como esta (RDX-211)
+    const nova = { pontos: [[0, 0], [1, 0], [1, 1], [0, 1]], sagital: null, coronal: null, corte_inicial: 0, corte_final: CORTES - 1, ligada: true, ...linhas.find((l) => l.nome === dados.nome), ...dados, cortes: CORTES, linhas: LADO, colunas: LADO, atualizado_em: null }
     linhas.splice(0, linhas.length, ...linhas.filter((l) => l.nome !== nova.nome), nova)
     return responder(r, nova)
   })

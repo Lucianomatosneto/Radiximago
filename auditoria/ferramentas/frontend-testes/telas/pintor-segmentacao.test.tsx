@@ -28,7 +28,7 @@ import { avisarLoteGravado, conferirExameDeNovo, esquecerPendentesDaMemoria, seg
 import { useSementes3d } from '../../../../frontend/src/components/estacao/useSementes3d'
 import { useComumDaPintura } from '../../../../frontend/src/lib/pinturaNoQuadro'
 import type { Caixa3d, Pedido3d } from '../../../../frontend/src/lib/sementes3d'
-import type { Cena, Encaixe } from '../../../../frontend/src/lib/estacao/cena'
+import type { Cena, Encaixe, Plano2d } from '../../../../frontend/src/lib/estacao/cena'
 import { useState } from 'react'
 import AvisoPinturaPendente from '../../../../frontend/src/components/AvisoPinturaPendente'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
@@ -1415,7 +1415,7 @@ describe('nos quadros da Estação', () => {
     }),
   } as unknown as Cena
 
-  function DoisQuadros({ encaixe = ESPELHADA, pincel = true, reslice = false, volume = false }: { encaixe?: Encaixe | null; pincel?: boolean; reslice?: boolean; volume?: boolean }) {
+  function DoisQuadros({ encaixe = ESPELHADA, pincel = true, reslice = false, volume = false, mostra }: { encaixe?: Encaixe | null; pincel?: boolean; reslice?: boolean; volume?: boolean; mostra?: Record<Plano2d, Plano2d> }) {
     const comum = useComumDaPintura()
     const sementes3d = useSementes3d({ cena: () => cenaFalsa, curationId: 1, comum })
     const [painel, setPainel] = useState<HTMLElement | null>(null)
@@ -1423,14 +1423,14 @@ describe('nos quadros da Estação', () => {
     const [corte, setCorte] = useState(volume ? 10 : 35)
     return (
       <>
-        <div data-testid="painel" ref={setPainel} />
+        <div data-testid="painel" ref={setPainel} data-recuperada={comum.valores.recuperada?.chave} />
         <AvisoPinturaPendente />
         <button type="button" onClick={() => setNoComando('sagital')}>usar o sagital</button>
         <button type="button" onClick={() => setCorte((c) => (c % 5 === 0 ? c + 1 : c - 1))}>outro corte</button>
         {(['axial', 'sagital'] as const).map((plano) => (
           <PintorSegmentacao key={`${plano}:${corte}`} mostrarReslice={reslice} pessoal curationId={1} dentesFicha={[]} urlImagem={`http://api.teste/reconstrucao/55/plano.png?plano=${plano}&indice=${corte}`} corteTc={{ plano, corte }}
             medindo={!pincel} aoEscolherFerramenta={pegarPincel}
-            quadro={{ encaixe, painel: noComando === plano ? painel : null, comum, sementes3d: volume ? sementes3d : undefined, temTeclado: () => true, ocupado, mover, zoom }} />
+            quadro={{ encaixe, painel: noComando === plano ? painel : null, comum, sementes3d: volume ? sementes3d : undefined, mostra, temTeclado: () => true, ocupado, mover, zoom }} />
         ))}
       </>
     )
@@ -2964,6 +2964,15 @@ describe('nos quadros da Estação', () => {
     expect(await screen.findByText('"Dente" recuperada em 3 cortes.')).toBeTruthy()
     expect(await screen.findByText('3 cortes')).toBeTruthy()
     expect(screen.getByText('Nenhuma estrutura apagada para recuperar.')).toBeTruthy()
+    expect(screen.getByTestId('painel').getAttribute('data-recuperada')).toBe('dente') // o Dente rapido rele os pontos (RDX-211)
+  })
+
+  it('RDX-211: a resposta de Recuperar se perdeu: o Dente rápido relê os pontos assim mesmo', async () => {
+    const apagadas = [{ lote: 'abc', nome: 'Raiz', cor: '#56b4e9', cortes: 3, apagada_em: '2026-12-25T12:00:00Z', guardada_ate: '2027-01-24T12:00:00Z' }]
+    await montarQuadros(DO_EXAME, { 'GET /segmentacoes-pessoais/ficha/1/apagadas': { corpo: { itens: apagadas } }, 'POST /segmentacoes-pessoais/ficha/1/apagadas/abc/recuperar': { status: 504, corpo: {} } })
+    fireEvent.click(screen.getByRole('button', { name: /^Estruturas apagadas/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Recuperar Raiz: 3 cortes' }))
+    await waitFor(() => expect(screen.getByTestId('painel').getAttribute('data-recuperada')).toBe('raiz'))
   })
 
   // revisao do PR 734: o traco a caminho leva o desenho de antes, e apagaria o que foi recuperado
@@ -3111,8 +3120,9 @@ describe('nos quadros da Estação', () => {
       return {
         [`GET ${BASE}/escudos?pessoal=true`]: () => ({ corpo: { itens: [...linhas] } }),
         [`PUT ${BASE}/escudo`]: (p) => {
-          const { corte_final, pessoal: _p, ...dados } = p.corpo as Linha & { pessoal: boolean }
-          const nova = linha({ ...dados, corte_final: corte_final ?? 39 })
+          // como o servidor: o que nao veio fica como esta (RDX-211)
+          const { pessoal: _p, ...dados } = p.corpo as Linha & { pessoal: boolean }
+          const nova = linha({ ...(linhas.find((l) => l.nome === dados.nome) ?? { pontos: [[0, 0], [1, 0], [1, 1], [0, 1]] }), ...dados })
           linhas.splice(0, linhas.length, ...linhas.filter((l) => l.nome !== nova.nome), nova)
           return { corpo: nova }
         },
@@ -3144,7 +3154,7 @@ describe('nos quadros da Estação', () => {
       expect(s.alteracoes()).toHaveLength(0)
       tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
       await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
-      expect(doMetodo(s, 'PUT')[0]).toMatchObject({ caminho: `${BASE}/escudo`, corpo: { nome: 'Dente', pessoal: true, pontos: [[0.2, 0.2], [0.4, 0.2], [0.4, 0.6], [0.2, 0.6]], corte_inicial: 0, corte_final: null, ligada: true } })
+      expect(doMetodo(s, 'PUT')[0]).toMatchObject({ caminho: `${BASE}/escudo`, corpo: { nome: 'Dente', pessoal: true, pontos: [[0.2, 0.2], [0.4, 0.2], [0.4, 0.6], [0.2, 0.6]], ligada: true } })
       expect(await screen.findByText('Linha escudo salva.')).toBeTruthy()
       expect(document.querySelector('[data-linha-escudo="axial"] polygon')?.getAttribute('points')).toBe('20,10 40,10 40,30 20,30')
       expect(document.querySelectorAll('[data-linha-escudo="sagital"] rect').length).toBeGreaterThan(0)
@@ -3159,9 +3169,8 @@ describe('nos quadros da Estação', () => {
       tracar('sagital', [[10, 5], [70, 5], [70, 25], [10, 25]])
       await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
       const [primeira] = doMetodo(s, 'PUT').map((p) => p.corpo as Linha)
-      expect(primeira.pontos).toEqual([[0, 0], [1, 0], [1, 1], [0, 1]]) // no axial, sem limite
       expect(primeira.sagital).toHaveLength(4)
-      expect(primeira.coronal).toBeNull()
+      expect(Object.keys(primeira).sort()).toEqual(['ligada', 'nome', 'pessoal', 'sagital']) // so o plano desenhado
       await waitFor(() => expect(planos()).toEqual(['false', 'true', 'false']))
       expect(screen.queryByRole('button', { name: /^Apagar a linha do/ })).toBeNull() // e a unica: "Apagar a linha"
       for (const plano of ['axial', 'sagital']) expect(document.querySelectorAll(`[data-linha-escudo="${plano}"] path`).length, plano).toBeGreaterThan(0)
@@ -3170,7 +3179,7 @@ describe('nos quadros da Estação', () => {
       tracar('axial', [[20, 10], [40, 10], [40, 45], [20, 45]])
       await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(2))
       const segunda = doMetodo(s, 'PUT')[1].corpo as Linha
-      expect([segunda.pontos.length, segunda.sagital]).toEqual([4, primeira.sagital])
+      expect([segunda.pontos.length, segunda.sagital]).toEqual([4, undefined])
       await waitFor(() => expect(planos()).toEqual(['true', 'true', 'false']))
 
       fireEvent.click(ferramenta('Pincel'))
@@ -3182,14 +3191,14 @@ describe('nos quadros da Estação', () => {
       // tirar a do axial deixa a do sagital; tirar a ultima apaga o limite
       clicarEm('Apagar a linha do axial')
       await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(3))
-      expect(doMetodo(s, 'PUT')[2].corpo).toMatchObject({ pontos: [[0, 0], [1, 0], [1, 1], [0, 1]], sagital: primeira.sagital })
+      expect(doMetodo(s, 'PUT')[2].corpo).toEqual({ nome: 'Dente', pessoal: true, pontos: [[0, 0], [1, 0], [1, 1], [0, 1]] })
       await waitFor(() => expect(planos()).toEqual(['false', 'true', 'false']))
     })
 
     it('a linha do sagital que não foi salva fica no sagital, em laranja, e tentar de novo a grava sem mexer na do axial', async () => {
       let falhas = 1
       const linhas = [linha()]
-      const s = await abrir(linhas, [], { [`PUT ${BASE}/escudo`]: (p) => { if (falhas-- > 0) return { status: 500, corpo: { detail: 'erro' } }; const { pessoal: _p, ...dados } = p.corpo as Linha & { pessoal: boolean }; const nova = linha(dados); linhas.splice(0, 1, nova); return { corpo: nova } } })
+      const s = await abrir(linhas, [], { [`PUT ${BASE}/escudo`]: (p) => { if (falhas-- > 0) return { status: 500, corpo: { detail: 'erro' } }; const { pessoal: _p, ...dados } = p.corpo as Linha & { pessoal: boolean }; const nova = linha({ ...linhas[0], ...dados }); linhas.splice(0, 1, nova); return { corpo: nova } } })
       clicarEm('Desenhar ou refazer uma linha')
       tracar('sagital', [[10, 5], [40, 5], [40, 25], [10, 25]])
       await waitFor(() => expect(document.querySelector('[data-linha-escudo="sagital"] [data-linha-nao-salva]')).toBeTruthy())
@@ -3197,8 +3206,30 @@ describe('nos quadros da Estação', () => {
       await waitFor(() => expect((screen.getByRole('button', { name: 'Tentar de novo' }) as HTMLButtonElement).disabled).toBe(false))
       clicarEm('Tentar de novo')
       await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(2))
-      expect(doMetodo(s, 'PUT')[1].corpo).toMatchObject({ pontos: METADE, sagital: (doMetodo(s, 'PUT')[0].corpo as Linha).sagital })
+      expect(doMetodo(s, 'PUT')[1].corpo).toEqual(doMetodo(s, 'PUT')[0].corpo)
+      expect(linhas[0].pontos).toEqual(METADE)
       await waitFor(() => expect(document.querySelector('[data-linha-nao-salva]')).toBeNull())
+    })
+
+    // RDX-211: a janela mandava os tres planos, e desfazia a linha desenhada noutra janela
+    it('a linha desenhada noutra janela, noutro plano, continua ao desenhar nesta', async () => {
+      const linhas = [linha()]
+      await abrir(linhas)
+      const outra: [number, number][] = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]]
+      linhas.splice(0, 1, linha({ coronal: outra, corte_final: 35 })) // esta janela ainda nao sabe
+      clicarEm('Desenhar ou refazer uma linha')
+      tracar('sagital', [[10, 5], [70, 5], [70, 25], [10, 25]])
+      await waitFor(() => expect(linhas[0].sagital).toHaveLength(4))
+      expect(linhas[0]).toMatchObject({ pontos: METADE, coronal: outra, corte_final: 35 })
+      await waitFor(() => expect(document.querySelector('[data-escudo-plano="coronal"]')?.getAttribute('data-desenhada')).toBe('true'))
+    })
+
+    it('série gravada em coronal: a lista e os botões usam o nome que o quadro mostra', async () => {
+      await abrir([linha({ sagital: METADE })], [], {}, { mostra: { axial: 'coronal', sagital: 'sagital', coronal: 'axial' } })
+      await waitFor(() => expect(document.querySelector('[data-escudo-plano="axial"]')?.textContent).toContain('coronal: desenhada'))
+      expect(document.querySelector('[data-escudo-plano="coronal"]')?.textContent).toContain('axial: sem linha')
+      expect(screen.getByRole('button', { name: 'Apagar a linha do coronal' })).toBeTruthy()
+      expect(screen.getByRole('spinbutton', { name: 'Do corte coronal' })).toBeTruthy()
     })
 
     it('Esc e escolher uma ferramenta largam o desenho da linha', async () => {
@@ -3317,12 +3348,12 @@ describe('nos quadros da Estação', () => {
       const usuario = userEvent.setup()
       const s = await abrir([linha()])
       clicarEm('Começa neste corte')
-      await waitFor(() => expect(doMetodo(s, 'PUT').at(-1)?.corpo).toMatchObject({ corte_inicial: 35, corte_final: 39, pontos: METADE }))
+      await waitFor(() => expect(doMetodo(s, 'PUT').at(-1)?.corpo).toEqual({ nome: 'Dente', pessoal: true, corte_inicial: 35 })) // so o que mudou
       const ate = await screen.findByRole('spinbutton', { name: 'Até o corte (de 40)' })
       await waitFor(() => expect((ate as HTMLInputElement).disabled).toBe(false))
       await usuario.clear(ate)
       await usuario.type(ate, '38{Enter}')
-      await waitFor(() => expect(doMetodo(s, 'PUT').at(-1)?.corpo).toMatchObject({ corte_inicial: 35, corte_final: 37 }))
+      await waitFor(() => expect(doMetodo(s, 'PUT').at(-1)?.corpo).toEqual({ nome: 'Dente', pessoal: true, corte_final: 37 }))
       expect(doMetodo(s, 'PUT')).toHaveLength(2)
       await usuario.click(await screen.findByRole('checkbox', { name: 'Linha ligada' }))
       expect(await screen.findByText('Linha desligada: a pintura não tem limite.')).toBeTruthy()
@@ -3384,7 +3415,7 @@ describe('nos quadros da Estação', () => {
     it('o desenho que não foi salvo espera, com a linha que vale à vista, enquanto a pessoa usa o resto do painel', async () => {
       const linhas = [linha()]
       const base = comLinhas(linhas)
-      const s = await abrir(linhas, [], { [`PUT ${BASE}/escudo`]: (p) => ((p.corpo as Linha).pontos.length === 4 && (p.corpo as Linha).pontos[0][0] === 0.4 ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : (base[`PUT ${BASE}/escudo`] as (q: typeof p) => { corpo: unknown })(p)) })
+      const s = await abrir(linhas, [], { [`PUT ${BASE}/escudo`]: (p) => ((p.corpo as Partial<Linha>).pontos?.[0][0] === 0.4 ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : (base[`PUT ${BASE}/escudo`] as (q: typeof p) => { corpo: unknown })(p)) })
       clicarEm('Desenhar ou refazer uma linha')
       tracar('axial', [[40, 10], [60, 10], [60, 30], [40, 30]])
       await screen.findByText(/^A linha desenhada não foi salva/)
@@ -3455,7 +3486,7 @@ describe('nos quadros da Estação', () => {
       expect(document.querySelector('[data-linha-nao-salva]')).toBeTruthy()
       clicarEm('Tentar de novo')
       await waitFor(() => expect(document.querySelector('[data-linha-nao-salva]')).toBeNull())
-      expect(doMetodo(s, 'PUT').at(-1)?.corpo).toMatchObject({ corte_final: 34, pontos: [[0.4, 0.2], [0.6, 0.2], [0.6, 0.6], [0.4, 0.6]] })
+      expect(linhas[0]).toMatchObject({ corte_final: 34, pontos: [[0.4, 0.2], [0.6, 0.2], [0.6, 0.6], [0.4, 0.6]] })
     })
 
     it('trocar o nome leva o desenho que não foi salvo', async () => {

@@ -47,9 +47,9 @@ const cena = {
 let comum: Comum
 let dente: DenteRapido
 let sementes: ReturnType<typeof useSementes3d>
-function Bancada({ nome, numero, comLinha }: { nome: string; numero: number | null; comLinha: boolean }) {
+function Bancada({ nome, numero, comLinha, mostra }: { nome: string; numero: number | null; comLinha: boolean; mostra?: Record<Plano2d, Plano2d> }) {
   comum = useComumDaPintura()
-  dente = useDenteRapido({ cena: () => cena, curationId: 1, comum })
+  dente = useDenteRapido({ cena: () => cena, curationId: 1, comum, mostra })
   sementes = useSementes3d({ cena: () => cena, curationId: 1, comum })
   const { mudar } = comum
   useEffect(() => {
@@ -124,9 +124,9 @@ function comOPincel() {
   const restou = lugares(l.mascara).slice(0, 50)
   banco[40] = { ...l, mascara: `m${restou.join(',')}`, pixels: 50, atualizado_em: `v${++versao}` }
 }
-function abrir({ nome = 'Dente 11', numero = 11 as number | null, comLinha = true, rotas = {} as Record<string, Rota> } = {}) {
+function abrir({ nome = 'Dente 11', numero = 11 as number | null, comLinha = true, rotas = {} as Record<string, Rota>, mostra = undefined as Record<Plano2d, Plano2d> | undefined } = {}) {
   const s = servidorFalso({ 'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens: banco } }), 'GET /segmentacoes-pessoais/ficha/1/dentes-rapidos': guardados, 'POST /segmentacoes-pessoais/ficha/1/lote': aceita, 'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': desfaz, ...rotas })
-  const tela = montarTela(<Bancada nome={nome} numero={numero} comLinha={comLinha} />)
+  const tela = montarTela(<Bancada nome={nome} numero={numero} comLinha={comLinha} mostra={mostra} />)
   return { ...s, tela, feitos: () => s.alteracoes().map((p) => p.caminho.replace('/segmentacoes-pessoais/ficha/1/', '')) }
 }
 const janela = () => screen.queryByRole('dialog', { name: /^3D de/ })
@@ -709,6 +709,28 @@ describe('Dente rápido nas telas', () => {
     expect(dica()).toBeUndefined()
   })
 
+  // o melhor plano e o da anatomia; muda so o quadro que o mostra
+  it.each([
+    ['coronal', { axial: 'coronal', sagital: 'sagital', coronal: 'axial' }, 'Dente 11', 11, 'sagital', 'sagital'],
+    ['coronal', { axial: 'coronal', sagital: 'sagital', coronal: 'axial' }, 'Dente 16', 16, 'coronal', 'pontos'],
+    ['sagital', { axial: 'sagital', sagital: 'coronal', coronal: 'axial' }, 'Dente 11', 11, 'sagital', 'pontos'],
+    ['sagital', { axial: 'sagital', sagital: 'coronal', coronal: 'axial' }, 'Dente 16', 16, 'coronal', 'sagital'],
+  ] as const)('RDX-211: série gravada em %s: a dica diz o plano certo e some depois da linha no quadro que o mostra (%#)', async (_s, mostra, nome, numero, comprimento, ondeFica) => {
+    abrir({ mostra, nome, numero })
+    const contorno: [number, number][] = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]]
+    const inteira: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]]
+    const linhas = (mais: object) => act(async () => { comum.mudar('escudos', [{ ...b.tubo, nome, ligada: true, atualizado_em: null, pontos: inteira, ...mais }], []) })
+    const dica = () => document.querySelector('[data-sugere-linha]')
+    await linhas({ coronal: contorno }) // o quadro que mostra o axial
+    expect(dica()?.textContent).toContain(`desenhe a linha também no ${comprimento},`)
+    await linhas({ coronal: contorno, [ondeFica]: contorno })
+    expect(dica()).toBeNull()
+    await linhas({ [ondeFica]: contorno })
+    expect(dica()?.textContent).toContain('desenhe a linha também no axial.')
+    await linhas({ coronal: contorno })
+    expect(pedido()).toContain(`Melhor plano: ${comprimento}.`)
+  })
+
   it('RDX-208: "Desfazer" é só da estrutura aberta, e volta com ela; "Recomeçar" mantém três raízes', async () => {
     abrir()
     await denteProntoEFechado()
@@ -843,6 +865,46 @@ describe('Dente rápido nas telas', () => {
     await waitFor(() => expect(janela()).toBeTruthy())
     expect(noBanco()).toBe(ultimoEnvio.reduce((n, c) => n + lugares(c.mascara).length, 0))
   }, 40_000)
+
+  it('RDX-211: "Trocar" não entrou, e a pessoa apagou a estrutura: tentar de novo grava, sem perguntar', async () => {
+    banco = [{ id: 900, nome: 'Dente 11', plano: 'axial', corte: 2, mascara: 'm1,2,3', atualizado_em: 'v0', pixels: 3 }]
+    let falhas = 3
+    abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => (falhas-- > 0 ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : aceita(p) as { corpo: unknown }) } })
+    for (const v of seis()) await clicar(v)
+    fireEvent.click(await screen.findByRole('button', { name: 'Trocar a pintura' }))
+    await waitFor(() => expect(botao('Tentar de novo').disabled).toBe(false), { timeout: 15_000 })
+    banco = []
+    fireEvent.click(botao('Tentar de novo'))
+    await waitFor(() => expect(janela()).toBeTruthy())
+    expect(screen.queryByRole('button', { name: 'Trocar a pintura' })).toBeNull()
+  }, 40_000)
+
+  it('RDX-211: a estrutura voltou das apagadas: valem os pontos que voltaram com ela, e não os da tela', async () => {
+    abrir()
+    await denteProntoEFechado()
+    const [antigos, pintura] = [dentes, banco]
+    const { mesial } = b.marcas
+    await arrastar(mesial, { ...mesial, coluna: mesial.coluna + 5 })
+    await waitFor(() => expect(dentes).not.toBe(antigos))
+    await waitFor(() => expect(botao('Ver em 3D').disabled).toBe(false))
+    await act(async () => { dente.voltar() })
+    await waitFor(() => expect(banco).toEqual([]))
+    // o servidor devolve a pintura e os pontos de antes
+    dentes = [{ ...antigos[0], raizes: 1 }]
+    banco = pintura
+    vista = { ...vista, axial: mesial.corte }
+    await act(async () => { comum.mudar('recuperada', { chave: 'outra' }, null) })
+    expect(botao('Calcular o dente')).toBeTruthy() // de outra estrutura: nada muda
+    const voltaram = dentes
+    dentes = []
+    await act(async () => { comum.mudar('recuperada', { chave: 'dente 11' }, null) })
+    expect(document.querySelectorAll('[data-testid="axial"] [data-ponto-dente="mesial"]')).toHaveLength(1) // a que voltou nao tinha pontos: ficam os da tela
+    dentes = voltaram
+    await act(async () => { comum.mudar('recuperada', { chave: 'dente 11' }, null) })
+    await waitFor(() => expect(botao('Ver em 3D')).toBeTruthy())
+    expect(screen.queryByRole('button', { name: 'Calcular o dente' })).toBeNull()
+    expect(document.querySelector('[data-testid="axial"] [data-ponto-dente="mesial"] circle')?.getAttribute('cx')).toBe(String(((mesial.coluna + 0.5) * 100) / b.exame.colunas))
+  })
 
   it('os pontos guardados não chegaram: marca de novo, e o dente antigo sai', async () => {
     abrir()
