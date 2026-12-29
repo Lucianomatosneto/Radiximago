@@ -14,7 +14,7 @@ jobs:
   frontend:
     name: Testes do projeto, Vitest e build de produção
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40 # a mesma suite leva de 12 a mais de 20, conforme o servidor do GitHub (RDX-237)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
