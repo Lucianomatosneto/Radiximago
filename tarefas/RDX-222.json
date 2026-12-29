@@ -1,0 +1,27 @@
+{
+  "id": "RDX-222",
+  "titulo": "Sugestoes do teste da 214: ficha e imagem, aviso de carga no Segmentar, rolagem lateral e tema na entrada",
+  "descricao": "(1) mostrar o numero da ficha junto do numero da imagem; (2) no Segmentar, dizer que o painel espera o volume carregar: ficou vazio por quase 1 minuto; (3) botao de tema claro ou escuro na entrada; (4) o painel Segmentar rola para o lado e corta o comeco dos textos. Teste do Luciano na v214 (28/12, 23h29 a 23h48); relatorio no Projeto: claude/auditoria/RELATORIO_teste_v214_2026-12-28.md. Pacote do teste da 214: ele pediu que saia tudo numa versao so, facil de reverter, sem alterar as pinturas da ficha 2494.",
+  "prioridade": "P4",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Cada sugestao feita com teste, ou recusada com motivo"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T02:52:14+00:00",
+      "quem": "Conversa da rodada 2026-12-28 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
