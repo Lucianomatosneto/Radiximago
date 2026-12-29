@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 796,
+    "sha": "e3090dde4b4f0f598f9e7192cf495313712ae9d3",
+    "autor": "Rodada Radix 2026-12-29 01h",
+    "revisor": "Agente revisor separado (PR 796)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "217, 218 e 220 atendidas; 219 nao: em duas sequencias a mensagem do desfazer ainda diz o contrario do que aconteceu.",
+      "arquitetura": "Reaproveita criar, escudo.apagar, comTelaParada e os sinais existentes; a marca trocadas nao e limpa em todos os caminhos.",
+      "seguranca": "So telas, textos, testes e documentacao: nenhuma rota, permissao ou dado novo.",
+      "desempenho": "Nenhum pedido novo nas gravacoes; no celular a barra dos modos passa de 34 para 76 px.",
+      "qualidade": "Textos nos 4 idiomas; falham a troca que nao entrou, a recuperacao recusada e o erro ao apagar a linha sem estrutura escolhida.",
+      "testes": "Com o codigo de antes, os 4 de tela e os 4 de navegador falham; com o PR passam. Faltam os casos dos achados 1 a 3.",
+      "regressoes": "261 testes de tela, tipos e 13 no motor real passaram; em 640 e 1278 px, medidas iguais as de antes."
+    },
+    "achados": [
+      "Alta: Trocar com 503, depois Somar e desfazer: diz que a pintura foi para as apagadas, e ela esta na estrutura",
+      "Media: recuperacao recusada limpa a marca da troca",
+      "Media: apagar a linha com erro e sem estrutura escolhida nao rele a lista",
+      "Baixa: de 640 a 820 px a faixa dos modos ainda rola sem sinal",
+      "Baixa: nome livre volta sem dente",
+      "Baixa: testes da RDX-220 so em portugues"
+    ],
+    "quando": "2026-12-29T06:35:01+00:00"
+  }
+]
