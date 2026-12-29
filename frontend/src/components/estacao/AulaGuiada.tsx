@@ -632,7 +632,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
                   {perguntas.map(({ p, i }) => {
                     const gab = resultado.gabarito.find((g) => g.numero === i + 1)
                     const estado = resultados[i] // true | false | undefined
-                    const dente = gab?.estrutura ? Number(gab.estrutura) : NaN
+                    const dente = gab?.estrutura ? Number(gab.estrutura) : Number.NaN
                     const dentes = Number.isInteger(dente) && dente > 0 ? [dente] : []
                     const temFicha = Boolean(gab?.descritor) || dentes.length > 0
                     const rotuloFicha = gab?.descritor || (dentes.length ? `${t('estruturaDente')} ${gab?.estrutura}` : '')

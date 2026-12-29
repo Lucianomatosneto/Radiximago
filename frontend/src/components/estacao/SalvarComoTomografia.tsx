@@ -65,8 +65,8 @@ export default function SalvarComoTomografia({
                     disabled={!disponivel}
                     onChange={(e) => setSel((s) => ({ ...s, [tipo]: e.target.checked }))}
                   />
-                  <span className="min-w-0">
-                    <span className="block text-sm text-slate-100">{t(`tipos.${tipo}.nome`)}</span>
+                  <span className="min-w-0 text-sm text-slate-100">
+                    {t(`tipos.${tipo}.nome`)}
                     <span className="block text-[11px] text-slate-400">{disponivel ? t(`tipos.${tipo}.descricao`) : t('semFicha')}</span>
                   </span>
                 </label>
@@ -78,8 +78,8 @@ export default function SalvarComoTomografia({
         {/* acao a parte: imprimir a descricao da curadoria + marcacoes + medicoes (item 12.3) */}
         <label className={`mt-1.5 flex cursor-pointer items-start gap-2 rounded-lg border border-white/10 bg-black/20 p-2 ${temFicha ? 'hover:bg-white/5' : 'cursor-not-allowed opacity-50'}`}>
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand" checked={imprimir} disabled={!temFicha} onChange={(e) => setImprimir(e.target.checked)} />
-          <span className="min-w-0">
-            <span className="block text-sm text-slate-100">{t('imprimir.nome')}</span>
+          <span className="min-w-0 text-sm text-slate-100">
+            {t('imprimir.nome')}
             <span className="block text-[11px] text-slate-400">{temFicha ? t('imprimir.descricao') : t('semFicha')}</span>
           </span>
         </label>

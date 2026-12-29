@@ -33,7 +33,7 @@ export default function PreviaCorte2d({ estudo, serie, className }: { estudo: st
     let hora: ReturnType<typeof setTimeout> | undefined
     const area = areaRef.current
     if (!area) return
-    ;(async () => {
+    void (async () => {
       try {
         // exame que ja esta na memoria abre em instantes: nem pede a area de desenho da previa
         await new Promise((ok) => { hora = setTimeout(ok, ESPERA_MS) })

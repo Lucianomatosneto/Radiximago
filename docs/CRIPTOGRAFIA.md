@@ -24,7 +24,7 @@ Glossário rápido:
 | Assinar a sessão (JWT) | **HMAC-SHA256 (HS256)**, algoritmo fixo; `alg: none` e outros recusados | 256 bits (chave ≥ 32 bytes, obrigatória em produção) | `PyJWT` | `security.py`, `config.py` |
 | Identificador da sessão (`jti`) | aleatório, `secrets.token_urlsafe(32)` | 256 bits | Python `secrets` | `sessoes.py` |
 | Códigos dos links (redefinição, confirmação de e-mail) | aleatório, `secrets.token_urlsafe(32)`; no banco só o **resumo SHA-256** | 256 bits | `secrets`, `hashlib` | `auth.py` |
-| Envio de e-mail | TLS via STARTTLS (`SMTP_USE_TLS=true`) | depende do provedor | `smtplib` | `email.py` |
+| Envio de e-mail | TLS via STARTTLS (`SMTP_USE_TLS=true`) ou direto na porta 465. `SMTP_USE_TLS=false` só vale para a caixa de teste no próprio computador; para fora, o envio é recusado (RDX-239) | depende do provedor | `smtplib` | `email.py` |
 | Navegador ↔ Radix | **HTTPS: ainda não** (risco aceito até a implantação, `SEGURANCA.md` seção 9) | — | nginx (na implantação) | — |
 | Serviços internos (API ↔ Orthanc, banco, voz) | sem TLS; rede interna do Docker (ASVS 12.3.x, grupo de implantação) | — | — | `docker-compose.yml` |
 | UIDs DICOM novos na anonimização (desde 18/11/2026) | **HMAC-SHA256** do UID original com a chave própria `ANONIMIZACAO_CHAVE_UID` (tipo do UID na conta), virando `2.25.<128 bits>`: os cortes de uma tomografia ficam no mesmo exame e o arquivo repetido é reconhecido, sem guardar o UID original | 128 bits no UID; chave com no mínimo 32 caracteres | Python `hmac`, `hashlib` | `uids_anonimizados.py` |

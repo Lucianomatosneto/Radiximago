@@ -7,6 +7,8 @@ Conexao com o servidor de e-mail (27/10/2026):
 
 import smtplib
 
+import pytest
+
 from app.core import email as modulo_email
 from app.core.config import settings
 
@@ -51,3 +53,23 @@ def test_porta_465_usa_ssl_e_587_usa_starttls(monkeypatch):
     monkeypatch.setattr(settings, "SMTP_PORT", 587)
     modulo_email.abrir_conexao_smtp()
     assert chamadas == [("Comum", 587), "ehlo", "starttls", "ehlo"]
+
+
+# RDX-239: sem criptografia, a senha e o link de redefinicao iriam abertos pela internet
+@pytest.mark.parametrize("host", ["smtp.exemplo-radix.com.br", "203.0.113.9", "2001:db8::1"])
+def test_nao_manda_email_para_fora_sem_criptografia(monkeypatch, host):
+    monkeypatch.setattr(smtplib, "SMTP", lambda *_a, **_k: pytest.fail("abriu a conexao"))
+    monkeypatch.setattr(settings, "SMTP_HOST", host)
+    monkeypatch.setattr(settings, "SMTP_PORT", 587)
+    monkeypatch.setattr(settings, "SMTP_USE_TLS", False)
+    with pytest.raises(modulo_email.EmailSemCriptografia):
+        modulo_email.abrir_conexao_smtp()
+
+
+@pytest.mark.parametrize("host", ["radix-mailpit", "localhost", "127.0.0.1"])
+def test_a_caixa_de_teste_do_computador_continua_sem_criptografia(monkeypatch, host):
+    monkeypatch.setattr(smtplib, "SMTP", lambda h, p, timeout=None: (h, p))
+    monkeypatch.setattr(settings, "SMTP_HOST", host)
+    monkeypatch.setattr(settings, "SMTP_PORT", 1025)
+    monkeypatch.setattr(settings, "SMTP_USE_TLS", False)
+    assert modulo_email.abrir_conexao_smtp() == (host, 1025)

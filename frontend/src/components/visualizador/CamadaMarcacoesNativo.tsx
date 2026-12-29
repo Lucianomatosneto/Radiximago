@@ -69,7 +69,7 @@ export default function CamadaMarcacoesNativo({
   if (!vista) return null
 
   const paraTela = (rx: number, ry: number): [number, number] =>
-    vista.paraTela(rx, ry) ?? [NaN, NaN]
+    vista.paraTela(rx, ry) ?? [Number.NaN, Number.NaN]
 
   const curador = mostrar ? marcacoes : []
   const itens = [
