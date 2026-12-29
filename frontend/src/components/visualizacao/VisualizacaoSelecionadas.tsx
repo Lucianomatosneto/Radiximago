@@ -503,6 +503,7 @@ export default function VisualizacaoSelecionadas({
                   key={item.curation_id}
                   ref={pintorRef}
                   curationId={item.curation_id}
+                  orthancReferenceId={item.orthanc_reference_id}
                   dentesFicha={item.dentes ?? []}
                   urlImagem={`${process.env.NEXT_PUBLIC_API_URL}/search/${item.curation_id}/preview`}
                   filtroImagem={`brightness(${brilho}) contrast(${contraste})`}

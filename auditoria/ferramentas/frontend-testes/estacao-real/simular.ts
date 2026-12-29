@@ -21,7 +21,7 @@ export async function abrirImagemSalva(page: Page, estudo: string, extra: object
     viewer_url: `http://127.0.0.1:3790/viewer?StudyInstanceUIDs=${estudo}`, marcacoes: [], dentes: [36], ...extra,
   }] }))
   await page.goto('/minhas-imagens')
-  // pelo teclado: com o mouse em cima, o cartao cresce e a caixa muda de lugar no meio do clique
-  await page.getByRole('checkbox', { name: 'Selecionar imagem #1' }).press('Space')
+  // "Selecionar imagem #1", em qualquer idioma; pelo teclado: com o mouse em cima, o cartao cresce e a caixa muda de lugar no meio do clique
+  await page.getByRole('checkbox', { name: /(#|n°)1$/ }).press('Space')
   await page.getByRole('button', { name: /▶/ }).click()
 }
