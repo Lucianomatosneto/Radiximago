@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Metal de 65 a 80% da largura nao fica pior que na versao 214, com teste; limite na documentacao"
@@ -32,6 +32,11 @@
       "quando": "2026-12-29T11:13:40+00:00",
       "quem": "Rodada Radix 2026-12-29 06h",
       "o_que": "backlog: Medido em exame sintetico, sem codigo enviado (a RDX-229 esta em uso no mesmo arquivo). Reproduzido no molar inferior, pino 8000, polpa 0,65: 214 0,968, hoje 0,831; no superior, 0,962 e 0,801. Causa: tomDaDentina mede o anel de 0,55 a 0,85, que o metal ocupa. Correcao que venceu, em tomDaDentina: medir tambem o miolo (q < 0,5) e a beira (0,85 a 0,95); se a mediana do miolo for 240 ou mais e o anel passar a beira em mais de BORDA, devolver a mediana da beira. Resultado nos 5 dentes, 3 ossos e 10 enchimentos (2600 a 12000, polpa 0,55 a 0,8): igual ou melhor que hoje (uma diferenca de 0,001) e, no metal de 65 a 80 por cento, melhor que a 214; molar inferior 0,976. So desligar o ajuste (devolver 0) ficou pior. Falta: refazer sobre a RDX-229, testar clique errado e dente sem metal, polpa de 80 por cento, ponto fora a 70 por cento, teste e documentacao"
+    },
+    {
+      "quando": "2026-12-29T11:13:43+00:00",
+      "quem": "Rodada Radix 2026-12-29 06h",
+      "o_que": "planejada: Pegar depois da RDX-229; a medicao e a correcao estao na nota anterior"
     }
   ]
 }
