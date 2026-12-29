@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Exame artificial com secao triangular reproduz as tres falhas; depois, 90% ou mais da area pintada nos cortes correspondentes e M 4 pontos errado mudando no maximo 15%, sem piora nos outros dentes; confirmacao no exame real"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Conversa viva 2026-12-28",
+  "reservada_em": "2026-12-29T11:03:21+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-29T11:03:18+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "planejada: Relatorio do teste da v215 recebido em 29/12; a hipotese vai ser ensaiada"
+    },
+    {
+      "quando": "2026-12-29T11:03:21+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
