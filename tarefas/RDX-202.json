@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Forma do incisivo inferior em apoio-dentes-rapidos.ts; teste que falha antes; os outros dentes sem piora"
   ],
   "responsavel": "Rodada Radix 2026-12-29 01h",
-  "reservada_em": "2026-12-29T07:47:58+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-29T07:47:58+00:00",
       "quem": "Rodada Radix 2026-12-29 01h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-29T08:03:42+00:00",
+      "quem": "Rodada Radix 2026-12-29 01h",
+      "o_que": "em_testes: Ramo tarefa/rdx-202-incisivo-de-baixo. Dice 0,93>0,97, 0,84>0,89 e 0,87>0,92 em exame artificial. Proxima acao: conferir os testes do dente rapido, abrir PR e pedir revisao"
     }
   ]
 }
