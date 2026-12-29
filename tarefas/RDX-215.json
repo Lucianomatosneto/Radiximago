@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-206"
   ],
@@ -13,10 +13,10 @@
     "No exame artificial com esmalte fino e bem mais claro na vestibular, a tinta cobre o esmalte ate a borda externa, com teste que falha antes e sem piora nos outros dentes; no exame real, sagital 257 e axial 135 cobertos sem entrar no dente 21, e 3D sem fendas (teste do Luciano)"
   ],
   "responsavel": "Conversa viva 2026-12-28",
-  "reservada_em": "2026-12-29T04:26:25+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 788,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -34,6 +34,11 @@
       "quando": "2026-12-29T04:26:25+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-29T04:26:27+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "em_testes: Feita no PR 788, com a RDX-206"
     }
   ]
 }
