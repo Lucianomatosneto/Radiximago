@@ -106,6 +106,28 @@ describe('dente rápido, os lados como guia', () => {
     }
   }, 120_000)
 
+  // Revisao do PR 799: a raiz ja alargada pela medida era alargada de novo pelo ponto
+  it.each(['fraco', 'comum'] as const)('incisivo de corte triangular, osso %s: um ponto "dentro" perto da borda não pinta o osso', (osso) => {
+    const b = boca('incisivoSuperior', { osso, grao: 150, inclina: [0.1, 0.15], gasta: true, triangular: true, semente: 11 })
+    const { coroa, apices, mesial } = b.marcas
+    const naAltura = (v: number) => Math.round(coroa.corte + v * (apices[0].corte - coroa.corte))
+    const marcas = ladosNoMesmoCorte(b, b.marcas, naAltura(0.25) - mesial.corte, true)
+    const antes = dice(b, calcularDente(pedidoDe(b, marcas)))
+    const { colunas, linhas } = b.exame
+    for (const v of [0.4, 0.55]) for (const daFrente of [true, false]) for (const aquem of [1, 2]) {
+      const corte = naAltura(v)
+      const doDente = Array.from({ length: colunas * linhas }, (_, i) => i).filter((i) => b.certo[corte * colunas * linhas + i])
+      const fileiras = doDente.map((i) => Math.floor(i / colunas))
+      const noAlto = daFrente === b.marcas.vestibular.linha < b.marcas.lingual.linha
+      const linha = noAlto ? Math.min(...fileiras) + aquem : Math.max(...fileiras) - aquem
+      const nela = doDente.filter((i) => Math.floor(i / colunas) === linha).map((i) => i % colunas)
+      const r = calcularDente(pedidoDe(b, { ...marcas, extras: [{ coluna: nela[Math.floor(nela.length / 2)], linha, corte, dentro: true }] }))
+      const caso = `altura ${v}, ${daFrente ? 'frente' : 'palato'}, ${aquem} aquem`
+      expect(dice(b, r), caso).toBeGreaterThan(antes - 0.006)
+      expect(noCorte(b, r, corte).sobra, caso).toBeLessThan(0.08)
+    }
+  }, 120_000)
+
   // RDX-229, teste do Luciano de 29/12/2026 na versao 215 (dente 11): a raiz e mais espessa da frente para tras do que
   // a coroa faz esperar, e o corte e largo na frente e estreito atras. Faltava o lado do palato, e um ponto errado
   // em 4 voxels tirava 39% da raiz

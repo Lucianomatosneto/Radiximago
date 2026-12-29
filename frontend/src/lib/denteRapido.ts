@@ -284,7 +284,8 @@ function formaEsperada(m: MarcasDoDente, e: Mm, medidas: Medidas | null = null):
     const [rx, ry] = [afina(v, MD_NO_COLO) * a, afina(v, vlNoColo) * b]
     // o meio do dente de uma raiz segue para a ponta dela; o do tronco, nao
     const [sx, sy] = varias ? [x, y] : [x - v * pontas[0][0], y - v * pontas[0][1]]
-    const [ux, uy] = [Math.abs(sx / rx), Math.abs(sy / ry)]
+    // na mesma secao da forma: com o oval de antes, a raiz ja medida seria alargada duas vezes
+    const [ux, uy] = (varias ? [sx / rx, sy / ry] : naSecao(sx, sy, rx, ry, z)).map(Math.abs)
     const q = redondo(ux, uy)
     if (q > LONGE_DEMAIS || (!p.dentro && q < MIOLO)) continue
     const maior = Math.max(ux, uy) || 1
