@@ -137,6 +137,9 @@ def gravar(curation_id: int, pedido: LinhaEscudo, usuario: User = Depends(obter_
     for plano in pedido.model_fields_set & {"sagital", "coronal"}:
         novo = getattr(pedido, plano)
         setattr(e, plano, novo and [list(p) for p in novo])
+    if pedido.model_fields_set & {"pontos", "sagital", "coronal"} and not (e.sagital or e.coronal) and e.pontos == AXIAL_INTEIRO:
+        # a tela nao sabia que o outro plano ja tinha saido: ficaria uma linha ligada, sem limite nenhum
+        raise HTTPException(status_code=409, detail="Esta é a única linha que restou. Para tirar o limite, use \"Apagar a linha\".")
     if pedido.corte_inicial is not None:
         e.corte_inicial = pedido.corte_inicial
     if "corte_final" in pedido.model_fields_set:

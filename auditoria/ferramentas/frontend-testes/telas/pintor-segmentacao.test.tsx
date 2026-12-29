@@ -1423,7 +1423,7 @@ describe('nos quadros da Estação', () => {
     const [corte, setCorte] = useState(volume ? 10 : 35)
     return (
       <>
-        <div data-testid="painel" ref={setPainel} />
+        <div data-testid="painel" ref={setPainel} data-recuperada={comum.valores.recuperada?.chave} />
         <AvisoPinturaPendente />
         <button type="button" onClick={() => setNoComando('sagital')}>usar o sagital</button>
         <button type="button" onClick={() => setCorte((c) => (c % 5 === 0 ? c + 1 : c - 1))}>outro corte</button>
@@ -2964,6 +2964,15 @@ describe('nos quadros da Estação', () => {
     expect(await screen.findByText('"Dente" recuperada em 3 cortes.')).toBeTruthy()
     expect(await screen.findByText('3 cortes')).toBeTruthy()
     expect(screen.getByText('Nenhuma estrutura apagada para recuperar.')).toBeTruthy()
+    expect(screen.getByTestId('painel').getAttribute('data-recuperada')).toBe('dente') // o Dente rapido rele os pontos (RDX-211)
+  })
+
+  it('RDX-211: a resposta de Recuperar se perdeu: o Dente rápido relê os pontos assim mesmo', async () => {
+    const apagadas = [{ lote: 'abc', nome: 'Raiz', cor: '#56b4e9', cortes: 3, apagada_em: '2026-12-25T12:00:00Z', guardada_ate: '2027-01-24T12:00:00Z' }]
+    await montarQuadros(DO_EXAME, { 'GET /segmentacoes-pessoais/ficha/1/apagadas': { corpo: { itens: apagadas } }, 'POST /segmentacoes-pessoais/ficha/1/apagadas/abc/recuperar': { status: 504, corpo: {} } })
+    fireEvent.click(screen.getByRole('button', { name: /^Estruturas apagadas/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Recuperar Raiz: 3 cortes' }))
+    await waitFor(() => expect(screen.getByTestId('painel').getAttribute('data-recuperada')).toBe('raiz'))
   })
 
   // revisao do PR 734: o traco a caminho leva o desenho de antes, e apagaria o que foi recuperado
@@ -3339,12 +3348,12 @@ describe('nos quadros da Estação', () => {
       const usuario = userEvent.setup()
       const s = await abrir([linha()])
       clicarEm('Começa neste corte')
-      await waitFor(() => expect(doMetodo(s, 'PUT').at(-1)?.corpo).toMatchObject({ corte_inicial: 35, corte_final: 39 }))
+      await waitFor(() => expect(doMetodo(s, 'PUT').at(-1)?.corpo).toEqual({ nome: 'Dente', pessoal: true, corte_inicial: 35 })) // so o que mudou
       const ate = await screen.findByRole('spinbutton', { name: 'Até o corte (de 40)' })
       await waitFor(() => expect((ate as HTMLInputElement).disabled).toBe(false))
       await usuario.clear(ate)
       await usuario.type(ate, '38{Enter}')
-      await waitFor(() => expect(doMetodo(s, 'PUT').at(-1)?.corpo).toMatchObject({ corte_inicial: 35, corte_final: 37 }))
+      await waitFor(() => expect(doMetodo(s, 'PUT').at(-1)?.corpo).toEqual({ nome: 'Dente', pessoal: true, corte_final: 37 }))
       expect(doMetodo(s, 'PUT')).toHaveLength(2)
       await usuario.click(await screen.findByRole('checkbox', { name: 'Linha ligada' }))
       expect(await screen.findByText('Linha desligada: a pintura não tem limite.')).toBeTruthy()

@@ -69,8 +69,8 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
   const marcados = pontos.filter((p) => p.papel !== 'extra').length
   const falta: Pedido | undefined = pedidos[marcados]
 
-  /** como a tela chama o quadro (RDX-211) */
-  const nomeDoPlano = (p: Plano2d) => t(`denteRapido.plano.${mostra?.[p] ?? p}`)
+  /** `melhorPlano` e o da anatomia; em serie gravada em coronal ou sagital, quem o mostra e outro quadro (RDX-211) */
+  const quadroQueMostra = (p: Plano2d) => (['axial', 'sagital', 'coronal'] as const).find((q) => (mostra?.[q] ?? q) === p) ?? p
 
   function trocarPontos(novos: PontoDoDente[]) {
     pontosRef.current = novos
@@ -111,23 +111,27 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
     }
     comecarDoZero()
   }, [chave, nomeTrocado])
-  // a estrutura voltou das apagadas: valem os pontos que voltaram com ela, e nao os da tela
-  const vistaVoltar = useRef(recuperada)
-  useEffect(() => {
-    if (recuperada === vistaVoltar.current) return
-    vistaVoltar.current = recuperada
-    if (recuperada?.chave === chave) comecarDoZero()
-  }, [recuperada, chave])
   // RDX-207: os pontos de outra visita, ou de antes de passar por outro dente
   const usando = ferramenta === 'dente' && !!dente
   useEffect(() => {
     if (!usando || !chave || pontosRef.current.length > 0) return
+    return lerGuardados(false)
+  }, [usando, chave, curationId])
+  // a estrutura voltou das apagadas: valem os pontos que voltaram com ela, se havia, e nao os da tela
+  const vistaVoltar = useRef(recuperada)
+  useEffect(() => {
+    if (recuperada === vistaVoltar.current) return
+    vistaVoltar.current = recuperada
+    if (recuperada?.chave === chave) return lerGuardados(true)
+  }, [recuperada, chave]) // outra estrutura: a resposta ja nao e para esta
+  function lerGuardados(noLugar: boolean) {
     let vale = true
     setProcurando(true)
     listarDentesRapidos(curationId).then((todos) => {
       const achado = todos.find((d) => chaveDaEstrutura(d.nome) === chave)
       const lido = cenaAgora.current()?.tamanhoDoExame()?.exame
-      if (!vale || !achado || !lido || pontosRef.current.length > 0) return
+      if (!vale || !achado || !lido || (!noLugar && pontosRef.current.length > 0)) return
+      if (noLugar) comecarDoZero()
       setExame(lido)
       setRaizes(achado.raizes)
       trocarPontos(achado.pontos)
@@ -135,7 +139,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
     }).catch(() => undefined) // sem eles, marca de novo: ao gravar, o servidor diz se ja ha um dente
       .finally(() => { if (vale) setProcurando(false) })
     return () => { vale = false; setProcurando(false) }
-  }, [usando, chave, curationId, recuperada])
+  }
   // mudou a linha escudo: o dente calculado era o da linha anterior
   useEffect(() => {
     largarConta()
@@ -221,7 +225,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
       )
     }
     /** o axial separa dos vizinhos; o plano do comprimento do dente acompanha a raiz inclinada */
-    const outroPlano = (['axial', melhorPlano('coroa', dente)] as const).find((p) => !linhaDoPlano(escudo, p))
+    const outroPlano = (['axial', melhorPlano('coroa', dente)] as const).find((p) => !linhaDoPlano(escudo, quadroQueMostra(p)))
     const temApice = pontos.some((p) => p.papel === 'apice')
     return (
       <>
@@ -234,7 +238,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
         </div>
         {pontos.length === 0 && outroPlano && (
           <div className="space-y-1 rounded-lg border border-base-border p-2" data-sugere-linha={outroPlano}>
-            <p>{t(outroPlano === 'axial' ? 'denteRapido.linhaNoAxial' : 'denteRapido.linhaNoComprimento', { plano: nomeDoPlano(outroPlano) })}</p>
+            <p>{t(outroPlano === 'axial' ? 'denteRapido.linhaNoAxial' : 'denteRapido.linhaNoComprimento', { plano: t(`denteRapido.plano.${outroPlano}`) })}</p>
             <button type="button" onClick={() => setDesenhandoEscudo(true)} disabled={parado} className={`${botao} w-full`}>{t('escudo.desenharOutra')}</button>
           </div>
         )}
@@ -242,7 +246,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
           <div aria-live="polite" className="space-y-1 rounded-lg border border-amber-500/50 bg-amber-500/10 p-2 text-ink" data-pedido={falta.papel}>
             <p className="font-semibold">{t('denteRapido.passo', { n: marcados + 1, total: pedidos.length, nome: nomeDo(falta) })}</p>
             <p>{onde(falta)}</p>
-            <p>{t('denteRapido.melhorPlano', { plano: nomeDoPlano(melhorPlano(falta.papel, dente)) })}</p>
+            <p>{t('denteRapido.melhorPlano', { plano: t(`denteRapido.plano.${melhorPlano(falta.papel, dente)}`) })}</p>
           </div>
         ) : (
           <div className="space-y-1.5">

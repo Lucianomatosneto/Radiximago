@@ -475,6 +475,11 @@ def test_cada_janela_muda_so_o_que_mandou(exame, client):
     assert mandar(corte_final=2).status_code == 422  # antes do inicial que ja valia
     assert mandar(corte_inicial=30).status_code == 422
     assert exame.escudos()[0]["corte_inicial"] == 3
+    # tirar a do ultimo plano nao deixa uma linha sem limite; "Apagar a linha" e outro pedido
+    inteiro = [[0, 0], [1, 0], [1, 1], [0, 1]]
+    assert mandar(coronal=None).status_code == 200
+    assert mandar(pontos=inteiro).status_code == 409
+    assert exame.escudos()[0]["pontos"] == QUADRADO
 
 
 # ------------------------------------------------------------------- quem pode

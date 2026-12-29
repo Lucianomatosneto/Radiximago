@@ -96,7 +96,9 @@ export default function PainelDaLinhaEscudo({ linha, nome, nomeDoPlano, corteAxi
   /** a outra linha (de estrutura sem pintura) que espera a confirmacao */
   const [outra, setOutra] = useState<string | null>(null)
   const { escudo, desenhando, recado, naoSalva } = linha
-  const mudarCortes = (de: number, ate: number) => linha.gravar({ corte_inicial: Math.min(de, ate), corte_final: Math.max(de, ate) })
+  // so o que mudou (RDX-211); passou do outro, os dois trocam de lugar
+  const mudarCortes = (de: number, ate: number) => linha.gravar(de > ate ? { corte_inicial: ate, corte_final: de }
+    : { ...(de !== escudo?.corte_inicial ? { corte_inicial: de } : {}), ...(ate !== escudo?.corte_final ? { corte_final: ate } : {}) })
   const desenhadas = escudo ? PLANOS.filter((p) => linhaDoPlano(escudo, p)).length : 0
   const ultimo = (escudo?.cortes ?? 1) - 1
   return (

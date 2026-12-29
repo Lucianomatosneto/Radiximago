@@ -709,9 +709,26 @@ describe('Dente rápido nas telas', () => {
     expect(dica()).toBeUndefined()
   })
 
-  it('RDX-211: em série gravada em coronal, a dica usa o nome que o quadro mostra', async () => {
-    abrir({ mostra: { axial: 'coronal', sagital: 'sagital', coronal: 'axial' } })
-    for (const [i, v] of seis().slice(0, 3).entries()) { if (i === 2) expect(pedido()).toContain('Melhor plano: coronal.'); await clicar(v) }
+  // o melhor plano e o da anatomia; muda so o quadro que o mostra
+  it.each([
+    ['coronal', { axial: 'coronal', sagital: 'sagital', coronal: 'axial' }, 'Dente 11', 11, 'sagital', 'sagital'],
+    ['coronal', { axial: 'coronal', sagital: 'sagital', coronal: 'axial' }, 'Dente 16', 16, 'coronal', 'pontos'],
+    ['sagital', { axial: 'sagital', sagital: 'coronal', coronal: 'axial' }, 'Dente 11', 11, 'sagital', 'pontos'],
+    ['sagital', { axial: 'sagital', sagital: 'coronal', coronal: 'axial' }, 'Dente 16', 16, 'coronal', 'sagital'],
+  ] as const)('RDX-211: série gravada em %s: a dica diz o plano certo e some depois da linha no quadro que o mostra (%#)', async (_s, mostra, nome, numero, comprimento, ondeFica) => {
+    abrir({ mostra, nome, numero })
+    const contorno: [number, number][] = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]]
+    const inteira: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]]
+    const linhas = (mais: object) => act(async () => { comum.mudar('escudos', [{ ...b.tubo, nome, ligada: true, atualizado_em: null, pontos: inteira, ...mais }], []) })
+    const dica = () => document.querySelector('[data-sugere-linha]')
+    await linhas({ coronal: contorno }) // o quadro que mostra o axial
+    expect(dica()?.textContent).toContain(`desenhe a linha também no ${comprimento},`)
+    await linhas({ coronal: contorno, [ondeFica]: contorno })
+    expect(dica()).toBeNull()
+    await linhas({ [ondeFica]: contorno })
+    expect(dica()?.textContent).toContain('desenhe a linha também no axial.')
+    await linhas({ coronal: contorno })
+    expect(pedido()).toContain(`Melhor plano: ${comprimento}.`)
   })
 
   it('RDX-208: "Desfazer" é só da estrutura aberta, e volta com ela; "Recomeçar" mantém três raízes', async () => {
@@ -878,6 +895,11 @@ describe('Dente rápido nas telas', () => {
     vista = { ...vista, axial: mesial.corte }
     await act(async () => { comum.mudar('recuperada', { chave: 'outra' }, null) })
     expect(botao('Calcular o dente')).toBeTruthy() // de outra estrutura: nada muda
+    const voltaram = dentes
+    dentes = []
+    await act(async () => { comum.mudar('recuperada', { chave: 'dente 11' }, null) })
+    expect(document.querySelectorAll('[data-testid="axial"] [data-ponto-dente="mesial"]')).toHaveLength(1) // a que voltou nao tinha pontos: ficam os da tela
+    dentes = voltaram
     await act(async () => { comum.mudar('recuperada', { chave: 'dente 11' }, null) })
     await waitFor(() => expect(botao('Ver em 3D')).toBeTruthy())
     expect(screen.queryByRole('button', { name: 'Calcular o dente' })).toBeNull()

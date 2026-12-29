@@ -1951,8 +1951,8 @@ function PintorSegmentacaoImpl({
     return t('inteira.apagou', { nome: g.nome, total: cortes })
   })
   const recuperarInteira = (g: EstruturaApagada) => mudarInteira(g.nome, async () => {
-    const feito = await recuperarApagada(curationId, g.lote, pessoal)
-    setRecuperada({ chave: chaveDaEstrutura(feito.nome) })
+    // tambem na falha: a resposta pode ter se perdido depois de valer, e reler nao estraga nada
+    const feito = await recuperarApagada(curationId, g.lote, pessoal).finally(() => setRecuperada({ chave: chaveDaEstrutura(g.nome) }))
     return t('inteira.recuperou', { nome: feito.nome, total: feito.cortes })
   })
   /** os tres quadros releem o exame, e a secao dela sai (ou volta) nos outros planos */
