@@ -1,0 +1,27 @@
+{
+  "id": "RDX-243",
+  "titulo": "Dente rapido: faixa fina de tinta no vao entre o 11 e o 21",
+  "descricao": "Teste do Luciano na v216 (29/12, passo 9): nos cortes 135 e 137 do dente 11, sobra uma faixa fina de tinta, de 1 a 2 pontos de largura, no vao entre os dois incisivos centrais. O resto do contorno saiu certo.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Em exame artificial com vao estreito entre os centrais, nenhuma tinta no vao; sem perda de Dice nos demais casos"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T20:12:17+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
