@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Cada item com teste que falha antes"
@@ -14,9 +14,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 794,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "registrar a revisao do PR 794 e integrar",
   "historico": [
     {
       "quando": "2026-12-28T22:00:50+00:00",
@@ -37,6 +37,11 @@
       "quando": "2026-12-29T01:30:16+00:00",
       "quem": "Rodada Radix 2026-12-28 20h",
       "o_que": "em_testes: PR 794; bancada linha-escudo e dente-rapido 3 de 3; suite do servidor rodando"
+    },
+    {
+      "quando": "2026-12-29T01:30:19+00:00",
+      "quem": "Rodada Radix 2026-12-28 20h",
+      "o_que": "em_revisao: revisao separada pedida em d2f006e4"
     }
   ]
 }
