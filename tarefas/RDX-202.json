@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Forma do incisivo inferior em apoio-dentes-rapidos.ts; teste que falha antes; os outros dentes sem piora"
@@ -22,6 +22,11 @@
       "quando": "2026-12-28T14:35:44+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-29T07:47:56+00:00",
+      "quem": "Rodada Radix 2026-12-29 01h",
+      "o_que": "planejada: Clara e com criterio"
     }
   ]
 }
