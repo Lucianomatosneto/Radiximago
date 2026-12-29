@@ -38,5 +38,25 @@
     },
     "achados": [],
     "quando": "2026-12-29T10:37:29+00:00"
+  },
+  {
+    "pr": 798,
+    "sha": "fa6ed811a0423ababc19d72c5806e8369ec45801",
+    "autor": "Rodada Radix 2026-12-29 06h",
+    "revisor": "Agente revisor separado (ac3994e9)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os 4 itens resolvidos; ficha junto da imagem em todos os usos do PintorSegmentacao; tema na entrada recusado com motivo conferido no globals.css",
+      "arquitetura": "Correcao minima: repassa o orthanc_reference_id que as listas ja recebem e acrescenta uma chave de texto",
+      "seguranca": "So telas e textos; nenhuma rota, permissao ou dado novo",
+      "desempenho": "Nenhum pedido novo ao servidor; o pintor continua usando urlImagem",
+      "qualidade": "Sem numero da imagem mostra so a ficha; com a placa parada o aviso de carga se cala; 4 idiomas com as mesmas chaves",
+      "testes": "Cada condicao do aviso tem um teste que falha sem ela (aviso ausente, placa parada, erro); 6 de 6 vezes com a maquina sobrecarregada; bancada 6 de 6 na versao anterior, com o mesmo codigo de tela",
+      "regressoes": "estacao.test.tsx inteiro 133 de 133; a escolha da Nova tela nao vaza para os testes seguintes"
+    },
+    "achados": [
+      "Observacao fora do PR: abrir() dos testes usa os sinais antigos se a Estacao for aberta duas vezes no mesmo teste"
+    ],
+    "quando": "2026-12-29T10:53:42+00:00"
   }
 ]
