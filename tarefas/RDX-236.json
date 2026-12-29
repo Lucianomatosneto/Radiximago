@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Nos tres quadros, arrastar um canto muda a linha e grava ao soltar; com zoom e janela redimensionada a alca fica no lugar; o Dente rapido refaz com a linha nova; teste no motor de imagem real"
@@ -22,6 +22,11 @@
       "quando": "2026-12-29T11:30:17+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-29T13:33:12+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "planejada: Pedido do Luciano: primeira depois da RDX-229"
     }
   ]
 }
