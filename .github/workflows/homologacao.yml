@@ -121,12 +121,19 @@ jobs:
           form = urllib.parse.urlencode({"username": "admin@e2e.radix.test", "password": senha}).encode()
           desafio = json.load(abrir(f"{api}/auth/login", form, "application/x-www-form-urlencoded"))["desafio"]
           json.load(abrir(f"{api}/auth/login/segundo-fator", json.dumps({"desafio": desafio, "codigo": codigo}).encode()))
+          termo = json.load(abrir(f"{api}/auth/termo-ciencia"))  # pedido a cada entrada, como nas telas
+          abrir(f"{api}/auth/termo-ciencia/aceitar", json.dumps({"versao": termo["versao"], "ciente": True}).encode())
           estudo = json.load(abrir(f"{visor}/studies"))
           print("estudos no visualizador:", len(estudo))
           uid = estudo[0]["0020000D"]["Value"][0]
           cortes = json.load(abrir(f"{visor}/studies/{uid}/instances"))
           print("cortes do exame:", len(cortes))
           assert len(cortes) == 80, len(cortes)
+          corte = cortes[0]["00080018"]["Value"][0]
+          serie = cortes[0]["0020000E"]["Value"][0]
+          pixels = abrir(f"{visor}/studies/{uid}/series/{serie}/instances/{corte}/frames/1").read()
+          print("bytes de um corte:", len(pixels))
+          assert len(pixels) >= 120 * 120 * 2
           PY
       - name: Contas do roteiro de telas
         run: |
