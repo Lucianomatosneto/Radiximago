@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 788,
+    "sha": "ae45bc10c0826fa0741ca4cbaba2479862489f4d",
+    "autor": "Conversa viva 2026-12-28",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "532 comparacoes com a versao no ar, so em exame artificial. As tres reprovacoes anteriores resolvidas; pre-molar com pino 8000 e 12000, lados a 45% e 52%: Dice medio 0,817 para 0,915 (24 de 24 melhoraram). RDX-215: coroa pintada, em 132 bocas sorteadas, de 0,844 para 0,984. Exame real nao verificado.",
+      "arquitetura": "Mudanca so em denteRapido.ts, reaproveitando paraTons, alisar, inundar e formaEsperada; apoio de teste movido sem copia; sem dependencia nova.",
+      "seguranca": "So conta local, testes e documentacao; nao muda acesso, rede, anonimizacao nem DICOM original.",
+      "desempenho": "Tempo da conta nao medido por versao. Testes: 321 s; job do GitHub com Vitest e build em 11min13s.",
+      "qualidade": "tsc sem erro; motivos explicados. Falta protecao quando o tom da dentina e medido em cima de metal muito largo (achado 1).",
+      "testes": "64 de 64; com a conta no ar, 15 falham, todas do arquivo novo. Limite do dente de cima encostado afrouxado e declarado.",
+      "regressoes": "132 bocas sorteadas: Dice medio 0,909 para 0,947, minimo 0,635 para 0,821, pior perda 0,011. Metal no vizinho, coroa de metal, voxel 0,2 e 0,4 mm, linha colada, dente girado: sem perda relevante. Unica queda grande: metal com 65% ou mais da largura dentro do molar."
+    },
+    "achados": [
+      "MEDIO: metal muito claro com 65% ou mais da largura do dente em volta do colo e tomado como dentina: molar inferior 0,975 para 0,719; superior 0,954 para 0,681; ate 0,639. Nao ocorre com 60% ou menos. Sugere tarefa propria e registrar o limite na documentacao.",
+      "MENOR: molar com polpa de 80% da largura: perda de ate 0,029.",
+      "MENOR: metal macico na coroa: sobra de 1,6% para 4,5% no incisivo.",
+      "MENOR, declarado: dente de cima encostado.",
+      "MENOR: ponto fora marcado dentro do dente, a 70% do caminho ate a borda, tira mais da coroa do molar.",
+      "MENOR: as 1920 contas nao foram repetidas na versao final.",
+      "NAO VERIFICADO: exame real."
+    ],
+    "quando": "2026-12-29T04:26:16+00:00"
+  }
+]
