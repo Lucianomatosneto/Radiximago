@@ -21,6 +21,7 @@ import pytest
 from app.core.database import SessionLocal
 from app.modules import mfa
 from app.modules.orthanc_references import OrthancReference
+from app.modules.termos_uso import AceiteTermosUso
 from app.modules.users import User
 from scripts import semear_homologacao as semente
 from scripts.semear_usuarios_teste import DOMINIO, AmbienteNaoPermitido
@@ -254,6 +255,7 @@ def test_contas_exame_e_codigo(monkeypatch):
             assert set(enviados) <= {(f"curador@{DOMINIO}", b"DICM")}
         finally:
             db.rollback()
-            for conta in db.query(User).filter(User.email.like(f"%@{DOMINIO}")).all():
-                conta.ativo, conta.excluido = False, True
+            for conta in db.query(User).filter(User.email.like(f"%@{DOMINIO}")).all():  # o teste das contas do Playwright confere que nao ha nenhuma
+                db.query(AceiteTermosUso).filter(AceiteTermosUso.usuario_id == conta.id).delete()
+                db.delete(conta)
             db.commit()
