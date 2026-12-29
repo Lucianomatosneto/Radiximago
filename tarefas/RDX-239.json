@@ -5,18 +5,18 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Apontamentos corrigidos ou recusados com motivo; nova analise com bugs 0, vulnerabilidades 0 e portao aprovado; a analise semanal volta a terminar"
   ],
   "responsavel": "Conversa viva 2026-12-29",
-  "reservada_em": null,
+  "reservada_em": "2026-12-29T23:11:42+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 806,
   "evidencias": [],
-  "proxima_acao": "Integrar o PR 806, rodar a analise do SonarCloud e conferir o portao",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-29T19:41:06+00:00",
@@ -57,6 +57,11 @@
       "quando": "2026-12-29T22:06:52+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_revisao: Revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-29T23:11:42+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_desenvolvimento: Restam 2 alarmes falsos. Causa do e-mail: NOSONAR com dois-pontos e ignorado pelo analisador; a forma aceita e NOSONAR(regra)"
     }
   ]
 }
