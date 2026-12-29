@@ -216,7 +216,7 @@ export function dependeDaSecao({ chave }: Pick<GrupoEstrutura, 'chave'>, todas: 
 const CHAVE_OPACIDADE = 'radix-pintura-opacidade'
 export function lerOpacidade(): number {
   try {
-    const n = Number(window.localStorage.getItem(CHAVE_OPACIDADE) || NaN)
+    const n = Number(window.localStorage.getItem(CHAVE_OPACIDADE) || Number.NaN)
     return n >= 0 && n <= 100 ? n / 100 : 0.45
   } catch { return 0.45 }
 }

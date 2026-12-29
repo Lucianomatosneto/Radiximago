@@ -37,7 +37,7 @@ export default function SecaoPintada({ url, contorno, nitida, chave, tirados }: 
     return () => { vale = false }
   }, [url, contorno, tirados])
   const classe = 'pointer-events-none absolute inset-0 h-full w-full select-none'
-  if (contorno || tirados) return <canvas ref={tela} aria-hidden="true" data-secao={chave} data-secao-contorno={contorno || undefined} data-secao-tirados={tirados ? true : undefined} className={classe} style={{ imageRendering: nitida ? 'pixelated' : 'auto' }} />
+  if (contorno || tirados) return <span aria-hidden="true"><canvas ref={tela} data-secao={chave} data-secao-contorno={contorno || undefined} data-secao-tirados={tirados ? true : undefined} className={classe} style={{ imageRendering: nitida ? 'pixelated' : 'auto' }} /></span>
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={url} alt="" aria-hidden="true" data-secao={chave} className={classe} draggable={false} />
 }

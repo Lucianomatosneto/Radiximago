@@ -1243,7 +1243,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
             setTimeout(() => URL.revokeObjectURL(url), 10000)
           }
         } else if (tipo === 'marcadas') {
-          baixarFoto()
+          void baixarFoto()
         } else if (tipo === 'reformatacoes') {
           setGrupoPainel('pasta')
         } else if (tipo === 'momentos') {

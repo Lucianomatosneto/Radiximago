@@ -2399,7 +2399,8 @@ export class Cena {
   /** o historico lembra medidas que nao estao mais na tela: desfazer as traria em dobro */
   private esvaziarHistorico() {
     const h = this.historico() as { size?: number } | null
-    if (h?.size) h.size = h.size // trocar o tamanho esvazia
+    const tamanho = h?.size
+    if (h && tamanho) h.size = tamanho // gravar o tamanho, mesmo igual, esvazia
   }
 
   /** a medida que esta sendo desenhada agora (ainda nao vale) */
@@ -2429,7 +2430,7 @@ export class Cena {
   }
   private quadroDaDirecao(normal: number[]): Plano2d {
     const alinhado = (p: Plano2d) => Math.abs(produtoEscalar(normal, this.direcaoDoQuadro(p)))
-    return PLANOS_2D.reduce((melhor, p) => (alinhado(p) > alinhado(melhor) ? p : melhor))
+    return PLANOS_2D.reduce((melhor, p) => (alinhado(p) > alinhado(melhor) ? p : melhor), PLANOS_2D[0])
   }
   /**
    * RDX-200: o quadro que mostra hoje uma marca ou medida guardada. Antes, em serie gravada em

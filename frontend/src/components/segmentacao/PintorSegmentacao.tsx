@@ -1016,7 +1016,7 @@ function PintorSegmentacaoImpl({
   async function talvezPelaLinha(e: unknown) {
     if (!corteTc || (e as { status?: number }).status !== 422) return
     const linhas = await listarEscudos(curationId, pessoal).catch(() => null)
-    const resumo = (lista: typeof escudo.escudos) => JSON.stringify(lista.map((l) => [l.nome, l.ligada, l.corte_inicial, l.corte_final, l.pontos, l.sagital ?? null, l.coronal ?? null]).sort())
+    const resumo = (lista: typeof escudo.escudos) => lista.map((l) => JSON.stringify([l.nome, l.ligada, l.corte_inicial, l.corte_final, l.pontos, l.sagital ?? null, l.coronal ?? null])).sort((a, b) => a.localeCompare(b)).join('|')
     if (linhas && resumo(linhas) !== resumo(escudosAgora.current)) conferirExameDeNovo()
   }
   async function acompanhar(id: number, envio: Promise<Segmentacao>) {

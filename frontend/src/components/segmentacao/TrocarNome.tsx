@@ -1,5 +1,6 @@
 'use client'
 /** RDX-086: o campo para dar outro nome a uma estrutura, no lugar da linha dela. */
+import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import type { TrocaDeNome } from '../../lib/pinturaNoQuadro'
 
@@ -14,6 +15,9 @@ export default function TrocarNome({ nome, troca, aoMudar, aoSalvar }: {
 }) {
   const t = useTranslations('Segmentacao.nome')
   const { texto, salvando = false, erro } = troca
+  const campo = useRef<HTMLInputElement>(null)
+  // so ao abrir: ao trocar de quadro ou de corte, as teclas sao da imagem
+  useEffect(() => { if (troca.focar) campo.current?.focus() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <form
       className="w-full space-y-1"
@@ -28,7 +32,7 @@ export default function TrocarNome({ nome, troca, aoMudar, aoSalvar }: {
       }}
     >
       <input
-        autoFocus={troca.focar} // so ao abrir: ao trocar de quadro ou de corte, as teclas sao da imagem
+        ref={campo}
         onFocus={() => troca.focar && aoMudar({ ...troca, focar: false })}
         value={texto}
         onChange={(e) => aoMudar({ ...troca, texto: e.target.value, erro: undefined })}
