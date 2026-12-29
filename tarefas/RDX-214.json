@@ -1,0 +1,27 @@
+{
+  "id": "RDX-214",
+  "titulo": "Linha escudo e Dente rapido: sobras da revisao do PR 794",
+  "descricao": "(1) recuperada so deve ser avisada no sucesso ou na resposta incerta (sem conexao, 5xx): na recusa, os pontos em andamento podem ser trocados pelos guardados. (2) Desenho nao salvo guarda o corte inicial antigo, e Tentar de novo pode dar 422 se passar do final. (3) Linha apagada noutra janela: tirar a do axial responde 'unica linha que restou'; o certo e 404. (4) Troca de nome enquanto os pontos recuperados chegam. (5) Em serie coronal ou sagital, 'estimados' diz cortes axiais, e depois do apice a tela move o quadro errado. Do PR 793: com as linhas ocultas, o botao Linhas da barra continua aceso.",
+  "prioridade": "P4",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Cada item com teste que falha antes, ou justificado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T01:55:24+00:00",
+      "quem": "Rodada Radix 2026-12-28 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
