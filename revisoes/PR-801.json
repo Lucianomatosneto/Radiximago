@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 801,
+    "sha": "3a2bf1ca04cccd7cf9798a658e20611ec42a0e22",
+    "autor": "Conversa viva 2026-12-28",
+    "revisor": "agente revisor separado, não escreveu a mudança",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "1 arquivo, 1 linha, limite de 20 para 40 minutos. Confirmado na API do GitHub: 4 tentativas canceladas em 29/12, com 20,07 a 20,28 min.",
+      "arquitetura": "Mantém o padrão dos outros workflows: três já usam 40, e testes-visualizador usa 60 pelo mesmo motivo.",
+      "seguranca": "Não muda permissões, gatilhos, segredos nem ações usadas.",
+      "desempenho": "Não muda a suíte. Uma execução travada passa a ocupar o servidor por até 40 min.",
+      "qualidade": "YAML lido com PyYAML sem erro; comentário explica o motivo.",
+      "testes": "Sem teste automático novo: é configuração. Em 3 das 4 tentativas canceladas o Vitest já tinha passado inteiro (176 arquivos).",
+      "regressoes": "auditoria-semanal.yml herda o novo limite, sem conflito. Nome da verificação não mudou."
+    },
+    "achados": [
+      "Menor: houve sucessos em 9 a 11 min; 'de 9 a mais de 20' seria mais exato",
+      "Menor: não trata a causa, a suíte pesada"
+    ],
+    "quando": "2026-12-29T16:14:41+00:00"
+  }
+]
