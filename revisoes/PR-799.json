@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 799,
+    "sha": "a6c50a0d5c7747a72aac16dcf79cf243db8c8592",
+    "autor": "Conversa viva 2026-12-28",
+    "revisor": "Agente revisor separado, que não escreveu o código no ramo, mas sugeriu e ensaiou o ajuste da escala",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Em exame artificial, o incisivo triangular sai melhor que na 215 e o ponto a mais voltou a corrigir os cortes vizinhos. A confirmação no exame real continua pendente e declarada no PR.",
+      "arquitetura": "A busca da escala fica dentro de formaEsperada e usa a mesma naSecao da forma. Molares não passam por ela.",
+      "seguranca": "Conta local, sem rede, permissão, dado pessoal ou segredo.",
+      "desempenho": "A busca tem 30 passos por ponto a mais, uma vez por forma, e não por voxel: custo desprezível pela leitura. Tempo não medido de novo; o PR declara 20 a 30% a mais.",
+      "qualidade": "Busca com limites fixos, termina sempre. Nenhum erro nas 760 contas com e sem ponto a mais, por versão, desta rodada.",
+      "testes": "O revisor rodou vitest/dente-rapido-lados: 27 passaram; o teste novo falha com a conta de aadacde7 (0,8211 contra 0,83). Os 78 + 64 testes e o tsc desta versão foram rodados pelo coordenador.",
+      "regressoes": "Sem pontos a mais, máscara idêntica à de aadacde7 em 40 de 40 contas. Nenhum ponto a mais derrubou o Dice médio em mais de 0,005. Restam pioras pequenas contra a 215 no ponto mesial ou distal com tons iguais."
+    },
+    "achados": [
+      "MENOR: com raiz e osso de tons iguais, ponto dentro mesial ou distal na altura mais larga termina de 0,006 a 0,015 de Dice abaixo da 215 em parte dos casos",
+      "MENOR: na raiz 25% mais espessa, ponto dentro no palato ajuda menos que em aadacde7 (até 0,030), ainda acima da 215",
+      "MENOR, declarado no PR: casca clara, pré-molar cerca de 0,015 abaixo da 215"
+    ],
+    "quando": "2026-12-29T15:26:13+00:00"
+  }
+]
