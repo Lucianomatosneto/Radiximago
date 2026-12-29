@@ -5,18 +5,18 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Apontamentos corrigidos ou recusados com motivo; nova analise com bugs 0, vulnerabilidades 0 e portao aprovado; a analise semanal volta a terminar"
   ],
   "responsavel": "Conversa viva 2026-12-29",
-  "reservada_em": null,
+  "reservada_em": "2026-12-29T21:49:49+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 805,
   "evidencias": [],
-  "proxima_acao": "Integrar o PR 805 e rodar a analise do SonarCloud; so entao concluir",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-29T19:41:06+00:00",
@@ -42,6 +42,11 @@
       "quando": "2026-12-29T20:40:47+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_revisao: Revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-29T21:49:49+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_desenvolvimento: PR 805 integrado. Analise nova (4a42dd25): os 11 antigos sairam; restam o do e-mail e 8 novos, do codigo desta semana"
     }
   ]
 }
