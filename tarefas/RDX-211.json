@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Cada item com teste que falha antes"
@@ -52,6 +52,11 @@
       "quando": "2026-12-29T01:46:49+00:00",
       "quem": "Rodada Radix 2026-12-28 20h",
       "o_que": "em_testes: Corrigido em 09bdc4fb: achados 1 a 5"
+    },
+    {
+      "quando": "2026-12-29T01:46:51+00:00",
+      "quem": "Rodada Radix 2026-12-28 20h",
+      "o_que": "em_revisao: 2a revisao pedida em 09bdc4fb"
     }
   ]
 }
