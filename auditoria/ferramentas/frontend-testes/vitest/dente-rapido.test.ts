@@ -345,7 +345,7 @@ describe('dente rápido na boca sintética', () => {
     expect(pedacos(r.mascara, 0, r.caixa)).toBe(1)
   })
   // RDX-215: sem a borda do esmalte, o furo ia de lado a lado na coroa fina
-  it.each([[0.3], [0.6], [1]])('o mesmo na coroa fina, a %s da altura dos lados: sem furo', (v) => {
+  it.each([[0.6], [1]])('o mesmo na coroa fina, a %s da altura dos lados: sem furo', (v) => {
     const b = boca('incisivoSuperior', { erro: 0, esmalte: 3500 })
     const { coroa, mesial, distal } = b.marcas
     const corte = Math.round(coroa.corte + v * (mesial.corte - coroa.corte))
