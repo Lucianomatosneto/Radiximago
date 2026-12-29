@@ -54,9 +54,10 @@ export function sorteio(semente: number) {
 export interface Boca { valores: Float32Array; certo: Uint8Array; exame: Tamanho3d; espacamento: [number, number, number]; marcas: MarcasDoDente; tubo: Tubo; voxels: number; marcar: (semente: number, erro: number) => MarcasDoDente }
 
 /** `erro`: quantos voxels a mao erra em cada ponto. `mm`: o voxel de verdade. `pino`: o tom do metal na polpa e no
- *  canal (0 = sem pino). `espessura`: a da raiz, da frente para tras, em partes da do livro. `polpa`: a largura da camara, em partes da do dente */
-export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7, pino = 0, polpa = 0.32, esmalte: tomDoEsmalte, gasta = false, triangular = false, espessura = 1 }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number; pino?: number; polpa?: number; esmalte?: number; gasta?: boolean; triangular?: boolean; espessura?: number } = {}): Boca {
-  const f = { ...FORMAS[tipo], ...(gasta ? { vl: GASTA } : {}), ...(triangular ? CENTRAL : {}) }
+ *  canal (0 = sem pino). `espessura`: a da raiz, da frente para tras, em partes da do livro. `polpa`: a largura da camara, em partes da do dente.
+ *  `cuspide`: onde fica a que a pessoa marca, em mm a partir do meio. `folga`: da linha escudo, em mm. `sulcos`: a fundura deles na face de cima, em mm */
+export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7, pino = 0, polpa = 0.32, esmalte: tomDoEsmalte, gasta = false, triangular = false, espessura = 1, cuspide, folga: folgaMm = 1.5, sulcos = 0 }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number; pino?: number; polpa?: number; esmalte?: number; gasta?: boolean; triangular?: boolean; espessura?: number; cuspide?: [number, number]; folga?: number; sulcos?: number } = {}): Boca {
+  const f = { ...FORMAS[tipo], ...(cuspide ? { cuspide } : {}), ...(gasta ? { vl: GASTA } : {}), ...(triangular ? CENTRAL : {}) }
   if (espessura !== 1) f.vl = f.vl.map(([h, r]) => [h, h < f.colo + 3 ? r * espessura : r])
   const T = { ...TONS[osso], esmalte: tomDoEsmalte ?? TONS[osso].esmalte }
   const exame = { colunas: Math.round(42 / mm), linhas: Math.round(26 / mm), cortes: Math.round(30 / mm) }
@@ -76,9 +77,11 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
     const u = Math.max(0, Math.min(1, (0.7 * ry - y) / (1.7 * ry)))
     return parteOval(x / (1 - 0.6 * u), y, rx, ry, n)
   }
+  /** quanto a face de cima desce entre as cuspides, em mm: o sulco do meio, de mesial a distal, e os dois que o cruzam */
+  const vale = (x: number, y: number) => sulcos * Math.max(Math.exp(-((y / 1.1) ** 2)), 0.8 * Math.exp(-(((Math.abs(x) - 1.4) / 0.8) ** 2)))
   /** distancia aproximada a superficie, em mm (negativa = dentro), no ponto (x, y) a partir do meio do dente */
   const superficie = (x: number, y: number, h: number) => {
-    if (h < 0 || h > f.altura) return Infinity
+    if (h < 0 || h > f.altura - vale(x, y)) return Infinity
     let d = h >= f.furca ? parte(x, y, naTabela(f.md, h), naTabela(f.vl, h), f.quina) : Infinity
     for (const r of f.raizes) {
       if (h > f.furca + 0.5) continue
@@ -156,7 +159,7 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
     const [x, y, z] = [i % nx, Math.floor(i / nx) % ny, Math.floor(i / (nx * ny))]
     x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z)
   }
-  const folga = 1.5 / mm
+  const folga = folgaMm / mm
   const canto = (v: number) => Math.sign(v) * Math.sqrt(Math.abs(v))
   const tubo: Tubo = {
     pontos: Array.from({ length: 48 }, (_, i): [number, number] => {
@@ -213,4 +216,15 @@ export const noCorte = (b: Boca, r: RegiaoDoDente, corte: number) => {
     area += certo[i]; dentro += certo[i] & r.mascara[i]; sobra += r.mascara[i] & (1 - certo[i])
   }
   return { pintado: dentro / area, sobra: sobra / area }
+}
+/** naquele corte: quanto do quarto mesial do dente foi pintado (mesial = colunas menores, como em `boca`) */
+export const quartoMesial = (b: Boca, r: RegiaoDoDente, corte: number) => {
+  const { colunas: nx, linhas: ny } = r.caixa
+  const inicio = (corte - r.caixa.corte) * nx * ny
+  const doDente = copiar(b.certo, new Uint8Array(r.mascara.length), b.exame, r.caixa).subarray(inicio, inicio + nx * ny)
+  const nele = [...doDente.keys()].filter((i) => doDente[i])
+  const colunas = nele.map((i) => i % nx)
+  const [x0, x1] = [Math.min(...colunas), Math.max(...colunas)]
+  const doLado = nele.filter((i) => i % nx < x0 + (x1 - x0) / 4)
+  return doLado.filter((i) => r.mascara[inicio + i]).length / doLado.length
 }

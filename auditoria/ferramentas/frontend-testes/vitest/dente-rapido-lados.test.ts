@@ -2,7 +2,7 @@
 // 212: um clique errado tirava ate um terco da raiz, e faltava esmalte na coroa do molar.
 import { describe, expect, it } from 'vitest'
 import { calcularDente, type RegiaoDoDente } from '../../../../frontend/src/lib/denteRapido'
-import { boca, dice, ladosNoMesmoCorte, noCorte, pedidoDe, TIPOS, type Boca } from './apoio-dentes-rapidos'
+import { boca, dice, ladosNoMesmoCorte, noCorte, pedidoDe, quartoMesial, TIPOS, type Boca } from './apoio-dentes-rapidos'
 
 /** os quatro lados a `v` do caminho da coroa a ponta da raiz; a tela leva a 1/4 */
 const ladosA = (b: Boca, v = 0.25) => {
@@ -167,4 +167,58 @@ describe('dente rápido, os lados como guia', () => {
       }
     }
   }, 120_000)
+
+  // RDX-230, teste do Luciano de 29/12/2026 na versao 215 (dente 46). As medidas sao as dos pontos dele: a coroa
+  // cai para mesial, a cuspide marcada e a distal, a 3,9 mm do meio, e a linha escudo passa rente ao dente. O miolo da
+  // coroa seguia a cuspide, e no lado mesial faltavam ate 50% do esmalte
+  it.each([['molarInferior', 0.975, 0.9, 0.98], ['molarSuperior', 0.91, 0.75, 0.94]] as const)('%s com a cúspide distal marcada e a linha escudo justa: a coroa sai com o esmalte mesial', (tipo, noTodo, noPior, daCoroa) => {
+    for (const osso of ['comum', 'fraco'] as const) for (const semente of [11, 23]) {
+      const b = boca(tipo, { osso, grao: 150, inclina: [-0.28, -0.24], cuspide: [3.9, -1.8], folga: 0.3, sulcos: 1, semente })
+      const { marcas } = ladosA(b)
+      const r = calcularDente(pedidoDe(b, marcas))
+      const cortes = Array.from({ length: 13 }, (_, i) => Math.round(marcas.mesial.corte + (i / 16) * (marcas.coroa.corte - marcas.mesial.corte)))
+      const partes = cortes.map((corte) => quartoMesial(b, r, corte))
+      const caso = `osso ${osso}, semente ${semente}`
+      expect(partes.reduce((s, v) => s + v, 0) / partes.length, caso).toBeGreaterThan(noTodo)
+      // num corte so, um voxel a menos no contato ja sao uns 10%
+      expect(Math.min(...partes), caso).toBeGreaterThan(noPior)
+      for (const corte of cortes) expect(noCorte(b, r, corte).pintado, `${caso}, corte ${corte}`).toBeGreaterThan(daCoroa)
+    }
+  }, 120_000)
+
+  // Entre dois esmaltes encostados, a divisa ficava no meio da descida do tom, 1 voxel antes do fundo do vale
+  it.each(['molarInferior', 'molarSuperior'] as const)('%s encostado nos vizinhos: a tinta vai até o encontro dos dois esmaltes', (tipo) => {
+    const partes = [11, 23].flatMap((semente) => ([[0.1, -0.15], [0, 0], [-0.1, 0.1]] as [number, number][]).flatMap((inclina) => {
+      const b = boca(tipo, { grao: 150, inclina, semente })
+      const { marcas } = ladosA(b)
+      const r = calcularDente(pedidoDe(b, marcas))
+      return [0.3, 0.4, 0.5, 0.6].map((v) => quartoMesial(b, r, Math.round(marcas.mesial.corte + v * (marcas.coroa.corte - marcas.mesial.corte))))
+    }))
+    expect(Math.min(...partes)).toBeGreaterThan(0.94)
+    expect(partes.reduce((s, v) => s + v, 0) / partes.length).toBeGreaterThan(0.977)
+  }, 60_000)
+
+  // 2a revisao do PR 802: com metal forte na imagem, o osso ao lado da raiz tem quase o tom da dentina, e passava por esmalte
+  it('molar com pino de metal e osso pouco contrastado: a tinta não passa da raiz para o osso', () => {
+    const b = boca('molarInferior', { osso: 'fraco', pino: 6000, sulcos: 0.5, inclina: [0.07, 0.06], semente: 3 })
+    const { marcas } = ladosA(b)
+    const r = calcularDente(pedidoDe(b, marcas))
+    const daRaiz = Array.from({ length: marcas.mesial.corte - r.caixa.corte }, (_, i) => r.caixa.corte + i).filter((k) => noCorte(b, r, k).pintado > 0)
+    expect(daRaiz.length).toBeGreaterThan(20)
+    expect(daRaiz.reduce((s, k) => s + noCorte(b, r, k).sobra, 0) / daRaiz.length).toBeLessThan(0.03)
+  })
+
+  // O miolo que nao segue mais a cuspide chegava ao ar por cima da parte mais baixa da coroa, e aos sulcos
+  it('molar inclinado, com sulcos: o ar acima da face de cima não é pintado', () => {
+    for (const [inclina, cuspide] of [[[-0.28, -0.21], [-2.9, -1.8]], [[0.17, 0.32], [2.7, 2.4]]] as [number, number][][]) {
+      const b = boca('molarInferior', { inclina, cuspide, folga: 0.8, sulcos: 1, semente: 41 })
+      const r = calcularDente(pedidoDe(b, ladosA(b).marcas))
+      let [noAr, n] = [0, 0]
+      for (let k = 0; k < r.caixa.cortes; k++) for (let j = 0; j < r.caixa.linhas; j++) for (let x = 0; x < r.caixa.colunas; x++, n++) {
+        const i = x + r.caixa.coluna + b.exame.colunas * (j + r.caixa.linha + b.exame.linhas * (k + r.caixa.corte))
+        if (r.mascara[n] && b.valores[i] < 0) noAr++
+      }
+      expect(noAr / r.voxels, `inclinado ${inclina}`).toBeLessThan(0.01)
+    }
+  }, 60_000)
 })

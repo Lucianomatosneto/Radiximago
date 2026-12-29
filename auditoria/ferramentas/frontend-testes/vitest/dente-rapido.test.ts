@@ -339,8 +339,8 @@ describe('dente rápido na boca sintética', () => {
   }, 60_000)
 
   // pior caso: o dente de cima encosta na coroa inteira, sem borda nenhuma entre os dois
-  it.each(['molarInferior', 'preMolarInferior'] as const)('%s com o antagonista encostado: passa pouco da coroa', (tipo) => {
-    const b = boca(tipo)
+  it.each([['molarInferior', [0.12, -0.15], 0.036], ['molarInferior', [0.2, 0.2], 0.09], ['preMolarInferior', [0.12, -0.15], 0.015]] as const)('%s inclinado %s com o antagonista encostado: passa pouco da coroa', (tipo, inclina, limite) => {
+    const b = boca(tipo, { inclina: [...inclina] })
     const n = b.exame.colunas * b.exame.linhas
     const topo = pontas(b.certo, n)[1]
     // desde 3 cortes antes da ponta: a borda borrada da coroa tambem some
@@ -351,7 +351,8 @@ describe('dente rápido na boca sintética', () => {
       const r = calcularDente(pedidoDe(b, b.marcar(mao, 1), tubo))
       const acima = r.mascara.subarray((topo + 1 - r.caixa.corte) * r.caixa.colunas * r.caixa.linhas).reduce((s, v) => s + v, 0)
       // passa mais desde a RDX-206 e a RDX-215: era 0,6%, com ate 70% da coroa faltando em outro caso
-      expect(acima / b.voxels, `mão ${mao}`).toBeLessThan(tipo === 'molarInferior' ? 0.04 : 0.015)
+      // no molar, ate 3,9% (10,6% no mais inclinado) antes da RDX-230: o miolo entrava no dente de cima
+      expect(acima / b.voxels, `mão ${mao}`).toBeLessThan(limite)
     }
   })
 
