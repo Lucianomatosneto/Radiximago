@@ -5,16 +5,16 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Nos tres quadros, arrastar um canto muda a linha e grava ao soltar; com zoom e janela redimensionada a alca fica no lugar; o Dente rapido refaz com a linha nova; teste no motor de imagem real"
   ],
   "responsavel": "Conversa viva 2026-12-28",
-  "reservada_em": "2026-12-29T13:33:14+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 800,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -32,6 +32,11 @@
       "quando": "2026-12-29T13:33:14+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-29T13:33:30+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "em_testes: PR 800 aberto; testes da conta, da tela e do motor real passaram aqui"
     }
   ]
 }
