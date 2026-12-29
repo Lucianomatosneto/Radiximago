@@ -1,0 +1,27 @@
+{
+  "id": "RDX-235",
+  "titulo": "Estruturas apagadas: a mais antiga some de vez ao passar de 10, sem avisar antes",
+  "descricao": "No teste da v215, apagar as 3 estruturas do roteiro tirou 'teste luc' e 'TESTE sementes 3D' da lista de recuperacao (MAX_GUARDADAS = 10). A tela deve dizer, antes de apagar, qual sai de vez. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v215_2026-12-29.md.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "A confirmacao diz o nome da que sera perdida; ou o limite deixa de tirar estrutura com menos de 30 dias"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T11:02:53+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
