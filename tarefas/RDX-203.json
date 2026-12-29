@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "o botao e a tela dizem a mesma coisa, com teste; a hipotese do giro reproduzida e corrigida, ou descartada com evidencia"
@@ -14,9 +14,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 793,
   "evidencias": [],
-  "proxima_acao": "revisao separada do PR 793",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-28T14:43:55+00:00",
@@ -37,6 +37,11 @@
       "quando": "2026-12-29T00:33:35+00:00",
       "quem": "Rodada Radix 2026-12-28 20h",
       "o_que": "em_testes: PR 793 (leva tambem a RDX-210). Bancada: 10 testes novos passam; 8 falham sem a correcao"
+    },
+    {
+      "quando": "2026-12-29T00:33:38+00:00",
+      "quem": "Rodada Radix 2026-12-28 20h",
+      "o_que": "em_revisao: revisao separada pedida em 95214f07"
     }
   ]
 }
