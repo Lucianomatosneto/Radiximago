@@ -5,13 +5,13 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Nos exames artificiais, ponto 4 voxels para dentro muda a area da raiz em no maximo 15%; esmalte da coroa do molar inteiro acima dos lados; sem piora nos MINIMO atuais; no exame real, 90% ou mais nos cortes 137, 142, 146 e 150 do dente 11"
   ],
   "responsavel": "Conversa viva 2026-12-28",
-  "reservada_em": "2026-12-29T02:08:47+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": "28/12/2026, a noite: 'pode', em resposta a: posso fazer a quarta tentativa na precisao do Dente rapido, para sair na versao seguinte?",
   "pr": 788,
@@ -62,6 +62,11 @@
       "quando": "2026-12-29T02:08:47+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-29T03:55:27+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "em_testes: 4a tentativa: tom da dentina no anel da raiz; esmalte nao e borda (RDX-215 junto). Bancada do Dente rapido 2 de 2"
     }
   ]
 }
