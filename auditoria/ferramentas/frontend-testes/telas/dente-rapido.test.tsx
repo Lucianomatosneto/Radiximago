@@ -28,6 +28,12 @@ vi.mock('../../../../frontend/src/lib/mascaraPng', () => ({
   codificar: (m: Uint8Array) => `m${Array.from(m.keys()).filter((i) => m[i]).join(',')}`,
   decodificarOuNulo: async (texto: string, l: number, a: number) => { const m = new Uint8Array(l * a); for (const i of lugares(texto)) m[i] = 1; return m },
 }))
+/** o numero do dente em cada conta pedida; a conta continua a de verdade */
+const { numeros } = vi.hoisted(() => ({ numeros: [] as (number | null | undefined)[] }))
+vi.mock('../../../../frontend/src/lib/sementesEmSegundoPlano', async (original) => {
+  const real = await original<typeof import('../../../../frontend/src/lib/sementesEmSegundoPlano')>()
+  return { ...real, calcularDenteEmSegundoPlano: (...a: Parameters<typeof real.calcularDenteEmSegundoPlano>) => { numeros.push(a[0].marcas.dente); return real.calcularDenteEmSegundoPlano(...a) } }
+})
 const lugares = (mascara: string) => mascara.slice(1).split(',').filter(Boolean).map(Number)
 
 const incisivo = boca('incisivoSuperior', { erro: 0 })
@@ -136,7 +142,7 @@ async function denteProntoEFechado() {
   fireEvent.click(botao('fechar 3D'))
 }
 
-beforeEach(() => { esquecerPendentesDaMemoria(); b = incisivo; banco = []; dentes = []; versao = 0; irParaCorte.mockClear(); vista = { axial: 0, sagital: 0, coronal: 0 } })
+beforeEach(() => { esquecerPendentesDaMemoria(); b = incisivo; banco = []; dentes = []; versao = 0; numeros.length = 0; irParaCorte.mockClear(); vista = { axial: 0, sagital: 0, coronal: 0 } })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('Dente rápido nas telas', () => {
@@ -757,6 +763,23 @@ describe('Dente rápido nas telas', () => {
     await waitFor(() => expect(screen.queryByText(/Procurando os pontos/)).toBeNull())
     return t
   }
+
+  // RDX-202: a proporcao da raiz depende do dente. Sem isto, a conta usaria a dos outros dentes, sem ninguem ver
+  it('o número do dente chega à conta: no primeiro cálculo, ao arrastar depois de reabrir e ao trocar de dente', async () => {
+    abrir({ nome: 'Dente 41', numero: 41 })
+    await denteProntoEFechado()
+    expect(numeros).toEqual([41])
+    await reabrir({ nome: 'Dente 41', numero: 41 })
+    await waitFor(() => expect(botao('Ver em 3D')).toBeTruthy())
+    const { mesial } = b.marcas
+    await arrastar(mesial, { ...mesial, coluna: mesial.coluna + 2 })
+    await waitFor(() => expect(numeros).toEqual([41, 41]))
+    await waitFor(() => expect(botao('Ver em 3D').disabled).toBe(false))
+    await act(async () => { comum.mudar('estrutura', { nome: 'Dente 11', dente: 11, cor: '#fff' }, null); comum.mudar('escudos', [{ ...b.tubo, nome: 'Dente 11', ligada: true, atualizado_em: null }], []) })
+    for (const v of seis()) await clicar(v)
+    await waitFor(() => expect(numeros).toEqual([41, 41, 11]))
+    await waitFor(() => expect(janela()).toBeTruthy())
+  }, 40_000)
 
   it('reabrir o exame: os pontos e as raízes voltam, e arrastar um deles troca a pintura, sem sobra', async () => {
     abrir()

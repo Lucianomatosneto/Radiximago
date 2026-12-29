@@ -185,7 +185,7 @@ describe('dente rápido na boca sintética', () => {
     }
   }, 120_000)
 
-  // RDX-202: a raiz do incisivo de baixo saia fina. Antes: 0,93, 0,84 e 0,87; com a raiz 10% mais espessa, 0,79, 0,74 e 0,74
+  // RDX-202: a raiz do incisivo de baixo saia fina. Antes: 0,89, 0,80 e 0,82; com a raiz 10% mais espessa, 0,79, 0,74 e 0,74
   it('incisivo de baixo: a proporção da raiz é a dele, e vale também para raiz mais fina ou mais espessa que a do livro', () => {
     for (const [osso, minimo] of [['comum', 0.955], ['parecido', 0.86], ['casca', 0.9]] as const) for (const espessura of [0.8, 1, 1.1]) {
       const b = boca('incisivoInferior', { osso, grao: 150, espessura })
