@@ -5,15 +5,15 @@
   "prioridade": "P2",
   "categoria": "homologacao",
   "nivel": 2,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "sobe sem tocar nos dados da producao",
     "roteiro padrao executado"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Conversa viva 2026-12-29",
+  "reservada_em": "2026-12-29T23:22:46+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -38,6 +38,11 @@
       "quando": "2026-12-29T20:46:09+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "planejada: Pronta para pegar: proxima da ordem do Luciano"
+    },
+    {
+      "quando": "2026-12-29T23:22:46+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
