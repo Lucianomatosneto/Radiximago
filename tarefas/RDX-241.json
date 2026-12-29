@@ -1,0 +1,27 @@
+{
+  "id": "RDX-241",
+  "titulo": "Linha escudo: faltam os quadradinhos de cima e de baixo quando o limite e estreito na tela",
+  "descricao": "Teste do Luciano na v216 (29/12, passo 3 e 5): no sagital e no coronal, em 100% de zoom, os lados de cima e de baixo nao tinham quadradinho; so ao aproximar. Causa: LADO_CURTO = 66 em AlcasDoEscudo.tsx esconde a alca do meio em lado com menos de 66 pontos da tela. Como os cantos ficam 13 pontos para fora, com 24 pontos ja nao se cobrem.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Com o limite de 24 pontos ou mais de largura na tela, as 8 alcas aparecem sem se cobrir, nos tres quadros, no motor real"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T20:12:12+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
