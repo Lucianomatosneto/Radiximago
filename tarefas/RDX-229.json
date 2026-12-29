@@ -1,0 +1,27 @@
+{
+  "id": "RDX-229",
+  "titulo": "Dente rapido: canto mesial e lado do palato do incisivo ficam sem tinta, e M errado ainda derruba a raiz",
+  "descricao": "Teste do Luciano na v215 (29/12, 7h05 a 7h55), dente 11. Esmalte da frente resolvido no sagital 257. Falta: canto mesial nos axiais 135 e 137 (2 a 4 pontos); parte da raiz do lado do palato no 165 e 185; M 4 pontos para dentro muda o axial 150 de 383 para 232 (-39%; meta 15%). Sulco na lateral do 3D. Hipotese, pelas fotos: a secao real e triangular, com M e D perto da face da frente (linha 141, com V em 138 e P em 157), e a forma esperada e um oval simetrico; os exames artificiais tambem. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v215_2026-12-29.md.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Exame artificial com secao triangular reproduz as tres falhas; depois, 90% ou mais da area pintada nos cortes correspondentes e M 4 pontos errado mudando no maximo 15%, sem piora nos outros dentes; confirmacao no exame real"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T11:02:39+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
