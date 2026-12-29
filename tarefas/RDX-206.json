@@ -13,7 +13,7 @@
   "responsavel": "Conversa viva 2026-12-28",
   "reservada_em": null,
   "tentativas": 1,
-  "autorizacao": null,
+  "autorizacao": "28/12/2026, a noite: 'pode', em resposta a: posso fazer a quarta tentativa na precisao do Dente rapido, para sair na versao seguinte?",
   "pr": 788,
   "evidencias": [],
   "proxima_acao": "Luciano decide se libera a 4a tentativa; PR 788 fica aberto, ramo tarefa/rdx-206-borda-guia",
@@ -47,6 +47,11 @@
       "quando": "2026-12-28T20:04:58+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "bloqueada: 3 versoes reprovadas na revisao (limite de tentativas). Resolvido: clique ate 4 voxels errado, esmalte do molar, canal, polpa larga, pino na altura da tela. Falta: (1) pre-molar com pino de metal e os lados marcados no meio do dente (45 a 52% do caminho): Dice de 0,88 para ate 0,15; o tom da dentina e estimado errado; saida sugerida pelo revisor: com metal perto, nao procurar borda para dentro e deixar o clique. (2) o teste do GitHub passou de 20 min: dividir ou reduzir dente-rapido.test.ts. (3) numeros do limite do clique para fora no texto. Bancada estacao-3 falhou em nova-tela.spec.ts:89 (celular), causa nao investigada."
+    },
+    {
+      "quando": "2026-12-29T02:08:42+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "registrou a autorizacao: 28/12/2026, a noite: 'pode', em resposta a: posso fazer a quarta tentativa na precisao do Dente rapido, para sair na versao seguinte?"
     }
   ]
 }
