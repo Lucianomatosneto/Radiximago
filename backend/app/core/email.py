@@ -124,8 +124,8 @@ def abrir_conexao_smtp(timeout: int = 15) -> smtplib.SMTP:
     if not settings.SMTP_USE_TLS:
         if not no_proprio_computador(settings.SMTP_HOST):
             raise EmailSemCriptografia("SMTP_USE_TLS=false so vale para a caixa de teste local. Use SMTP_USE_TLS=true.")
-        return smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=timeout)  # NOSONAR: nao sai do computador
-    servidor = smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=timeout)  # NOSONAR: o STARTTLS vem logo abaixo; sem ele, fecha
+        return smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=timeout)  # NOSONAR(S5332) nao sai do computador
+    servidor = smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=timeout)  # NOSONAR(S5332) o STARTTLS vem logo abaixo; sem ele, fecha
     try:
         servidor.ehlo()
         servidor.starttls()

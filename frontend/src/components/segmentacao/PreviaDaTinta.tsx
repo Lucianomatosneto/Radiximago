@@ -28,5 +28,5 @@ export default function PreviaDaTinta({ chave, pintura: { cor, mascara }, aberta
     img.addEventListener('load', desenhar)
     return () => img.removeEventListener('load', desenhar)
   }, [abertas, cor, mascara])
-  return <canvas ref={tela} aria-hidden="true" data-previa-da-tinta={chave} className="pointer-events-none absolute inset-0 h-full w-full" style={{ imageRendering: nitida ? 'pixelated' : 'auto' }} />
+  return <span aria-hidden="true"><canvas ref={tela} data-previa-da-tinta={chave} className="pointer-events-none absolute inset-0 h-full w-full" style={{ imageRendering: nitida ? 'pixelated' : 'auto' }} /></span>
 }

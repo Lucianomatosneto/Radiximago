@@ -61,6 +61,14 @@ describe('a tinta enquanto os cortes passam', () => {
   })
   afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
+  // RDX-239: a marca no proprio canvas e apontada pelo SonarCloud (S6825); em volta dele, esconde igual
+  it('fica fora do leitor de tela, com a marca em volta do desenho', () => {
+    montar()
+    const tinta = document.querySelector('canvas[data-previa-da-tinta]')
+    expect(tinta?.hasAttribute('aria-hidden')).toBe(false)
+    expect(tinta?.parentElement?.getAttribute('aria-hidden')).toBe('true')
+  })
+
   it('troca com o corte, no lugar da imagem, com a linha só onde ela vale', () => {
     montar()
     expect(mascaras()).toEqual([expect.stringContaining('data:m5')])

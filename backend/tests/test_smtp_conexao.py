@@ -5,7 +5,9 @@ Conexao com o servidor de e-mail (27/10/2026):
   STARTTLS.
 """
 
+import re
 import smtplib
+from pathlib import Path
 
 import pytest
 
@@ -84,3 +86,11 @@ def test_a_recusa_aparece_no_cartao_de_email_e_nao_vira_erro_500(monkeypatch):
     achado = situacao_email()
     assert (achado["status"], achado["erro"]) == ("erro", "recusado")
     assert not modulo_email.erro_passageiro(modulo_email.EmailSemCriptografia("x"))  # repetir nao adianta
+
+
+def test_a_dispensa_do_sonarcloud_esta_na_forma_que_ele_aceita():
+    """Com dois-pontos ("NOSONAR: motivo") o SonarCloud ignora a dispensa e o alarme falso volta. Vale "NOSONAR(regra) motivo"."""
+    app = Path(modulo_email.__file__).parents[1]
+    achadas = [(str(arquivo.relative_to(app)), n, linha) for arquivo in sorted(app.rglob("*.py")) for n, linha in enumerate(arquivo.read_text(encoding="utf-8").splitlines(), 1) if "NOSONAR" in linha]
+    assert len([a for a in achadas if a[0].endswith("email.py")]) == 2
+    assert [a for a in achadas if not re.search(r"# NOSONAR\(S\d+\) \S", a[2])] == []
