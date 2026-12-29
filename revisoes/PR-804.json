@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 804,
+    "sha": "ad3855bbb78204033549f12276c4ce40619913a2",
+    "autor": "Conversa viva 2026-12-29",
+    "revisor": "agente revisor separado, não escreveu a mudança",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "npm audit do frontend foi de 1 aviso moderado para 0; há teste que reprova o uso do ImageMath; o limite está em docs/SEGURANCA.md. Só 3 arquivos mudaram.",
+      "arquitetura": "Teste estático em backend/tests, no padrão já usado. Complementa a exceção do Pillow em auditoria/config/excecoes_seguranca.json. Nenhuma dependência nova.",
+      "seguranca": "O integrity do semver 7.8.6 bate com o registro do npm e com o sha512 calculado. pip-audit: só o CVE do Pillow, sem versão corrigida. Nenhum código do repositório usa ImageMath fora do teste; app.main importado não o carrega.",
+      "desempenho": "Sem efeito no sistema em uso. O teste roda em menos de 1 segundo.",
+      "qualidade": "Código curto, com mensagem que diz arquivo e motivo, e trava contra passar sem olhar arquivos.",
+      "testes": "Executado com o conftest, Python 3.11 e Postgres descartável: 7 passaram; quatro usos plantados fizeram o teste reprovar. A suíte inteira não foi executada na revisão.",
+      "regressoes": "No package-lock só mudou o semver. Único dependente: sharp 0.35.5, que carregou e redimensionou uma imagem com o 7.8.6. Build não executado na revisão."
+    },
+    "achados": [
+      "BAIXA: o teste não olha backend/*.py nem backend/scripts",
+      "BAIXA: a exceção do Pillow vence em 21/01/2027 e o documento não avisa",
+      "BAIXA: mensagem do assert pouco clara com a pasta montada pela metade",
+      "BAIXA: não detecta _imagingmath; texto igual a ImageMath reprova"
+    ],
+    "quando": "2026-12-29T20:19:23+00:00"
+  }
+]
