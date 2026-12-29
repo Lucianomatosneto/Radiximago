@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 802,
+    "sha": "d8e821c5cc96ec38434420f824ae8817c3c813f5",
+    "autor": "Rodada Radix 2026-12-29 16h",
+    "revisor": "Agente revisor separado (PR 802)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O critério da tarefa é atendido no molar de baixo: no caso reproduzido, com 4 sementes (2 minhas) e 2 tipos de osso, o quarto mesial da coroa foi de 63-70% para 98,0-99,3% pintado em média, e o pior corte ficou em 92,2% ou mais. No molar de cima, foi de 54-60% para 91,7-98,5% (pior corte, 76%). A mudança fica no escopo, mas traz a piora descrita em regressoes.",
+      "arquitetura": "Li o diff inteiro. A mudança fica em denteRapido.ts, em funções puras, e reaproveita `parte`, VAO, QUEDA_DA_BORDA e acertarNaBorda. Acrescenta só `pertoDasCuspides` e o parâmetro `contato`, sem dependência nova e sem uso do OHIF.",
+      "seguranca": "O diff só toca a conta, os testes com boca sintética e a documentação. Não há rota, permissão, segredo, dado pessoal nem mudança em anonimização. A verificação 'seguranca' do GitHub está verde neste commit.",
+      "desempenho": "Em 198 exames sorteados de 2 ou mais raízes, com base e PR na mesma máquina, a média por conta foi de 415 ms na base e 375 ms no PR. A base rodou sempre primeiro, então isso mostra só que não houve piora, e não que ficou mais rápido.",
+      "qualidade": "O código é curto, os comentários explicam o motivo e `npx tsc --noEmit` em frontend/ terminou sem erro. A documentação, porém, ficou incorreta: a linha da RDX-206 em docs/VISUALIZADOR.md ainda diz que a invasão do dente de cima é de até 4% no molar, e a linha nova não cita que isso aumentou.",
+      "testes": "Rodei os dois arquivos no commit exato: 80 passaram e 1 FALHOU. O que falhou já existia: dente-rapido.test.ts, 'molarInferior com o antagonista encostado: passa pouco da coroa' (mão 3: 0,0442, limite 0,04). O GitHub reprova no mesmo teste e com o mesmo valor (1 falhou, 3249 passaram). Os testes novos provam a mudança: os 3 falham com a conta da base; sem a parte 1 falham 2, sem a parte 2 falha o do ar (5,4%, limite 1%) e sem a parte 3 falham 2, estes por margem pequena (0,9736 para 0,975 e 0,904 para 0,91).",
+      "regressoes": "Com o dente de cima encostado na coroa, o molar pinta mais do antagonista. No caso do teste, com 8 marcações, o pior foi de 3,8% para 5,0% do volume; no molar de cima, de 4,4% para 5,3%; em dois outros molares de baixo inclinados, de 10,8% para 15,3% (Dice de 0,929 para 0,907) e de 6,3% para 9,1%. Desligar só a parte 1 devolve os números da base, então a causa é ela. Sem antagonista, o PR melhora: em 198 sorteios meus, Dice médio de 0,9567 para 0,9616, 31 melhoraram mais de 0,01 e 3 pioraram mais de 0,004 (pior: -0,0071); tinta no ar de 0,55% para 0,05% do dente; tinta no vizinho igual, 0,10%; esmalte mesial de 97,3% para 98,9% e distal de 97,1% para 98,8%. Em 35 exames de uma raiz, o resultado foi idêntico ao da base."
+    },
+    "achados": [
+      "IMPEDE: o teste existente 'molarInferior com o antagonista encostado: passa pouco da coroa' falha neste commit, aqui e no GitHub (0,0442 contra o limite 0,04). A verificação 'Testes do projeto, Vitest e build de produção' está vermelha.",
+      "IMPEDE: é piora real, e não só um limite apertado. Nas 8 marcações de cada um dos 4 exames com antagonista, a tinta no dente de cima aumentou em todas. A causa isolada é a parte 1 (`const k = varias ? l : ...`): o miolo que não segue mais a cúspide dá mais força ao 'dentro' perto do topo, onde não há borda com o antagonista. A parte 2 não ajuda, porque ali não há ar. Sugestão, não testada: limitar o miolo novo perto do topo (altura menor que ALTURA_DO_MIOLO_DE_VARIAS onde l e k discordam), mantendo o ganho mesial. Afrouxar o limite do teste só com justificativa e com a piora registrada.",
+      "Menor: a descrição do PR e a documentação dizem que nenhum dos 246 sorteios piorou mais de 0,004. Nos meus 198 houve 3: -0,0071 (molar de baixo com metal no canal, clique certo), -0,0051 e -0,0047 (as duas com um clique 4 pontos para fora e a linha escudo folgada em 2,5 mm). Vale registrar como limite.",
+      "Menor: em poucos casos um lado perde esmalte enquanto o outro ganha. O pior foi o distal do pré-molar de 2 raízes, de 98,1% para 95,2%, com o mesial de 90,2% para 99,7%.",
+      "Menor: a parte 3 é provada por margem pequena (0,9736 contra 0,975; 0,904 contra 0,91). Um teste próprio do contato entre esmaltes a protegeria melhor.",
+      "Não executado: nenhum teste em exame real, nem na tela com o motor de imagem. Não rodei os testes de tela (telas/dente-rapido.test.tsx) nem a suíte inteira; dela, só li o resultado do GitHub. Não repeti os 246 sorteios do autor, fiz os meus. Dos 210 sorteios de várias raízes, 12 foram descartados por erro ao montar o caso (o que vi foi ponto fora da linha escudo). O metal no dente vizinho foi simulado sem borrar a borda. Na última consulta, as partes estacao-2, 3 e 4 da Bancada ainda rodavam no GitHub."
+    ],
+    "quando": "2026-12-29T18:07:00+00:00"
+  }
+]
