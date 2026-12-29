@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Ctrl+Z devolve o dente antigo com os pontos; ou, se nao der com seguranca, a mensagem diz que ele esta em Estruturas apagadas; 4 idiomas; teste que falha antes"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 796,
-  "evidencias": [],
+  "evidencias": [
+    "PR 796 integrado (4b710bfa), 7 verificacoes verdes e revisao separada aprovada. Quatro casos de tela: troca, troca que nao entrou, recuperacao certa e com falha"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-29T06:07:17+00:00",
       "quem": "Rodada Radix 2026-12-29 01h",
       "o_que": "em_revisao: PR 796 aberto; revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-29T07:47:51+00:00",
+      "quem": "Rodada Radix 2026-12-29 01h",
+      "o_que": "concluida: Nao verificado: exame real, tablet e leitor de tela. Sobras na RDX-227"
     }
   ]
 }
