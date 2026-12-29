@@ -130,7 +130,7 @@ de mostrar uma imagem pior sem dizer. Código: `frontend/src/lib/estacao/motor.t
 |---|---|
 | Barra de cima | Voltar, nome da série, **layouts** (2 × 2 com 3D, plano principal grande + três, três planos lado a lado, um quadro), atalhos, tela cheia, painel |
 | Barra da esquerda | Ferramenta do botão esquerdo: **Linhas** (mover e GIRAR os planos — MPR oblíquo), janela, mover, zoom; medidas: **distância, ângulo, densidade (HU), área elíptica, retângulo e seta**; restaurar ângulos, restaurar zoom e foto do quadro (PNG) |
-| Quadros | Axial (vermelho), sagital (amarelo), coronal (verde) e 3D (azul). Cada quadro mostra a cor das suas linhas, as **letras de orientação** (D/E, A/P, S/I, que acompanham o plano girado), corte, zoom e janela, e a régua de escala em mm. Duplo clique amplia/restaura |
+| Quadros | Axial (vermelho), sagital (amarelo), coronal (verde) e 3D (azul). A cor é do plano mostrado, também em série gravada em coronal ou sagital. Cada quadro mostra a cor das suas linhas, as **letras de orientação** (D/E, A/P, S/I, que acompanham o plano girado), corte, zoom e janela, e a régua de escala em mm. Duplo clique amplia/restaura |
 | Painel da direita | Série (se houver mais de uma), matriz, voxel e escala; **janelas** Osso 3000/900, Partes moles 1000/150, Dentes 3000/1000, Implante 4000/1500, Original, Inverter e Nitidez (só na tela); **espessura** fino/1/2/5/10 mm em **MIP, Média ou MinIP** (o "fino" é a resolução original); planos oblíquos; **3D** com predefinições, limiar, vistas, recorte e foto (etapa 1c, abaixo); **lista de medidas** com apagar uma ou todas |
 | Barra de baixo | Posição (mm) e densidade sob o cursor, carga do volume e o selo de qualidade |
 

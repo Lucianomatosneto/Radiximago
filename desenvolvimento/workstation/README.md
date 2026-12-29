@@ -92,6 +92,7 @@ O que ainda vale dos registros das sessões WORKSTATION-2 (22/12/2026). O andame
 | N2-10 | "Apagar todas" tira só as medidas do exame aberto. As linhas de referência e a barra de escala ficam na mesma memória do motor e continuam. Pinturas são guardadas no servidor e não são afetadas. |
 | N2-11 | Esc fecha a apresentação da aula e não chega ao atalho da Estação. Num campo de texto, ou com outra janela por cima, o Esc é dela. |
 | N2-13 | O curador escolhe a reconstrução panorâmica que abre primeiro. Sem escolha: canal marcado, depois curva em formato de arco (só geometria), depois a mais recente (`reconstrucao/padrao.py`). A ordem espera a confirmação do Luciano. |
+| RDX-203, RDX-210 | Linhas ocultas continuam ocultas quando a ferramenta volta ao estado neutro (Esc, largar uma medida, trocar de modo, protocolo); só pedir a ferramenta Linhas, pelo botão ou pela tecla L, as mostra, e o botão do alto acompanha (`pedir`, em `EstacaoTrabalho.tsx`; `linhasOcultas`, em `cena.ts`). O giro usa o cruzamento dos planos na hora: o centro guardado pelo motor para no tempo com as linhas ocultas, e o corte mudava. "Restaurar ângulos" endireita também o quadro "Plano da série", que o motor deixava girado (`endireitar`). A cor da linha e do ponto do nome é a do plano mostrado, e não a do lugar do quadro. |
 
 ## Exame sintético
 
