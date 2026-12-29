@@ -23,5 +23,29 @@
       "6 (menor, anterior): estimados diz cortes axiais, e irParaCorte move o quadro dos cortes gravados, em serie coronal ou sagital."
     ],
     "quando": "2026-12-29T01:42:09+00:00"
+  },
+  {
+    "pr": 794,
+    "sha": "09bdc4fb50d431903ae2e7b65300d9411d567150",
+    "autor": "Rodada Radix 2026-12-28 20h",
+    "revisor": "Agente revisor separado (PR 794)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os 5 itens da RDX-211 estao atendidos. A dica do Dente rapido foi reproduzida em serie axial, coronal e sagital com os dentes 11, 16 e 46, e some depois da linha desenhada no quadro que mostra aquele plano.",
+      "arquitetura": "melhorPlano segue sendo o plano da anatomia, e quadroQueMostra acha o quadro a partir do mostra da cena; a leitura dos pontos virou uma funcao so; sem dependencia nova nem migracao.",
+      "seguranca": "O 409 novo vem depois de _abrir e da trava, e recusa sem gravar; permissoes, plano pago e auditoria nao mudaram; nenhum segredo ou dado pessoal no diff.",
+      "desempenho": "O 409 e uma comparacao em memoria; recuperar a estrutura aberta faz uma leitura dos pontos; na bancada real, 1146 ms do ultimo ponto ao 3D.",
+      "qualidade": "Recusas com mensagem, e na falha a tela rele a lista de linhas, o que desfaz a tela desatualizada. Os casos raros que restam estao nos achados 1 a 4.",
+      "testes": "Com a tela da versao anterior, 7 testes falham; com o servidor anterior, o do 409 falha nas duas areas. Na versao nova, todos passam.",
+      "regressoes": "Conferidos pagina antiga, linha sem limite gravada antes, releitura com conta em andamento, com gravacao pendente e com troca de estrutura; motor real 3 de 3."
+    },
+    "achados": [
+      "1 (menor): recuperada e avisada tambem quando Recuperar e recusado de verdade; os pontos em andamento podem ser trocados pelos guardados.",
+      "2 (menor): desenho nao salvo guarda o corte inicial antigo e pode dar 422 ao tentar de novo.",
+      "3 (menor): linha ja apagada noutra janela responde 409 em vez de 404.",
+      "4 (menor, raro): troca de nome enquanto os pontos recuperados chegam deixa os da tela.",
+      "5 (menor, anterior): textos e quadro do Dente rapido em serie nao axial."
+    ],
+    "quando": "2026-12-29T01:55:22+00:00"
   }
 ]
