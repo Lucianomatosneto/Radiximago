@@ -20,5 +20,23 @@
       "Observacao: em frances, dois simbolos de numero na mesma caixa"
     ],
     "quando": "2026-12-29T10:28:06+00:00"
+  },
+  {
+    "pr": 798,
+    "sha": "ce3ab8bb7648cdf8aa080e799654d9cbd4867a9e",
+    "autor": "Rodada Radix 2026-12-29 06h",
+    "revisor": "Agente revisor separado (ac3994e9)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os 4 itens resolvidos; ficha junto da imagem em todos os usos do PintorSegmentacao; tema na entrada recusado com motivo conferido no globals.css",
+      "arquitetura": "Correcao minima: repassa o orthanc_reference_id que as listas ja recebem e acrescenta uma chave de texto",
+      "seguranca": "So telas e textos; nenhuma rota, permissao ou dado novo",
+      "desempenho": "Nenhum pedido novo ao servidor; o pintor continua usando urlImagem",
+      "qualidade": "Sem numero da imagem mostra so a ficha; com a placa parada o aviso de carga se cala; 4 idiomas com as mesmas chaves",
+      "testes": "Com as telas em 37ce437f os 3 testes das correcoes falham pelos motivos certos; bancada RDX-222 6 de 6",
+      "regressoes": "485 testes de Estacao, Pintura, Selecionadas e marcacao verdes; o aviso volta depois de Recarregar imagem"
+    },
+    "achados": [],
+    "quando": "2026-12-29T10:37:29+00:00"
   }
 ]
