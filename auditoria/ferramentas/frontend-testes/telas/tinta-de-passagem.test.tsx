@@ -31,14 +31,35 @@ function Quadro({ valores, comSecoes }: { valores: Partial<ValoresComuns>; comSe
   return <TintaDePassagem curationId={1} plano="axial" corte={v.corte} encaixe={v.encaixe} comum={comum} comSecoes={comSecoes} semTintaDesde={desde} />
 }
 const montar = (valores: Partial<ValoresComuns> = {}, comSecoes = true) => montarTela(<Quadro comSecoes={comSecoes} valores={{ todasTc: [pintura(5), pintura(6)], escudos: [LINHA], estrutura: { nome: 'Dente 11', dente: 11, cor: '#e69f00' }, ...valores }} />)
-const mascaras = () => [...document.querySelectorAll<HTMLElement>('[data-previa-da-tinta]')].map((e) => e.style.maskImage || e.style.webkitMaskImage)
+/** o que foi desenhado em cada folha que esta na tela. A imagem de verdade abre sozinha; aqui, quando o teste manda */
+const desenhado = new Map<HTMLCanvasElement, string>()
+let abreNaHora = true
+const imagens: ImagemFalsa[] = []
+class ImagemFalsa extends EventTarget {
+  src = ''
+  complete = abreNaHora
+  naturalWidth = abreNaHora ? 100 : 0
+  naturalHeight = 50
+  constructor() { super(); imagens.push(this) }
+  chegar() { Object.assign(this, { complete: true, naturalWidth: 100 }); act(() => { this.dispatchEvent(new Event('load')) }) }
+}
+const mascaras = () => [...document.querySelectorAll<HTMLCanvasElement>('[data-previa-da-tinta]')].flatMap((e) => desenhado.get(e) ?? [])
 const linha = () => document.querySelector('[data-linha-escudo] polygon')
 const aviso = () => screen.queryByText('Carregando a pintura…')
 const passar = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
 
 describe('a tinta enquanto os cortes passam', () => {
-  beforeEach(() => { vi.useFakeTimers(); desde.current = null })
-  afterEach(() => { cleanup(); vi.useRealTimers() })
+  beforeEach(() => {
+    vi.useFakeTimers()
+    desde.current = null
+    abreNaHora = true
+    imagens.length = 0
+    vi.stubGlobal('Image', ImagemFalsa)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      return { drawImage: (img: ImagemFalsa) => desenhado.set(this, img.src), fillRect: () => {} } as never
+    })
+  })
+  afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
   it('troca com o corte, no lugar da imagem, com a linha só onde ela vale', () => {
     montar()
@@ -50,6 +71,58 @@ describe('a tinta enquanto os cortes passam', () => {
     mudar({ corte: 9 })
     expect(mascaras()).toEqual([])
     expect(linha()).toBeNull()
+  })
+
+  // RDX-231, teste do Luciano na v215: por CSS, quem abria a imagem da tinta era o navegador, depois do corte
+  it('RDX-231: a pintura já aberta é desenhada na troca do corte; a que ainda abre, quando chega, e nunca a de outro corte', () => {
+    montar()
+    const vizinha = imagens.length
+    act(() => { comum.mascaras.adiantar(['data:m6']); vi.advanceTimersByTime(10) })
+    expect(imagens).toHaveLength(vizinha + 1)
+    mudar({ corte: 6 })
+    expect(mascaras()).toEqual(['data:m6'])
+    expect(imagens).toHaveLength(vizinha + 1) // nao abriu de novo
+    abreNaHora = false
+    cleanup()
+    montar({ todasTc: [pintura(5), pintura(6, { mascara: 'data:lenta' })] })
+    imagens.find((i) => i.src === 'data:m5')!.chegar()
+    mudar({ corte: 6 })
+    expect(mascaras()).toEqual([])
+    passar(310)
+    expect(aviso()).toBeTruthy() // a que ainda nao abriu nao conta como tinta a vista
+    imagens.filter((i) => i.src === 'data:lenta').forEach((i) => i.chegar())
+    expect(mascaras()).toEqual(['data:lenta'])
+    expect(aviso()).toBeNull()
+  })
+
+  it('RDX-231: a seção de outra estrutura não esconde o aviso da que falta', () => {
+    const outra = { nome: 'Canino', plano: 'sagital' as const, id: 90 }
+    montar({ todasTc: [pintura(5), pintura(6), pintura(3, outra)] })
+    comum.secoes.noCorte = () => ({ 'dente 11': 'data:vazia' })
+    mudar({ corte: 9 })
+    passar(310)
+    expect(aviso()).toBeTruthy() // o canino, pintado no sagital, so vem do servidor
+    comum.secoes.noCorte = () => ({ 'dente 11': 'data:vazia', canino: 'data:c' })
+    mudar({ corte: 10 })
+    expect(aviso()).toBeNull()
+  })
+
+  it('RDX-231: plano em que tudo foi apagado não faz esperar a seção', () => {
+    montar({ todasTc: [pintura(5), pintura(3, { plano: 'sagital', id: 92, pixels: 0 }), pintura(30, { nome: 'Canino', id: 91 })] })
+    comum.secoes.noCorte = () => ({ canino: 'data:vazia' })
+    mudar({ corte: 12 })
+    passar(310)
+    expect(aviso()).toBeNull()
+  })
+
+  it('RDX-231: no vão entre dois cortes pintados a tinta vem do servidor, e avisa; fora dele, não há o que esperar', () => {
+    montar({ todasTc: [pintura(5), pintura(9), pintura(30, { nome: 'Canino', id: 91 })] })
+    comum.secoes.noCorte = () => ({ canino: 'data:vazia' })
+    mudar({ corte: 7 })
+    passar(310)
+    expect(aviso()).toBeTruthy()
+    mudar({ corte: 12 })
+    expect(aviso()).toBeNull()
   })
 
   it('avisa 300 ms depois de a tinta faltar, e não recomeça a cada corte; com tinta, o aviso sai', () => {

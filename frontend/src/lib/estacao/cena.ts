@@ -871,6 +871,11 @@ export class Cena {
     return { total, indice, numero: invertido ? total - indice : indice + 1, indiceDe: (n: number) => (invertido ? total - n : n - 1) }
   }
 
+  /** o numero do corte que o motor esta mostrando agora, sem esperar a tela saber (RDX-231) */
+  corteNaImagem(plano: Plano): number | null {
+    return this.quadroDosCortes(plano)?.numero ?? null
+  }
+
   /** vai DIRETO para o corte `alvo` (o numero mostrado na tela, InfoQuadro.corte) -
    *  usado pela barra de rolagem dos cortes (14/12/2026). Usa o indice VIVO do
    *  viewport (nao o estado do React), para a barra nao "brigar" com a roda do

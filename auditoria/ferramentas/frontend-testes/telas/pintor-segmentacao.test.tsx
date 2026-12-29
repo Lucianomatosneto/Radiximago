@@ -74,6 +74,7 @@ function contexto(this: HTMLCanvasElement) {
     drawImage: (img: { src: string }) => {
       folha(c).fonte = img.src
     },
+    fillRect: () => {},
     getImageData: (_x: number, _y: number, w: number, h: number) => {
       const d = new Uint8ClampedArray(w * h * 4)
       const fonte = folha(c).fonte
@@ -102,9 +103,10 @@ function contexto(this: HTMLCanvasElement) {
     },
   }
 }
-class ImagemFalsa {
+class ImagemFalsa extends EventTarget {
   naturalWidth = L
   naturalHeight = A
+  complete = false
   onload: (() => void) | null = null
   onerror: (() => void) | null = null
   private _src = ''
@@ -113,7 +115,11 @@ class ImagemFalsa {
   }
   set src(v: string) {
     this._src = v
-    setTimeout(() => (v.includes('quebrada') ? this.onerror?.() : this.onload?.()))
+    setTimeout(() => {
+      this.complete = true
+      if (v.includes('quebrada')) this.onerror?.()
+      else { this.onload?.(); this.dispatchEvent(new Event('load')) }
+    })
   }
 }
 
@@ -1489,7 +1495,7 @@ describe('nos quadros da Estação', () => {
   })
 
   // RDX-209, teste do Luciano na v212: pular para um corte distante mostrava a imagem sem tinta por 0,7 a 3 s
-  const previa = () => document.querySelector('[data-camada-pintura="axial"] [data-previa-da-tinta]') as HTMLElement | null
+  const previa = () => document.querySelector('[data-camada-pintura="axial"] [data-previa-da-tinta]') as HTMLCanvasElement | null
   /** o servidor so responde quando mandarem */
   async function comServidorPreso(itens: unknown[], quais = /segmentacoes/) {
     await montarQuadros(itens, {}, { reslice: true })
@@ -1503,7 +1509,7 @@ describe('nos quadros da Estação', () => {
     const s = await comServidorPreso([{ ...SEG, id: 9, nome: 'Dente', plano: 'axial', corte: 36, cor: '#56b4e9' }])
     fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
     await waitFor(() => expect(previa()).toBeTruthy())
-    expect(previa()!.style.maskImage || previa()!.style.webkitMaskImage).toContain(SEG.mascara)
+    await waitFor(() => expect(folha(previa()!).fonte).toBe(SEG.mascara))
     await act(async () => { await new Promise((ok) => setTimeout(ok, 400)) })
     // com tinta a vista no axial, o aviso e so do sagital
     expect(camadaDo('axial').parentElement!.querySelector('[data-carregando-tinta]')).toBeNull()
@@ -1526,6 +1532,33 @@ describe('nos quadros da Estação', () => {
     fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
     await waitFor(() => expect(document.querySelector('[data-camada-pintura="axial"] canvas')).toBeTruthy())
     await waitFor(() => expect(avisoDo('sagital')).toBeTruthy()) // nele nao ha tinta
+    expect(avisoDo('axial')).toBeNull()
+  })
+  it('RDX-231: a seção de outra estrutura não esconde o aviso da que ainda falta', async () => {
+    const vazia = (p: { caminho: string }) => { const c = Number(new URL(p.caminho, 'http://x').searchParams.get('corte')); return { corpo: { cortes: [{ corte: c, png: `c${c}` }] } } }
+    await montarQuadros([{ ...SEG, id: 8, nome: 'Antiga', plano: 'coronal', corte: 3 }, { ...SEG, id: 9, nome: 'Dente', plano: 'coronal', corte: 3 }], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': vazia }, { reslice: true })
+    const direto = globalThis.fetch
+    let soltar = () => {}
+    const espera = new Promise<void>((ok) => { soltar = ok })
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => { if (String(url).includes('nome=Dente')) await espera; return direto(url, init) }))
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    await waitFor(() => expect(document.querySelector('[data-camada-pintura="axial"] [data-secao="antiga"]')).toBeTruthy())
+    await waitFor(() => expect(avisoDo('axial')).toBeTruthy())
+    await act(async () => { soltar(); await new Promise((ok) => setTimeout(ok, 50)) })
+    await waitFor(() => expect(avisoDo('axial')).toBeNull())
+  })
+  it('RDX-231: a prévia que o navegador ainda não abriu não conta como tinta: avisa, e o aviso sai quando ela abre', async () => {
+    const presas: ImagemFalsa[] = []
+    class ImagemPresa extends ImagemFalsa {
+      get src() { return super.src }
+      set src(v: string) { if (v === 'data:mascara;lenta') { this.naturalWidth = 0; presas.push(this) } else super.src = v }
+    }
+    await comServidorPreso([{ ...PERTO, mascara: 'data:mascara;lenta' }])
+    vi.stubGlobal('Image', ImagemPresa)
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    await waitFor(() => expect(previa()).toBeTruthy())
+    await waitFor(() => expect(avisoDo('axial')).toBeTruthy())
+    act(() => presas.forEach((i) => { i.naturalWidth = L; i.complete = true; i.dispatchEvent(new Event('load')) }))
     expect(avisoDo('axial')).toBeNull()
   })
   it('RDX-209: gravação em lote depois da lista: não mostra a tinta de antes', async () => {
