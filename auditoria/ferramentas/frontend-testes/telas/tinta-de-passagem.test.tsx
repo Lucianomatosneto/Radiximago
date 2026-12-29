@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TintaDePassagem from '../../../../frontend/src/components/segmentacao/TintaDePassagem'
 import AvisoDaTinta from '../../../../frontend/src/components/segmentacao/AvisoDaTinta'
 import { useComumDaPintura, type Comum, type ValoresComuns } from '../../../../frontend/src/lib/pinturaNoQuadro'
-import { avisarLoteGravado, contadorDeCriadas } from '../../../../frontend/src/lib/pinturaPendente'
+import { avisarLoteGravado, contadorDeCriadas, contadorDeSalvas, salvarPintura } from '../../../../frontend/src/lib/pinturaPendente'
 import type { Encaixe } from '../../../../frontend/src/lib/estacao/cena'
 import type { Escudo, Segmentacao } from '../../../../frontend/src/lib/segmentacoes'
 import { montarTela } from './apoio/montar'
@@ -20,16 +20,17 @@ const LINHA = { nome: 'dente 11', pontos: [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9]], 
 let mudar: (v: { corte?: number; encaixe?: Encaixe | null }) => void
 let comum: Comum
 const desde = { current: null as number | null }
-function Quadro({ valores }: { valores: Partial<ValoresComuns> }) {
+const DONO = { usuario: 7, ficha: 1, camada: 'pessoal' as const }
+function Quadro({ valores, comSecoes }: { valores: Partial<ValoresComuns>; comSecoes: boolean }) {
   const base = useComumDaPintura()
   const [v, setV] = useState<{ corte: number; encaixe: Encaixe | null }>({ corte: 5, encaixe: NO_LUGAR })
   mudar = (n) => act(() => setV((a) => ({ ...a, ...n })))
   comum = { ...base, valores }
   base.tamanhos.set('axial', { largura: 100, altura: 50 })
-  if (base.listaDe.gravacoes === -1) base.listaDe.gravacoes = contadorDeCriadas()
-  return <TintaDePassagem curationId={1} plano="axial" corte={v.corte} encaixe={v.encaixe} comum={comum} comSecoes semTintaDesde={desde} />
+  if (base.listaDe.gravacoes === -1) Object.assign(base.listaDe, { gravacoes: contadorDeCriadas(), salvas: contadorDeSalvas(), dono: DONO })
+  return <TintaDePassagem curationId={1} plano="axial" corte={v.corte} encaixe={v.encaixe} comum={comum} comSecoes={comSecoes} semTintaDesde={desde} />
 }
-const montar = (valores: Partial<ValoresComuns> = {}) => montarTela(<Quadro valores={{ todasTc: [pintura(5), pintura(6)], escudos: [LINHA], estrutura: { nome: 'Dente 11', dente: 11, cor: '#e69f00' }, ...valores }} />)
+const montar = (valores: Partial<ValoresComuns> = {}, comSecoes = true) => montarTela(<Quadro comSecoes={comSecoes} valores={{ todasTc: [pintura(5), pintura(6)], escudos: [LINHA], estrutura: { nome: 'Dente 11', dente: 11, cor: '#e69f00' }, ...valores }} />)
 const mascaras = () => [...document.querySelectorAll<HTMLElement>('[data-previa-da-tinta]')].map((e) => e.style.maskImage || e.style.webkitMaskImage)
 const linha = () => document.querySelector('[data-linha-escudo] polygon')
 const aviso = () => screen.queryByText('Carregando a pintura…')
@@ -83,6 +84,20 @@ describe('a tinta enquanto os cortes passam', () => {
     passar(310)
     expect(mascaras()).toEqual([])
     expect(aviso()).toBeTruthy()
+  })
+
+  it('traço salvo depois da lista, sem passar por ela (o reenvio automático): mostra o desenho novo', async () => {
+    montar()
+    await act(async () => { await salvarPintura({ ...DONO, id: 6 }, 'data:novo', { confirmada: null, versao: null }, async () => pintura(6, { mascara: 'data:novo' })) })
+    mudar({ corte: 6 })
+    expect(mascaras()).toEqual([expect.stringContaining('data:novo')])
+  })
+
+  it('sem as seções, corte que a lista mostra sem pintura não faz avisar', () => {
+    montar({}, false)
+    mudar({ corte: 9 })
+    passar(400)
+    expect(aviso()).toBeNull()
   })
 
   it('estrutura escondida não aparece nem faz avisar; de outro plano ou apagada no corte, também não aparece', () => {

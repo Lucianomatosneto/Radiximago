@@ -1,6 +1,6 @@
 // RDX-216, teste do Luciano na v214: ao trocar de corte, a tinta e a linha escudo sumiam de 0,6 a 1,0 s, sem
-// aviso. Aqui a tela e olhada a cada quadro do navegador, contando desde a troca do corte: que corte a imagem
-// mostra, de que corte e a tinta a vista, se ha linha e se ha aviso.
+// aviso. Aqui a tela e olhada a cada quadro do navegador, contando desde a troca do corte: que corte o
+// quadro diz mostrar, de que corte e a tinta a vista, se ha linha e se ha aviso.
 import { deflateSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { foto, irParaCorte } from './apoio'
@@ -138,7 +138,7 @@ test('passando cortes de que a tela ainda não sabe a tinta: avisa, contando des
   await passar(page, 'sagital', 25)
   const passando = (await porCorte(page)).flat()
   await foto(page, 'rdx-216-aviso')
-  const semSaber = passando.find((o) => o.corte === 45)!
+  const semSaber = passando.findLast((o) => o.corte < 45)! // do 45 em diante; a maquina lenta nao mostra todos os cortes
   const aviso = passando.find((o) => o.aviso)!
   expect(aviso, 'nenhum aviso com os cortes passando').toBeTruthy()
   expect(passando.some((o) => o.aberto && o.corte > 40)).toBe(false) // nenhum pintor chegou a abrir

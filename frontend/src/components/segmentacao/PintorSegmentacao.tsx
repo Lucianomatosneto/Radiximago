@@ -819,7 +819,7 @@ function PintorSegmentacaoImpl({
         prontas.forEach((m, id) => { mascaras.current.set(id, m); escudo.mandadas.current.set(id, noServidor.get(id) ?? new Uint8Array(m)) })
         if (linhas) escudo.setEscudos(linhas)
         if (planoTc) setTodasTc(todas.filter((s) => !!s.plano))
-        if (planoTc && comum) comum.listaDe.gravacoes = criadasAntes
+        if (planoTc && comum) Object.assign(comum.listaDe, { gravacoes: criadasAntes, salvas: antes, dono: d })
         setConhecido(true)
         setSegs(itens)
         itens.forEach((s) => desenhar(s.id)) // recarga: as folhas ja existem
@@ -2042,7 +2042,7 @@ function PintorSegmentacaoImpl({
   }
   if (quadro) for (const [chave, u] of Object.entries(secoes)) if (!ocultas.includes(chave) && gruposTc.some((g) => g.chave === chave)) tintaDe(chave).url = u
   if (!quadro && mostrarReslice) for (const { chave, url } of resliceUrls) if (!segs.some((s) => oculta(s) && chaveDaEstrutura(s.nome) === chave)) tintaDe(chave).url = url
-  if (quadro && planoTc && corteNum !== undefined && carregando && listaEmDia && !soBorda) for (const [chave, s] of tintaConhecida(todasTc, planoTc, corteNum)) {
+  if (quadro && comum && planoTc && corteNum !== undefined && carregando && listaEmDia && !soBorda) for (const [chave, s] of tintaConhecida(comum, todasTc, planoTc, corteNum)) {
     if (!oculta(s)) tintaDe(chave).previa = s
   }
   // a ordem nao pode depender de quando cada secao chega: embaixo, as que so tem secao; por cima, as deste corte

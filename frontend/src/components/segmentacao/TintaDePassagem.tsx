@@ -35,14 +35,17 @@ export default function TintaDePassagem({ curationId, plano, corte, encaixe, com
   const soBorda = contorno || opacidade === 0
   const grupos = agruparPorEstrutura(todasTc).filter((g) => !ocultas.includes(g.chave))
   const secoes = comSecoes ? comum.secoes.noCorte(curationId, plano, corte) : {}
-  const daqui = !soBorda && listaEmDia(comum, curationId, 'pessoal') ? tintaConhecida(todasTc, plano, corte) : new Map()
-  const tintas = grupos.map((g) => ({ chave: g.chave, url: secoes[g.chave], previa: daqui.get(g.chave) })).filter((g) => g.url || g.previa).sort((a, b) => a.chave.localeCompare(b.chave))
+  const emDia = listaEmDia(comum, curationId, 'pessoal')
+  const daqui = emDia ? tintaConhecida(comum, todasTc, plano, corte) : new Map()
+  const tintas = grupos.map((g) => ({ chave: g.chave, url: secoes[g.chave], previa: soBorda ? undefined : daqui.get(g.chave) })).filter((g) => g.url || g.previa).sort((a, b) => a.chave.localeCompare(b.chave))
 
   const natural = comum.tamanhos.get(plano)
   const tam = natural && tamanhoDaMascara(natural.largura, natural.altura)
   const caixa = encaixe && tam ? caixaDoCorte(encaixe, tam.largura, tam.altura) : null
+  /** sem as secoes, so existe o que esta na lista: este corte nao tem pintura, e nao ha o que esperar */
+  const nadaAqui = !comSecoes && emDia && daqui.size === 0
   // sem encaixe, as linhas estao giradas: ali nao se pinta, e outro aviso ja diz isso
-  const faltando = !!encaixe && grupos.some((g) => g.cortes > 0) && (tintas.length === 0 || !caixa)
+  const faltando = !!encaixe && grupos.some((g) => g.cortes > 0) && !nadaAqui && (tintas.length === 0 || !caixa)
   const chave = estrutura ? chaveDaEstrutura(estrutura.nome) : null
   const escudo = escudos.find((e) => chaveDaEstrutura(e.nome) === chave)
   const naoSalva = chave === null ? undefined : desenhoDe(linhasNaoSalvas[chave], plano)

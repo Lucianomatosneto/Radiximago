@@ -7,7 +7,7 @@ import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject 
 import type { Ferramenta } from '../components/segmentacao/PintorSegmentacao'
 import type { PedidoDaLinha } from '../components/segmentacao/useLinhaEscudo'
 import type { Escudo, Segmentacao, TipoEstrutura } from './segmentacoes'
-import { contadorDeCriadas, temPinturaACaminho, type DonoPintura, type PinturaGuardada } from './pinturaPendente'
+import { contadorDeCriadas, temPinturaACaminho, ultimaConfirmada, type DonoPintura, type PinturaGuardada } from './pinturaPendente'
 import type { Encaixe, Plano2d } from './estacao/cena'
 import { chaveDaEstrutura } from './segmentacao3d'
 import { criarSecoesGuardadas, type SecoesGuardadas, type TamanhoDosPlanos } from './secoesDaPintura'
@@ -63,6 +63,8 @@ export interface ValoresComuns {
   /** a ultima estrutura que perdeu um corte: a secao dela e pedida de novo */
   apagada: { chave: string } | null
 }
+/** `salvas` e `dono`: para saber o que foi salvo depois da lista (RDX-216) */
+interface ListaDoExame { gravacoes: number; salvas: number; dono: DonoPintura | null }
 type Novo<V> = V | ((atual: V) => V)
 export interface Comum {
   valores: Partial<ValoresComuns>
@@ -73,7 +75,7 @@ export interface Comum {
   secoes: SecoesGuardadas
   tamanhos: TamanhoDosPlanos
   /** RDX-209: quantas gravacoes havia quando `todasTc` foi pedida; se houve outra, ela esta velha */
-  listaDe: { gravacoes: number }
+  listaDe: ListaDoExame
 }
 
 /** SEMENTE EM 3D (RDX-042): pontos e previa do volume, os mesmos nos tres quadros */
@@ -147,7 +149,7 @@ export function useComumDaPintura(): Comum {
     vez.current = minha.catch(() => undefined)
     return minha
   }, [])
-  const [{ secoes, tamanhos, listaDe }] = useState(() => ({ secoes: criarSecoesGuardadas(), tamanhos: new Map() as TamanhoDosPlanos, listaDe: { gravacoes: -1 } }))
+  const [{ secoes, tamanhos, listaDe }] = useState(() => ({ secoes: criarSecoesGuardadas(), tamanhos: new Map() as TamanhoDosPlanos, listaDe: { gravacoes: -1, salvas: 0, dono: null } as ListaDoExame }))
   return useMemo(() => ({ valores, mudar, emFila, secoes, tamanhos, listaDe }), [valores, mudar, emFila, secoes, tamanhos, listaDe])
 }
 
@@ -183,13 +185,17 @@ export function caixaDoCorte(e: Encaixe, l: number, a: number) {
 /** a lista do exame ainda vale? Com traco a caminho do servidor, ou gravacao depois dela, esta velha (RDX-209) */
 export const listaEmDia = (comum: Comum, ficha: number, camada: DonoPintura['camada']) => comum.listaDe.gravacoes === contadorDeCriadas() && !temPinturaACaminho({ ficha, camada })
 
-/** o que a lista do exame ja tem pintado neste corte deste plano, por estrutura */
-export function tintaConhecida(todas: Segmentacao[], plano: Plano2d, corte: number): Map<string, Segmentacao> {
+/** o que a lista do exame ja tem pintado neste corte deste plano, por estrutura. O traco que falhou e entrou
+ *  sozinho depois nao passa pela lista: vale a mascara que o servidor confirmou por ultimo */
+export function tintaConhecida({ listaDe: { dono, salvas } }: Comum, todas: Segmentacao[], plano: Plano2d, corte: number): Map<string, Segmentacao> {
   const daqui = new Map<string, Segmentacao>()
   for (const s of todas) {
-    if (s.plano !== plano || s.corte !== corte || s.pixels === 0) continue
+    if (s.plano !== plano || s.corte !== corte) continue
+    const ultima = dono && ultimaConfirmada({ ...dono, id: s.id })
+    const nova = ultima && ultima.ordem > salvas ? ultima.mascara : null
+    if (nova === null && s.pixels === 0) continue
     const chave = chaveDaEstrutura(s.nome)
-    if (!daqui.has(chave)) daqui.set(chave, s)
+    if (!daqui.has(chave)) daqui.set(chave, nova === null ? s : { ...s, mascara: nova })
   }
   return daqui
 }

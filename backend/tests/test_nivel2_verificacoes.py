@@ -340,7 +340,7 @@ def test_14_3_3_navegador_guarda_so_preferencias():
     modos = (FRONTEND / "lib" / "estacao" / "modos.ts").read_text(encoding="utf-8")
     assert "export const CHAVE_NOVA_TELA = 'workstation_v2'" in modos
     assert re.findall(r"Storage\.setItem\([^)]*\)", modos) == ["Storage.setItem(CHAVE_NOVA_TELA, '1')"]
-    pintor = (FRONTEND / "components" / "segmentacao" / "PintorSegmentacao.tsx").read_text(encoding="utf-8")
+    pintor = (FRONTEND / "lib" / "pinturaNoQuadro.ts").read_text(encoding="utf-8")
     assert "const CHAVE_OPACIDADE = 'radix-pintura-opacidade'" in pintor
     assert re.findall(r"Storage\.setItem\(.*?\)\)", pintor) == ["Storage.setItem(CHAVE_OPACIDADE, String(pct))"]
     # a pintura pendente: um ponto so de gravacao, so estes campos (nenhum dado
