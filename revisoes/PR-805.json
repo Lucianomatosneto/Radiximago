@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 805,
+    "sha": "23f8e95fded834b67979bdf2179d859b001f93ce",
+    "autor": "Conversa viva 2026-12-29",
+    "revisor": "agente revisor separado, que não escreveu a mudança",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O diff faz o que a descrição diz. Falta tratar a nova recusa no cartão de e-mail de Integrações.",
+      "arquitetura": "Regra no ponto único abrir_conexao_smtp. A exceção nova fica fora da família que integracoes_router.py trata.",
+      "seguranca": "Nomes com ponto e IPs externos são recusados; IP escrito como número único passa.",
+      "desempenho": "Custo desprezível; 60 minutos cobrem a rodada cancelada.",
+      "qualidade": "Em Integrações a recusa vira erro 500.",
+      "testes": "Servidor: 22 passaram; telas: 118; tsc sem erros. Nenhum teste cobre situacao_email com a recusa nova.",
+      "regressoes": "Mailpit e 587 seguem aceitos. O defeito está em GET /integracoes/email."
+    },
+    "achados": [
+      "MÉDIA, impede: a recusa derruba GET /integracoes/email com erro 500",
+      "BAIXA: IP em forma numérica passa por nome de container",
+      "BAIXA: dica errada no diagnóstico",
+      "BAIXA, já existia: envios de e-mail sem tratar falha em users_router, search_router e prancha_router"
+    ],
+    "quando": "2026-12-29T20:43:59+00:00"
+  }
+]
