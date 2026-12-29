@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Com os vizinhos ja conhecidos, a tinta e a linha trocam junto com a imagem; se demorar, aparece Carregando a pintura, contado desde a troca do corte; nunca aparece tinta do corte errado; teste com o motor real, medindo desde a troca, que falha antes"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 795,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-29T04:57:18+00:00",
       "quem": "Rodada Radix 2026-12-29 01h",
       "o_que": "em_testes: Ramo tarefa/rdx-216-tinta-junto-com-o-corte. Causa confirmada na bancada: 0,23 a 0,26 s sem tinta por corte, e nenhuma com a roda girando. Correcao: TintaDePassagem. Proxima acao: abrir o PR e pedir revisao separada"
+    },
+    {
+      "quando": "2026-12-29T04:57:45+00:00",
+      "quem": "Rodada Radix 2026-12-29 01h",
+      "o_que": "em_revisao: PR 795 aberto; revisao separada pedida. Se a rodada cair: conferir o parecer e as verificacoes do PR"
     }
   ]
 }
