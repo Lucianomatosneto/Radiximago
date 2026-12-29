@@ -77,9 +77,11 @@ function CampoDeCorte({ rotulo, valor, ultimo, aoMudar, parado }: { rotulo: stri
   )
 }
 
-export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, semPintura, aoDesenhar, aoContornar }: {
+export default function PainelDaLinhaEscudo({ linha, nome, nomeDoPlano, corteAxial, parado, semPintura, aoDesenhar, aoContornar }: {
   linha: LinhaEscudoDaTela
   nome: string
+  /** como a tela chama cada plano: em serie gravada em coronal ou sagital, o nome muda (RDX-211) */
+  nomeDoPlano: (plano: PlanoDoCorte) => string
   /** o corte axial aberto; null = o plano em uso e outro */
   corteAxial: number | null
   parado: boolean
@@ -115,7 +117,7 @@ export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, s
           <ul className="space-y-0.5" aria-label={t('escudo.planos')}>
             {PLANOS.map((plano) => {
               const tem = !!linhaDoPlano(escudo, plano)
-              const qual = t(`denteRapido.plano.${plano}`)
+              const qual = nomeDoPlano(plano)
               return (
                 <li key={plano} data-escudo-plano={plano} data-desenhada={tem} className="flex items-center gap-1.5">
                   <span aria-hidden="true" className={tem ? 'text-brand' : 'text-slate-500'}>{tem ? '●' : '○'}</span>
@@ -132,7 +134,7 @@ export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, s
             {t('escudo.ligada')}
           </label>
           <div className="flex gap-1.5" key={`${escudo.corte_inicial}:${escudo.corte_final}`}>
-            <CampoDeCorte rotulo={t('escudo.de')} valor={escudo.corte_inicial} ultimo={ultimo} parado={parado} aoMudar={(c) => mudarCortes(c, escudo.corte_final)} />
+            <CampoDeCorte rotulo={t('escudo.de', { plano: nomeDoPlano('axial') })} valor={escudo.corte_inicial} ultimo={ultimo} parado={parado} aoMudar={(c) => mudarCortes(c, escudo.corte_final)} />
             <CampoDeCorte rotulo={t('escudo.ate', { total: escudo.cortes })} valor={escudo.corte_final} ultimo={ultimo} parado={parado} aoMudar={(c) => mudarCortes(escudo.corte_inicial, c)} />
           </div>
           {corteAxial !== null && (

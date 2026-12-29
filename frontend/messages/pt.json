@@ -3262,7 +3262,7 @@
       "semPintura": "Não há pintura desta estrutura neste corte para contornar.",
       "pequena": "A linha ficou pequena demais. Dê a volta na estrutura sem soltar o botão.",
       "ligada": "Linha ligada",
-      "de": "Do corte axial",
+      "de": "Do corte {plano}",
       "ate": "Até o corte (de {total})",
       "comecaAqui": "Começa neste corte",
       "terminaAqui": "Termina neste corte",

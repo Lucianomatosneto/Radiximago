@@ -671,6 +671,7 @@ function PintorSegmentacaoImpl({
   useEffect(() => () => Object.values(secoesRef.current).forEach((u) => URL.revokeObjectURL(u)), [])
   const nomesNoExame = quadro ? gruposTc.map((g) => g.nome).join('\n') : ''
   const [apagada, setApagada] = useComum(comum, 'apagada', null)
+  const [, setRecuperada] = useComum(comum, 'recuperada', null)
   const escolhidaRef = useRef<EstruturaEscolhida | null>(null)
   escolhidaRef.current = escolhida
   const temQuadro = !!quadro
@@ -1951,6 +1952,7 @@ function PintorSegmentacaoImpl({
   })
   const recuperarInteira = (g: EstruturaApagada) => mudarInteira(g.nome, async () => {
     const feito = await recuperarApagada(curationId, g.lote, pessoal)
+    setRecuperada({ chave: chaveDaEstrutura(feito.nome) })
     return t('inteira.recuperou', { nome: feito.nome, total: feito.cortes })
   })
   /** os tres quadros releem o exame, e a secao dela sai (ou volta) nos outros planos */
@@ -2496,6 +2498,7 @@ function PintorSegmentacaoImpl({
             key={chaveDaEstrutura(nomeEmUso)}
             linha={escudo}
             nome={nomeEmUso}
+            nomeDoPlano={(p) => t(`denteRapido.plano.${quadro?.mostra?.[p] ?? p}`)}
             corteAxial={planoTc === 'axial' ? corteNum ?? null : null}
             parado={mudandoInteira || carregando || crescendo || propagando || !!quadro?.sementes3d?.gravando}
             semPintura={escudo.escudos.filter((e) => chaveDaEstrutura(e.nome) !== chaveDaEstrutura(nomeEmUso) && !gruposTc.some((g) => g.chave === chaveDaEstrutura(e.nome)))}

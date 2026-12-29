@@ -3262,7 +3262,7 @@
       "semPintura": "No hay pintura de esta estructura en este corte para rodear.",
       "pequena": "La línea quedó demasiado pequeña. Rodee la estructura sin soltar el botón.",
       "ligada": "Línea activada",
-      "de": "Del corte axial",
+      "de": "Del corte {plano}",
       "ate": "Hasta el corte (de {total})",
       "comecaAqui": "Empieza en este corte",
       "terminaAqui": "Termina en este corte",

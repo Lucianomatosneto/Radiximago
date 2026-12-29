@@ -131,7 +131,7 @@ def _esquecer(db: Session, quais) -> int:
 
 def apagar_estrutura(db: Session, ficha: Curation, dono_id: int | None, nome: str, so_a_pintura: bool = False) -> int | None:
     """Tira a estrutura de todos os cortes. `so_a_pintura`: outra entra no lugar agora, e a linha
-    escudo e os pontos ficam com ela. Devolve em quantos ela estava pintada, ou None
+    escudo fica com ela; os pontos do dente rapido sao da pintura que sai. Devolve em quantos ela estava pintada, ou None
     se nao ha estrutura com esse nome. Quem chama faz o commit."""
     area = area_da_ficha(ficha, dono_id)
     esperar_a_vez(db, area)
@@ -151,8 +151,8 @@ def apagar_estrutura(db: Session, ficha: Curation, dono_id: int | None, nome: st
         db.delete(s)
     if not so_a_pintura:
         guardar_com_a_apagada(db, area, nome, lote if pintadas else None)
-        if dono_id is not None:
-            guardar_dente_com_a_apagada(db, area, nome, lote if pintadas else None)
+    if dono_id is not None:
+        guardar_dente_com_a_apagada(db, area, nome, lote if pintadas else None)
     db.flush()
     limpar_vencidas(db, agora)
     demais = [g["lote"] for g in listar_apagadas(db, ficha, dono_id)[MAX_GUARDADAS:]]
