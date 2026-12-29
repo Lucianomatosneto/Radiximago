@@ -134,7 +134,7 @@ de mostrar uma imagem pior sem dizer. Código: `frontend/src/lib/estacao/motor.t
 | Painel da direita | Série (se houver mais de uma), matriz, voxel e escala; **janelas** Osso 3000/900, Partes moles 1000/150, Dentes 3000/1000, Implante 4000/1500, Original, Inverter e Nitidez (só na tela); **espessura** fino/1/2/5/10 mm em **MIP, Média ou MinIP** (o "fino" é a resolução original); planos oblíquos; **3D** com predefinições, limiar, vistas, recorte e foto (etapa 1c, abaixo); **lista de medidas** com apagar uma ou todas |
 | Barra de baixo | Posição (mm) e densidade sob o cursor, carga do volume e o selo de qualidade |
 
-**Nova tela (RDX-038, desligada por padrão).** O botão "Nova tela", no alto, põe a imagem em 65% ou mais da janela e junta o painel em seis modos: Ver, Medir, Reconstruir, Segmentar, Planejar e Ensinar. O mesmo botão volta à tela anterior. A escolha fica no navegador, e o exame aberto não muda.
+**Nova tela (RDX-038, desligada por padrão).** O botão "Nova tela", no alto, põe a imagem em 65% ou mais da janela e junta o painel em seis modos: Ver, Medir, Reconstruir, Segmentar, Planejar e Ensinar. O mesmo botão volta à tela anterior. A escolha fica no navegador, e o exame aberto não muda. Em Segmentar, enquanto o volume carrega, o painel diz que as ferramentas de pintura esperam por ele, com a porcentagem; o painel não rola para o lado (RDX-222).
 
 Mouse nos planos: esquerdo = ferramenta escolhida; direito = janela; meio =
 mover; roda = cortes; Ctrl + roda = zoom. No 3D: esquerdo gira, meio move,
@@ -376,7 +376,7 @@ desenvolvimento e na montagem de produção (com a CSP valendo).
 |---|---|
 | Esquerda (65%) | As imagens, começando em **2x2** (também 1x1 e 1x2), com páginas quando há mais imagens. As marcações do curador são desenhadas pelo próprio Rádix, sem OHIF, e o botão "Marcações" liga e desliga. Clicar escolhe a imagem; o duplo clique abre o visualizador completo |
 | Divisória | Arrastável (45% a 80%) ou ajustável pelas setas do teclado, para reorganizar o espaço |
-| Direita (35%), modo **Curadoria** | A ficha completa da imagem escolhida: exame, achados, marcações com o "?", descrição, as minhas anotações e os identificadores |
+| Direita (35%), modo **Curadoria** | A ficha completa da imagem escolhida: exame, achados, marcações com o "?", descrição, as minhas anotações e os identificadores: nº da imagem, nº da ficha e ID (a Pintura também mostra a ficha e a imagem) |
 | Direita, modo **Estrutura marcada** | Escolhe a marcação. Mostra a **imagem só com ela**, a **identificação** (achado e dente, por extenso), **como se reconhece na radiografia** (anatomia do dente, ficha do achado com os principais achados radiográficos, ou a definição do Vocabulário, sempre com a fonte; abre sozinho) e as informações da curadoria |
 | **Trabalhar com a imagem** (parte 6) | Abre a imagem escolhida no visualizador completo de sempre: OHIF com medidas para a radiografia, Estação com MPR, 3D, projeções, recorte, pasta e panorâmica para a tomografia. Ao fechar, volta para a nova tela. Assim nada do que existia se perde |
 | Teclado | Setas passam a imagem; Esc fecha |

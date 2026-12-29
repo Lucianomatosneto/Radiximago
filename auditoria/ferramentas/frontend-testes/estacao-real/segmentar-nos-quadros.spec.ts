@@ -395,3 +395,37 @@ test('RDX-156: a estrutura que já existe é anunciada; apagar de todos os corte
   await expect.poll(() => guardadas.length).toBe(3)
   await expect(folhas).toHaveCount(3)
 })
+
+// RDX-222, teste do Luciano na v214: o painel rolava para o lado e cortava o comeco dos textos.
+// O navegador da bancada esconde a barra de rolagem; no Windows ela tira 15 pontos do painel.
+const BARRA_DO_WINDOWS = '[data-estacao] > aside { padding-right: 15px }'
+for (const [idioma, width, height] of [['pt', 1278, 987], ['en', 1278, 987], ['es', 1278, 987], ['fr', 1278, 987], ['pt', 600, 360], ['fr', 600, 360]] as const) {
+  test(`RDX-222: o painel Segmentar não rola para o lado (${idioma}, ${width} x ${height})`, async ({ page }) => {
+    await page.context().addCookies([{ name: 'idioma', value: idioma, url: 'http://127.0.0.1:3790' }])
+    await abrirEstacao(page)
+    await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined)) // em tela cheia, a janela nao muda de tamanho
+    await page.setViewportSize({ width, height })
+    if (width > 1000) await page.addStyleTag({ content: BARRA_DO_WINDOWS })
+    await page.locator('[data-modo="segmentar"]').click()
+    const painel = page.locator('[data-painel-pintura]')
+    await painel.getByRole('textbox').first().fill('Canalmandibulardireitosemespacosnonome') // o pior caso: nada onde quebrar a linha
+    await painel.getByRole('button', { name: /^\+/ }).click()
+    await expect(painel.locator('[data-estrutura-ativa]')).toContainText('Canalmandibular')
+    for (const tecla of ['p', 's', 'g', 'n']) {
+      await page.keyboard.press(tecla)
+      await page.waitForTimeout(400)
+      const sobra = await page.evaluate(() => {
+        const aside = document.querySelector('[data-estacao] > aside')!
+        const direita = (e: Element) => e.getBoundingClientRect().left + e.clientLeft + e.clientWidth
+        const rolam = [aside, ...aside.querySelectorAll('*')].filter((e) => e.clientWidth > 0 && e.scrollWidth > e.clientWidth && ['auto', 'scroll'].includes(getComputedStyle(e).overflowX))
+          // quem passa da borda, para o relatorio da falha
+          .map((e) => [...e.querySelectorAll('*')].filter((x) => x.getBoundingClientRect().right > direita(e) + 1 && !x.children.length).map((x) => `${x.tagName} "${x.textContent}" passa`).join('; ') || 'rola')
+        // e nada sai do proprio botao
+        const saem = [...aside.querySelectorAll('[data-painel-pintura] button')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => `sai: ${b.textContent}`)
+        return [...rolam, ...saem]
+      })
+      expect(sobra, `tecla ${tecla}`).toEqual([])
+    }
+    await foto(page, `rdx-222-${idioma}-${width}`)
+  })
+}

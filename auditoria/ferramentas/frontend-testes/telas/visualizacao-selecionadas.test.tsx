@@ -37,9 +37,9 @@ vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D',
   }),
 }))
 vi.mock('../../../../frontend/src/components/segmentacao/PintorSegmentacao', () => ({
-  default: forwardRef<unknown, { curationId: number; filtroImagem?: string; modoMover?: boolean; pessoal?: boolean; podePublicar?: boolean }>(({ curationId, filtroImagem, modoMover, pessoal, podePublicar }, ref) => {
+  default: forwardRef<unknown, { curationId: number; orthancReferenceId?: number; filtroImagem?: string; modoMover?: boolean; pessoal?: boolean; podePublicar?: boolean }>(({ curationId, orthancReferenceId, filtroImagem, modoMover, pessoal, podePublicar }, ref) => {
     useImperativeHandle(ref, () => ({ mais() {}, menos() {}, ajustarZoom() {} }), [])
-    return <div data-pintor={curationId} data-filtro={filtroImagem} data-mover={String(!!modoMover)} data-pessoal={String(!!pessoal)} data-publicar={String(!!podePublicar)}>pintor {curationId}</div>
+    return <div data-pintor={curationId} data-imagem={orthancReferenceId} data-filtro={filtroImagem} data-mover={String(!!modoMover)} data-pessoal={String(!!pessoal)} data-publicar={String(!!podePublicar)}>pintor {curationId}</div>
   }),
 }))
 vi.mock('../../../../frontend/src/components/estacao/CalibrarMedidas', () => ({
@@ -296,6 +296,14 @@ it('estruturas pintadas: o quadro 2D tem o botao liga/desliga (Estruturas)', asy
   expect(botao.getAttribute('aria-pressed')).toBe('false') // comeca escondido
   await usuario.click(botao)
   expect(botao.getAttribute('aria-pressed')).toBe('true') // liga a exibicao
+})
+
+it('RDX-222: o pintor recebe o número da imagem, e não a posição dela na lista', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[{ ...item2d(), orthanc_reference_id: 2411 }] as never} onFechar={() => {}} onTrabalhar={() => {}} />)
+  await usuario.click(screen.getByRole('button', { name: 'Pintar estruturas' }))
+  expect(document.querySelector('[data-pintor]')?.getAttribute('data-imagem')).toBe('2411')
 })
 
 it('pintar estruturas: curador abre o pintor no Studio e conclui', async () => {

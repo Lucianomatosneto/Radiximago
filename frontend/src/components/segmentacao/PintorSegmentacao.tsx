@@ -2279,11 +2279,11 @@ function PintorSegmentacaoImpl({
       </div>
   )
   const controles = (
-      <div className={`${quadro ? 'w-full' : 'w-72'} flex shrink-0 flex-col gap-3 overflow-y-auto pr-1 text-xs [&>*]:shrink-0`} onPointerUp={(ev) => devolverSetas(ev.target)}>{/* sem encolher: em janela baixa a ajuda cobria a lista (RDX-063) */}
+      <div className={`${quadro ? 'w-full' : 'w-72 overflow-y-auto pr-1'} flex shrink-0 flex-col gap-3 text-xs [&>*]:shrink-0`} onPointerUp={(ev) => devolverSetas(ev.target)}>{/* sem encolher: em janela baixa a ajuda cobria a lista (RDX-063) */}
         {/* RDX-060: sao duas areas de pintura, e cada tela so mostra a sua */}
         <section className="space-y-1" aria-label={t('area.titulo')}>
           <p className="text-slate-500">
-            <strong className="font-semibold text-ink">{t('area.fichaNumero', { numero: String(curationId) })}</strong>{' '}
+            <strong className="font-semibold text-ink">{orthancReferenceId === undefined ? t('area.fichaNumero', { numero: String(curationId) }) : t('area.fichaEImagem', { numero: String(curationId), imagem: String(orthancReferenceId) })}</strong>{' '}
             {t(pessoal ? 'area.naPessoal' : 'area.naFicha')}
           </p>
           <div aria-live="polite">
@@ -2355,19 +2355,20 @@ function PintorSegmentacaoImpl({
 
         <section className="space-y-1.5">
           <h3 className="font-semibold text-ink">{t('ferramentas')}</h3>
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="@container grid grid-cols-2 gap-1.5">
             {FERRAMENTAS.map((f) => (
               <button
                 key={f.id}
                 type="button"
                 onClick={() => escolher(f.id)}
-                className={`${chip(ferramenta === f.id && !(quadro && medindo))} flex items-center gap-1.5 text-left`}
+                className={`${chip(ferramenta === f.id && !(quadro && medindo))} flex items-center gap-1 !px-1.5 text-left`}
                 title={t(`dica.${f.id}`)}
                 aria-pressed={ferramenta === f.id && !(quadro && medindo)}
               >
                 <span aria-hidden="true">{f.icone}</span>
-                <span className="flex-1">{t(`ferramenta.${f.id}`)}</span>
-                <kbd className="rounded border border-current/30 px-1 text-[9px] opacity-70">{f.tecla}</kbd>
+                <span className="flex-1 wrap-normal">{t(`ferramenta.${f.id}`)}</span>
+                {/* no painel do celular nao cabe, e la nao ha teclado */}
+                <kbd className="rounded border border-current/30 px-0.5 text-[9px] opacity-70 @max-[13rem]:hidden">{f.tecla}</kbd>
               </button>
             ))}
           </div>

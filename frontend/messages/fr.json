@@ -951,6 +951,7 @@
     "identificadores": {
       "titulo": "Identification de l’image",
       "numero": "N° de l’image",
+      "ficha": "N° de la fiche",
       "id": "ID",
       "botaoCopiar": "Copier",
       "copiado": "Copié ✓",
@@ -2867,6 +2868,7 @@
     "area": {
       "titulo": "Zone de peinture",
       "fichaNumero": "Fiche nº {numero}.",
+      "fichaEImagem": "Fiche nº {numero} · image nº {imagem}.",
       "naPessoal": "Vous peignez dans votre espace personnel, visible par vous seul.",
       "naFicha": "Vous peignez dans la fiche de l’examen.",
       "temNaFicha": "{n, plural, one {La fiche de cet examen contient aussi 1 structure peinte dans la Curation. Elle n’apparaît pas ici.} other {La fiche de cet examen contient aussi # structures peintes dans la Curation. Elles n’apparaissent pas ici.}}",
@@ -5360,6 +5362,7 @@
       "voltarDica": "Revenir à l'écran précédent. Rien de ce qui est ouvert n'est perdu.",
       "ficha": "Fiche",
       "semFicha": "Cet examen a été ouvert sans fiche. Pour peindre et voir des structures, ouvrez l'examen depuis la recherche ou la curation.",
+      "esperaVolume": "Les outils de peinture apparaissent ici quand le volume a fini de charger. Les coupes sont déjà visibles.",
       "naoCalibradoDica": "L'échelle de cet examen n'a pas encore été vérifiée. Les valeurs en millimètres sont approximatives.",
       "situacao": "{plano} · coupe {n}/{total} · zoom {zoom} %",
       "ver": {
