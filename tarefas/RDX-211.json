@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Cada item com teste que falha antes"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 794,
-  "evidencias": [],
+  "evidencias": [
+    "PR 794 integrado; servidor 2066 passaram antes das correcoes da revisao e a suite passou no GitHub na versao final; telas e bancada verdes no GitHub"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -57,6 +59,11 @@
       "quando": "2026-12-29T01:46:51+00:00",
       "quem": "Rodada Radix 2026-12-28 20h",
       "o_que": "em_revisao: 2a revisao pedida em 09bdc4fb"
+    },
+    {
+      "quando": "2026-12-29T02:12:52+00:00",
+      "quem": "Rodada Radix 2026-12-28 20h",
+      "o_que": "concluida: Integrado em redesign-ui, nao publicado. Sobras na RDX-214"
     }
   ]
 }
