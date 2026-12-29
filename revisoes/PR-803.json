@@ -24,5 +24,30 @@
       "Minha cópia de trabalho ficou sem mudanças: experimentos e arquivos de teste próprios foram desfeitos, e os servidores da bancada que liguei foram encerrados."
     ],
     "quando": "2026-12-29T20:45:55+00:00"
+  },
+  {
+    "pr": 803,
+    "sha": "706ab771ec9a7fe7ed25b6d445ff76027f522255",
+    "autor": "Rodada Radix 2026-12-29 16h",
+    "revisor": "Agente revisor separado (PR 803)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendido no que a bancada permite medir. No axial, com 5 estruturas e respostas atrasadas 0,7 s, a tinta vai junto com o corte e nunca é a de outro. A prévia que o navegador ainda não abriu deixou de contar como tinta: o aviso vem depois de 0,3 s e sai quando ela abre, na TintaDePassagem e no PintorSegmentacao. A documentação segue dizendo que o sumiço não se repetiu na bancada e que só o exame real confirma: a tarefa não deve ser dada como resolvida para o Luciano antes desse teste.",
+      "arquitetura": "A novidade é pequena e fica no lugar certo: 'aberta' em mascarasAbertas.ts é a única fonte de 'já dá para desenhar', usada pelos dois componentes; o redesenho do pintor aproveita o 'redesenhar' que já existia. A junção com redesign-ui trouxe só o PR 804: contra ela, a diferença são os 12 arquivos da tarefa.",
+      "seguranca": "Lida a diferença desde a revisão anterior e contra redesign-ui: do PR 803, só telas, testes e uma linha de documentação. Nenhuma rota, permissão, migração ou envio de dado novo, e o arquivo original não é tocado.",
+      "desempenho": "O redesenho extra não entra em laço, por leitura: 'aoAbrir' só é chamado quando a máscara ainda não estava aberta, e o efeito não depende dele. dependeDaSecao agora percorre a lista toda por estrutura: reproduzindo a conta fora da tela, com 16 estruturas e 1792 cortes, levou 0,6 ms (mediana) e 3 ms no pior caso. As medidas de abrir e desenhar máscaras são da versão anterior, e esse trecho não mudou.",
+      "qualidade": "Código claro e com o motivo anotado; a imagem que não abre agora leva ao aviso em vez de silêncio. A conta do que falta é por estrutura, respeita as escondidas e não espera a seção por causa de plano em que tudo foi apagado.",
+      "testes": "Executados por mim neste commit: vitest 424 de 424 nos 5 arquivos, tsc sem erro, bancada com o motor real recompilada, 21 de 21. Retirei 8 partes, uma por vez: 7 derrubam teste, entre elas as dos três bloqueios (faltaTintaDe, prévia fechada nos dois componentes, useLayoutEffect que devolve a camada), o redesenho ao abrir nos dois componentes e o plano apagado. Só 'daLista?.has' no pintor não derruba nenhum dos 25 testes de tela ligados ao tema (ver achados).",
+      "regressoes": "Passaram na bancada: pintar nos três planos, cantos do exame, quadro inclinado, outra série, semente em 3D, apagar e recuperar, troca e salto de corte. Aviso à toa: não aparece no axial com a tinta à vista, nem com estrutura escondida, nem por plano já apagado. Por leitura, no plano sem Workstation o aviso só vale enquanto a lista ou a pintura do corte carrega."
+    },
+    "achados": [
+      "Os três bloqueios da revisão do commit e7c2f596 estão resolvidos, conferidos retirando cada correção e vendo o teste falhar.",
+      "Menor, sem bloquear: 'daLista?.has(g.chave)' em faltaTintaDe (PintorSegmentacao.tsx) não tem teste próprio. Funciona: fiz um teste com o modo Contorno, a seção de 'Antiga' respondida, a pintura do corte e a seção de 'Dente' presas; o aviso aparece no commit revisado e some sem essa parte. Convém acrescentar esse teste.",
+      "Menor, por leitura: com mais de 2000 máscaras diferentes na sessão, a mais antiga sai da memória; se for a que está à vista, 'aberta' responde não e o aviso pode aparecer por instantes sobre a tinta. Raro e sem perda de dado.",
+      "Limite conhecido, já dito na documentação: esconder a camada quando o motor mostra outro corte está provado só com motor simulado.",
+      "Não executado: exame real, placa de vídeo real, exame de 512 x 512 x 400, Dente rápido seguido de troca de corte na bancada, troca de corte durante um traço, as demais suítes e os testes do servidor. Não repeti neste commit o meu teste de layouts, linhas giradas e séries coronal e sagital (passou no commit anterior, e PinturaNosQuadros e cena.ts não mudaram desde então). Não li a descrição do PR no GitHub nem conferi as 7 verificações.",
+      "Minha cópia ficou sem mudanças: experimentos desfeitos e servidores da bancada encerrados."
+    ],
+    "quando": "2026-12-29T21:06:15+00:00"
   }
 ]
