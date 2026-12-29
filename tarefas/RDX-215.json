@@ -1,0 +1,29 @@
+{
+  "id": "RDX-215",
+  "titulo": "Dente rapido: o esmalte da frente do incisivo fica sem tinta, e a coroa sai com fendas no 3D",
+  "descricao": "Dente 11, 1 raiz, linha escudo no axial e no sagital: 88 cortes (axial 112 a 199), mas a faixa mais clara da face vestibular fica sem tinta, DENTRO da linha escudo. Ponto V na borda externa do esmalte; mover um pouco para fora melhorou, sem resolver. Hipotese dele, nao confirmada: a conta toma a passagem dentina-esmalte como borda, ou exclui densidade muito alta. Mesma conta da RDX-206 (PR 788): fazer depois dela, ou junto. Teste do Luciano na v214 (28/12, 23h29 a 23h48); relatorio no Projeto: claude/auditoria/RELATORIO_teste_v214_2026-12-28.md. Pacote do teste da 214: ele pediu que saia tudo numa versao so, facil de reverter, sem alterar as pinturas da ficha 2494.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-206"
+  ],
+  "criterios": [
+    "No exame artificial com esmalte fino e bem mais claro na vestibular, a tinta cobre o esmalte ate a borda externa, com teste que falha antes e sem piora nos outros dentes; no exame real, sagital 257 e axial 135 cobertos sem entrar no dente 21, e 3D sem fendas (teste do Luciano)"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T02:51:45+00:00",
+      "quem": "Conversa da rodada 2026-12-28 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
