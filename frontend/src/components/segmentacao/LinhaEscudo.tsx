@@ -114,6 +114,7 @@ export default function PainelDaLinhaEscudo({ linha, nome, nomeDoPlano, corteAxi
       {desenhando && <p role="status" className="rounded-lg bg-sky-700 px-2 py-1 font-semibold text-white">{t('escudo.comoDesenhar')}</p>}
       {escudo && !desenhando && (
         <>
+          {escudo.ligada && <p className="text-[11px] leading-snug text-slate-500">{t('escudo.ajustar')}</p>}
           <ul className="space-y-0.5" aria-label={t('escudo.planos')}>
             {PLANOS.map((plano) => {
               const tem = !!linhaDoPlano(escudo, plano)

@@ -3344,6 +3344,101 @@ describe('nos quadros da Estação', () => {
       await waitFor(() => expect(listas()).toBeGreaterThan(antes))
     })
 
+    // RDX-236, pedido do Luciano: "o escudo deve ser ajustado arrastando os cantos". A imagem do teste e espelhada
+    describe('ajustar arrastando', () => {
+      const QUADRADO: [number, number][] = [[0.2, 0.2], [0.6, 0.2], [0.6, 0.9], [0.2, 0.9]]
+      const alca = (plano: string, qual: string) => camadaDo(plano).parentElement!.querySelector(`[data-alca-do-escudo="${qual}"]`) as HTMLElement
+      const naTela = (plano: string) => document.querySelector(`[data-linha-escudo="${plano}"] g:last-of-type`)?.firstElementChild
+      const puxar = (el: HTMLElement, de: [number, number], ate: [number, number]) => {
+        fireEvent.pointerDown(el, { button: 0, pointerId: 1, ...nela(...de) })
+        fireEvent.pointerMove(el, { pointerId: 1, ...nela(...ate) })
+      }
+
+      it('o canto acompanha o mouse, e só grava ao soltar; o lado oposto não anda', async () => {
+        const s = await abrir([linha({ pontos: QUADRADO })])
+        await waitFor(() => expect(camadaDo('axial').parentElement!.querySelectorAll('[data-alca-do-escudo]')).toHaveLength(8))
+        // espelhada: o canto da direita na tela e o do comeco da imagem
+        expect(alca('axial', 'cimaDireita').getAttribute('aria-label')).toBe('Ajustar a linha escudo: canto de cima, à direita')
+        puxar(alca('axial', 'cimaDireita'), [18, 8], [8, 3])
+        expect(naTela('axial')?.getAttribute('points')).toBe('10,5 60,5 60,45 10,45')
+        expect(ocupado.current).toBe(true) // o corte nao muda no meio
+        expect(s.alteracoes()).toHaveLength(0)
+        fireEvent.pointerUp(alca('axial', 'cimaDireita'), { pointerId: 1 })
+        await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
+        expect(doMetodo(s, 'PUT')[0].corpo).toEqual({ nome: 'Dente', pessoal: true, ligada: true, pontos: [[0.1, 0.1], [0.6, 0.1], [0.6, 0.9], [0.1, 0.9]] })
+        expect(await screen.findByText('Linha escudo salva.')).toBeTruthy()
+        expect(naTela('axial')?.getAttribute('points')).toBe('10,5 60,5 60,45 10,45')
+        expect(ocupado.current).toBe(false)
+      })
+
+      it('no sagital, os lados de cima e de baixo mudam os cortes', async () => {
+        const s = await abrir([linha({ pontos: QUADRADO, corte_inicial: 10, corte_final: 29 })])
+        await waitFor(() => expect(alca('sagital', 'cima')).toBeTruthy())
+        puxar(alca('sagital', 'cima'), [40, 10], [40, 5])
+        fireEvent.pointerUp(alca('sagital', 'cima'), { pointerId: 1 })
+        await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
+        expect(doMetodo(s, 'PUT')[0].corpo).toEqual({ nome: 'Dente', pessoal: true, corte_final: 33 })
+      })
+
+      it('Esc no meio do arrasto, clique parado e toque interrompido não gravam nada', async () => {
+        const s = await abrir([linha({ pontos: QUADRADO })])
+        await waitFor(() => expect(alca('axial', 'cimaDireita')).toBeTruthy())
+        const antes = naTela('axial')?.getAttribute('points')
+        puxar(alca('axial', 'cimaDireita'), [18, 8], [8, 3])
+        fireEvent.keyDown(document.body, { key: 'Escape' })
+        expect(naTela('axial')?.getAttribute('points')).toBe(antes)
+        expect(ocupado.current).toBe(false)
+        fireEvent.pointerUp(alca('axial', 'cimaDireita'), { pointerId: 1 })
+        puxar(alca('axial', 'direita'), [18, 20], [18, 20])
+        fireEvent.pointerUp(alca('axial', 'direita'), { pointerId: 1 })
+        puxar(alca('axial', 'direita'), [18, 20], [8, 20])
+        fireEvent.pointerCancel(alca('axial', 'direita'), { pointerId: 1 })
+        expect(naTela('axial')?.getAttribute('points')).toBe(antes)
+        await act(async () => { await new Promise((ok) => setTimeout(ok, 50)) })
+        expect(s.alteracoes()).toHaveLength(0)
+      })
+
+      it('pelo teclado: as setas movem na direção da tela, Enter salva e Esc desiste', async () => {
+        const s = await abrir([linha({ pontos: QUADRADO })])
+        await waitFor(() => expect(alca('axial', 'direita')).toBeTruthy())
+        const el = alca('axial', 'direita')
+        act(() => el.focus())
+        fireEvent.keyDown(el, { key: 'ArrowRight' })
+        expect(naTela('axial')?.getAttribute('points')).toBe('19,10 60,10 60,45 19,45')
+        fireEvent.keyDown(el, { key: 'Escape' })
+        expect(naTela('axial')?.getAttribute('points')).toBe('20,10 60,10 60,45 20,45')
+        fireEvent.keyDown(el, { key: 'ArrowRight', shiftKey: true })
+        fireEvent.keyDown(el, { key: 'ArrowUp' }) // o lado nao anda para cima
+        expect(s.alteracoes()).toHaveLength(0)
+        fireEvent.keyDown(el, { key: 'Enter' })
+        await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
+        expect((doMetodo(s, 'PUT')[0].corpo as Linha).pontos).toEqual([[0.1, 0.2], [0.6, 0.2], [0.6, 0.9], [0.1, 0.9]])
+      })
+
+      it('sem linha ligada, desenhando ou medindo não há cantos; a falha deixa a mudança para tentar de novo', async () => {
+        const todas = () => document.querySelectorAll('[data-alca-do-escudo]').length
+        let cair = true
+        const linhas = [linha({ pontos: QUADRADO })]
+        const base = comLinhas(linhas)
+        const s = await abrir(linhas, [], { [`PUT ${BASE}/escudo`]: (p) => (cair ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : (base[`PUT ${BASE}/escudo`] as (q: typeof p) => { corpo: unknown })(p)) })
+        await waitFor(() => expect(todas()).toBeGreaterThan(8))
+        clicarEm('Desenhar ou refazer uma linha')
+        expect(todas()).toBe(0)
+        clicarEm('Cancelar o desenho')
+        puxar(alca('axial', 'cimaDireita'), [18, 8], [8, 3])
+        fireEvent.pointerUp(alca('axial', 'cimaDireita'), { pointerId: 1 })
+        expect(await screen.findByText(/A linha desenhada não foi salva/)).toBeTruthy()
+        cair = false
+        await waitFor(() => expect((screen.getByRole('group', { name: 'Linha escudo não salva' }).querySelector('button') as HTMLButtonElement).disabled).toBe(false))
+        fireEvent.click(screen.getByRole('group', { name: 'Linha escudo não salva' }).querySelector('button')!)
+        await waitFor(() => expect(naTela('axial')?.getAttribute('points')).toBe('10,5 60,5 60,45 10,45'))
+        await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Linha ligada' }) as HTMLInputElement).disabled).toBe(false))
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Linha ligada' }))
+        await waitFor(() => expect(todas()).toBe(0))
+        expect(doMetodo(s, 'PUT')).toHaveLength(3)
+      })
+    })
+
     it('cortes, ligar e desligar, e apagar a linha, só com o teclado', async () => {
       const usuario = userEvent.setup()
       const s = await abrir([linha()])

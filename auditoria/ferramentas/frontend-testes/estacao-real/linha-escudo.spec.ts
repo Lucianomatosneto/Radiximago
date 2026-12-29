@@ -158,3 +158,71 @@ test('a linha desenhada no sagital e depois no axial: o limite das duas aparece 
     expect(Math.max(...xs), `${p}: parou antes da linha`).toBeGreaterThanOrEqual(CENTRO + 1.05 * RAIO)
   }
 })
+
+// RDX-236, pedido do Luciano: "o escudo deve ser ajustado arrastando os cantos"
+test('arrastar os cantos ajusta a linha nos três planos, com zoom e com a janela menor', async ({ page }) => {
+  await abrirEstacao(page)
+  for (const p of PLANOS) await irParaCorte(page, p, CORTE_DA_ESFERA)
+  await page.locator('[data-modo="segmentar"]').click()
+  for (const p of PLANOS) await expect(page.locator(`[data-quadro-pintura="${p}"][data-corte="${CORTE_DA_ESFERA}"] [data-pintura]`)).toBeVisible()
+  await page.getByRole('button', { name: /^\+ Criar/ }).click()
+  await page.getByRole('button', { name: 'Desenhar a linha' }).click()
+  const e = await esfera(page, 'axial')
+  const cantos = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -0.95]].map(([x, y]): [number, number] => [e.x + x * 1.5 * e.raio, e.y + y * 1.5 * e.raio])
+  await page.mouse.move(...cantos[0])
+  await page.mouse.down()
+  for (const c of cantos.slice(1)) await page.mouse.move(...c, { steps: 10 })
+  await page.mouse.up()
+  await expect(page.getByText('Linha escudo salva.')).toBeVisible()
+
+  /** os quatro lados do limite, em raios a partir do meio da esfera, como estao na tela */
+  async function lados(p: P2d) {
+    const q = await esfera(page, p)
+    const r = await limite(page, p).evaluate((x) => { const b = x.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom] })
+    return r.map((v, i) => (v - (i % 2 ? q.y : q.x)) / q.raio)
+  }
+  /** cada quadrado fica encostado no canto dele, do lado de fora */
+  async function cantoNoLugar(p: P2d, qual: string, quando: string) {
+    await expect.poll(async () => {
+      const [a, l] = [(await page.locator(`[data-quadro-pintura="${p}"] [data-alca-do-escudo="${qual}"]`).boundingBox())!, await limite(page, p).evaluate((x) => { const b = x.getBoundingClientRect(); return { x: b.right, y: b.bottom } })]
+      return Math.max(Math.abs(a.x + a.width / 2 - l.x - 13), Math.abs(a.y + a.height / 2 - l.y - 13))
+    }, { message: `${p}, ${quando}: o canto saiu do lugar` }).toBeLessThan(4)
+  }
+  async function arrastar(p: P2d, qual: string, dx: number, dy: number) {
+    const [q, a] = [await esfera(page, p), (await page.locator(`[data-quadro-pintura="${p}"] [data-alca-do-escudo="${qual}"]`).boundingBox())!]
+    const gravou = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().endsWith('/escudo'))
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(a.x + a.width / 2 + dx * q.raio, a.y + a.height / 2 + dy * q.raio, { steps: 12 })
+    await page.mouse.up()
+    expect((await gravou).ok()).toBe(true)
+  }
+  const confere = (p: P2d, esperado: (number | null)[], quando: string) => expect.poll(async () => {
+    const l = await lados(p)
+    return Math.max(...esperado.map((v, i) => (v === null ? 0 : Math.abs(l[i] - v))))
+  }, { message: `${p}, ${quando}` }).toBeLessThan(0.15)
+
+  await confere('axial', [-1.5, -1.5, 1.5, 1.5], 'ao desenhar')
+  await cantoNoLugar('axial', 'baixoDireita', 'ao desenhar')
+  await foto(page, 'rdx-236-cantos')
+  await arrastar('axial', 'baixoDireita', 0.6, 0.4)
+  await confere('axial', [-1.5, -1.5, 2.1, 1.9], 'arrastado')
+  // o limite e um so: a largura nova aparece no coronal, e a nova altura do axial na largura do sagital
+  await confere('coronal', [-1.5, null, 2.1, null], 'depois do axial')
+  const sagital = await lados('sagital')
+  expect(Math.abs(sagital[2] - sagital[0] - 3.4)).toBeLessThan(0.2)
+
+  for (const p of PLANOS) await page.locator(`[data-plano="${p}"]`).getByRole('button', { name: /Aproximar|Mais zoom|Aumentar/ }).first().click()
+  await confere('axial', [-1.5, -1.5, 2.1, 1.9], 'com zoom')
+  await cantoNoLugar('axial', 'baixoDireita', 'com zoom')
+  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined))
+  await page.setViewportSize({ width: 1100, height: 820 })
+  await confere('axial', [-1.5, -1.5, 2.1, 1.9], 'com a janela menor')
+  await cantoNoLugar('axial', 'baixoDireita', 'com a janela menor')
+  await arrastar('axial', 'baixoDireita', -0.6, -0.4)
+  await confere('axial', [-1.5, -1.5, 1.5, 1.5], 'de volta')
+  await arrastar('coronal', 'direita', 0.3, 0)
+  await confere('coronal', [-1.5, null, 1.8, null], 'arrastado no coronal')
+  await confere('axial', [-1.5, -1.5, 1.8, 1.5], 'depois do coronal')
+  await foto(page, 'rdx-236-depois')
+})

@@ -37,6 +37,7 @@ import Estrutura3d from './Estrutura3d'
 import TrocarNome, { TAMANHO_DO_NOME } from './TrocarNome'
 import VersoesDaPintura from './VersoesDaPintura'
 import EstruturasApagadas from './EstruturasApagadas'
+import { useAlcasDoEscudo } from './AlcasDoEscudo'
 import PainelDaLinhaEscudo, { ContornoDoEscudo } from './LinhaEscudo'
 import { contadorDeLinhas, desenhoDe, linhaCortou, linhasMudaram, linhaTinhaCortado, useLinhaEscudo } from './useLinhaEscudo'
 import { criarSecoesGuardadas } from '../../lib/secoesDaPintura'
@@ -511,6 +512,17 @@ function PintorSegmentacaoImpl({
   /** pontos da tela por ponto da mascara */
   const porPonto = quadro ? noQuadro?.porPonto ?? 1 : tela && w ? (tela.largura * zoom) / w : 1
   const base = tela && area ? { x: (area.largura - tela.largura) / 2, y: (area.altura - tela.altura) / 2 } : { x: 0, y: 0 }
+  const telaOcupada = mudandoInteira || crescendo || propagando || !!quadro?.sementes3d?.gravando
+  // RDX-236: os cantos e os lados do limite, para arrastar
+  const alcas = useAlcasDoEscudo({
+    escudo: escudo.escudo, corteTc, largura: w, altura: h, area, gravar: escudo.gravar,
+    naTela: (x, y) => encaixe ? { x: encaixe.origem[0] + x * encaixe.x[0] + y * encaixe.y[0], y: encaixe.origem[1] + x * encaixe.x[1] + y * encaixe.y[1] }
+      : !quadro && tela ? { x: base.x + desloc.x + x * tela.largura * zoom, y: base.y + desloc.y + y * tela.altura * zoom } : null,
+    noCorte: (x, y) => { const p = naMascara(x, y); return p && { x: p.x / w, y: p.y / h } },
+    fora: medindo || escudo.desenhando || !!linhaNova || !!escudo.naoSalva || !!quadro?.trocando,
+    parado: carregando || telaOcupada,
+    prender: (sim) => { if (quadro) quadro.ocupado.current = sim },
+  })
 
   const escudosAgora = useRef(escudo.escudos)
   escudosAgora.current = escudo.escudos
@@ -1631,6 +1643,7 @@ function PintorSegmentacaoImpl({
       // com o mouse fora da imagem: na ficha, so desfazer e refazer; as outras teclas podem ser da
       // voz e da barra de salvar. Espaco (arrastar) so faz sentido sobre a imagem
       if (!quadro && !dentro.current && (ev.key === ' ' || !(pessoal || ((ev.ctrlKey || ev.metaKey) && /^[zy]$/i.test(ev.key))))) return
+      if (alvo?.closest?.('[data-alca-do-escudo]') && /^(Arrow.*|Enter| |Escape)$/.test(ev.key)) return // sao da alca (RDX-236)
       const tecla = ev.key.toLowerCase()
       const ctrl = ev.ctrlKey || ev.metaKey
       if (escudo.desenhando && ev.key === 'Escape') { // tambem com o botao apertado
@@ -1961,7 +1974,6 @@ function PintorSegmentacaoImpl({
   const dentesOrdenados = [...dentesFicha, ...TODOS_OS_DENTES.filter((d) => !dentesFicha.includes(d))]
   const ativo = segs.find((s) => s.id === ativoId) ?? null
   /** gravando, ou no meio de uma conta: nada muda ate acabar */
-  const telaOcupada = mudandoInteira || crescendo || propagando || !!quadro?.sementes3d?.gravando
   /** RDX-217: so tem a linha escudo. A linha nao guarda o dente nem a cor: o dente vem do nome sugerido */
   const soComLinha = planoTc ? escudo.escudos.filter((e) => !gruposTc.some((g) => g.chave === chaveDaEstrutura(e.nome))) : []
   const denteDoNome = (nome: string) => TODOS_OS_DENTES.find((d) => chaveDaEstrutura(nomeSugerido('dente', d)) === chaveDaEstrutura(nome)) ?? null
@@ -2122,7 +2134,7 @@ function PintorSegmentacaoImpl({
             {corteTc && !escondendo && quadro?.sementes3d?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto, comPontos: em3d && ferramenta === 'sementes' })}
             {corteTc && !escondendo && ferramenta === 'dente' && quadro?.dente?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto })}
             {corteTc && (linhaNova || escudo.escudo || desenhoDe(escudo.naoSalva, corteTc.plano)) && (
-              <ContornoDoEscudo escudo={escudo.escudo} desenho={linhaNova} naoSalva={desenhoDe(escudo.naoSalva, corteTc.plano)} plano={corteTc.plano} corte={corteTc.corte} largura={w} altura={h} porPonto={porPonto} />
+              <ContornoDoEscudo escudo={alcas.escudo} desenho={linhaNova} naoSalva={desenhoDe(escudo.naoSalva, corteTc.plano)} plano={corteTc.plano} corte={corteTc.corte} largura={w} altura={h} porPonto={porPonto} />
             )}
             {ferramenta === 'pontos' && pontos.length > 0 && tela && (
               <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
@@ -2210,6 +2222,7 @@ function PintorSegmentacaoImpl({
             )}
           </div>
         )}
+        {alcas.alcas}
         {/* contorno do pincel (tamanho em pixels da tela) */}
         {ativo && cursor && usaPincel && !medindo && !escudo.desenhando && !arrasto.current && (
           <div

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { bordaDaMascara, faixasNoCorte, linhaDoDesenho, linhaEmVolta, segurarRegiao, tuboNaCaixa, tuboNoCorte, type PlanoDoCorte, type PontoDaLinha, type Tubo } from '../../../../frontend/src/lib/linhaEscudo'
+import { ajustarLimite, bordaDaMascara, faixasNoCorte, INTEIRA, limiteNoCorte, linhaDoDesenho, linhaEmVolta, segurarRegiao, tuboNaCaixa, tuboNoCorte, type Limite, type PlanoDoCorte, type PontoDaLinha, type Tubo } from '../../../../frontend/src/lib/linhaEscudo'
 import { caixaDosPontos, crescer3d } from '../../../../frontend/src/lib/sementes3d'
 import { arcada, DENTES, EXAME, MM, pontosDoRelatorio, recortar } from './apoio-arcada-sintetica'
 
@@ -127,4 +127,57 @@ describe('linha escudo', () => {
       expect(com).toBeGreaterThan(sem)
     }
   }, 60_000)
+})
+
+// RDX-236, pedido do Luciano: "o escudo deve ser ajustado arrastando os cantos"
+describe('ajustar o limite arrastando', () => {
+  const EX = { colunas: 100, linhas: 80, cortes: 50 }
+  const caixa = (x0: number, y0: number, x1: number, y1: number): PontoDaLinha[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+  const tubo = (mais: Partial<Tubo> = {}): Tubo => ({ pontos: caixa(0.2, 0.25, 0.6, 0.75), corte_inicial: 10, corte_final: 39, ...EX, ...mais })
+  const tamanho = (p: PlanoDoCorte): [number, number] => [p === 'sagital' ? EX.linhas : EX.colunas, p === 'axial' ? EX.linhas : EX.cortes]
+  const limite = (t: Tubo, p: PlanoDoCorte, corte: number) => limiteNoCorte(tuboNoCorte(t, p, corte, ...tamanho(p)), ...tamanho(p))!
+  const perto = (a: Limite, b: Limite, folga = 2.01 / 80) => { for (const k of ['x0', 'y0', 'x1', 'y1'] as const) expect(Math.abs(a[k] - b[k]), k).toBeLessThanOrEqual(folga) }
+  const obliqua: PontoDaLinha[] = [[0.3, 0.1], [0.5, 0.1], [0.7, 0.9], [0.5, 0.9]]
+  const exames: [string, Tubo][] = [
+    ['so axial', tubo()],
+    ['axial e sagital inclinada', tubo({ sagital: obliqua, corte_inicial: 0, corte_final: 49 })],
+    ['as tres', tubo({ sagital: caixa(0.3, 0.2, 0.7, 0.8), coronal: caixa(0.25, 0.3, 0.5, 0.7) })],
+    ['so coronal', tubo({ pontos: INTEIRA, coronal: caixa(0.25, 0.3, 0.5, 0.7), corte_inicial: 0, corte_final: 49 })],
+  ]
+  const PLANOS: [PlanoDoCorte, number][] = [['axial', 25], ['sagital', 40], ['coronal', 40]]
+  it.each(exames.flatMap(([nome, t]) => PLANOS.map(([p, c]) => [nome, p, c, t] as const)))('%s, no %s: o canto fica onde foi solto, e o lado oposto não anda', (_n, plano, corte, t) => {
+    const de = limite(t, plano, corte)
+    for (const [dx, dy] of [[0.08, 0.1], [-0.06, -0.08]]) {
+      const cedo = { ...de, x0: Math.max(0, de.x0 + dx), y0: Math.max(0, de.y0 + dy) }
+      perto(limite({ ...t, ...ajustarLimite(t, plano, de, cedo) }, plano, corte), cedo)
+      const tarde = { ...de, x1: Math.min(1, de.x1 + dx), y1: Math.min(1, de.y1 + dy) }
+      perto(limite({ ...t, ...ajustarLimite(t, plano, de, tarde) }, plano, corte), tarde)
+    }
+  })
+  it('só manda o que mudou, e a linha que não existe não nasce sem precisar', () => {
+    const t = tubo()
+    const de = limite(t, 'axial', 25)
+    expect(ajustarLimite(t, 'axial', de, de)).toEqual({})
+    expect(Object.keys(ajustarLimite(t, 'axial', de, { ...de, x0: 0.1 }))).toEqual(['pontos'])
+    const s = limite(t, 'sagital', 40)
+    expect(ajustarLimite(t, 'sagital', s, { ...s, y0: s.y0 + 0.1 })).toEqual({ corte_final: 34 })
+    expect(ajustarLimite(t, 'sagital', s, { ...s, y1: s.y1 + 0.1 })).toEqual({ corte_inicial: 5 })
+    const [, soCoronal] = exames[3]
+    const c = limite(soCoronal, 'coronal', 40)
+    expect(Object.keys(ajustarLimite(soCoronal, 'coronal', c, { ...c, x0: 0.1, y0: 0.1 }))).toEqual(['coronal'])
+    const a = limite(soCoronal, 'axial', 25) // de cima a baixo nada segura: ali nasce a do axial
+    expect(Object.keys(ajustarLimite(soCoronal, 'axial', a, { ...a, y0: 0.2 }))).toEqual(['pontos'])
+  })
+  it('arrastado além do outro lado ou da imagem, ainda sobra área, e os pontos são válidos', () => {
+    for (const [, t] of exames) for (const [plano, corte] of PLANOS) {
+      const de = limite(t, plano, corte)
+      for (const para of [{ ...de, x0: de.x1 + 0.3, y0: de.y1 + 0.3 }, { ...de, x1: de.x0 - 0.3, y1: -1 }, { x0: -1, y0: -1, x1: 2, y1: 2 }]) {
+        const novo = { ...t, ...ajustarLimite(t, plano, de, para) }
+        for (const v of [novo.pontos, novo.sagital, novo.coronal].flatMap((l) => l ?? []).flat()) expect(v >= 0 && v <= 1).toBe(true)
+        expect(novo.corte_inicial >= 0 && novo.corte_inicial <= novo.corte_final && novo.corte_final < EX.cortes).toBe(true)
+        const tudo = tuboNaCaixa(novo, novo, { coluna: 0, linha: 0, corte: 0, ...EX })
+        expect(tudo.includes(1), `${plano} ${JSON.stringify(para)}`).toBe(true)
+      }
+    }
+  })
 })
