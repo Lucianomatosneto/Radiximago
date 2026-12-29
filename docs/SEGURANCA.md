@@ -358,7 +358,7 @@ Testes: `tests/test_anonimizacao_regras.py`. Teste de ponta a ponta com Orthanc 
 - **three 0.187** (animação 3D da tela de login): conferida no Chrome;
 - **FastAPI 0.143 → 0.165** (com o opentelemetry-api fixo em 1.45.x): suíte completa passou; **vtk.js** passa a ser ignorado pelo Dependabot (é a versão exata que o cornerstone pede);
 - **dependem de teste no Docker** (ficam abertas): faster-whisper/tokenizers/huggingface-hub (voz), Orthanc (digest novo) e OHIF 3.13.
-- **29/12/2026 (RDX-238):** `semver` 7.8.5 → 7.8.6 (média; só o `sharp`, que ajusta imagens no servidor das telas, a usa). **Pillow 13.0.0, CVE-2026-137940 (média), sem versão corrigida:** a falha está no ImageMath, que o Rádix não usa; `tests/test_dependencias_com_aviso.py` reprova quem passar a usar. Prazo: conferir a cada mês se saiu a correção e atualizar em até 90 dias depois dela.
+- **29/12/2026 (RDX-238):** `semver` 7.8.5 → 7.8.6 (média; só o `sharp`, que ajusta imagens no servidor das telas, a usa). **Pillow 13.0.0, CVE-2026-137940 (média), sem versão corrigida:** a falha está no ImageMath, que o Rádix não usa; `tests/test_dependencias_com_aviso.py` reprova quem passar a usar. A exceção em `auditoria/config/excecoes_seguranca.json` vence em **21/01/2027**: sem correção até lá, a verificação "seguranca" volta a reprovar, e a exceção precisa ser revista. Prazo: conferir a cada mês se saiu a correção e atualizar em até 90 dias depois dela.
 
 
 

@@ -103,19 +103,33 @@ def senha_smtp() -> str:
     return "".join((settings.SMTP_PASSWORD or "").split())
 
 
+class EmailSemCriptografia(smtplib.SMTPException):
+    """A configuracao mandaria e-mail para fora sem criptografia."""
+
+
+def no_proprio_computador(host: str) -> bool:
+    """localhost, ou o nome de um container (sem ponto: nao existe na internet; numero sozinho e um IP disfarcado)."""
+    return host in ("127.0.0.1", "::1") or ("." not in host and ":" not in host and not host[:1].isdigit())
+
+
 def abrir_conexao_smtp(timeout: int = 15) -> smtplib.SMTP:
     """Conecta ao servidor de e-mail.
     - porta 465: conexao ja criptografada desde o inicio (SMTP_SSL) - util
       quando antivirus/firewall do computador interrompe o STARTTLS da 587;
-    - outras portas (587): conexao comum + STARTTLS (SMTP_USE_TLS)."""
+    - outras portas (587): conexao comum + STARTTLS (SMTP_USE_TLS);
+    - sem criptografia, so a caixa falsa da avaliacao, no proprio computador
+      (docs/AVALIACAO_LOCAL.md). Para fora, a senha e o e-mail iriam abertos."""
     if settings.SMTP_PORT == 465:
         return smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=timeout)
+    if not settings.SMTP_USE_TLS:
+        if not no_proprio_computador(settings.SMTP_HOST):
+            raise EmailSemCriptografia("SMTP_USE_TLS=false so vale para a caixa de teste local. Use SMTP_USE_TLS=true.")
+        return smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=timeout)  # NOSONAR: nao sai do computador
     servidor = smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=timeout)
     try:
         servidor.ehlo()
-        if settings.SMTP_USE_TLS:
-            servidor.starttls()
-            servidor.ehlo()
+        servidor.starttls()
+        servidor.ehlo()
     except Exception:
         servidor.close()
         raise

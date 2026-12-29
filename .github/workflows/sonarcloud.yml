@@ -20,7 +20,7 @@ permissions:
 jobs:
   sonar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60 # testes do servidor e das telas em seguida: em 28/12 parou nos 20 (RDX-239)
     services:
       postgres:
         image: postgres:16

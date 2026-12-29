@@ -143,7 +143,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     setErro(false)
     const area = areaRef.current
     if (!area) return
-    ;(async () => {
+    void (async () => {
       try {
         let confirmada: boolean | null | undefined
         const ids = await carregarPilha2d(estudo, serie, (info) => {

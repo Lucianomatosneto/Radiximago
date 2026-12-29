@@ -9,7 +9,7 @@
 // Usado no Vocabulario controlado, nas Ligacoes com o DeCS e (versao
 // compacta) na lista de achados da ficha da curadoria.
 
-import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { IDIOMAS_SITE } from '../../lib/termosPorIdioma'
 
@@ -93,7 +93,14 @@ export default function NavegadorDescritores({
 }) {
   const t = useTranslations('NavegadorDescritores')
   const tComum = useTranslations('Comum')
-  function teclas(e: KeyboardEvent<HTMLDivElement>) {
+  const caixa = useRef<HTMLDivElement>(null)
+  // na caixa inteira: as setas valem com o foco em qualquer botao daqui de dentro
+  useEffect(() => {
+    const el = caixa.current
+    el?.addEventListener('keydown', teclas)
+    return () => el?.removeEventListener('keydown', teclas)
+  })
+  function teclas(e: KeyboardEvent) {
     if (emCaixaDeTexto(e.target)) return
     if (e.key === 'ArrowLeft' && posicao > 0) {
       e.preventDefault()
@@ -105,7 +112,7 @@ export default function NavegadorDescritores({
     }
   }
   return (
-    <div className="space-y-3" onKeyDown={teclas} data-teste="navegador-descritores">
+    <div ref={caixa} className="space-y-3" data-teste="navegador-descritores">
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"

@@ -225,6 +225,7 @@ function SeletorTipo({
             abrirParaCima ? 'bottom-full mb-1' : 'top-full mt-1'
           }`}
           role="listbox"
+          tabIndex={-1} // o foco fica na caixa de texto; as setas andam na lista
           data-teste="opcoes-achado"
           // clicar dentro da caixa (setas, globo) nao fecha a lista
           onMouseDown={(e) => {
