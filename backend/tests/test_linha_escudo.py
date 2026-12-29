@@ -444,6 +444,39 @@ def test_publicar_leva_a_linha_e_respeita_a_da_ficha(exame, client):
     assert publicar().status_code == 201 and exame.escudos(pessoal=False) == []  # a ficha ja tinha a estrutura, sem linha
 
 
+def test_publicar_leva_a_linha_dos_tres_planos(exame, client):
+    """RDX-211"""
+    if not exame.pessoal:
+        pytest.skip("publica-se a partir da area pessoal")
+    outros = {"sagital": [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]], "coronal": [[0.2, 0.1], [0.8, 0.1], [0.8, 0.9], [0.2, 0.9]]}
+    exame.pintar(15)
+    assert exame.escudo(**outros).status_code == 200
+    assert client.post(f"{exame.url}/publicar", json={"nome": "Dente 45"}, headers=exame.cabecalho).status_code == 201
+    [e] = exame.escudos(pessoal=False)
+    assert {p: e[p] for p in ("pontos", "sagital", "coronal")} == {"pontos": QUADRADO, **outros}
+
+
+def test_cada_janela_muda_so_o_que_mandou(exame, client):
+    """RDX-211: antes, a segunda janela tirava a linha que a primeira tinha desenhado noutro plano."""
+    def mandar(**mudou):
+        return client.put(f"{exame.base}/escudo", headers=exame.cabecalho, json={"nome": "Dente 45", "pessoal": exame.pessoal, **mudou})
+    lado = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]]
+    assert mandar(corte_inicial=5).status_code == 404  # sem linha, mudar os cortes nao cria uma
+    assert exame.escudos() == []
+    nova = mandar(sagital=lado).json()  # comeca pelo sagital: sem limite no axial, do primeiro ao ultimo corte
+    assert (nova["pontos"], nova["corte_inicial"], nova["corte_final"], nova["ligada"]) == ([[0, 0], [1, 0], [1, 1], [0, 1]], 0, 29, True)
+    mandar(pontos=QUADRADO, corte_final=20)
+    mandar(ligada=False)
+    e = mandar(coronal=lado, corte_inicial=3).json()
+    assert {k: e[k] for k in ("pontos", "sagital", "coronal", "corte_inicial", "corte_final", "ligada")} == {
+        "pontos": QUADRADO, "sagital": lado, "coronal": lado, "corte_inicial": 3, "corte_final": 20, "ligada": False}
+    e = mandar(sagital=None, corte_final=None).json()  # nulo tira, e o corte final nulo e o ultimo
+    assert (e["sagital"], e["coronal"], e["corte_final"]) == (None, lado, 29)
+    assert mandar(corte_final=2).status_code == 422  # antes do inicial que ja valia
+    assert mandar(corte_inicial=30).status_code == 422
+    assert exame.escudos()[0]["corte_inicial"] == 3
+
+
 # ------------------------------------------------------------------- quem pode
 def test_quem_pode(exame, client, criar_usuario):
     exame.pintar(5)
