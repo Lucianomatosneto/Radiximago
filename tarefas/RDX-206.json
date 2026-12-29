@@ -5,18 +5,18 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "bloqueada",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Nos exames artificiais, ponto 4 voxels para dentro muda a area da raiz em no maximo 15%; esmalte da coroa do molar inteiro acima dos lados; sem piora nos MINIMO atuais; no exame real, 90% ou mais nos cortes 137, 142, 146 e 150 do dente 11"
   ],
   "responsavel": "Conversa viva 2026-12-28",
   "reservada_em": null,
-  "tentativas": 1,
+  "tentativas": 0,
   "autorizacao": "28/12/2026, a noite: 'pode', em resposta a: posso fazer a quarta tentativa na precisao do Dente rapido, para sair na versao seguinte?",
   "pr": 788,
   "evidencias": [],
-  "proxima_acao": "Luciano decide se libera a 4a tentativa; PR 788 fica aberto, ramo tarefa/rdx-206-borda-guia",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-28T15:58:12+00:00",
@@ -52,6 +52,11 @@
       "quando": "2026-12-29T02:08:42+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "registrou a autorizacao: 28/12/2026, a noite: 'pode', em resposta a: posso fazer a quarta tentativa na precisao do Dente rapido, para sair na versao seguinte?"
+    },
+    {
+      "quando": "2026-12-29T02:08:44+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "planejada: Luciano liberou a 4a tentativa em 28/12"
     }
   ]
 }
