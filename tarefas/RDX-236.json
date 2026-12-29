@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Nos tres quadros, arrastar um canto muda a linha e grava ao soltar; com zoom e janela redimensionada a alca fica no lugar; o Dente rapido refaz com a linha nova; teste no motor de imagem real"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Conversa viva 2026-12-28",
+  "reservada_em": "2026-12-29T13:33:14+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-29T13:33:12+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "planejada: Pedido do Luciano: primeira depois da RDX-229"
+    },
+    {
+      "quando": "2026-12-29T13:33:14+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
