@@ -1061,7 +1061,7 @@ describe('duas áreas de pintura: a pessoal e a da ficha (RDX-060)', () => {
     await abrir()
     const area = screen.getByRole('region', { name: 'Área de pintura' })
     expect((await screen.findByRole('note')).textContent).toBe('Você também tem 3 estruturas na sua área pessoal deste exame. Elas não aparecem aqui.')
-    expect(area.textContent).toContain('Ficha nº 1. Você está pintando na ficha do exame.')
+    expect(area.textContent).toContain('Ficha nº 1 · imagem nº 55. Você está pintando na ficha do exame.')
     expect(gravacoes(s)).toEqual([]) // nada copiado nem publicado sozinho
   })
 

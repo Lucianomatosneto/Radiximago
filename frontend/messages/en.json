@@ -951,6 +951,7 @@
     "identificadores": {
       "titulo": "Image identification",
       "numero": "Image no.",
+      "ficha": "Record no.",
       "id": "ID",
       "botaoCopiar": "Copy",
       "copiado": "Copied ✓",
@@ -2866,7 +2867,7 @@
   "Segmentacao": {
     "area": {
       "titulo": "Painting area",
-      "fichaNumero": "Record no. {numero}.",
+      "fichaNumero": "Record no. {numero} · image no. {imagem}.",
       "naPessoal": "You are painting in your personal area, which only you can see.",
       "naFicha": "You are painting in the exam record.",
       "temNaFicha": "{n, plural, one {This exam’s record also has 1 structure painted in Curation. It is not shown here.} other {This exam’s record also has # structures painted in Curation. They are not shown here.}}",
@@ -5360,6 +5361,7 @@
       "voltarDica": "Go back to the previous layout. Nothing you have open is lost.",
       "ficha": "Record",
       "semFicha": "This exam was opened without a record. To paint and view structures, open the exam from search or curation.",
+      "esperaVolume": "The painting tools appear here when the volume finishes loading. You can already look at the slices.",
       "naoCalibradoDica": "The scale of this exam has not been checked yet. Values in millimeters are approximate.",
       "situacao": "{plano} · slice {n}/{total} · zoom {zoom}%",
       "ver": {

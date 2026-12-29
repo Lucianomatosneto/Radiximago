@@ -2553,6 +2553,33 @@ it('RDX-038: seis modos na ordem do trabalho; cada um volta na seção em que fi
   }
 })
 
+it('RDX-222: enquanto o volume carrega, Segmentar diz o que o painel espera; se a carga falha, só o erro', async () => {
+  window.localStorage.setItem(NOVA, '1')
+  const espera = () => document.querySelector('[data-espera-volume]')?.textContent
+  try {
+    await abrir({ curationId: 7, orthancReferenceId: 3, painelFicha: <p>ficha aqui</p> })
+    fireEvent.click(modo('Segmentar'))
+    expect(espera()).toBe('As ferramentas de pintura aparecem aqui quando o volume terminar de carregar. Os cortes já podem ser vistos.Carregando o volume… 0%')
+    await volumeChegou({ carregado: false, progresso: 40 })
+    expect(espera()).toContain('Carregando o volume… 40%')
+    // nos outros modos, o painel tem o que mostrar
+    fireEvent.click(modo('Ver'))
+    expect(espera()).toBeUndefined()
+    fireEvent.click(modo('Segmentar'))
+    await volumeChegou()
+    expect(espera()).toBeUndefined()
+    cleanup()
+
+    motor.abrir.mockRejectedValueOnce(new Error('rede'))
+    await abrir({ curationId: 7, orthancReferenceId: 3 })
+    fireEvent.click(modo('Segmentar'))
+    await screen.findByText(/Não foi possível carregar as imagens/)
+    expect(espera()).toBeUndefined()
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})
+
 it('RDX-038: Segmentar sem ficha explica o que falta, e voltar à tela anterior não deixa o painel vazio', async () => {
   window.localStorage.setItem(NOVA, '1')
   try {

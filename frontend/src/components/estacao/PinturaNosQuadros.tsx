@@ -201,7 +201,7 @@ export default function PinturaNosQuadros({ ligada, serie, refId, curationId, el
   }
   // `dark`: a Estacao e sempre escura, mesmo com o Radix no tema claro
   return (
-    <div className="dark p-3">
+    <div className="dark wrap-anywhere p-2">
       {visiveis.length === 0 && <p role="status" className="text-xs text-slate-300">{t('quadros.semPlano')}</p>}
       {espesso && <p role="note" className="mb-2 rounded-lg border border-amber-300/40 bg-amber-300/10 px-2 py-1 text-[11px] text-amber-100">{t('quadros.espesso')}</p>}
       <div ref={setPainel} data-painel-pintura />

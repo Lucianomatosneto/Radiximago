@@ -2652,6 +2652,13 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
           {/* 05/12/2026 (Documento Mestre 5.3): estruturas pintadas pelo curador
               dentro do 3D, no lugar certo do volume */}
           {novaTela && !(temPintura && podeWorkstation) && <div className="p-3 empty:hidden">{botaoPintura}</div>}
+          {/* a carga leva ate 1 minuto, e sem isto o painel ficava vazio, sem dizer por que (RDX-222) */}
+          {segmentando && !volume?.carregado && !erro && (
+            <div className="space-y-1 p-3 text-xs leading-relaxed text-slate-300" data-espera-volume>
+              <p role="status">{t('modos.esperaVolume')}</p>
+              <p className="font-semibold text-white">{t('carregandoVolume', { pct: volume?.progresso ?? 0 })}</p>
+            </div>
+          )}
           {temPintura && podeWorkstation && (
             <PinturaNosQuadros key={serie} ligada={segmentando && Boolean(volume?.carregado)} serie={serie} refId={refEfetivo as number} curationId={curationId as number}
               elementos={elementos} visiveis={quadrosDePintar} cortes={cortesNaTela} ativo={ativo} cena={cenaAtual} mostra={volume?.mostra} espesso={espessura > 0}

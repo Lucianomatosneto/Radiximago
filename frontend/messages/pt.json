@@ -951,6 +951,7 @@
     "identificadores": {
       "titulo": "Identificação da imagem",
       "numero": "Nº da imagem",
+      "ficha": "Nº da ficha",
       "id": "ID",
       "botaoCopiar": "Copiar",
       "copiado": "Copiado ✓",
@@ -2866,7 +2867,7 @@
   "Segmentacao": {
     "area": {
       "titulo": "Área de pintura",
-      "fichaNumero": "Ficha nº {numero}.",
+      "fichaNumero": "Ficha nº {numero} · imagem nº {imagem}.",
       "naPessoal": "Você está pintando na sua área pessoal, que só você vê.",
       "naFicha": "Você está pintando na ficha do exame.",
       "temNaFicha": "{n, plural, one {A ficha deste exame também tem 1 estrutura pintada na Curadoria. Ela não aparece aqui.} other {A ficha deste exame também tem # estruturas pintadas na Curadoria. Elas não aparecem aqui.}}",
@@ -5360,6 +5361,7 @@
       "voltarDica": "Voltar à tela anterior. Nada do que está aberto se perde.",
       "ficha": "Ficha",
       "semFicha": "Este exame foi aberto sem ficha. Para pintar e ver estruturas, abra o exame pela pesquisa ou pela curadoria.",
+      "esperaVolume": "As ferramentas de pintura aparecem aqui quando o volume terminar de carregar. Os cortes já podem ser vistos.",
       "naoCalibradoDica": "A escala deste exame ainda não foi conferida. Os valores em milímetros são aproximados.",
       "situacao": "{plano} · corte {n}/{total} · zoom {zoom}%",
       "ver": {
