@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Toda estrutura com linha salva aparece na lista, marcada como sem tinta, com Pintar e a lixeira; teste que falha antes"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 796,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-29T06:06:43+00:00",
       "quem": "Rodada Radix 2026-12-29 01h",
       "o_que": "em_testes: Ramo tarefa/rdx-217-estrutura-so-com-linha leva tambem RDX-218, 219 e 220, todas do teste da 214. Codigo e testes prontos. Proxima acao: PR e revisao separada"
+    },
+    {
+      "quando": "2026-12-29T06:07:12+00:00",
+      "quem": "Rodada Radix 2026-12-29 01h",
+      "o_que": "em_revisao: PR 796 aberto; revisao separada pedida"
     }
   ]
 }
