@@ -1,0 +1,27 @@
+{
+  "id": "RDX-226",
+  "titulo": "Tinta ao trocar de corte: ajustes menores da revisao do PR 795",
+  "descricao": "Tres achados baixos da revisao: (1) falta teste para mascara confirmada mais velha que a lista, em tintaConhecida; (2) corte apagado ha pouco conta como tinta, e o aviso devido nao aparece ate a carga seguinte; (3) sem as secoes, corte onde so uma estrutura escondida tem pintura faz avisar a toa. Sugestoes: pular s.pixels === 0 quando a mascara confirmada e a da lista; contar so as estruturas visiveis em nadaAqui.",
+  "prioridade": "P4",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Os tres casos com teste que falha antes"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T05:42:50+00:00",
+      "quem": "Rodada Radix 2026-12-29 01h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
