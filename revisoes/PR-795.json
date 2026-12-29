@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 795,
+    "sha": "589a93c6d1021b8bff0719481eca6a6bdbaba4f1",
+    "autor": "Rodada Radix 2026-12-29 01h",
+    "revisor": "Agente revisor separado (PR 795)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Repetiu no motor real a sonda do reenvio (1a gravacao 503, reenvio automatico, volta ao corte com a lista atrasada 700 ms): passagem e pintor mostram a mascara nova; antes, a velha. tinta-na-troca passa: tinta e linha antes de o pintor abrir, nenhuma de outro corte, aviso contado desde a troca.",
+      "arquitetura": "A correcao fica em tintaConhecida (lib/pinturaNoQuadro.ts), usada pela TintaDePassagem e pelo pintor, e reaproveita ultimaConfirmada com a regra que salvar() ja segue.",
+      "seguranca": "O dono da mascara confirmada e o usuario, a ficha e a camada da sessao que carregou a lista. Em test_nivel2_verificacoes.py so mudou o arquivo onde a constante e procurada; provou que o teste ainda falha com chave nova gravada no pintor e com outro valor na opacidade.",
+      "desempenho": "Uma consulta em memoria por pintura do corte aberto, sem pedido de rede novo. Tempo nao medido de novo; o custo da linha de 3 planos vai para tarefa propria.",
+      "qualidade": "Leu os casos de mascara mais velha que a lista, troca de nome, apagar, voltar versao, lote e recuperacao. tsc sem erros.",
+      "testes": "Sem a mascara confirmada falha so o teste do reenvio; sem nadaAqui, so o do aviso a toa. Na base, tinta-na-troca falhou 10 de 10 (versao anterior do PR). Passou 2 vezes seguidas com a maquina sobrecarregada.",
+      "regressoes": "295 testes de tela dos 3 arquivos e 11 de 11 na bancada (linha-escudo, pintura-continua, troca-de-corte, tinta-na-troca e sonda). Radiografia e tela separada nao usam tintaConhecida."
+    },
+    "achados": [
+      "Baixa: falta teste para mascara confirmada mais velha que a lista (o codigo esta certo)",
+      "Baixa: corte apagado ha pouco pode ficar sem o aviso ate a carga seguinte",
+      "Baixa: aviso a toa quando o corte so tem estrutura escondida, sem as secoes",
+      "Media, anterior ao PR: opacidade.spec.ts:109 falha ao acaso (RDX-224)"
+    ],
+    "quando": "2026-12-29T05:42:48+00:00"
+  }
+]
