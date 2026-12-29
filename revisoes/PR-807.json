@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 807,
+    "sha": "3fd6da9d6bc1187abbb1004ce98716779cb2856b",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 807)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "O diff trata só dos dois apontamentos (email.py 127 e 128; PreviaDaTinta.tsx:31), com um teste para cada; os dois são alarmes falsos: o STARTTLS vem logo após a conexão e o canvas não recebe foco nem toque.",
+      "arquitetura": "O span com aria-hidden em volta do canvas repete o padrão de SecaoPintada.tsx:40, sem componente ou dependência nova.",
+      "seguranca": "Em email.py só mudaram comentários; se o STARTTLS falhar, a conexão fecha antes do login; a dispensa agora vale só para a S5332.",
+      "desempenho": "Um span sem estilo a mais por prévia de tinta; nenhuma consulta, imagem ou redesenho novo no código lido.",
+      "qualidade": "Li o NoSonarInfoParser do sonar-python e apliquei a expressão dele: a forma nova é aceita com a regra S5332, e a antiga, com dois-pontos, não é reconhecida.",
+      "testes": "Executei no commit exato: test_smtp_conexao 12 passaram; tinta-de-passagem e pintor-segmentacao 227 passaram; tsc sem erro. Com o código da base, falharam só os dois testes novos.",
+      "regressoes": "Os dois usos ficam em div absolute que não é flex nem grid; seletores por descendente; em página mínima no Chromium, posição e pixels idênticos em 3 zooms."
+    },
+    "achados": [
+      "Não verificado: se os apontamentos somem; o SonarCloud só analisa depois da integração.",
+      "Não verificado: o código do SonarJS para a S6825; avaliação pela regra equivalente do eslint.",
+      "Não executei a bancada com motor real nem a suíte completa do servidor.",
+      "Menor: o teste da dispensa fixa em 2 o número de dispensas em email.py."
+    ],
+    "quando": "2026-12-29T23:22:02+00:00"
+  }
+]
