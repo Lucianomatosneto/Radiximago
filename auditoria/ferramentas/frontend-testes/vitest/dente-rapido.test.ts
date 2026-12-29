@@ -193,7 +193,8 @@ describe('dente rápido na boca sintética', () => {
       const [semNumero, r] = [{ ...marcas, dente: undefined }, marcas].map((m) => calcularDente(pedidoDe(b, m)))
       const caso = `osso ${osso}, espessura ${espessura}`
       expect(dice(b, r), caso).toBeGreaterThanOrEqual(minimo)
-      expect(dice(b, r), caso).toBeGreaterThan(dice(b, semNumero))
+      // com borda na imagem, a raiz e medida nela (RDX-229) e o numero quase nao pesa; sem borda, ele melhora
+      expect(dice(b, r), caso).toBeGreaterThan(dice(b, semNumero) - (osso === 'comum' ? 0.01 : 0))
     }
   }, 120_000)
   it('o número só muda a conta dos incisivos de baixo', () => {
