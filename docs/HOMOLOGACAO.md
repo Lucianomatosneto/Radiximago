@@ -42,6 +42,8 @@ No PowerShell, na pasta do Radix:
    .\scripts\homologacao.ps1 desligar
    ```
 
+Se a internet cair no meio, rode o mesmo comando de novo: ele continua de onde parou.
+
 Outros comandos: `estado` mostra o que está ligado e quanta memória usa; `apagar` limpa os dados de ensaio, depois de pedir a palavra APAGAR.
 
 ## Roteiro mínimo antes de publicar
@@ -60,6 +62,7 @@ Outros comandos: `estado` mostra o que está ligado e quanta memória usa; `apag
 ## Limites
 
 - O computador precisa de memória para as duas ao mesmo tempo. Se o site no ar ficar lento, desligue a homologação.
+- Ela ocupa espaço em disco, no mesmo Docker do site. Disco cheio também pararia o site: confira se há pelo menos 20 GB livres antes da primeira vez (folga escolhida por precaução, não medida) e use `apagar` quando não for mais usar.
 - A tomografia inventada é pequena (80 cortes). Ela não mostra lentidão de exame grande, nem se a pintura acerta um dente de verdade.
 - O endereço é `localhost`, sem `https` nem o túnel da internet. Problema que só aparece pela internet não aparece ali.
 - Os termos do DeCS não são carregados.
@@ -68,6 +71,6 @@ Outros comandos: `estado` mostra o que está ligado e quanta memória usa; `apag
 ## Como a separação é garantida
 
 - `docker-compose.homologacao.yml` usa os mesmos serviços da produção, com outro nome de projeto, outros nomes, portas e volumes. `backend/tests/test_homologacao.py` compara as duas montagens e reprova qualquer coisa dividida.
-- `scripts/homologacao.ps1` só age numa pasta que ele mesmo criou.
+- `scripts/homologacao.ps1` só age numa pasta que ele mesmo criou, com o git dela.
 - `backend/scripts/semear_homologacao.py` recusa qualquer banco sem "homologacao" no nome.
 - `.github/workflows/homologacao.yml` liga duas instalações juntas, com o Docker de verdade, e compara um retrato da primeira antes e depois de ligar, usar e apagar a segunda.

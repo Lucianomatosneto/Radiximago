@@ -14,13 +14,14 @@ import json
 import os
 import shutil
 import subprocess
+from io import BytesIO
 from pathlib import Path
 
+import pydicom
 import pytest
 
 from app.core.database import SessionLocal
 from app.modules import mfa
-from app.modules.orthanc_references import OrthancReference
 from app.modules.termos_uso import AceiteTermosUso
 from app.modules.users import User
 from scripts import semear_homologacao as semente
@@ -99,8 +100,9 @@ exec "$GIT_DE_VERDADE" "$@"
 """
 DOCKER_FALSO = """#!/bin/sh
 echo "docker $*" >> "$ESTADO/chamadas"
-echo "versao $RADIX_VERSAO" >> "$ESTADO/versao"
+echo "versao $RADIX_VERSAO, banco [$POSTGRES_PASSWORD]" >> "$ESTADO/versao"
 case "$*" in
+  "volume ls"*) [ ! -e "$ESTADO/docker_fora" ] || exit 1; cat "$ESTADO/sobras" 2>/dev/null; exit 0;;
   *" up "*) [ ! -e "$ESTADO/up_falha" ];;
   *" ps --quiet"*) echo abc;;
 esac
@@ -149,7 +151,7 @@ class Ensaio:
 
     def docker(self) -> list[str]:
         arquivo = self.estado / "chamadas"
-        return [c for c in (arquivo.read_text().splitlines() if arquivo.exists() else []) if c.startswith("docker")]
+        return [c for c in (arquivo.read_text().splitlines() if arquivo.exists() else []) if c.startswith("docker compose")]
 
     def producao_intacta(self) -> bool:
         return (self.git("rev-parse", "--abbrev-ref", "HEAD") == "producao2" and not self.git("status", "--porcelain")
@@ -222,6 +224,51 @@ def test_docker_com_erro_nao_vira_sucesso(ensaio):
     assert r.returncode == 1 and "nao ligou" in r.stdout and "Homologacao ligada" not in r.stdout
 
 
+def test_queda_no_meio_da_criacao_se_resolve_rodando_de_novo(ensaio):
+    github = ensaio.producao.parent / "github.git"
+    github.rename(github.with_suffix(".fora"))
+    r = ensaio.rodar("ligar")
+    assert r.returncode == 1 and "internet" in r.stdout and not ensaio.docker()
+    github.with_suffix(".fora").rename(github)
+    r = ensaio.rodar("ligar")
+    assert r.returncode == 0, r.stdout + r.stderr
+    # a copia perdeu o proprio git, dentro da pasta da producao: nunca vale o git de cima
+    dentro = ensaio.producao / "ensaio"
+    (ensaio.producao / ".git" / "info" / "exclude").write_text("ensaio\n")
+    assert ensaio.rodar("ligar", "-Pasta", str(dentro)).returncode == 0
+    shutil.rmtree(dentro / ".git")
+    r = ensaio.rodar("ligar", "-Pasta", str(dentro))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert ensaio.producao_intacta() and ensaio.git("log", "-1", "--format=%s", onde=dentro) == "redesign-ui"
+
+
+def test_senhas_perdidas_com_dados_guardados_mandam_apagar_antes(ensaio):
+    ensaio.rodar("ligar")
+    shutil.rmtree(ensaio.copia)
+    (ensaio.estado / "sobras").write_text("radix-homologacao_postgres_data\n")
+    antes = len(ensaio.docker())
+    for _ in range(2):
+        r = ensaio.rodar("ligar")
+        assert r.returncode == 1 and "homologacao.ps1 apagar" in r.stdout
+    assert len(ensaio.docker()) == antes
+    r = ensaio.rodar("apagar", resposta="APAGAR")
+    assert r.returncode == 0 and not (ensaio.copia / ".env").exists(), r.stdout + r.stderr
+    (ensaio.estado / "sobras").unlink()
+    (ensaio.estado / "docker_fora").touch()  # sem resposta nao da para saber: nao sorteia senha
+    assert "Docker nao respondeu" in ensaio.rodar("ligar").stdout and not (ensaio.copia / ".env").exists()
+    (ensaio.estado / "docker_fora").unlink()
+    assert ensaio.rodar("ligar").returncode == 0
+
+
+def test_valores_do_terminal_nao_entram_na_copia_e_voltam_como_estavam(ensaio):
+    ensaio.ambiente |= {"POSTGRES_PASSWORD": "do-terminal", "RADIX_VERSAO": "producao9@abc"}
+    comando = "& ./scripts/homologacao.ps1 ligar; Write-Output \"depois: $env:POSTGRES_PASSWORD $env:RADIX_VERSAO\""
+    r = subprocess.run([PWSH, "-NoProfile", "-Command", comando], cwd=ensaio.producao, env=ensaio.ambiente, capture_output=True, text=True, timeout=120)
+    assert "depois: do-terminal producao9@abc" in r.stdout, r.stdout + r.stderr
+    vistos = [v for v in (ensaio.estado / "versao").read_text().splitlines() if "homologacao/" in v]
+    assert len(vistos) == 4 and all("banco []" in v for v in vistos)
+
+
 # ------------------------------------------------------------------ 3. as contas e o exame
 @pytest.mark.parametrize("banco, ambiente", [
     ("postgresql://u:s@h/radix_imago", "test"), ("postgresql://homologacao:homologacao@h/radix_imago", "test"),
@@ -238,24 +285,44 @@ def test_a_semente_aceita_o_da_homologacao_e_o_comando_recusa_este_banco(capsys)
     assert semente.main(["apagar"]) == 2
 
 
-def test_contas_exame_e_codigo(monkeypatch):
-    enviados = []
-    monkeypatch.setattr(semente, "receber_dicom", lambda _db, dono, conteudo: enviados.append((dono.email, conteudo[128:132])))
+@pytest.fixture
+def sem_contas_no_fim():
+    yield
     with SessionLocal() as db:
-        try:
-            criadas = semente.contas(db)
-            assert set(criadas) == {"ADMIN", "CURADOR", "ESTUDANTE"}
-            codigos = semente.codigos(db)
-            assert set(codigos) == {"ADMIN", "CURADOR"}
-            assert mfa.conferir_codigo(criadas["CURADOR"]["usuario"], codigos["CURADOR"])
-            db.rollback()
-            vazio = db.query(OrthancReference).first() is None
-            entraram = semente.enviar_exame(db, criadas["CURADOR"]["usuario"])
-            assert entraram == len(enviados) and (entraram > 10) == vazio  # com imagem no banco, nao manda de novo
-            assert set(enviados) <= {(f"curador@{DOMINIO}", b"DICM")}
-        finally:
-            db.rollback()
-            for conta in db.query(User).filter(User.email.like(f"%@{DOMINIO}")).all():  # o teste das contas do Playwright confere que nao ha nenhuma
-                db.query(AceiteTermosUso).filter(AceiteTermosUso.usuario_id == conta.id).delete()
-                db.delete(conta)
-            db.commit()
+        for conta in db.query(User).filter(User.email.like(f"%@{DOMINIO}")).all():  # o teste das contas do Playwright confere que nao ha nenhuma
+            db.query(AceiteTermosUso).filter(AceiteTermosUso.usuario_id == conta.id).delete()
+            db.delete(conta)
+        db.commit()
+
+
+def test_contas_e_codigo_que_o_login_aceita(sem_contas_no_fim):
+    with SessionLocal() as db:
+        criadas = semente.contas(db)
+        assert set(criadas) == {"ADMIN", "CURADOR", "ESTUDANTE"}
+        codigos = semente.codigos(db)
+        assert set(codigos) == {"ADMIN", "CURADOR"}
+        assert mfa.conferir_codigo(criadas["CURADOR"]["usuario"], codigos["CURADOR"])
+
+
+def test_envio_interrompido_se_completa_na_vez_seguinte(monkeypatch, capsys, sem_contas_no_fim):
+    guardados: dict[str, tuple] = {}
+    falha_em = [3]
+
+    def receber(_db, dono, conteudo):
+        ds = pydicom.dcmread(BytesIO(conteudo))
+        assert dono.email == f"curador@{DOMINIO}" and ds.file_meta.MediaStorageSOPInstanceUID == ds.SOPInstanceUID
+        if len(guardados) in falha_em:
+            raise RuntimeError("o servidor de imagens caiu")
+        novo = ds.SOPInstanceUID not in guardados
+        guardados[ds.SOPInstanceUID] = (ds.StudyInstanceUID, ds.SeriesInstanceUID, ds.FrameOfReferenceUID)
+        return {"status": "importada" if novo else "ja_existente"}
+
+    monkeypatch.setattr(semente, "receber_dicom", receber)
+    monkeypatch.setattr(semente, "conferir_homologacao", lambda: None)
+    with pytest.raises(RuntimeError):
+        semente.main(["preparar"])
+    assert len(guardados) == 3
+    falha_em.clear()
+    assert semente.main(["preparar"]) == 0 and "80 cortes (77 enviados agora)" in capsys.readouterr().out
+    assert len(guardados) == 80 and len(set(guardados.values())) == 1  # um exame so
+    assert semente.main(["preparar"]) == 0 and "(0 enviados agora)" in capsys.readouterr().out

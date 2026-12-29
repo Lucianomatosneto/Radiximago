@@ -2,7 +2,7 @@
 PREPARA A HOMOLOGACAO (RDX-014, 29/12/2026): contas de teste e um exame inventado.
 
 Quem chama e o scripts/homologacao.ps1, dentro do container da copia:
-    python -m scripts.semear_homologacao preparar   contas e o exame (uma vez so)
+    python -m scripts.semear_homologacao preparar   contas e o exame (de novo, so completa)
     python -m scripts.semear_homologacao acesso     sorteia senhas novas e as mostra
     python -m scripts.semear_homologacao codigo     o codigo de 6 numeros do momento
 
@@ -17,13 +17,13 @@ import sys
 import time
 
 import pyotp
+from pydicom.uid import generate_uid
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.modules import mfa
 from app.modules.images_router import receber_dicom
-from app.modules.orthanc_references import OrthancReference
 from app.modules.users import User
 from scripts.semear_usuarios_teste import DOMINIO, PERFIS, AmbienteNaoPermitido, _usuario, conferir_ambiente
 
@@ -41,20 +41,26 @@ def contas(db: Session) -> dict[str, dict]:
     return criadas
 
 
-def enviar_exame(db: Session, dono: User) -> int:
-    """O exame inventado, pelo mesmo caminho da tela de envio. Devolve quantos cortes entraram (0 = ja havia imagem)."""
+def enviar_exame(db: Session, dono: User) -> tuple[int, int]:
+    """O exame inventado, pelo mesmo caminho da tela de envio. Devolve (cortes novos, cortes do exame).
+
+    Os identificadores sao sempre os mesmos: rodar de novo so acrescenta o que faltou. Antes
+    bastava haver UMA imagem para o exame contar como pronto, e um envio interrompido ficava
+    cortado para sempre, sem aviso (revisao do PR 808)."""
     from io import BytesIO
 
     from tests.exame_sintetico import cortes_dicom  # so a homologacao monta esta pasta
 
-    if db.query(OrthancReference).first() is not None:
-        return 0
-    cortes = cortes_dicom()
-    for ds in cortes:
+    novos, cortes = 0, cortes_dicom()
+    for n, ds in enumerate(cortes):
+        ds.StudyInstanceUID, ds.SeriesInstanceUID, ds.FrameOfReferenceUID, ds.SOPInstanceUID = (
+            generate_uid(entropy_srcs=["radix-homologacao", parte]) for parte in ("estudo", "serie", "espaco", f"corte {n}")
+        )
+        ds.file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
         arquivo = BytesIO()
         ds.save_as(arquivo, write_like_original=False)
-        receber_dicom(db, dono, arquivo.getvalue())
-    return len(cortes)
+        novos += receber_dicom(db, dono, arquivo.getvalue())["status"] == "importada"
+    return novos, len(cortes)
 
 
 def mostrar(criadas: dict[str, dict]) -> None:
@@ -91,8 +97,8 @@ def main(argv: list[str] | None = None) -> int:
             curador = db.query(User).filter(User.email == f"curador@{DOMINIO}").first()
             if curador is None:
                 curador = contas(db)["CURADOR"]["usuario"]
-            cortes = enviar_exame(db, curador)
-            print(f"Exame inventado enviado: {cortes} cortes." if cortes else "Ja havia imagens de ensaio: nada foi enviado de novo.")
+            novos, total = enviar_exame(db, curador)
+            print(f"Exame inventado completo: {total} cortes ({novos} enviados agora).")
             return 0
         mostrar(contas(db))
     return 0

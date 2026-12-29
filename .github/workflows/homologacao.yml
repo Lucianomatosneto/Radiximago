@@ -100,6 +100,9 @@ jobs:
           c() { docker exec homologacao-postgres psql -U radix_homologacao -d radix_homologacao -tAc "$1"; }
           test "$(c "select count(*) from information_schema.tables where table_name = 'marca_da_producao'")" = 0
           test "$(c "select count(*) from orthanc_references")" -gt 0
+          # preparar de novo reconhece o que já entrou: é assim que um envio interrompido se completa
+          docker exec homologacao-api python -m scripts.semear_homologacao preparar | tee preparo.txt
+          grep -q "80 cortes (0 enviados agora)" preparo.txt
           c "select email from users order by email"
           test "$(grep -c -F -f <(grep -oE '[0-9a-f]{48,}' radix/.env) radix-homologacao/.env)" = 0
           # cada uma na sua rede: a cópia não enxerga um container que só a produção tem
