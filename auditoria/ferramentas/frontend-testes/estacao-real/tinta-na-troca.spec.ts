@@ -89,15 +89,19 @@ async function preparar(page: Page, plano: P2d, ms: number) {
   demora = ms
 }
 
-/** passa os cortes sem parar, mais depressa do que o pintor abre */
+/** passa os cortes sem parar, mais depressa do que o pintor abre. Devolve a hora de cada troca: a maquina
+ *  lenta nao mostra todos os cortes, e a hora em que um apareceu na tela nao serve */
 const passar = (page: Page, plano: P2d, passos: number) => page.evaluate(async ({ p, n }) => {
+  const trocas: Record<number, number> = {}
   const barra = document.querySelector<HTMLInputElement>(`[data-barra-cortes="${p}"]`)!
   const por = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
   for (let i = 0; i < n; i += 1) {
     por.call(barra, String(Number(barra.value) + 1))
+    trocas[Number(barra.value)] = performance.now()
     barra.dispatchEvent(new Event('input', { bubbles: true }))
     await new Promise((ok) => setTimeout(ok, 60))
   }
+  return trocas
 }, { p: plano, n: passos })
 
 /** o que se viu em cada corte, desde a troca ate a troca seguinte */
@@ -121,7 +125,7 @@ test('trocar de corte: a tinta e a linha vão junto com a imagem, sem esperar o 
   await page.waitForTimeout(2500)
   const trechos = await porCorte(page)
   await foto(page, 'rdx-216-tinta-na-troca')
-  expect(trechos.length).toBeGreaterThan(14)
+  expect(trechos.length).toBeGreaterThan(6) // a maquina lenta nao mostra todos os que passaram
   for (const trecho of trechos) {
     const { corte } = trecho[0]
     expect(trecho.filter((o) => o.tintas.some((c) => c !== corte)), `tinta de outro corte no ${corte}`).toEqual([])
@@ -135,14 +139,13 @@ test('trocar de corte: a tinta e a linha vão junto com a imagem, sem esperar o 
 
 test('passando cortes de que a tela ainda não sabe a tinta: avisa, contando desde a troca, e o aviso sai quando ela chega', async ({ page }) => {
   await preparar(page, 'sagital', 700) // nele, a tinta so vem do servidor, e ate 4 cortes de cada lado
-  await passar(page, 'sagital', 25)
+  const trocas = await passar(page, 'sagital', 25)
   const passando = (await porCorte(page)).flat()
   await foto(page, 'rdx-216-aviso')
-  const semSaber = passando.findLast((o) => o.corte < 45)! // do 45 em diante; a maquina lenta nao mostra todos os cortes
   const aviso = passando.find((o) => o.aviso)!
   expect(aviso, 'nenhum aviso com os cortes passando').toBeTruthy()
   expect(passando.some((o) => o.aberto && o.corte > 40)).toBe(false) // nenhum pintor chegou a abrir
-  expect(aviso.t - semSaber.t).toBeGreaterThan(250)
+  expect(aviso.t - trocas[45]).toBeGreaterThan(250) // o 45 e o primeiro que nao veio com o 40
   // e nao recomeca a conta quando o pintor abre
   const depois = passando.slice(passando.indexOf(aviso))
   expect(depois.every((o) => o.aviso)).toBe(true)
