@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Apontamentos corrigidos ou recusados com motivo; nova analise com bugs 0, vulnerabilidades 0 e portao aprovado; a analise semanal volta a terminar"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": 805,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Integrar o PR 805 e rodar a analise do SonarCloud; so entao concluir",
   "historico": [
     {
       "quando": "2026-12-29T19:41:06+00:00",
@@ -37,6 +37,11 @@
       "quando": "2026-12-29T20:40:45+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_testes: PR aberto; testes das telas e do e-mail passaram aqui"
+    },
+    {
+      "quando": "2026-12-29T20:40:47+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_revisao: Revisao separada pedida"
     }
   ]
 }
