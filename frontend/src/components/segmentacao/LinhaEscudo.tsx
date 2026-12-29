@@ -77,7 +77,7 @@ function CampoDeCorte({ rotulo, valor, ultimo, aoMudar, parado }: { rotulo: stri
   )
 }
 
-export default function PainelDaLinhaEscudo({ linha, nome, nomeDoPlano, corteAxial, parado, semPintura, aoDesenhar, aoContornar }: {
+export default function PainelDaLinhaEscudo({ linha, nome, nomeDoPlano, corteAxial, parado, aoDesenhar, aoContornar }: {
   linha: LinhaEscudoDaTela
   nome: string
   /** como a tela chama cada plano: em serie gravada em coronal ou sagital, o nome muda (RDX-211) */
@@ -85,16 +85,12 @@ export default function PainelDaLinhaEscudo({ linha, nome, nomeDoPlano, corteAxi
   /** o corte axial aberto; null = o plano em uso e outro */
   corteAxial: number | null
   parado: boolean
-  /** linhas de estruturas que ainda nao tem pintura */
-  semPintura: Escudo[]
   aoDesenhar: () => void
   aoContornar: () => void
 }) {
   const t = useTranslations('Segmentacao')
   const titulo = useId()
   const [confirmar, setConfirmar] = useState(false)
-  /** a outra linha (de estrutura sem pintura) que espera a confirmacao */
-  const [outra, setOutra] = useState<string | null>(null)
   const { escudo, desenhando, recado, naoSalva } = linha
   // so o que mudou (RDX-211); passou do outro, os dois trocam de lugar
   const mudarCortes = (de: number, ate: number) => linha.gravar(de > ate ? { corte_inicial: ate, corte_final: de }
@@ -177,23 +173,6 @@ export default function PainelDaLinhaEscudo({ linha, nome, nomeDoPlano, corteAxi
           </div>
         )}
       </div>
-      {semPintura.length > 0 && (
-        <div className="space-y-1">
-          <p className="text-[11px] text-slate-500">{t('escudo.semPinturaLista')}</p>
-          <ul className="space-y-1">
-            {semPintura.map((e) => (
-              <li key={chaveDaEstrutura(e.nome)} className="flex items-center gap-1.5">
-                <span className="min-w-0 flex-1 truncate text-ink" title={e.nome}>{e.nome}</span>
-                {outra === e.nome ? (
-                  <button type="button" disabled={parado} onClick={() => { setOutra(null); void linha.apagar(e.nome) }} className="rounded bg-red-600 px-1.5 text-[11px] font-semibold text-white disabled:opacity-50">{t('escudo.confirmarApagar')}</button>
-                ) : (
-                  <button type="button" disabled={parado} onClick={() => setOutra(e.nome)} title={t('escudo.apagarDe', { nome: e.nome })} aria-label={t('escudo.apagarDe', { nome: e.nome })} className="text-red-600 hover:text-red-500 disabled:opacity-50 dark:text-red-300">🗑</button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </section>
   )
 }

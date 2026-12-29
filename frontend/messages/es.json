@@ -3288,7 +3288,7 @@
       "pontoFora": "Esto está fuera de la línea escudo: no se puede pintar.",
       "corteFora": "La línea escudo no cubre este corte: aquí no se puede pintar esta estructura.",
       "saiJunto": "Su línea escudo también se borrará, sin vuelta atrás.",
-      "semPinturaLista": "Líneas de estructuras aún sin pintura:",
+      "semTinta": "sin pintura, solo la línea escudo",
       "propagarFora": "La línea escudo detuvo la propagación: en los cortes vecinos, todo quedaría fuera de ella.",
       "desenharOutra": "Dibujar o rehacer una línea",
       "planos": "Línea en cada plano",

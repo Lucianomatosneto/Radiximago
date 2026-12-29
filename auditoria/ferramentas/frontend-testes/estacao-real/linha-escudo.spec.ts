@@ -58,6 +58,10 @@ test('a linha desenhada no axial aparece nos três planos, acompanha zoom e jane
   await limiteEmVoltaDaEsfera(page, 'ao desenhar')
   await page.locator('[data-painel-escudo]').scrollIntoViewIfNeeded()
   await foto(page, 'rdx-157-linha')
+  // RDX-217: ela ja esta na lista, sem tinta
+  await expect(page.locator('[data-so-com-linha]')).toContainText('sem tinta, só a linha escudo')
+  await page.locator('[data-so-com-linha]').scrollIntoViewIfNeeded()
+  await foto(page, 'rdx-217-lista')
 
   // zoom e tamanho da janela: o limite continua em volta da esfera
   for (const p of PLANOS) await page.locator(`[data-plano="${p}"]`).getByRole('button', { name: /Aproximar|Mais zoom|Aumentar/ }).first().click()

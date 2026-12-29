@@ -3288,7 +3288,7 @@
       "pontoFora": "Aqui é fora da linha escudo: não dá para pintar.",
       "corteFora": "A linha escudo não vale neste corte: não dá para pintar esta estrutura aqui.",
       "saiJunto": "A linha escudo dela também será apagada, sem volta.",
-      "semPinturaLista": "Linhas de estruturas ainda sem pintura:",
+      "semTinta": "sem tinta, só a linha escudo",
       "propagarFora": "A linha escudo segurou a propagação: nos cortes vizinhos, tudo ficaria fora dela.",
       "desenharOutra": "Desenhar ou refazer uma linha",
       "planos": "Linha em cada plano",

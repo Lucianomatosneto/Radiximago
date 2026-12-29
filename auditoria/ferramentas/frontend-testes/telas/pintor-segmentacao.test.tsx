@@ -3743,7 +3743,22 @@ describe('nos quadros da Estação', () => {
       expect(doMetodo(s, 'DELETE')).toHaveLength(0)
       clicarEm('Confirmar: apagar a linha')
       await waitFor(() => expect(doMetodo(s, 'DELETE').map((p) => p.caminho)).toEqual([`${BASE}/escudo?nome=Raiz&pessoal=true`]))
-      await waitFor(() => expect(screen.queryByText('Linhas de estruturas ainda sem pintura:')).toBeNull())
+      await waitFor(() => expect(screen.queryByText('sem tinta, só a linha escudo')).toBeNull())
+    })
+    // RDX-217, teste do Luciano na v214: criada noutra aba so com a linha, ela nao estava em "Estruturas desta tomografia"
+    it('RDX-217: estrutura só com linha está na lista, mesmo sem nenhuma escolhida, e "Pintar" a escolhe com o dente do nome', async () => {
+      const { s } = await montarQuadros([], comLinhas([linha({ nome: 'Dente 46' })]))
+      const lista = await screen.findByRole('region', { name: 'Estruturas desta tomografia' })
+      await waitFor(() => expect(within(lista).getByText('Dente 46')).toBeTruthy())
+      expect(within(lista).getByText('sem tinta, só a linha escudo')).toBeTruthy()
+      fireEvent.click(within(lista).getByRole('button', { name: 'Pintar Dente 46' }))
+      await waitFor(() => expect(document.querySelector('[data-estrutura-ativa]')!.textContent).toContain('Dente 46'))
+      expect(within(lista).queryByRole('button', { name: 'Pintar Dente 46' })).toBeNull() // ja e a escolhida
+      tracar('axial', [[25, 15], [30, 15]])
+      await waitFor(() => expect(doMetodo(s, 'POST')).toHaveLength(1))
+      expect(doMetodo(s, 'POST')[0].corpo).toMatchObject({ nome: 'Dente 46', dente: 46 })
+      await waitFor(() => expect(document.querySelector('[data-so-com-linha]')).toBeNull()) // com tinta, e uma linha comum
+      expect(within(lista).getAllByText('Dente 46')).toHaveLength(1)
     })
   })
 })
