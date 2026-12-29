@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Apontamentos corrigidos ou recusados com motivo; nova analise com bugs 0, vulnerabilidades 0 e portao aprovado; a analise semanal volta a terminar"
@@ -22,6 +22,11 @@
       "quando": "2026-12-29T19:41:06+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-29T20:18:43+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "planejada: Segunda da ordem do Luciano"
     }
   ]
 }
