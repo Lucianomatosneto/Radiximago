@@ -1,0 +1,27 @@
+{
+  "id": "RDX-227",
+  "titulo": "Pacote do teste da 214: sobras das revisoes do PR 796",
+  "descricao": "(1) Em 900 x 700, em frances e com o botao Ficha, a faixa dos modos passa 8 px; o teste abre o exame sem Ficha. (2) Troca, recuperacao que valeu mas sem resposta, e Ctrl+Z: a mensagem manda procurar nas apagadas uma pintura que ja voltou (lido no codigo). (3) Estrutura so com linha escudo e nome livre, ou nome sugerido noutro idioma, volta sem o dente ao clicar em Pintar. (4) Conferir se a esfera do 3D aparece cortada a esquerda depois de varias trocas de tamanho da janela (visto numa foto em 768 x 1024, sem causa conhecida).",
+  "prioridade": "P4",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Cada caso corrigido com teste, ou encerrado com a conferencia feita"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T07:22:26+00:00",
+      "quem": "Rodada Radix 2026-12-29 01h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
