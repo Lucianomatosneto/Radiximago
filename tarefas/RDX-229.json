@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Exame artificial com secao triangular reproduz as tres falhas; depois, 90% ou mais da area pintada nos cortes correspondentes e M 4 pontos errado mudando no maximo 15%, sem piora nos outros dentes; confirmacao no exame real"
@@ -37,6 +37,11 @@
       "quando": "2026-12-29T13:04:33+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "em_testes: Secao triangular e raiz medida na imagem; 238 casos sorteados: 0,910 para 0,935"
+    },
+    {
+      "quando": "2026-12-29T13:04:35+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "em_revisao: Secao triangular e raiz medida na imagem; 238 casos sorteados: 0,910 para 0,935"
     }
   ]
 }
