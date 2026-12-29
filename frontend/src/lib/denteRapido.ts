@@ -144,7 +144,7 @@ const naMedida = (v: number, lista: number[]) => {
   return lista[i] + (t - i) * (lista[i + 1] - lista[i])
 }
 /** a raiz pode ser mais espessa do que a coroa faz esperar: a caixa da conta deixa lugar */
-const RAIZ_MAIS_LARGA = 1.3
+const RAIZ_MAIS_LARGA = 1.7
 /** a parte mais larga do incisivo fica perto da face da frente: ate onde ela sai do meio, em partes da meia espessura */
 const LONGE_DO_MEIO = 0.7
 
@@ -561,10 +561,22 @@ function ladosNaBorda(m: MarcasDoDente, daDentina: number, tons: Uint8Array, noT
 }
 
 const ALTURAS_MEDIDAS = 25
-/** entre que partes da meia largura esperada se procura a borda da raiz, e quanto ela pode mudar */
-const PROCURA_NA_RAIZ = [0.6, 1.9]
+/** entre que partes da meia largura esperada se procura a borda da raiz. Achada bem no limite, nao e borda */
+const PROCURA_NA_RAIZ = [0.6, 2.4]
 /** com borda em menos alturas que isto daquele lado, vale a forma esperada */
-const PARTE_MEDIDA = 0.35
+const PARTE_MEDIDA = 0.5
+/** queda de tom que conta como borda da raiz: com raiz e osso quase iguais, o grao engana */
+const QUEDA_NA_RAIZ = 20
+/** alturas vizinhas tem de concordar: o que se le se afasta do meio delas menos que isto, quase sempre */
+const DESACORDO = 0.2
+/** So corrige o que e claramente mais largo: ate a primeira parte, vale a forma esperada; da segunda em diante, a
+ *  medida. Diferenca pequena, ou raiz mais fina, a disputa na imagem ja resolve */
+const MAIS_LARGA = [1.2, 1.45]
+/** quanto um lado pode passar do oposto, quando o oposto nao e mais largo que o esperado: a casca clara do osso,
+ *  encostada na raiz, engana de um lado so */
+const A_MAIS_QUE_O_OPOSTO = 0.3
+/** sem borda, a medida vale cada vez menos: some em tantas alturas */
+const ATE_SUMIR = 6
 /** A borda da raiz, altura por altura e lado por lado (RDX-229). A coroa nao diz a espessura da raiz: no incisivo do
  *  teste de 29/12/2026 ela passava 40% do esperado, e o lado do palato ficava sem tinta. */
 function medirRaiz(forma: Forma, daDentina: number, tons: Uint8Array, noTubo: Uint8Array, c: Caixa3d, e: Mm): Medidas | null {
@@ -573,7 +585,7 @@ function medirRaiz(forma: Forma, daDentina: number, tons: Uint8Array, noTubo: Ui
     const i = lugarNaCaixa({ coluna: Math.round(p[0] / e[0]), linha: Math.round(p[1] / e[1]), corte: Math.round(p[2] / e[2]) }, c)
     return i < 0 || !noTubo[i] ? null : tons[i]
   }
-  const doLado = (qual: keyof Medidas): number[] | null => {
+  const doLado = (qual: keyof Medidas): (number | null)[] | null => {
     const achadas = Array.from({ length: ALTURAS_MEDIDAS }, (_, n): number | null => {
       const v = n / (ALTURAS_MEDIDAS - 1)
       const r = v > 0.05 && v < 0.93 ? forma.raioNaRaiz(qual, v) : null
@@ -590,11 +602,12 @@ function medirRaiz(forma: Forma, daDentina: number, tons: Uint8Array, noTubo: Ui
         const [dentro, fora, depois] = [meio(t - 3, 3), meio(t + 1, 3), meio(t + 3, 4)]
         if (dentro === null || fora === null) return null
         // desce para fora do dente, e nao volta: o que volta e o canal
-        if (dentro < daDentina - BORDA || dentro - fora < BORDA || fora > daDentina - BORDA || (depois !== null && depois > daDentina - BORDA / 2)) continue
+        if (dentro < daDentina - BORDA || dentro - fora < QUEDA_NA_RAIZ || fora > daDentina - BORDA || (depois !== null && depois > daDentina - BORDA / 2)) continue
         // o lugar em que ela desce mais
         let [onde, queda] = [t, 0]
         for (let k = t - 1; k <= t + 3; k++) { const d = (perfil[k - 1] ?? 0) - (perfil[k + 1] ?? 0); if (d > queda) [onde, queda] = [k, d] }
-        return Math.max(PROCURA_NA_RAIZ[0], Math.min(PROCURA_NA_RAIZ[1], ((onde + 0.5) * passo) / r.raio))
+        const parte = ((onde + 0.5) * passo) / r.raio
+        return parte < PROCURA_NA_RAIZ[0] + 0.1 || parte > PROCURA_NA_RAIZ[1] - 0.1 ? null : parte
       }
       return null
     })
@@ -602,17 +615,32 @@ function medirRaiz(forma: Forma, daDentina: number, tons: Uint8Array, noTubo: Ui
     if (quantas < PARTE_MEDIDA * ALTURAS_MEDIDAS) return null
     // a do meio entre as vizinhas: uma altura enganada nao decide. A primeira e a coroa, que os pontos ja medem
     const lisas = achadas.map((_, n) => { if (n === 0) return 1; const v = achadas.slice(Math.max(0, n - 3), n + 4).filter((x) => x !== null).sort((x, y) => x - y); return v.length < 2 ? null : v[Math.floor(v.length / 2)] })
-    return lisas.map((v, n) => {
+    const erros = achadas.flatMap((v, n) => (v === null || lisas[n] === null ? [] : [Math.abs(v - lisas[n]!)])).sort((x, y) => x - y)
+    if (erros[Math.floor(erros.length * 0.75)] > DESACORDO) return null
+    return lisas
+  }
+  /** `oposto`: so da frente para tras, onde fica a casca. De mesial a distal, um lado maior que o outro e a raiz curva */
+  const corrigir = (lisas: (number | null)[] | null, oposto: (number | null)[] | null = null): number[] => {
+    if (!lisas) return Array<number>(ALTURAS_MEDIDAS).fill(1)
+    const doOposto = (oposto ?? []).filter((v) => v !== null).sort((x, y) => x - y)
+    const soDesteLado = (doOposto[Math.floor(doOposto.length / 2)] ?? Infinity) < MAIS_LARGA[0]
+    const usadas = lisas.map((lida, n) => {
+      if (lida === null) return null
+      const v = soDesteLado ? Math.min(lida, (oposto?.[n] ?? Infinity) + A_MAIS_QUE_O_OPOSTO) : lida
+      return 1 + (Math.max(1, v) - 1) * Math.max(0, Math.min(1, (v - MAIS_LARGA[0]) / (MAIS_LARGA[1] - MAIS_LARGA[0])))
+    })
+    return usadas.map((v, n) => {
       if (v !== null) return v
-      const [antes, depois] = [lisas.findLastIndex((x, k) => k < n && x !== null), lisas.findIndex((x, k) => k > n && x !== null)]
-      if (depois < 0) return lisas[antes]!
-      return lisas[antes]! + ((n - antes) / (depois - antes)) * (lisas[depois]! - lisas[antes]!)
+      const [antes, depois] = [usadas.findLastIndex((x, k) => k < n && x !== null), usadas.findIndex((x, k) => k > n && x !== null)]
+      const deAntes = 1 + (usadas[antes]! - 1) * Math.max(0, 1 - (n - antes) / ATE_SUMIR)
+      if (depois < 0) return deAntes
+      const deDepois = 1 + (usadas[depois]! - 1) * Math.max(0, 1 - (depois - n) / ATE_SUMIR)
+      return deAntes + ((n - antes) / (depois - antes)) * (deDepois - deAntes)
     })
   }
   const [mesial, distal, vestibular, lingual] = (['mesial', 'distal', 'vestibular', 'lingual'] as const).map(doLado)
   if (!mesial && !distal && !vestibular && !lingual) return null
-  const igual = Array<number>(ALTURAS_MEDIDAS).fill(1)
-  return { mesial: mesial ?? igual, distal: distal ?? igual, vestibular: vestibular ?? igual, lingual: lingual ?? igual }
+  return { mesial: corrigir(mesial), distal: corrigir(distal), vestibular: corrigir(vestibular, lingual), lingual: corrigir(lingual, vestibular) }
 }
 
 /** O dente inteiro. `aoAndar` recebe de 0 a 1. */
