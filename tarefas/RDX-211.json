@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Cada item com teste que falha antes"
@@ -22,6 +22,11 @@
       "quando": "2026-12-28T22:00:50+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-29T01:11:25+00:00",
+      "quem": "Rodada Radix 2026-12-28 20h",
+      "o_que": "planejada: Clara e com criterio"
     }
   ]
 }
