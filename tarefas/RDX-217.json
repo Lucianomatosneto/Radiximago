@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Toda estrutura com linha salva aparece na lista, marcada como sem tinta, com Pintar e a lixeira; teste que falha antes"
@@ -22,6 +22,11 @@
       "quando": "2026-12-29T02:51:54+00:00",
       "quem": "Conversa da rodada 2026-12-28 20h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-29T02:51:57+00:00",
+      "quem": "Conversa da rodada 2026-12-28 20h",
+      "o_que": "planejada: Teste do Luciano na v214; clara e com criterio"
     }
   ]
 }
