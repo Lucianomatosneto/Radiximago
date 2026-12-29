@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Nos tres quadros, arrastar um canto muda a linha e grava ao soltar; com zoom e janela redimensionada a alca fica no lugar; o Dente rapido refaz com a linha nova; teste no motor de imagem real"
@@ -15,8 +15,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 800,
-  "evidencias": [],
-  "proxima_acao": "Registrar a revisao do PR 800 e integrar quando pode-integrar liberar",
+  "evidencias": [
+    "Revisao separada aprovada em 9b8e9e5c (2a rodada); 264 testes da linha e do pintor; motor real: 3 testes da linha escudo"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-29T11:30:17+00:00",
@@ -42,6 +44,11 @@
       "quando": "2026-12-29T13:33:33+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "em_revisao: Revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-29T14:39:48+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "concluida: Integrada em redesign-ui"
     }
   ]
 }
