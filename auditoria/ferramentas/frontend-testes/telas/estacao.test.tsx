@@ -2205,6 +2205,26 @@ it('linhas de referência: botão mostra/oculta (pedido do Luciano, 08/12)', asy
   expect(botao.getAttribute('aria-pressed')).toBe('true')
 })
 
+// RDX-203: escolher as Linhas as mostrava, e o botão continuava a dizer que estavam ocultas
+it('linhas ocultas: só pedir as Linhas as mostra, e o botão acompanha', async () => {
+  await abrir()
+  const botao = screen.getByRole('button', { name: 'Linhas de referência' })
+  const linhas = screen.getAllByRole('button', { name: /^Linhas \(/ })[0]
+  motor.mostrarLinhas.mockClear()
+  fireEvent.click(linhas) // já à vista: nada a mostrar
+  expect(motor.mostrarLinhas).not.toHaveBeenCalled()
+  for (const pedir of [() => fireEvent.click(linhas), () => fireEvent.keyDown(window, { key: 'l' })]) {
+    fireEvent.click(botao)
+    fireEvent.keyDown(window, { key: 'd' })
+    fireEvent.keyDown(window, { key: 'Escape' }) // só larga a ferramenta
+    expect(motor.mostrarLinhas).toHaveBeenLastCalledWith(false)
+    expect(botao.getAttribute('aria-pressed')).toBe('false')
+    pedir()
+    expect(motor.mostrarLinhas).toHaveBeenLastCalledWith(true)
+    expect(botao.getAttribute('aria-pressed')).toBe('true')
+  }
+})
+
 // ---------------------------------------------------- item 12: "Salvar como"
 it('Salvar como (tomo/RM): baixa o volume em DICOM e abre os melhores momentos', async () => {
   URL.createObjectURL = vi.fn(() => 'blob:x') as typeof URL.createObjectURL

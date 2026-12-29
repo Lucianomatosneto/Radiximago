@@ -573,6 +573,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   const planoMostrado = (p: Plano): Plano => (p === 'tresD' ? p : volume?.mostra?.[p] ?? p)
   /** o inverso: o quadro que mostra aquele plano do corpo */
   const quadroQueMostra = (p: Plano): Plano => (volume?.mostra && p !== 'tresD' ? (['axial', 'sagital', 'coronal'] as const).find((q) => volume.mostra![q] === p) ?? p : p)
+  const corDoPlano = (p: Plano) => COR[planoMostrado(p)] // a das linhas dele (RDX-210)
   const nomeDoPlano = (p: Plano) => t(`plano.${planoMostrado(p)}`)
   const [medidas, setMedidas] = useState<Medida[]>([])
   const [cursor, setCursor] = useState('')
@@ -923,6 +924,14 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     setFerramenta(nome)
     setPincel(false)
   }, [])
+  /** a pessoa pediu a ferramenta. Pedir as Linhas mostra as linhas, e o botao acompanha (RDX-203);
+   *  `escolher('linhas')` so volta ao estado neutro, e as ocultas continuam ocultas */
+  const pedir = useCallback((nome: NomeFerramenta) => {
+    escolher(nome)
+    if (nome !== 'linhas' || vista.current.linhasVisiveis) return
+    setLinhasVisiveis(true)
+    cena.current?.mostrarLinhas(true)
+  }, [escolher])
   // nova tela (RDX-039): as ferramentas de medir ficam no modo Medir. Com uma
   // delas ativa (atalho ou protocolo), elas aparecem em qualquer modo
   const medindo = MEDIDAS_BARRA.some((f) => f.nome === ferramenta)
@@ -931,8 +940,9 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   // A6 (13/12/2026): clicar de novo na ferramenta JÁ ativa a desliga, voltando
   // à navegação por linhas ('linhas' é o estado neutro; o Esc já fazia isso).
   const alternarFerramenta = useCallback((nome: NomeFerramenta) => {
-    escolher(ferramenta === nome && nome !== 'linhas' && !comPincel ? 'linhas' : nome)
-  }, [escolher, ferramenta, comPincel])
+    if (ferramenta === nome && nome !== 'linhas' && !comPincel) escolher('linhas')
+    else pedir(nome)
+  }, [escolher, pedir, ferramenta, comPincel])
 
   // 20/12/2026 (frente A, pedido do Luciano): ao abrir a PANORÂMICA, a Estação
   // fica só no quadro axial (layout 'um'), num corte CENTRAL do bloco de imagens
@@ -1568,7 +1578,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       const k = ev.key.toUpperCase()
       const f = [...FERRAMENTAS_BARRA, ...MEDIDAS_BARRA].find((x) => x.tecla === k)
       if (f) {
-        escolher(f.nome)
+        pedir(f.nome)
         if (teclasRef.current.novaTela && MEDIDAS_BARRA.includes(f)) setGrupoPainel('medidas')
         ev.preventDefault()
         return
@@ -1586,7 +1596,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [escolher])
+  }, [escolher, pedir])
 
   const grade = useMemo(() => areas(layout, ativo), [layout, ativo])
   gradeAgora.current = grade
@@ -1988,7 +1998,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
               {/* rotulo do plano, com a cor das linhas dele (A3: ocultavel) */}
               {infoVisivel && (
                 <div data-nome-do-plano className={`pointer-events-none absolute flex items-center rounded-md bg-black/55 font-semibold text-white backdrop-blur-sm ${ehMini ? 'left-1 top-6 gap-1 px-1 text-[9px]' : 'left-2 top-2 gap-1.5 px-2 py-0.5 text-[11px]'}`}>
-                  <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: COR[p] }} />
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: corDoPlano(p) }} />
                   {p === 'axial' && volume?.nativo ? t('planoDaSerie') : nomeDoPlano(p)}
                 </div>
               )}
@@ -2270,7 +2280,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
           <Secao titulo={t('secao.obliquo')}>
             <p className="text-[11px] leading-relaxed text-slate-400">{t('obliquoDica')}</p>
             <div className="grid grid-cols-2 gap-1.5">
-              <Pilula ativo={ferramenta === 'linhas'} onClick={() => escolher('linhas')}>{t('ferramenta.linhas')}</Pilula>
+              <Pilula ativo={ferramenta === 'linhas'} onClick={() => pedir('linhas')}>{t('ferramenta.linhas')}</Pilula>
               <Pilula onClick={restaurarAngulos}>{t('restaurarAngulos')}</Pilula>
             </div>
             {/* 11/12/2026 (pedido do Luciano): desfazer/refazer a ultima angulacao */}
@@ -2298,7 +2308,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
             <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] p-2">
               <p className="mb-1.5 flex items-center justify-between text-xs text-slate-300">
                 <span>
-                  <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: COR[planoGiro] }} />
+                  <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: corDoPlano(planoGiro) }} />
                   {t('giro.titulo', { plano: nomeDoPlano(planoGiro) })}
                 </span>
                 <span className="font-mono text-slate-100" data-inclinacao>{numero(info[planoGiro]?.inclinacao ?? 0, 1)}°</span>
@@ -2417,7 +2427,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
               <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-2.5">
                 <p className="flex items-center justify-between text-[11px] font-medium text-slate-200">
                   <span className="flex items-center gap-1.5">
-                    <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full" style={{ background: COR[planoGiro] }} />
+                    <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full" style={{ background: corDoPlano(planoGiro) }} />
                     {t('inclinado.titulo')}
                   </span>
                   <span className="font-mono text-slate-100" data-inclinacao-recorte>{numero(info[planoGiro]?.inclinacao ?? 0, 1)}°</span>
@@ -2718,7 +2728,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                   {medidas.map((m, i) => (
                     <li key={m.uid} className="space-y-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
-                      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: m.plano ? COR[m.plano] : '#94a3b8' }} />
+                      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: m.plano ? corDoPlano(m.plano) : '#94a3b8' }} />
                       <input
                         type="text" maxLength={30} value={nomesMedidas[m.uid] ?? ''}
                         onChange={(e) => guardadas.nomear(m.uid, e.target.value)}

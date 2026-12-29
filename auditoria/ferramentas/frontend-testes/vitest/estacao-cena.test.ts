@@ -555,6 +555,36 @@ describe('ferramentas', () => {
     expect(cena.ferramentaAtual()).toBe('linhas')
   })
 
+  // RDX-203: so `mostrarLinhas` as traz de volta
+  it('linhas ocultas: voltar ao estado neutro nao as mostra', async () => {
+    const { cena } = await abrirCena()
+    const planos = Object.values(estado.grupos).find((g) => g.viewports.includes('axial'))!
+    cena.mostrarLinhas(false)
+    cena.escolherFerramenta('distancia')
+    cena.escolherFerramenta('linhas')
+    expect(cena.ferramentaAtual()).toBe('linhas')
+    expect(planos.estado.Crosshairs.modo).toBe('desligada')
+    expect(planos.estado.Length.modo).toBe('passiva')
+    cena.mostrarLinhas(true)
+    expect(planos.estado.Crosshairs.modo).toBe('ativa')
+  })
+
+  // RDX-210: o restaurar do motor nao endireita o "plano da serie"
+  it('restaurar angulos endireita os tres quadros como abriram', async () => {
+    const { cena } = await abrirCena()
+    const retos = (['axial', 'sagital', 'coronal'] as const).map((p) => { const { viewPlaneNormal, viewUp } = cena.vp(p)!.getCamera(); return { viewPlaneNormal, viewUp } })
+    cena.girarLinhas('coronal', 20)
+    expect(cena.vp('axial')!.getCamera().viewPlaneNormal).not.toEqual(retos[0].viewPlaneNormal)
+    const endireitou: Record<string, unknown>[] = []
+    for (const p of ['axial', 'sagital', 'coronal']) {
+      const v = estado.viewports[p]
+      const por = v.setCamera
+      v.setCamera = (c: Record<string, unknown>) => { if (c.viewPlaneNormal) endireitou.push(c); por(c) }
+    }
+    cena.restaurarAngulos()
+    expect(endireitou).toEqual(retos)
+  })
+
   it('restaurar angulos e zoom', async () => {
     const { cena } = await abrirCena()
     cena.restaurarAngulos()
@@ -792,14 +822,14 @@ describe('girar as linhas sem arrastar (01/12/2026)', () => {
   it('gira os OUTROS planos em volta da perpendicular do plano ativo; a inclinacao acompanha', async () => {
     const { cena, ouvintes, els } = await abrirCena()
     expect(cena.inclinacao('axial')).toBe(0)
-    estado.centroLinhas = [10, 20, 30]
+    estado.centroLinhas = [1, 2, 3] // RDX-203: o centro guardado pelo motor pode ser antigo; nao vale
     cena.girarLinhas('axial', 30)
     // o axial nao muda; sagital e coronal giram 30 graus em volta de (0,0,-1)
     expect(estado.viewports.axial.camera).toBeNull()
     const sag = estado.viewports.sagital.camera as Record<string, number[]>
     expect(sag.viewPlaneNormal[0]).toBeCloseTo(Math.cos(Math.PI / 6))
     expect(sag.viewPlaneNormal[1]).toBeCloseTo(-Math.sin(Math.PI / 6))
-    expect(sag.focalPoint).toEqual([10, 20, 30]) // o centro do giro e o cruzamento
+    sag.focalPoint.forEach((x, i) => expect(x).toBeCloseTo([10, 20, 30][i])) // o centro do giro e o cruzamento
     expect(sag.position[0]).toBeCloseTo(10 + 100 * Math.cos(Math.PI / 6))
     expect(estado.viewports.coronal.camera).not.toBeNull()
     expect(cena.inclinacao('axial')).toBe(30)
@@ -810,12 +840,11 @@ describe('girar as linhas sem arrastar (01/12/2026)', () => {
     els.sagital.dispatchEvent(new Event(E.CAMERA_MODIFIED))
     expect(ouvintes.aoQuadro.mock.calls.map((c) => c[0]).sort()).toEqual(['axial', 'coronal', 'sagital'])
     expect(ouvintes.aoQuadro.mock.calls.find((c) => c[0] === 'axial')![1].inclinacao).toBe(17.5)
-    // angulo invalido ou zero: nada; sem cruzamento conhecido, gira no centro do quadro ativo
+    // angulo invalido ou zero: nada
     estado.viewports.sagital.camera = null
     cena.girarLinhas('axial', 0)
     cena.girarLinhas('axial', Number.NaN)
     expect(estado.viewports.sagital.camera).toBeNull()
-    estado.centroLinhas = [0, 0, 0]
     cena.girarLinhas('coronal', 10)
     expect(estado.viewports.sagital.camera).not.toBeNull()
   })
