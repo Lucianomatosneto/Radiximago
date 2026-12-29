@@ -1,0 +1,150 @@
+// RDX-216, teste do Luciano na v214: ao trocar de corte, a tinta e a linha escudo sumiam de 0,6 a 1,0 s, sem
+// aviso. Aqui a tela e olhada a cada quadro do navegador, contando desde a troca do corte: que corte a imagem
+// mostra, de que corte e a tinta a vista, se ha linha e se ha aviso.
+import { deflateSync } from 'node:zlib'
+import { expect, test, type Page } from '@playwright/test'
+import { foto, irParaCorte } from './apoio'
+import { responder } from './simular'
+import { abrirEstacao, CORTES, LADO, TAMANHO, type Guardada, type P2d } from './apoio-pintura'
+
+test.use({ actionTimeout: 60_000, viewport: { width: 1278, height: 987 } })
+
+/** a tinta de cada corte e uma coluna noutro lugar: da para saber de que corte ela e */
+const COLUNA = 20
+function coluna(corte: number, largura: number, altura: number) {
+  const crc = (b: Buffer) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k += 1) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)) } return ~c >>> 0 }
+  const parte = (tipo: string, dados: Buffer) => {
+    const corpo = Buffer.concat([Buffer.from(tipo), dados])
+    const [n, fim] = [Buffer.alloc(4), Buffer.alloc(4)]
+    n.writeUInt32BE(dados.length)
+    fim.writeUInt32BE(crc(corpo))
+    return Buffer.concat([n, corpo, fim])
+  }
+  const cab = Buffer.alloc(13)
+  cab.writeUInt32BE(largura, 0)
+  cab.writeUInt32BE(altura, 4)
+  cab[8] = 8
+  cab[9] = 6 // RGBA
+  const fila = Buffer.from([0, ...Array.from({ length: largura }, (_, x) => (x === COLUNA + corte ? [230, 159, 0, 255] : [0, 0, 0, 0])).flat()])
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), parte('IHDR', cab), parte('IDAT', deflateSync(Buffer.concat(Array.from({ length: altura }, () => fila)))), parte('IEND', Buffer.alloc(0))])
+  return `data:image/png;base64,${png.toString('base64')}`
+}
+const DESENHO = Array.from({ length: CORTES }, (_, c) => coluna(c, LADO, LADO))
+
+interface Olhada { t: number; corte: number; tintas: number[]; linha: boolean; aviso: boolean; aberto: boolean }
+type Janela = { olhadas: Olhada[] }
+
+/** 60 cortes axiais pintados e com linha escudo; depois da preparacao, cada resposta do servidor demora `ms` */
+async function preparar(page: Page, plano: P2d, ms: number) {
+  const guardadas = await abrirEstacao(page)
+  const pintados = Array.from({ length: 60 }, (_, i) => 10 + i)
+  for (const corte of pintados) {
+    guardadas.push({ id: guardadas.length + 1, curation_id: 101, nome: 'Dente 11', dente: 11, cor: '#e69f00', plano: 'axial', corte, mascara: DESENHO[corte], pixels: LADO, largura: LADO, altura: LADO, atualizado_em: '2026-12-29T00:00:00Z' } as Guardada)
+  }
+  let demora = 0
+  const esperar = () => new Promise((ok) => setTimeout(ok, demora))
+  await page.route('**/segmentacoes/ficha/101/estrutura-reslice**', async (r) => {
+    await esperar()
+    const q = new URL(r.request().url()).searchParams
+    const [corte, n, deste] = [Number(q.get('corte')), Number(q.get('vizinhos') ?? 0), q.get('plano') as P2d]
+    const cortes = Array.from({ length: 2 * n + 1 }, (_, i) => corte - n + i).filter((c) => c >= 0 && c < CORTES)
+    await responder(r, { cortes: cortes.map((c) => ({ corte: c, png: (deste === 'axial' && pintados.includes(c) ? DESENHO[c] : coluna(-1000, ...TAMANHO[deste])).split(',')[1] })) }).catch(() => undefined)
+  })
+  for (const url of ['**/segmentacoes-pessoais/**', '**/reconstrucao/55/plano.png**', '**/segmentacoes/ficha/101/escudo**']) {
+    await page.route(url, async (r) => { await esperar(); await r.fallback().catch(() => undefined) })
+  }
+  await irParaCorte(page, plano, 41)
+  await page.getByRole('button', { name: 'Segmentar', exact: true }).click()
+  await page.getByRole('button', { name: 'Pintar Dente 11' }).click()
+  await page.evaluate(async () => { await fetch('http://127.0.0.1:8790/segmentacoes/ficha/101/escudo', { method: 'PUT', body: JSON.stringify({ nome: 'Dente 11', pontos: [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]] }) }) })
+  await irParaCorte(page, plano, 40) // a lista do exame, com a linha, e relida
+  const quadro = page.locator(`[data-quadro-pintura="${plano}"]`)
+  await expect(quadro.locator('[data-linha-escudo] :is(polygon, rect)').first()).toBeAttached()
+  await expect(quadro.locator('[data-secao]')).toHaveCount(1) // e as dos cortes ao lado
+  await page.waitForTimeout(1500)
+  await page.evaluate(({ desenhos, inicio, p }) => {
+    const deQuem = new Map(desenhos.map((d, c) => [d, c]))
+    const daFolha = (c: HTMLCanvasElement) => {
+      const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, 1)
+      for (let x = 0; x < c.width; x += 1) if (data[x * 4 + 3] > 0) return x - inicio
+      return undefined
+    }
+    const w = window as unknown as Janela
+    w.olhadas = []
+    const olhar = () => {
+      const q = document.querySelector<HTMLElement>(`[data-quadro-pintura="${p}"]`)!
+      const tintas = new Set<number>()
+      const por = (c: number | undefined) => { if (c !== undefined) tintas.add(c + 1) }
+      q.querySelectorAll<HTMLElement>('[data-previa-da-tinta]').forEach((e) => por(deQuem.get(e.style.maskImage.slice(5, -2))))
+      q.querySelectorAll<HTMLImageElement>('img[data-secao]').forEach((e) => { if (e.complete && e.naturalWidth) por(deQuem.get(e.currentSrc)) })
+      q.querySelectorAll<HTMLCanvasElement>('[data-tinta-de] canvas').forEach((e) => por(daFolha(e)))
+      w.olhadas.push({
+        t: performance.now(), corte: Number(document.querySelector<HTMLInputElement>(`[data-barra-cortes="${p}"]`)!.value), tintas: [...tintas],
+        linha: !!q.querySelector('[data-linha-escudo] :is(polygon, rect)'), aviso: !!q.querySelector('[data-carregando-tinta]'), aberto: q.hasAttribute('data-corte'),
+      })
+      requestAnimationFrame(olhar)
+    }
+    requestAnimationFrame(olhar)
+  }, { desenhos: DESENHO, inicio: COLUNA, p: plano })
+  demora = ms
+}
+
+/** passa os cortes sem parar, mais depressa do que o pintor abre */
+const passar = (page: Page, plano: P2d, passos: number) => page.evaluate(async ({ p, n }) => {
+  const barra = document.querySelector<HTMLInputElement>(`[data-barra-cortes="${p}"]`)!
+  const por = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+  for (let i = 0; i < n; i += 1) {
+    por.call(barra, String(Number(barra.value) + 1))
+    barra.dispatchEvent(new Event('input', { bubbles: true }))
+    await new Promise((ok) => setTimeout(ok, 60))
+  }
+}, { p: plano, n: passos })
+
+/** o que se viu em cada corte, desde a troca ate a troca seguinte */
+async function porCorte(page: Page) {
+  const lista = await page.evaluate(() => (window as unknown as Janela).olhadas)
+  const trechos: Olhada[][] = []
+  for (const o of lista) {
+    if (trechos.at(-1)?.[0].corte === o.corte) trechos.at(-1)!.push(o)
+    else trechos.push([o])
+  }
+  return trechos
+}
+
+test('trocar de corte: a tinta e a linha vão junto com a imagem, sem esperar o pintor abrir, e nunca são de outro corte', async ({ page }) => {
+  await preparar(page, 'axial', 700)
+  for (const c of [41, 42, 62, 22]) { // ao lado, e salto de 20
+    await irParaCorte(page, 'axial', c)
+    await page.waitForTimeout(2500)
+  }
+  await passar(page, 'axial', 12)
+  await page.waitForTimeout(2500)
+  const trechos = await porCorte(page)
+  await foto(page, 'rdx-216-tinta-na-troca')
+  expect(trechos.length).toBeGreaterThan(14)
+  for (const trecho of trechos) {
+    const { corte } = trecho[0]
+    expect(trecho.filter((o) => o.tintas.some((c) => c !== corte)), `tinta de outro corte no ${corte}`).toEqual([])
+    const comTinta = trecho.findIndex((o) => o.tintas.length > 0 && o.linha)
+    expect(comTinta, `sem tinta ou sem linha no ${corte}`).toBeGreaterThanOrEqual(0)
+    if (trecho !== trechos[0]) expect(trecho[comTinta].aberto, `no ${corte}, so depois de o pintor abrir`).toBe(false)
+    expect(trecho.slice(comTinta).every((o) => o.tintas.length > 0 && o.linha), `piscou no ${corte}`).toBe(true)
+    expect(trecho.some((o) => o.aviso), `avisou a toa no ${corte}`).toBe(false)
+  }
+})
+
+test('passando cortes de que a tela ainda não sabe a tinta: avisa, contando desde a troca, e o aviso sai quando ela chega', async ({ page }) => {
+  await preparar(page, 'sagital', 700) // nele, a tinta so vem do servidor, e ate 4 cortes de cada lado
+  await passar(page, 'sagital', 25)
+  const passando = (await porCorte(page)).flat()
+  await foto(page, 'rdx-216-aviso')
+  const semSaber = passando.find((o) => o.corte === 45)!
+  const aviso = passando.find((o) => o.aviso)!
+  expect(aviso, 'nenhum aviso com os cortes passando').toBeTruthy()
+  expect(passando.some((o) => o.aberto && o.corte > 40)).toBe(false) // nenhum pintor chegou a abrir
+  expect(aviso.t - semSaber.t).toBeGreaterThan(250)
+  // e nao recomeca a conta quando o pintor abre
+  const depois = passando.slice(passando.indexOf(aviso))
+  expect(depois.every((o) => o.aviso)).toBe(true)
+  await expect(page.locator('[data-quadro-pintura="sagital"] [data-carregando-tinta]')).toHaveCount(0, { timeout: 20_000 })
+})

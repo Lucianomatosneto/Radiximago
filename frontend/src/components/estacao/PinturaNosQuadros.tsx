@@ -20,9 +20,10 @@ import { useComumDaPintura, type Comum, type DenteRapido, type Sementes3d } from
 import { useDenteRapido } from './useDenteRapido'
 import { useSementes3d } from './useSementes3d'
 import PintorSegmentacao from '../segmentacao/PintorSegmentacao'
+import TintaDePassagem from '../segmentacao/TintaDePassagem'
 
 const API = process.env.NEXT_PUBLIC_API_URL
-/** passando os cortes depressa, so o corte em que a pessoa para e carregado */
+/** passando os cortes depressa, so o corte em que a pessoa para e carregado; ate la, a TintaDePassagem */
 const PAUSA_NO_CORTE_MS = 200
 const PLANOS_DE_PINTAR: Plano2d[] = ['axial', 'sagital', 'coronal']
 const SEM_DENTES: number[] = []
@@ -56,6 +57,7 @@ function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, a
   const t = useTranslations('Segmentacao')
   const camada = useRef<HTMLDivElement>(null)
   const ocupado = useRef(false)
+  const semTintaDesde = useRef<number | null>(null)
   const [encaixe, setEncaixe] = useState<Encaixe | null>(() => cena()?.encaixeDoCorte?.(plano) ?? null)
   const [corteParado, setCorteParado] = useState(corte)
 
@@ -122,8 +124,11 @@ function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, a
           mostrarReslice={podeVolumetria}
           medindo={!pincel}
           aoEscolherFerramenta={aoPegarPincel}
-          quadro={{ encaixe: noCorte ? encaixe : null, painel, comum, sementes3d, dente, mostra, temTeclado, ocupado, mover, zoom }}
+          quadro={{ encaixe: noCorte ? encaixe : null, trocando: !noCorte, semTintaDesde, painel, comum, sementes3d, dente, mostra, temTeclado, ocupado, mover, zoom }}
         />
+      )}
+      {!noCorte && corte !== undefined && (
+        <TintaDePassagem curationId={curationId} plano={plano} corte={corte - 1} encaixe={encaixe} comum={comum} comSecoes={podeVolumetria} semTintaDesde={semTintaDesde} />
       )}
       {!encaixe && painel && (
         <p role="status" className="pointer-events-none absolute inset-x-0 bottom-9 z-10 mx-auto w-fit max-w-[80%] rounded-lg bg-black/75 px-3 py-1 text-center text-xs text-white">{t('quadros.inclinado')}</p>

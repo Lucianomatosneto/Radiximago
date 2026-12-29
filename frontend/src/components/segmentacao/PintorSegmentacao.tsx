@@ -1,6 +1,6 @@
 'use client'
 
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useReducer, useRef, useState, type ReactNode, type Ref } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import {
@@ -66,7 +66,8 @@ import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import { digitando, devolverSetas, janelaPorCima } from '../../lib/digitando'
 import SecaoPintada, { type Tirados } from './SecaoPintada'
 import AvisoDaTinta from './AvisoDaTinta'
-import { noCorte, useComum, type Comum, type EstruturaEscolhida, type PintorNoQuadro } from '../../lib/pinturaNoQuadro'
+import PreviaDaTinta from './PreviaDaTinta'
+import { caixaDoCorte, guardarOpacidade, lerOpacidade, listaEmDia as listaEstaEmDia, noCorte, tintaConhecida, useComum, type Comum, type EstruturaEscolhida, type PintorNoQuadro } from '../../lib/pinturaNoQuadro'
 
 /**
  * PINTURA DE ESTRUTURAS na Curadoria (22/10/2026) - versao 2, com as
@@ -120,17 +121,6 @@ const POR_CRIAR = -1
 /** RDX-040: espera antes de pedir de novo a secao da estrutura nas outras vistas */
 const ESPERA_DA_SECAO_MS = 300
 
-/** RDX-174: a ultima opacidade usada (0 a 100), neste navegador */
-const CHAVE_OPACIDADE = 'radix-pintura-opacidade'
-function lerOpacidade(): number {
-  try {
-    const n = Number(window.localStorage.getItem(CHAVE_OPACIDADE) || NaN)
-    return n >= 0 && n <= 100 ? n / 100 : 0.45
-  } catch { return 0.45 }
-}
-function guardarOpacidade(pct: number) {
-  try { window.localStorage.setItem(CHAVE_OPACIDADE, String(pct)) } catch { /* sem armazenamento: vale so agora */ }
-}
 const COR_DO_SALVAMENTO = {
   // sobre a imagem (fundo sempre escuro): text-white, que o tema claro nao troca
   salvando: 'border-white/40 bg-sky-700 text-white',
@@ -514,11 +504,10 @@ function PintorSegmentacaoImpl({
       : null
   // RDX-040: no quadro da Estacao, a imagem esta onde o motor a desenhou
   const encaixe = quadro?.encaixe ?? null
-  const caixaNoQuadro = encaixe && w && h
-    ? { left: 0, top: 0, width: w, height: h, transform: `matrix(${encaixe.x[0] / w}, ${encaixe.x[1] / w}, ${encaixe.y[0] / h}, ${encaixe.y[1] / h}, ${encaixe.origem[0]}, ${encaixe.origem[1]})` }
-    : null
+  const noQuadro = encaixe && w && h ? caixaDoCorte(encaixe, w, h) : null
+  const caixaNoQuadro = noQuadro?.estilo ?? null
   /** pontos da tela por ponto da mascara */
-  const porPonto = quadro ? (encaixe && w ? Math.hypot(encaixe.x[0], encaixe.x[1]) / w : 1) : tela && w ? (tela.largura * zoom) / w : 1
+  const porPonto = quadro ? noQuadro?.porPonto ?? 1 : tela && w ? (tela.largura * zoom) / w : 1
   const base = tela && area ? { x: (area.largura - tela.largura) / 2, y: (area.altura - tela.altura) / 2 } : { x: 0, y: 0 }
 
   const escudosAgora = useRef(escudo.escudos)
@@ -659,7 +648,7 @@ function PintorSegmentacaoImpl({
   // RDX-209: pular para um corte distante esperava a lista e as secoes (0,7 s, as vezes 3 s), e parecia
   // que ele nao estava pintado. A lista do exame ja tem a pintura feita neste plano: aparece logo, ate a
   // deste corte carregar. Com traco a caminho do servidor, ou gravacao em lote depois dela, a lista esta velha
-  const [listaEmDia] = useState(() => comum?.listaDe.gravacoes === contadorDeCriadas() && !temPinturaACaminho({ ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha' }))
+  const [listaEmDia] = useState(() => !!comum && listaEstaEmDia(comum, curationId, pessoal ? 'pessoal' : 'ficha'))
   const [buscandoSecoes, setBuscandoSecoes] = useState(false)
   const porConfirmar = useRef(new Set(Object.keys(secoes)))
   /** o servidor nao confirmou a que veio com o corte anterior: sai da tela */
@@ -703,7 +692,8 @@ function PintorSegmentacaoImpl({
     return () => { clearTimeout(hora); parar.abort() }
   }, [temQuadro, mostrarReslice, curationId, planoTc, corteNum, versaoReslice, nomesNoExame, apagada])
 
-  useEffect(() => {
+  // antes de o navegador mostrar: sem o tamanho nao ha tinta, e ela piscava a cada corte (RDX-216)
+  useLayoutEffect(() => {
     const el = areaRef.current
     if (!el) return
     const medir = () => setArea({ largura: el.clientWidth, altura: el.clientHeight })
@@ -2052,8 +2042,8 @@ function PintorSegmentacaoImpl({
   }
   if (quadro) for (const [chave, u] of Object.entries(secoes)) if (!ocultas.includes(chave) && gruposTc.some((g) => g.chave === chave)) tintaDe(chave).url = u
   if (!quadro && mostrarReslice) for (const { chave, url } of resliceUrls) if (!segs.some((s) => oculta(s) && chaveDaEstrutura(s.nome) === chave)) tintaDe(chave).url = url
-  if (quadro && carregando && listaEmDia && !soBorda) for (const s of todasTc) {
-    if (s.plano === planoTc && s.corte === corteNum && s.pixels !== 0 && !oculta(s) && !ocultas.includes(chaveDaEstrutura(s.nome))) tintaDe(chaveDaEstrutura(s.nome)).previa ??= s
+  if (quadro && planoTc && corteNum !== undefined && carregando && listaEmDia && !soBorda) for (const [chave, s] of tintaConhecida(todasTc, planoTc, corteNum)) {
+    if (!oculta(s)) tintaDe(chave).previa = s
   }
   // a ordem nao pode depender de quando cada secao chega: embaixo, as que so tem secao; por cima, as deste corte
   tintas.sort((a, b) => a.chave.localeCompare(b.chave))
@@ -2071,7 +2061,7 @@ function PintorSegmentacaoImpl({
         className={quadro ? `absolute inset-0 overflow-hidden ${medindo ? 'pointer-events-none' : ''}` : 'relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg border border-base-border bg-black'}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {semTintaAinda && <AvisoDaTinta texto={t('carregandoTinta')} />}
+        {quadro && !quadro.trocando && <AvisoDaTinta falta={semTintaAinda} desde={quadro.semTintaDesde} texto={t('carregandoTinta')} />}
         {erroImagem ? (
           <p className="p-4 text-xs text-slate-400">{t('semImagem')}</p>
         ) : quadro && !caixaNoQuadro ? null : (!src && !quadro) || !tela || !tam ? (
@@ -2106,9 +2096,7 @@ function PintorSegmentacaoImpl({
               {tintas.map((g) => (
                 <div key={g.chave} data-tinta-de={g.chave} className="absolute inset-0" style={{ opacity: soBorda ? 1 : opacidade }}>
                   {g.url && <SecaoPintada key={quadro ? 'secao' : g.url} chave={g.chave} url={g.url} tirados={tirados[g.chave]} contorno={soBorda} nitida={(quadro ? porPonto : zoom) >= 3} />}
-                  {!g.url && g.previa && !soBorda && (
-                    <div data-previa-da-tinta={g.chave} className="absolute inset-0" style={{ backgroundColor: g.previa.cor, maskImage: `url("${g.previa.mascara}")`, maskSize: '100% 100%', WebkitMaskImage: `url("${g.previa.mascara}")`, WebkitMaskSize: '100% 100%' }} />
-                  )}
+                  {!g.url && g.previa && !soBorda && <PreviaDaTinta chave={g.chave} pintura={g.previa} />}
                   {g.folhas.map((s) => (
                     <canvas
                       key={s.id}
