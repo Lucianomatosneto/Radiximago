@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Toda estrutura com linha salva aparece na lista, marcada como sem tinta, com Pintar e a lixeira; teste que falha antes"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 796,
-  "evidencias": [],
+  "evidencias": [
+    "PR 796 integrado (4b710bfa), 7 verificacoes verdes e revisao separada aprovada. Teste de tela que falha antes; lista conferida no motor real"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-29T06:07:12+00:00",
       "quem": "Rodada Radix 2026-12-29 01h",
       "o_que": "em_revisao: PR 796 aberto; revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-29T07:47:47+00:00",
+      "quem": "Rodada Radix 2026-12-29 01h",
+      "o_que": "concluida: Nao verificado: exame real, tablet e leitor de tela. Sobras na RDX-227"
     }
   ]
 }
