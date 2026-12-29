@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 797,
+    "sha": "cae45de59abeb7089cc0bb2a26471d8e0b1777c6",
+    "autor": "Rodada Radix 2026-12-29 01h",
+    "revisor": "Agente revisor separado (PR 797)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "A melhora se repete em formas do revisor (Dice medio 0,853 para 0,864 em 622 contas), mas no corte da tela e pequena; os outros dentes saem identicos.",
+      "arquitetura": "Um campo opcional em MarcasDoDente e uma constante em formaEsperada, sem conta paralela.",
+      "seguranca": "So conta local na tela; nada novo vai ao servidor; dados sinteticos.",
+      "desempenho": "So a escolha de uma constante; 1184 ms do ultimo ponto ao 3D na bancada.",
+      "qualidade": "Codigo curto; a documentacao traz numeros sem a condicao em que valem.",
+      "testes": "Com a constante de volta, 3 testes falham; mas tirar o numero do dente em useDenteRapido.tsx deixa tudo verde.",
+      "regressoes": "Resultado identico ao da base nos outros dentes; 136 testes do dente rapido passam."
+    },
+    "achados": [
+      "Alta: nenhum teste prova que o numero do dente chega da tela a conta",
+      "Media: o ganho publicado vale para outro corte que nao o da tela",
+      "Media: perto da ponta falta de 40 a 80%, e o aviso nao cobre toda a ponta",
+      "Media: raiz arredondada com lados em alturas diferentes pinta mais osso",
+      "Baixa: sem teto por corte no teste do clique errado",
+      "Baixa: comentario mistura condicoes",
+      "Baixa: a tela exige o numero do dente"
+    ],
+    "quando": "2026-12-29T08:42:37+00:00"
+  }
+]
