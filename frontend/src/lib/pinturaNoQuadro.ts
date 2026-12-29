@@ -7,8 +7,9 @@ import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject 
 import type { Ferramenta } from '../components/segmentacao/PintorSegmentacao'
 import type { PedidoDaLinha } from '../components/segmentacao/useLinhaEscudo'
 import type { Escudo, Segmentacao, TipoEstrutura } from './segmentacoes'
-import type { PinturaGuardada } from './pinturaPendente'
+import { contadorDeCriadas, temPinturaACaminho, ultimaConfirmada, type DonoPintura, type PinturaGuardada } from './pinturaPendente'
 import type { Encaixe, Plano2d } from './estacao/cena'
+import { chaveDaEstrutura } from './segmentacao3d'
 import { criarSecoesGuardadas, type SecoesGuardadas, type TamanhoDosPlanos } from './secoesDaPintura'
 
 export interface EstruturaEscolhida { nome: string; dente: number | null; cor: string }
@@ -62,6 +63,8 @@ export interface ValoresComuns {
   /** a ultima estrutura que perdeu um corte: a secao dela e pedida de novo */
   apagada: { chave: string } | null
 }
+/** `salvas` e `dono`: para saber o que foi salvo depois da lista (RDX-216) */
+interface ListaDoExame { gravacoes: number; salvas: number; dono: DonoPintura | null }
 type Novo<V> = V | ((atual: V) => V)
 export interface Comum {
   valores: Partial<ValoresComuns>
@@ -72,7 +75,7 @@ export interface Comum {
   secoes: SecoesGuardadas
   tamanhos: TamanhoDosPlanos
   /** RDX-209: quantas gravacoes havia quando `todasTc` foi pedida; se houve outra, ela esta velha */
-  listaDe: { gravacoes: number }
+  listaDe: ListaDoExame
 }
 
 /** SEMENTE EM 3D (RDX-042): pontos e previa do volume, os mesmos nos tres quadros */
@@ -111,6 +114,10 @@ export interface DenteRapido {
 export interface PintorNoQuadro {
   /** onde a imagem do corte esta no quadro; null = escondida (corte trocando, linhas giradas) */
   encaixe: Encaixe | null
+  /** os cortes estao passando, e este nao e o da tela: quem mostra a tinta e a TintaDePassagem (RDX-216) */
+  trocando?: boolean
+  /** quando a tinta comecou a faltar neste quadro; nulo = nao falta */
+  semTintaDesde?: RefObject<number | null>
   /** onde ficam os controles; null = outro quadro esta no comando */
   painel: HTMLElement | null
   comum: Comum
@@ -142,7 +149,7 @@ export function useComumDaPintura(): Comum {
     vez.current = minha.catch(() => undefined)
     return minha
   }, [])
-  const [{ secoes, tamanhos, listaDe }] = useState(() => ({ secoes: criarSecoesGuardadas(), tamanhos: new Map() as TamanhoDosPlanos, listaDe: { gravacoes: -1 } }))
+  const [{ secoes, tamanhos, listaDe }] = useState(() => ({ secoes: criarSecoesGuardadas(), tamanhos: new Map() as TamanhoDosPlanos, listaDe: { gravacoes: -1, salvas: 0, dono: null } as ListaDoExame }))
   return useMemo(() => ({ valores, mudar, emFila, secoes, tamanhos, listaDe }), [valores, mudar, emFila, secoes, tamanhos, listaDe])
 }
 
@@ -164,4 +171,43 @@ export function noCorte(e: Encaixe, x: number, y: number): { x: number; y: numbe
   if (Math.abs(det) < 1e-9) return null
   const [dx, dy] = [x - e.origem[0], y - e.origem[1]]
   return { x: (dx * e.y[1] - dy * e.y[0]) / det, y: (dy * e.x[0] - dx * e.x[1]) / det }
+}
+
+/** a imagem do corte, de `l` x `a` pontos, no lugar em que o motor a desenhou no quadro */
+export function caixaDoCorte(e: Encaixe, l: number, a: number) {
+  return {
+    estilo: { left: 0, top: 0, width: l, height: a, transform: `matrix(${e.x[0] / l}, ${e.x[1] / l}, ${e.y[0] / a}, ${e.y[1] / a}, ${e.origem[0]}, ${e.origem[1]})` },
+    /** pontos da tela por ponto da mascara */
+    porPonto: Math.hypot(e.x[0], e.x[1]) / l,
+  }
+}
+
+/** a lista do exame ainda vale? Com traco a caminho do servidor, ou gravacao depois dela, esta velha (RDX-209) */
+export const listaEmDia = (comum: Comum, ficha: number, camada: DonoPintura['camada']) => comum.listaDe.gravacoes === contadorDeCriadas() && !temPinturaACaminho({ ficha, camada })
+
+/** o que a lista do exame ja tem pintado neste corte deste plano, por estrutura. O traco que falhou e entrou
+ *  sozinho depois nao passa pela lista: vale a mascara que o servidor confirmou por ultimo */
+export function tintaConhecida({ listaDe: { dono, salvas } }: Comum, todas: Segmentacao[], plano: Plano2d, corte: number): Map<string, Segmentacao> {
+  const daqui = new Map<string, Segmentacao>()
+  for (const s of todas) {
+    if (s.plano !== plano || s.corte !== corte) continue
+    const ultima = dono && ultimaConfirmada({ ...dono, id: s.id })
+    const nova = ultima && ultima.ordem > salvas ? ultima.mascara : null
+    if (nova === null && s.pixels === 0) continue
+    const chave = chaveDaEstrutura(s.nome)
+    if (!daqui.has(chave)) daqui.set(chave, nova === null ? s : { ...s, mascara: nova })
+  }
+  return daqui
+}
+
+/** RDX-174: a ultima opacidade usada (0 a 100), neste navegador */
+const CHAVE_OPACIDADE = 'radix-pintura-opacidade'
+export function lerOpacidade(): number {
+  try {
+    const n = Number(window.localStorage.getItem(CHAVE_OPACIDADE) || NaN)
+    return n >= 0 && n <= 100 ? n / 100 : 0.45
+  } catch { return 0.45 }
+}
+export function guardarOpacidade(pct: number) {
+  try { window.localStorage.setItem(CHAVE_OPACIDADE, String(pct)) } catch { /* sem armazenamento: vale so agora */ }
 }
