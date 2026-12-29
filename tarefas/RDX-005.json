@@ -5,7 +5,7 @@
   "prioridade": "P0",
   "categoria": "backup",
   "nivel": 3,
-  "estado": "aguardando_autorizacao",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "copia recente em outro lugar, com restauracao testada"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Reabrir ANTES de entrar outro usuario, imagem de paciente real ou dado oficial: ai volta a ser P0, e ele escolhe disco externo ou nuvem",
   "historico": [
     {
       "quando": "2026-12-22T16:38:09+00:00",
@@ -27,6 +27,11 @@
       "quando": "2026-12-22T16:39:53+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "aguardando_autorizacao: Luciano escolhe o destino"
+    },
+    {
+      "quando": "2026-12-29T20:14:00+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "bloqueada: Adiada por decisao do Luciano em 29/12, na conversa: 'os dados ainda nao sao oficiais, nao precisamos armazenar em nenhum lugar'. Vale enquanto so ele usa o sistema e os dados sao de teste. A copia diaria no notebook continua. Nao preparar nem perguntar de novo ate la"
     }
   ]
 }
