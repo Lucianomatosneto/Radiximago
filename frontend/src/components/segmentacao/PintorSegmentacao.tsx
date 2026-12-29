@@ -671,6 +671,7 @@ function PintorSegmentacaoImpl({
   useEffect(() => () => Object.values(secoesRef.current).forEach((u) => URL.revokeObjectURL(u)), [])
   const nomesNoExame = quadro ? gruposTc.map((g) => g.nome).join('\n') : ''
   const [apagada, setApagada] = useComum(comum, 'apagada', null)
+  const [, setRecuperada] = useComum(comum, 'recuperada', null)
   const escolhidaRef = useRef<EstruturaEscolhida | null>(null)
   escolhidaRef.current = escolhida
   const temQuadro = !!quadro
@@ -1950,7 +1951,8 @@ function PintorSegmentacaoImpl({
     return t('inteira.apagou', { nome: g.nome, total: cortes })
   })
   const recuperarInteira = (g: EstruturaApagada) => mudarInteira(g.nome, async () => {
-    const feito = await recuperarApagada(curationId, g.lote, pessoal)
+    // tambem na falha: a resposta pode ter se perdido depois de valer, e reler nao estraga nada
+    const feito = await recuperarApagada(curationId, g.lote, pessoal).finally(() => setRecuperada({ chave: chaveDaEstrutura(g.nome) }))
     return t('inteira.recuperou', { nome: feito.nome, total: feito.cortes })
   })
   /** os tres quadros releem o exame, e a secao dela sai (ou volta) nos outros planos */
@@ -2496,6 +2498,7 @@ function PintorSegmentacaoImpl({
             key={chaveDaEstrutura(nomeEmUso)}
             linha={escudo}
             nome={nomeEmUso}
+            nomeDoPlano={(p) => t(`denteRapido.plano.${quadro?.mostra?.[p] ?? p}`)}
             corteAxial={planoTc === 'axial' ? corteNum ?? null : null}
             parado={mudandoInteira || carregando || crescendo || propagando || !!quadro?.sementes3d?.gravando}
             semPintura={escudo.escudos.filter((e) => chaveDaEstrutura(e.nome) !== chaveDaEstrutura(nomeEmUso) && !gruposTc.some((g) => g.chave === chaveDaEstrutura(e.nome)))}

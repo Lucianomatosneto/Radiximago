@@ -3262,7 +3262,7 @@
       "semPintura": "Aucune peinture de cette structure à entourer sur cette coupe.",
       "pequena": "La ligne est trop petite. Faites le tour de la structure sans relâcher le bouton.",
       "ligada": "Ligne activée",
-      "de": "De la coupe axiale",
+      "de": "De la coupe ({plano})",
       "ate": "À la coupe (sur {total})",
       "comecaAqui": "Commence à cette coupe",
       "terminaAqui": "Finit à cette coupe",

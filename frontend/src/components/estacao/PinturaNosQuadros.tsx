@@ -43,6 +43,7 @@ interface DoQuadro {
   comum: Comum
   sementes3d: Sementes3d | undefined
   dente: DenteRapido | undefined
+  mostra: Record<Plano2d, Plano2d> | undefined
   temTeclado: () => boolean
   curationId: number
   refId: number
@@ -51,7 +52,7 @@ interface DoQuadro {
   aoCalibrar?: () => void
 }
 
-function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, aoAtivar, painel, comum, sementes3d, dente, temTeclado, curationId, refId, podePublicar, podeVolumetria, aoCalibrar }: DoQuadro) {
+function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, aoAtivar, painel, comum, sementes3d, dente, mostra, temTeclado, curationId, refId, podePublicar, podeVolumetria, aoCalibrar }: DoQuadro) {
   const t = useTranslations('Segmentacao')
   const camada = useRef<HTMLDivElement>(null)
   const ocupado = useRef(false)
@@ -121,7 +122,7 @@ function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, a
           mostrarReslice={podeVolumetria}
           medindo={!pincel}
           aoEscolherFerramenta={aoPegarPincel}
-          quadro={{ encaixe: noCorte ? encaixe : null, painel, comum, sementes3d, dente, temTeclado, ocupado, mover, zoom }}
+          quadro={{ encaixe: noCorte ? encaixe : null, painel, comum, sementes3d, dente, mostra, temTeclado, ocupado, mover, zoom }}
         />
       )}
       {!encaixe && painel && (
@@ -132,7 +133,7 @@ function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, a
   )
 }
 
-export default function PinturaNosQuadros({ ligada, serie, refId, curationId, elementos, visiveis, cortes, ativo, cena, espesso, pincel, aoPegarPincel, aoAtivar, temTeclado, podePublicar, podeVolumetria, aoCalibrar, telaSeparada }: {
+export default function PinturaNosQuadros({ ligada, serie, refId, curationId, elementos, visiveis, cortes, ativo, cena, mostra, espesso, pincel, aoPegarPincel, aoAtivar, temTeclado, podePublicar, podeVolumetria, aoCalibrar, telaSeparada }: {
   /** false guarda a ferramenta e a estrutura escolhida, sem desenhar nada */
   ligada: boolean
   serie: string | null
@@ -143,6 +144,8 @@ export default function PinturaNosQuadros({ ligada, serie, refId, curationId, el
   cortes: Partial<Record<Plano, number>>
   ativo: Plano
   cena: () => Cena | null
+  /** o plano que cada quadro mostra */
+  mostra?: Record<Plano2d, Plano2d>
   /** o quadro mostra varios cortes somados */
   espesso: boolean
   pincel: boolean
@@ -159,7 +162,7 @@ export default function PinturaNosQuadros({ ligada, serie, refId, curationId, el
   const t = useTranslations('Segmentacao')
   const comum = useComumDaPintura()
   const daSemente = useSementes3d({ cena, curationId, comum })
-  const dente = useDenteRapido({ cena, curationId, comum, aoCalibrar })
+  const dente = useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar })
   // qualquer uma das duas gravando varios cortes para a pintura
   const sementes3d = { ...daSemente, gravando: daSemente.gravando || dente.gravando }
   const [painel, setPainel] = useState<HTMLElement | null>(null)
@@ -202,7 +205,7 @@ export default function PinturaNosQuadros({ ligada, serie, refId, curationId, el
         const elemento = elementos[p].current
         return elemento && (
           <CamadaDoQuadro key={p} plano={p} elemento={elemento} cena={cena} corte={cortes[p]} pincel={pincel} aoPegarPincel={aoPegarPincel} aoAtivar={aoAtivar}
-            painel={p === noComando ? painel : null} comum={comum} sementes3d={podeVolumetria ? sementes3d : undefined} dente={podeVolumetria ? dente : undefined} temTeclado={temTeclado}
+            painel={p === noComando ? painel : null} comum={comum} sementes3d={podeVolumetria ? sementes3d : undefined} dente={podeVolumetria ? dente : undefined} mostra={mostra} temTeclado={temTeclado}
             curationId={curationId} refId={refId} podePublicar={podePublicar} podeVolumetria={podeVolumetria} aoCalibrar={aoCalibrar} />
         )
       })}

@@ -28,7 +28,7 @@ const CORTES_PERTO = 3
 const PERTO_PX = 10
 const MAX_RAIZES = 3
 
-export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: () => Cena | null; curationId: number; comum: Comum; aoCalibrar?: () => void }): DenteRapido {
+export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: { cena: () => Cena | null; curationId: number; comum: Comum; mostra?: Record<Plano2d, Plano2d>; aoCalibrar?: () => void }): DenteRapido {
   const t = useTranslations('Segmentacao')
   const { fase, setFase, recado, setRecado, feito, pergunta, esquecerPergunta, gravar, desistir, desfazer, emDuvida, resultado } = useGravarNoVolume({ curationId, comum, quem: 'dente' })
   const [pontos, setPontos] = useState<PontoDoDente[]>([])
@@ -50,6 +50,7 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
   const [, setDesenhandoEscudo] = useComum(comum, 'desenhandoEscudo', false)
   const [semDentro, setSemDentro] = useComum(comum, 'semDentro', true)
   const [nomeTrocado] = useComum(comum, 'nomeTrocado', null)
+  const [recuperada] = useComum(comum, 'recuperada', null)
   const [ferramenta] = useComum(comum, 'ferramenta', 'pincel')
   const [mudandoInteira] = useComum(comum, 'mudandoInteira', false)
   const conta = useRef<(() => void) | null>(null)
@@ -68,6 +69,9 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
   const marcados = pontos.filter((p) => p.papel !== 'extra').length
   const falta: Pedido | undefined = pedidos[marcados]
 
+  /** `melhorPlano` e o da anatomia; em serie gravada em coronal ou sagital, quem o mostra e outro quadro (RDX-211) */
+  const quadroQueMostra = (p: Plano2d) => (['axial', 'sagital', 'coronal'] as const).find((q) => (mostra?.[q] ?? q) === p) ?? p
+
   function trocarPontos(novos: PontoDoDente[]) {
     pontosRef.current = novos
     setPontos(novos)
@@ -83,6 +87,17 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
     cancelar?.()
     if (cancelar) setFase('livre')
   }
+  function comecarDoZero() {
+    largarConta()
+    arrastando.current = null
+    trocarPontos([])
+    setRaizes(null)
+    setConferir(null)
+    largarGravacao()
+    setMudou(false)
+    setGuardado(false)
+    esquecerPergunta()
+  }
   useEffect(() => () => { conta.current?.(); conta.current = null }, [])
   // outra estrutura: os pontos eram do outro dente. So o nome mudou: sao os mesmos (RDX-187)
   const visto = useRef({ chave, nomeTrocado })
@@ -94,26 +109,29 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
       setPorGravar((p) => p && { ...p, estrutura: { ...p.estrutura, nome: nomeTrocado.para } })
       return
     }
-    largarConta()
-    arrastando.current = null
-    trocarPontos([])
-    setRaizes(null)
-    setConferir(null)
-    largarGravacao()
-    setMudou(false)
-    setGuardado(false)
-    esquecerPergunta()
+    comecarDoZero()
   }, [chave, nomeTrocado])
   // RDX-207: os pontos de outra visita, ou de antes de passar por outro dente
   const usando = ferramenta === 'dente' && !!dente
   useEffect(() => {
     if (!usando || !chave || pontosRef.current.length > 0) return
+    return lerGuardados(false)
+  }, [usando, chave, curationId])
+  // a estrutura voltou das apagadas: valem os pontos que voltaram com ela, se havia, e nao os da tela
+  const vistaVoltar = useRef(recuperada)
+  useEffect(() => {
+    if (recuperada === vistaVoltar.current) return
+    vistaVoltar.current = recuperada
+    if (recuperada?.chave === chave) return lerGuardados(true)
+  }, [recuperada, chave]) // outra estrutura: a resposta ja nao e para esta
+  function lerGuardados(noLugar: boolean) {
     let vale = true
     setProcurando(true)
     listarDentesRapidos(curationId).then((todos) => {
       const achado = todos.find((d) => chaveDaEstrutura(d.nome) === chave)
       const lido = cenaAgora.current()?.tamanhoDoExame()?.exame
-      if (!vale || !achado || !lido || pontosRef.current.length > 0) return
+      if (!vale || !achado || !lido || (!noLugar && pontosRef.current.length > 0)) return
+      if (noLugar) comecarDoZero()
       setExame(lido)
       setRaizes(achado.raizes)
       trocarPontos(achado.pontos)
@@ -121,7 +139,7 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
     }).catch(() => undefined) // sem eles, marca de novo: ao gravar, o servidor diz se ja ha um dente
       .finally(() => { if (vale) setProcurando(false) })
     return () => { vale = false; setProcurando(false) }
-  }, [usando, chave, curationId])
+  }
   // mudou a linha escudo: o dente calculado era o da linha anterior
   useEffect(() => {
     largarConta()
@@ -207,7 +225,7 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
       )
     }
     /** o axial separa dos vizinhos; o plano do comprimento do dente acompanha a raiz inclinada */
-    const outroPlano = (['axial', melhorPlano('coroa', dente)] as const).find((p) => !linhaDoPlano(escudo, p))
+    const outroPlano = (['axial', melhorPlano('coroa', dente)] as const).find((p) => !linhaDoPlano(escudo, quadroQueMostra(p)))
     const temApice = pontos.some((p) => p.papel === 'apice')
     return (
       <>

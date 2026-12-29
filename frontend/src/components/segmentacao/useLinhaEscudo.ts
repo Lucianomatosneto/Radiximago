@@ -111,21 +111,12 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
 
   /** devolve se gravou */
   async function gravar(mudanca: PedidoDaLinha): Promise<boolean> {
-    if (nome === null) return false
-    // quem comeca por outro plano nao tem limite no axial
-    const pontos = mudanca.pontos ?? escudo?.pontos ?? (temDesenho(mudanca) ? INTEIRA : undefined)
-    if (!pontos) return false
+    if (nome === null || (!escudo && !temDesenho(mudanca))) return false
     setRecado(null)
     let ligada = false
     const certo = await comTelaParada(async () => {
-      const novo = await gravarEscudo(curationId, {
-        nome, pessoal, pontos,
-        sagital: mudanca.sagital !== undefined ? mudanca.sagital : escudo?.sagital ?? null,
-        coronal: mudanca.coronal !== undefined ? mudanca.coronal : escudo?.coronal ?? null,
-        corte_inicial: mudanca.corte_inicial ?? escudo?.corte_inicial ?? 0,
-        corte_final: mudanca.corte_final ?? escudo?.corte_final ?? null, // null = ate o ultimo corte
-        ligada: temDesenho(mudanca) ? true : mudanca.ligada ?? escudo?.ligada ?? true,
-      })
+      // RDX-211: so o que mudou. A linha de outro plano pode ter sido desenhada noutra janela
+      const novo = await gravarEscudo(curationId, { nome, pessoal, ...mudanca, ...(temDesenho(mudanca) ? { ligada: true } : {}) })
       ligada = novo.ligada
       trocar(nome, novo)
     }, false)

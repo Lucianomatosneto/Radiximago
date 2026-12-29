@@ -251,7 +251,7 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
     const atual = (await insistir(() => listarSegmentacoesPessoais(curationId, PRAZO_DO_LOTE_MS))).filter((s) => chaveDaEstrutura(s.nome) === chave && s.pixels !== 0)
     const { aTirar, enviados = [] } = previa
     previa.aTirar = atual
-    if (!aTirar) return
+    if (!aTirar || atual.length === 0) return // vazia agora: nao ha o que preservar
     const igual = atual.length === aTirar.length && atual.every((s) => aTirar.some((x) => x.id === s.id && x.mascara === s.mascara))
     if (igual) { previa.aTirar = aTirar; return }
     const entrou = atual.length === enviados.length && (await Promise.all(atual.map(async (s) => {
