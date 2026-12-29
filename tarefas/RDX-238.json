@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 2,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "npm audit sem aviso no que vai ao ar; teste que falha se alguem usar ImageMath enquanto o Pillow estiver na versao com aviso; limite registrado"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Conversa viva 2026-12-29",
+  "reservada_em": "2026-12-29T20:14:13+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-29T20:14:10+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "planejada: Primeira da ordem aceita pelo Luciano em 29/12"
+    },
+    {
+      "quando": "2026-12-29T20:14:13+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
