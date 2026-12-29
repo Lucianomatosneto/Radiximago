@@ -5,14 +5,14 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Ctrl+Z devolve o dente antigo com os pontos; ou, se nao der com seguranca, a mensagem diz que ele esta em Estruturas apagadas; 4 idiomas; teste que falha antes"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-29 01h",
+  "reservada_em": "2026-12-29T06:06:50+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-29T02:52:05+00:00",
       "quem": "Conversa da rodada 2026-12-28 20h",
       "o_que": "planejada: Teste do Luciano na v214; clara e com criterio"
+    },
+    {
+      "quando": "2026-12-29T06:06:50+00:00",
+      "quem": "Rodada Radix 2026-12-29 01h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
