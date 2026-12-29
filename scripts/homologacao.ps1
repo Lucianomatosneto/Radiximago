@@ -1,0 +1,168 @@
+# HOMOLOGACAO: uma copia do Radix, separada, para ensaiar uma versao antes de publicar (RDX-014).
+# Uso (PowerShell, na pasta do projeto):
+#   .\scripts\homologacao.ps1 ligar                       a versao em desenvolvimento (redesign-ui)
+#   .\scripts\homologacao.ps1 ligar -Versao producao218   uma versao ja preparada
+#   .\scripts\homologacao.ps1 acesso     mostra e-mails e senhas novas para entrar
+#   .\scripts\homologacao.ps1 codigo     mostra o codigo de 6 numeros do momento
+#   .\scripts\homologacao.ps1 estado     o que esta ligado e quanta memoria usa
+#   .\scripts\homologacao.ps1 desligar   libera a memoria e guarda os dados de ensaio
+#   .\scripts\homologacao.ps1 apagar     apaga os dados de ensaio
+#
+# Nao mexe na producao: usa outra pasta (ao lado desta), outro banco, outras portas
+# e senhas sorteadas. Passo a passo: docs/HOMOLOGACAO.md
+param(
+    [Parameter(Position = 0)][ValidateSet("ligar", "acesso", "codigo", "estado", "desligar", "apagar")][string]$Acao = "estado",
+    [string]$Versao = "redesign-ui",
+    # vazio = "<nome desta pasta>-homologacao", ao lado desta
+    [string]$Pasta = "",
+    [int]$EsperaSegundos = 5
+)
+$aqui = Split-Path $PSScriptRoot -Parent
+$marca = ".homologacao" # so uma pasta criada por este script tem este arquivo
+$projeto = "radix-homologacao"
+
+function Parar([string[]]$Linhas) {
+    Write-Host ""
+    foreach ($linha in $Linhas) { Write-Host $linha -ForegroundColor Red }
+    Write-Host "A producao nao foi tocada."
+    exit 1
+}
+
+if (-not $Pasta) {
+    # rodando de dentro da propria copia, a pasta e ela
+    if (Test-Path -LiteralPath (Join-Path $aqui $marca)) { $Pasta = $aqui } else { $Pasta = "$aqui-homologacao" }
+}
+$Pasta = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Pasta)
+$existe = Test-Path -LiteralPath $Pasta
+if ($existe -and -not (Test-Path -LiteralPath (Join-Path $Pasta $marca))) {
+    Parar "A pasta $Pasta existe e nao foi criada por este script. Nao vou mexer nela."
+}
+if (-not $existe -and $Acao -ne "ligar") { Parar "A homologacao ainda nao foi criada. Rode antes:  .\scripts\homologacao.ps1 ligar" }
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Parar "Nao encontrei o Docker neste computador." }
+
+# Todo comando do Docker passa por aqui: sempre com o arquivo, o .env e o nome da homologacao.
+function Compose {
+    docker compose --project-name $projeto --project-directory $Pasta --env-file (Join-Path $Pasta ".env") -f (Join-Path $Pasta "docker-compose.homologacao.yml") @args
+}
+function Semear([string]$Pedido) { Compose exec -T radix-api python -m scripts.semear_homologacao $Pedido }
+
+function Sortear([int]$Bytes = 32) {
+    $sorteio = New-Object byte[] $Bytes
+    $gerador = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    $gerador.GetBytes($sorteio)
+    $gerador.Dispose()
+    return -join ($sorteio | ForEach-Object { $_.ToString("x2") })
+}
+
+if ($Acao -eq "acesso") {
+    Write-Host "Senhas novas (as de antes deixam de valer):" -ForegroundColor Cyan
+    Semear "acesso"
+    if ($LASTEXITCODE -ne 0) { Parar "A homologacao nao respondeu. Rode antes:  .\scripts\homologacao.ps1 ligar" }
+    Write-Host "Administrador e curador pedem tambem um codigo:  .\scripts\homologacao.ps1 codigo"
+    exit 0
+}
+if ($Acao -eq "codigo") {
+    Semear "codigo"
+    if ($LASTEXITCODE -ne 0) { Parar "A homologacao nao respondeu. Rode antes:  .\scripts\homologacao.ps1 ligar" }
+    exit 0
+}
+if ($Acao -eq "estado") {
+    Compose ps
+    $ligados = @(Compose ps --quiet)
+    if ($ligados) { docker stats --no-stream --format "table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}" $ligados }
+    else { Write-Host "A homologacao esta desligada." }
+    exit 0
+}
+if ($Acao -eq "desligar") {
+    Compose stop
+    if ($LASTEXITCODE -ne 0) { Parar "O Docker mostrou um erro (veja acima)." }
+    Write-Host "Homologacao desligada. Os dados de ensaio continuam guardados." -ForegroundColor Green
+    exit 0
+}
+if ($Acao -eq "apagar") {
+    $resposta = Read-Host "Apagar o banco e as imagens DE ENSAIO da homologacao? Digite APAGAR e Enter (qualquer outra coisa cancela)"
+    if ("$resposta".Trim() -cne "APAGAR") { Write-Host "Cancelado. Nada foi apagado." -ForegroundColor Yellow; exit 0 }
+    Compose down --volumes --rmi local
+    if ($LASTEXITCODE -ne 0) { Parar "O Docker mostrou um erro (veja acima)." }
+    Write-Host "Dados de ensaio apagados. A pasta $Pasta continua no computador; pode ser apagada a mao." -ForegroundColor Green
+    exit 0
+}
+
+# --- ligar ---
+# 1. O codigo, numa pasta separada
+if (-not $existe) {
+    $endereco = "$(git -C $aqui remote get-url origin)"
+    if (-not $endereco) { Parar "Nao encontrei o endereco do GitHub nesta pasta." }
+    Write-Host "Criando a pasta da homologacao: $Pasta" -ForegroundColor Cyan
+    git clone --quiet $endereco $Pasta
+    if ($LASTEXITCODE -ne 0) { Parar "Nao consegui baixar o codigo do GitHub. Confira a internet e rode de novo." }
+    Set-Content -LiteralPath (Join-Path $Pasta $marca) -Value "Pasta criada pelo scripts/homologacao.ps1. Nao e a producao."
+}
+git -C $Pasta fetch --quiet origin --prune
+if ($LASTEXITCODE -ne 0) { Parar "Nao consegui falar com o GitHub. Confira a internet e rode de novo." }
+git -C $Pasta rev-parse --verify --quiet "refs/remotes/origin/$Versao" | Out-Null
+if ($LASTEXITCODE -ne 0) { Parar "A versao '$Versao' nao existe no GitHub. O nome e como producao218." }
+git -C $Pasta cat-file -e "refs/remotes/origin/${Versao}:docker-compose.homologacao.yml"
+if ($LASTEXITCODE -ne 0) { Parar "A versao '$Versao' e de antes da homologacao existir. Escolha uma mais nova." }
+git -C $Pasta checkout --quiet --detach "refs/remotes/origin/$Versao"
+if ($LASTEXITCODE -ne 0) { Parar "Nao consegui trocar o codigo da homologacao para $Versao." }
+
+# 2. Senhas proprias, sorteadas uma vez. Nada vem do .env da producao.
+$env_ = Join-Path $Pasta ".env"
+if (-not (Test-Path -LiteralPath $env_)) {
+    $senhaBanco = Sortear 24
+    $linhas = @(
+        "# Senhas da HOMOLOGACAO, sorteadas pelo scripts/homologacao.ps1. Nao copie as da producao para ca.",
+        "ENVIRONMENT=test",
+        "POSTGRES_USER=radix_homologacao",
+        "POSTGRES_PASSWORD=$senhaBanco",
+        "POSTGRES_DB=radix_homologacao",
+        "DATABASE_URL=postgresql://radix_homologacao:$senhaBanco@radix-postgres:5432/radix_homologacao",
+        "JWT_SECRET_KEY=$(Sortear)",
+        "MFA_TOTP_JANELA=1",
+        "ORTHANC_URL=http://radix-orthanc:8042",
+        "ORTHANC_USERNAME=admin",
+        "ORTHANC_PASSWORD=$(Sortear 24)",
+        "DICOMWEB_URL=http://radix-orthanc:8042/dicom-web",
+        "ORTHANC_AET=RADIXHOMOLOG",
+        "DICOM_PORTA=4343",
+        "ANONIMIZACAO_CHAVE_UID=$(Sortear)",
+        "DADOS_PACIENTE_CHAVE=$(Sortear)",
+        "WHISPER_CHAVE=$(Sortear)",
+        "FRONTEND_URL=http://localhost:3100",
+        "OHIF_BASE_URL=http://localhost:3101",
+        "OHIF_URL=http://radix-ohif",
+        "SMTP_HOST=radix-mailpit",
+        "SMTP_PORT=1025",
+        "SMTP_USE_TLS=false"
+    )
+    # sem BOM: o Docker leria a marca como parte da primeira linha
+    [System.IO.File]::WriteAllText($env_, (($linhas -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding $false))
+}
+
+# 3. Liga
+Write-Host "Ligando a homologacao com $Versao. A primeira vez demora varios minutos..." -ForegroundColor Cyan
+$env:RADIX_VERSAO = "homologacao/$Versao@$(git -C $Pasta rev-parse --short=8 HEAD)"
+Compose up -d --build
+$ligou = $LASTEXITCODE -eq 0
+Remove-Item Env:RADIX_VERSAO # o tunel-ligar.ps1 usa o mesmo nome
+if (-not $ligou) { Parar "A homologacao nao ligou (veja as mensagens acima)." }
+
+# 4. Banco e dados inventados. O servidor de imagens leva alguns segundos para responder.
+Compose exec -T radix-api alembic upgrade head
+if ($LASTEXITCODE -ne 0) { Parar "O banco da homologacao nao foi atualizado (veja acima). Se a versao de antes era mais nova que esta, use 'apagar' e ligue de novo." }
+for ($vez = 1; ; $vez++) {
+    Compose exec -T radix-api python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health/geral')" 2>$null
+    if ($LASTEXITCODE -eq 0) { break }
+    if ($vez -ge 24) { Parar "O banco ou o servidor de imagens da homologacao nao respondeu." }
+    Start-Sleep -Seconds $EsperaSegundos
+}
+Semear "preparar"
+if ($LASTEXITCODE -ne 0) { Parar "Nao consegui preparar as contas e o exame de ensaio (veja acima)." }
+
+Write-Host ""
+Write-Host "Homologacao ligada, com $Versao." -ForegroundColor Green
+Write-Host "Telas:             http://localhost:3100"
+Write-Host "E-mails (falsos):  http://localhost:8125"
+Write-Host "Para entrar:       .\scripts\homologacao.ps1 acesso"
+Write-Host "Ao terminar:       .\scripts\homologacao.ps1 desligar"
