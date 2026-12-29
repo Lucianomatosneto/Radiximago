@@ -115,6 +115,9 @@ const QUINA = 2.4
 interface Forma { lado: (p: Mm) => 0 | typeof DENTRO | typeof FORA; cantos: Mm[]; raioDoExtra: number
   /** quanto este lugar da raiz (ou do tronco) esta longe do meio dela: 0 no meio, 1 na divisa esperada; null fora da raiz */
   doMeio: (p: Mm) => number | null
+  /** do meio da raiz para um lado dela, na altura `v` (0 = coroa, 1 = ponta): de onde, para onde e ate onde se espera
+   *  o dente. null com varias raizes */
+  raioNaRaiz: (qual: keyof Medidas, v: number) => { de: Mm; para: Mm; raio: number } | null
   /** no miolo da coroa, ou do comeco da raiz, onde ainda ha esmalte */
   noMioloDaCoroa: (p: Mm) => boolean }
 
@@ -132,7 +135,20 @@ interface Ajuste {
   faixa: number
 }
 
-function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
+/** Quanto a raiz e mais larga (ou mais fina) que a forma esperada, medido na imagem (RDX-229): um numero por
+ *  altura, da coroa (0) a ponta (1), para cada lado: mesial, distal, vestibular e lingual */
+type Medidas = Record<'mesial' | 'distal' | 'vestibular' | 'lingual', number[]>
+const naMedida = (v: number, lista: number[]) => {
+  const t = Math.max(0, Math.min(1, v)) * (lista.length - 1)
+  const i = Math.min(lista.length - 2, Math.floor(t))
+  return lista[i] + (t - i) * (lista[i + 1] - lista[i])
+}
+/** a raiz pode ser mais espessa do que a coroa faz esperar: a caixa da conta deixa lugar */
+const RAIZ_MAIS_LARGA = 1.3
+/** a parte mais larga do incisivo fica perto da face da frente: ate onde ela sai do meio, em partes da meia espessura */
+const LONGE_DO_MEIO = 0.7
+
+function formaEsperada(m: MarcasDoDente, e: Mm, medidas: Medidas | null = null): Forma | null {
   const mm = (p: Voxel): Mm => [p.coluna * e[0], p.linha * e[1], p.corte * e[2]]
   const [coroa, mesial, distal, vestibular, lingual] = [m.coroa, m.mesial, m.distal, m.vestibular, m.lingual].map(mm)
   const apices = m.apices.map(mm)
@@ -155,6 +171,17 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
   if (!(menor > 0) || alto <= 0 || maisPerto < menor) return null
   const [minima, ponta] = [(apices.length > 1 ? FAIXA_MINIMA_DE_VARIAS : FAIXA_MINIMA) * menor, FAIXA_DA_PONTA * menor]
 
+  const varias = pontas.length > 1
+  // onde o dente e mais largo, entre a face vestibular (1) e a lingual (-1): M e D sao marcados ali
+  const maisLargo = varias ? 0 : Math.max(-LONGE_DO_MEIO, Math.min(LONGE_DO_MEIO, (noDente(mesial)[1] + noDente(distal)[1]) / 2 / b))
+  /** de um lugar da secao para a secao oval: cada quarto dela tem as suas meias larguras */
+  const naSecao = (x: number, y: number, rx: number, ry: number, z: number): Mm => {
+    const v = medidas && !varias && z < 0 ? -z / maisLonge : 0
+    const f = (lado: keyof Medidas) => (v > 0 ? naMedida(v, medidas![lado]) : 1)
+    const [frente, tras] = [ry * f('vestibular'), ry * f('lingual')]
+    const meio = maisLargo * (maisLargo > 0 ? frente : tras)
+    return [x / (rx * f(x < 0 ? 'distal' : 'mesial')), (y - meio) / (y > meio ? frente - meio : tras + meio), 0]
+  }
   const redondo = (ux: number, uy: number) => (ux ** QUINA + uy ** QUINA) ** (1 / QUINA)
   const ajustes: Ajuste[] = []
   /** o que os pontos a mais mudam num lado (0 = mesial-distal, 1 = vestibular-lingual) daquela altura */
@@ -183,7 +210,8 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
       faixa = vx + vy > 0 ? (vx * dx.faixa + vy * dy.faixa) / (vx + vy) : 1
     }
     mx = Math.max(mx, noContato)
-    const [ux, uy, r] = [Math.abs(x / rx), Math.abs(y / ry), Math.min(rx, ry)]
+    const [sx, sy] = solta ? [x / rx, y / ry] : naSecao(x, y, rx, ry, z)
+    const [ux, uy, r] = [Math.abs(sx), Math.abs(sy), Math.min(rx, ry)]
     const [maior, alcance] = [Math.max(ux, uy), Math.max(FAIXA * r, minima) * faixa]
     // roda milhoes de vezes: longe da divisa, o lado se sabe sem a potencia
     if ((maior - 1) * r > alcance) return FORA
@@ -191,7 +219,6 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
     if (redondo(ux / mx, uy / my) < 1) return DENTRO
     return (redondo(ux, uy) - 1) * r > alcance ? FORA : 0
   }
-  const varias = pontas.length > 1
   const vlNoColo = varias ? VL_NO_COLO : Math.max(VL_NO_COLO, ((INCISIVOS_DE_BAIXO.includes(m.dente ?? 0) ? VL_DO_INCISIVO_DE_BAIXO : VL_PELA_LARGURA) * a) / b)
   const raizes = pontas.map(([px, py, pz]) => {
     // para que lado esta raiz se afasta das outras
@@ -245,7 +272,8 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
     if (z > 0 || -z >= (varias ? FURCA * maisPerto : 0.8 * maisLonge)) return null
     const v = -z / maisLonge
     const [px, py] = varias ? [0, 0] : pontas[0]
-    return redondo(Math.abs(x - v * px) / (afina(v, MD_NO_COLO) * a), Math.abs(y - v * py) / (afina(v, vlNoColo) * b))
+    const [sx, sy] = naSecao(x - v * px, y - v * py, afina(v, MD_NO_COLO) * a, afina(v, vlNoColo) * b, z)
+    return redondo(Math.abs(sx), Math.abs(sy))
   }
   // o que cada ponto a mais pede no lado do dente em que ele esta. Nas raizes ja separadas, ele
   // corrige so em volta dele: alargar uma delas pintaria o osso ate a outra
@@ -276,12 +304,20 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
   }
   // os cantos de uma caixa que contem a forma e a faixa
   const largura = (1 + Math.max(FAIXA, FAIXA_MINIMA)) * Math.max(1, ...ajustes.map((j) => j.largura))
-  const [mx, my] = [Math.max(...pontas.map((p) => Math.abs(p[0])), Math.abs(cx)) + a * largura, Math.max(...pontas.map((p) => Math.abs(p[1])), Math.abs(cy)) + b * Math.max(1, vlNoColo) * largura]
+  const [mx, my] = [Math.max(...pontas.map((p) => Math.abs(p[0])), Math.abs(cx)) + a * largura, Math.max(...pontas.map((p) => Math.abs(p[1])), Math.abs(cy)) + b * Math.max(1, vlNoColo) * largura * (varias ? 1 : RAIZ_MAIS_LARGA)]
   const cantos: Mm[] = []
   const topo = alto + 2 * ponta + SUBIDA * Math.hypot(a, b) * largura
   for (const x of [-mx, mx]) for (const y of [-my, my]) for (const z of [-maisLonge - 2 * ponta, topo]) cantos.push(mais(mais(mais(centro, paraMesial, x), paraVestibular, y), eixo, z))
   const noMioloDaCoroa = (p: Mm) => noDente(p)[2] > -menor / 2 && lado(p) === DENTRO
-  return { lado, cantos, doMeio, noMioloDaCoroa, raioDoExtra: RAIO_DO_EXTRA * menor }
+  const raioNaRaiz = (qual: keyof Medidas, v: number) => {
+    if (varias) return null
+    const [rx, ry] = [afina(v, MD_NO_COLO) * a, afina(v, vlNoColo) * b]
+    const noLugar = (x: number, y: number) => mais(mais(mais(centro, paraMesial, v * pontas[0][0] + x), paraVestibular, v * pontas[0][1] + y), eixo, -v * maisLonge)
+    // mesial e distal, na altura em que o dente e mais largo; vestibular e lingual, no meio
+    if (qual === 'mesial' || qual === 'distal') return { de: noLugar(0, maisLargo * ry), para: (qual === 'mesial' ? paraMesial : paraMesial.map((k) => -k)) as Mm, raio: rx }
+    return { de: noLugar(0, 0), para: (qual === 'vestibular' ? paraVestibular : paraVestibular.map((k) => -k)) as Mm, raio: ry }
+  }
+  return { lado, cantos, raioNaRaiz, doMeio, noMioloDaCoroa, raioDoExtra: RAIO_DO_EXTRA * menor }
 }
 
 /** a caixa do exame em que a linha escudo cabe */
@@ -524,6 +560,61 @@ function ladosNaBorda(m: MarcasDoDente, daDentina: number, tons: Uint8Array, noT
   return { ...m, mesial: naBorda(m.mesial, m.distal), distal: naBorda(m.distal, m.mesial), vestibular: naBorda(m.vestibular, m.lingual), lingual: naBorda(m.lingual, m.vestibular) }
 }
 
+const ALTURAS_MEDIDAS = 25
+/** entre que partes da meia largura esperada se procura a borda da raiz, e quanto ela pode mudar */
+const PROCURA_NA_RAIZ = [0.6, 1.9]
+/** com borda em menos alturas que isto daquele lado, vale a forma esperada */
+const PARTE_MEDIDA = 0.35
+/** A borda da raiz, altura por altura e lado por lado (RDX-229). A coroa nao diz a espessura da raiz: no incisivo do
+ *  teste de 29/12/2026 ela passava 40% do esperado, e o lado do palato ficava sem tinta. */
+function medirRaiz(forma: Forma, daDentina: number, tons: Uint8Array, noTubo: Uint8Array, c: Caixa3d, e: Mm): Medidas | null {
+  const passo = Math.min(...e)
+  const tomEm = (p: Mm): number | null => {
+    const i = lugarNaCaixa({ coluna: Math.round(p[0] / e[0]), linha: Math.round(p[1] / e[1]), corte: Math.round(p[2] / e[2]) }, c)
+    return i < 0 || !noTubo[i] ? null : tons[i]
+  }
+  const doLado = (qual: keyof Medidas): number[] | null => {
+    const achadas = Array.from({ length: ALTURAS_MEDIDAS }, (_, n): number | null => {
+      const v = n / (ALTURAS_MEDIDAS - 1)
+      const r = v > 0.05 && v < 0.93 ? forma.raioNaRaiz(qual, v) : null
+      if (!r) return null
+      const deLado = unitario([-r.para[1], r.para[0], 0])
+      const ate = Math.ceil((PROCURA_NA_RAIZ[1] * r.raio) / passo) + 5
+      // tres linhas lado a lado e tres cortes: o grao de um voxel nao decide
+      const perfil = Array.from({ length: ate }, (_, t) => {
+        const tres = [-1, 0, 1].flatMap((k) => [-1, 0, 1].map((z) => { const p = mais(mais(r.de, r.para, t * passo), deLado, k * passo); return tomEm([p[0], p[1], p[2] + z * e[2]]) })).filter((v) => v !== null)
+        return tres.length < 5 ? null : tres.reduce((s, v) => s + v, 0) / tres.length
+      })
+      const meio = (de: number, n: number) => { const v = perfil.slice(de, de + n).filter((x) => x !== null); return v.length === 0 ? null : v.reduce((s, x) => s + x, 0) / v.length }
+      for (let t = Math.max(3, Math.floor((PROCURA_NA_RAIZ[0] * r.raio) / passo)); t < ate - 4; t++) {
+        const [dentro, fora, depois] = [meio(t - 3, 3), meio(t + 1, 3), meio(t + 3, 4)]
+        if (dentro === null || fora === null) return null
+        // desce para fora do dente, e nao volta: o que volta e o canal
+        if (dentro < daDentina - BORDA || dentro - fora < BORDA || fora > daDentina - BORDA || (depois !== null && depois > daDentina - BORDA / 2)) continue
+        // o lugar em que ela desce mais
+        let [onde, queda] = [t, 0]
+        for (let k = t - 1; k <= t + 3; k++) { const d = (perfil[k - 1] ?? 0) - (perfil[k + 1] ?? 0); if (d > queda) [onde, queda] = [k, d] }
+        return Math.max(PROCURA_NA_RAIZ[0], Math.min(PROCURA_NA_RAIZ[1], ((onde + 0.5) * passo) / r.raio))
+      }
+      return null
+    })
+    const quantas = achadas.filter((v) => v !== null).length
+    if (quantas < PARTE_MEDIDA * ALTURAS_MEDIDAS) return null
+    // a do meio entre as vizinhas: uma altura enganada nao decide. A primeira e a coroa, que os pontos ja medem
+    const lisas = achadas.map((_, n) => { if (n === 0) return 1; const v = achadas.slice(Math.max(0, n - 3), n + 4).filter((x) => x !== null).sort((x, y) => x - y); return v.length < 2 ? null : v[Math.floor(v.length / 2)] })
+    return lisas.map((v, n) => {
+      if (v !== null) return v
+      const [antes, depois] = [lisas.findLastIndex((x, k) => k < n && x !== null), lisas.findIndex((x, k) => k > n && x !== null)]
+      if (depois < 0) return lisas[antes]!
+      return lisas[antes]! + ((n - antes) / (depois - antes)) * (lisas[depois]! - lisas[antes]!)
+    })
+  }
+  const [mesial, distal, vestibular, lingual] = (['mesial', 'distal', 'vestibular', 'lingual'] as const).map(doLado)
+  if (!mesial && !distal && !vestibular && !lingual) return null
+  const igual = Array<number>(ALTURAS_MEDIDAS).fill(1)
+  return { mesial: mesial ?? igual, distal: distal ?? igual, vestibular: vestibular ?? igual, lingual: lingual ?? igual }
+}
+
 /** O dente inteiro. `aoAndar` recebe de 0 a 1. */
 export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas, tubo }: PedidoDente, aoAndar?: (parte: number) => void): RegiaoDoDente {
   const { colunas: nx, linhas: ny, cortes: nz } = c
@@ -535,7 +626,9 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
   const marcada = formaEsperada(marcas, e)
   if (!marcada) throw new Error('juntos') // caixaDoDente ja recusou estes pontos
   const daDentina = tomDaDentina(marcada, tons, noTubo, c, e)
-  const forma = formaEsperada(ladosNaBorda(marcas, daDentina, tons, noTubo, c, e), e) ?? marcada
+  const guiados = ladosNaBorda(marcas, daDentina, tons, noTubo, c, e)
+  const pelosPontos = formaEsperada(guiados, e)
+  const forma = pelosPontos ? (formaEsperada(guiados, e, medirRaiz(pelosPontos, daDentina, tons, noTubo, c, e)) ?? pelosPontos) : marcada
   // um "fora" na dentina ou no esmalte, no miolo da coroa, abriria um furo de lado a lado: nao
   // entra na conta, e sai em `ignorados`
   const noDenteMesmo = (p: Voxel) => tons[lugarNaCaixa(p, c)] >= daDentina - BORDA && forma.noMioloDaCoroa([p.coluna * e[0], p.linha * e[1], p.corte * e[2]])

@@ -29,6 +29,9 @@ export const FORMAS: Record<'incisivoSuperior' | 'incisivoInferior' | 'preMolarI
 }
 /** incisivo de adulto: a borda gasta e grossa, com a dentina a vista entre as duas faces de esmalte */
 const GASTA: Tabela = [[0, 0.4], [1, 1.1], [3, 1.8], [7, 2.8], [13, 3.2], [15, 3.4], [19, 2.6], [23, 1.4]]
+/** incisivo central de cima como no teste do Luciano de 29/12/2026: a raiz e mais espessa da frente para
+ *  tras do que a coroa no corte dos lados, e a secao e larga na frente e estreita atras */
+const CENTRAL: Pick<Forma, 'md' | 'vl'> = { md: [[0, 0.4], [1, 1], [3, 1.9], [7.2, 2.7], [11.7, 3], [17.4, 3.75], [22, 3.6], [23, 3.3]], vl: [[0, 0.4], [1, 1.3], [3, 2.6], [7.2, 3.9], [11.7, 4.05], [14, 3.9], [17.4, 2.85], [23, 1.2]] }
 export type TipoDeDente = keyof typeof FORMAS
 export const TIPOS = Object.keys(FORMAS) as TipoDeDente[]
 
@@ -39,7 +42,7 @@ const naTabela = (t: Tabela, h: number) => {
 }
 const COMUM = { ar: -1000, mole: 50, osso: 550, cortical: 1200, ligamento: 150, dentina: 1600, esmalte: 2600, polpa: 100 }
 /** `parecido`: raiz e osso de tons iguais, ligamento quase apagado. `casca`: raiz encostada na casca externa, clara como ela */
-const TONS = { comum: COMUM, parecido: { ...COMUM, osso: 1500, cortical: 1700, ligamento: 1350 }, casca: { ...COMUM, osso: 600, cortical: 1650, ligamento: 1300 } }
+const TONS = { comum: COMUM, parecido: { ...COMUM, osso: 1500, cortical: 1700, ligamento: 1350 }, casca: { ...COMUM, osso: 600, cortical: 1650, ligamento: 1300 }, fraco: { ...COMUM, mole: 350, osso: 1100, cortical: 1250, ligamento: 750, dentina: 1500, esmalte: 3100, polpa: 750 } }
 export type Osso = keyof typeof TONS
 
 /** numeros sempre iguais, para o teste nao variar */
@@ -52,8 +55,8 @@ export interface Boca { valores: Float32Array; certo: Uint8Array; exame: Tamanho
 
 /** `erro`: quantos voxels a mao erra em cada ponto. `mm`: o voxel de verdade. `pino`: o tom do metal na polpa e no
  *  canal (0 = sem pino). `espessura`: a da raiz, da frente para tras, em partes da do livro. `polpa`: a largura da camara, em partes da do dente */
-export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7, pino = 0, polpa = 0.32, esmalte: tomDoEsmalte, gasta = false, espessura = 1 }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number; pino?: number; polpa?: number; esmalte?: number; gasta?: boolean; espessura?: number } = {}): Boca {
-  const f = { ...FORMAS[tipo], ...(gasta ? { vl: GASTA } : {}) }
+export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7, pino = 0, polpa = 0.32, esmalte: tomDoEsmalte, gasta = false, triangular = false, espessura = 1 }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number; pino?: number; polpa?: number; esmalte?: number; gasta?: boolean; triangular?: boolean; espessura?: number } = {}): Boca {
+  const f = { ...FORMAS[tipo], ...(gasta ? { vl: GASTA } : {}), ...(triangular ? CENTRAL : {}) }
   if (espessura !== 1) f.vl = f.vl.map(([h, r]) => [h, h < f.colo + 3 ? r * espessura : r])
   const T = { ...TONS[osso], esmalte: tomDoEsmalte ?? TONS[osso].esmalte }
   const exame = { colunas: Math.round(42 / mm), linhas: Math.round(26 / mm), cortes: Math.round(30 / mm) }
@@ -66,7 +69,13 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
     return [meioX + inclina[0] * (h - f.colo) + c, meioY + inclina[1] * (h - f.colo)]
   }
   const zDe = (h: number) => (f.superior ? 30 - base - h : base + h)
-  const parte = (x: number, y: number, rx: number, ry: number, n: number) => (((Math.abs(x) / rx) ** n + (Math.abs(y) / ry) ** n) ** (1 / n) - 1) * Math.min(rx, ry)
+  const parteOval = (x: number, y: number, rx: number, ry: number, n: number) => (((Math.abs(x) / rx) ** n + (Math.abs(y) / ry) ** n) ** (1 / n) - 1) * Math.min(rx, ry)
+  const parte = (x: number, y: number, rx: number, ry: number, n: number) => {
+    if (!triangular) return parteOval(x, y, rx, ry, n)
+    // a parte mais larga fica a 70% da meia espessura, para vestibular; dali para lingual, afina ate 40%
+    const u = Math.max(0, Math.min(1, (0.7 * ry - y) / (1.7 * ry)))
+    return parteOval(x / (1 - 0.6 * u), y, rx, ry, n)
+  }
   /** distancia aproximada a superficie, em mm (negativa = dentro), no ponto (x, y) a partir do meio do dente */
   const superficie = (x: number, y: number, h: number) => {
     if (h < 0 || h > f.altura) return Infinity
@@ -107,7 +116,7 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
         const esmalte = Math.min(gasta ? 0.9 : 1.2, 0.3 * (h - f.colo))
         tom = camara || canal ? (pino || T.polpa) : h > f.colo && (d > -esmalte || (!gasta && h > f.altura - 1.8)) ? T.esmalte : T.dentina
       } else {
-        if (d < 0.3 && h < f.colo - 1.5) tom = T.ligamento
+        if (d < (osso === 'fraco' ? 0.5 : 0.3) && h < f.colo - 1.5) tom = T.ligamento
         if (tom === T.osso || tom === T.ligamento) tom += 220 * Math.sin(i * mm * 2.1 + k * mm * 0.7) * Math.sin(j * mm * 2.3 - i * mm * 0.5) * Math.sin(k * mm * 1.9 + j * mm * 0.6)
       }
       valores[p] = tom
@@ -161,7 +170,7 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
 
 /** Os quatro lados num corte axial so, como a tela conduz e como o Luciano marcou em 28/12/2026
  *  (RDX-199): cada um no extremo do dente naquele corte, `alem` cortes adiante do mesial. */
-export function ladosNoMesmoCorte(b: Boca, m: MarcasDoDente, alem = 0): MarcasDoDente {
+export function ladosNoMesmoCorte(b: Boca, m: MarcasDoDente, alem = 0, naLargura = false): MarcasDoDente {
   const { colunas: nx, linhas: ny } = b.exame
   const corte = m.mesial.corte + alem
   let [x0, x1, y0, y1] = [nx, 0, ny, 0]
@@ -170,7 +179,11 @@ export function ladosNoMesmoCorte(b: Boca, m: MarcasDoDente, alem = 0): MarcasDo
     const [x, y] = [i % nx, Math.floor(i / nx)]
     x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y)
   }
-  const [cx, cy] = [Math.round((x0 + x1) / 2), Math.round((y0 + y1) / 2)]
+  const cx = Math.round((x0 + x1) / 2)
+  // a altura em que o dente e mais largo: num corte triangular, perto da face da frente
+  const nas = (x: number) => [...Array(ny).keys()].filter((y) => b.certo[corte * nx * ny + y * nx + x])
+  const doLado = [...nas(x0), ...nas(x1)]
+  const cy = naLargura ? Math.round(doLado.reduce((s, y) => s + y, 0) / doLado.length) : Math.round((y0 + y1) / 2)
   return { ...m, mesial: { coluna: x0, linha: cy, corte }, distal: { coluna: x1, linha: cy, corte }, vestibular: { coluna: cx, linha: y1, corte }, lingual: { coluna: cx, linha: y0, corte } }
 }
 
