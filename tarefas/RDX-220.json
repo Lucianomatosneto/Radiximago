@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Em 390 x 844 e 434 x 724, todos os modos visiveis ou sinal claro de que ha mais; teste em navegador de verdade"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 796,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-29T06:06:58+00:00",
       "quem": "Rodada Radix 2026-12-29 01h",
       "o_que": "em_testes: No ramo da RDX-217"
+    },
+    {
+      "quando": "2026-12-29T06:07:19+00:00",
+      "quem": "Rodada Radix 2026-12-29 01h",
+      "o_que": "em_revisao: PR 796 aberto; revisao separada pedida"
     }
   ]
 }
