@@ -10,7 +10,7 @@
  * O botao esquerdo pinta. A roda, o botao direito, o do meio e os controles do
  * quadro continuam da Estacao.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import type { Cena, Encaixe, Plano, Plano2d } from '../../lib/estacao/cena'
@@ -61,10 +61,24 @@ function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, a
   const [encaixe, setEncaixe] = useState<Encaixe | null>(() => cena()?.encaixeDoCorte?.(plano) ?? null)
   const [corteParado, setCorteParado] = useState(corte)
 
+  // O motor desenha o corte novo antes de a tela terminar de trocar a tinta: nesse instante, a do corte de antes
+  // ficava sobre a imagem errada (RDX-231). Some na hora, e volta com o corte certo
+  const soDesteCorte = useRef(() => {})
+  soDesteCorte.current = () => {
+    const naImagem = cena()?.corteNaImagem?.(plano) ?? null
+    if (camada.current) camada.current.style.opacity = naImagem !== null && corte !== undefined && naImagem !== corte ? '0' : ''
+  }
+  useLayoutEffect(() => soDesteCorte.current())
+
+  // as pinturas deste plano, ja abertas: a do corte seguinte, ou de um salto, aparece junto com a imagem
+  const { todasTc } = comum.valores
+  useEffect(() => comum.mascaras.adiantar((todasTc ?? []).filter((s) => s.plano === plano && s.pixels !== 0).map((s) => s.mascara)), [comum.mascaras, todasTc, plano])
+
   // a camada acompanha a imagem: cada vez que o motor desenha, confere onde ela ficou
   useEffect(() => {
     const conferir = () => {
       const novo = cena()?.encaixeDoCorte?.(plano) ?? null
+      soDesteCorte.current()
       setEncaixe((atual) => (igual(atual, novo) ? atual : novo))
     }
     conferir()

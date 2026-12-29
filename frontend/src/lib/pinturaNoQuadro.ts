@@ -9,7 +9,8 @@ import type { PedidoDaLinha } from '../components/segmentacao/useLinhaEscudo'
 import type { Escudo, Segmentacao, TipoEstrutura } from './segmentacoes'
 import { contadorDeCriadas, temPinturaACaminho, ultimaConfirmada, type DonoPintura, type PinturaGuardada } from './pinturaPendente'
 import type { Encaixe, Plano2d } from './estacao/cena'
-import { chaveDaEstrutura } from './segmentacao3d'
+import { criarMascarasAbertas, type MascarasAbertas } from './mascarasAbertas'
+import { chaveDaEstrutura, type GrupoEstrutura } from './segmentacao3d'
 import { criarSecoesGuardadas, type SecoesGuardadas, type TamanhoDosPlanos } from './secoesDaPintura'
 
 export interface EstruturaEscolhida { nome: string; dente: number | null; cor: string }
@@ -74,6 +75,8 @@ export interface Comum {
   /** RDX-180: o que ja se sabe do corte que vai abrir */
   secoes: SecoesGuardadas
   tamanhos: TamanhoDosPlanos
+  /** RDX-231: as pinturas da lista, prontas para desenhar */
+  mascaras: MascarasAbertas
   /** RDX-209: quantas gravacoes havia quando `todasTc` foi pedida; se houve outra, ela esta velha */
   listaDe: ListaDoExame
 }
@@ -149,8 +152,8 @@ export function useComumDaPintura(): Comum {
     vez.current = minha.catch(() => undefined)
     return minha
   }, [])
-  const [{ secoes, tamanhos, listaDe }] = useState(() => ({ secoes: criarSecoesGuardadas(), tamanhos: new Map() as TamanhoDosPlanos, listaDe: { gravacoes: -1, salvas: 0, dono: null } as ListaDoExame }))
-  return useMemo(() => ({ valores, mudar, emFila, secoes, tamanhos, listaDe }), [valores, mudar, emFila, secoes, tamanhos, listaDe])
+  const [{ secoes, tamanhos, mascaras, listaDe }] = useState(() => ({ secoes: criarSecoesGuardadas(), mascaras: criarMascarasAbertas(), tamanhos: new Map() as TamanhoDosPlanos, listaDe: { gravacoes: -1, salvas: 0, dono: null } as ListaDoExame }))
+  return useMemo(() => ({ valores, mudar, emFila, secoes, tamanhos, mascaras, listaDe }), [valores, mudar, emFila, secoes, tamanhos, mascaras, listaDe])
 }
 
 /** `useState` que, na Estacao, vale para os tres quadros. */
@@ -198,6 +201,14 @@ export function tintaConhecida({ listaDe: { dono, salvas } }: Comum, todas: Segm
     if (!daqui.has(chave)) daqui.set(chave, nova === null ? s : { ...s, mascara: nova })
   }
   return daqui
+}
+
+/** Sem a secao que o servidor faz, falta tinta desta estrutura neste corte? A lista so diz o que foi pintado nele. Vem do
+ *  servidor o que foi pintado nos outros planos e o vao entre dois cortes pintados deste (RDX-231) */
+export function dependeDaSecao(g: GrupoEstrutura, todas: Segmentacao[], plano: Plano2d, corte: number): boolean {
+  if (g.planos.some((p) => p !== plano)) return true
+  const pintados = todas.filter((s) => s.plano === plano && s.pixels !== 0 && typeof s.corte === 'number' && chaveDaEstrutura(s.nome) === g.chave).map((s) => s.corte as number)
+  return !pintados.includes(corte) && pintados.some((c) => c < corte) && pintados.some((c) => c > corte)
 }
 
 /** RDX-174: a ultima opacidade usada (0 a 100), neste navegador */

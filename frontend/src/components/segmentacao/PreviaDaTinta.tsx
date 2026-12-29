@@ -1,7 +1,28 @@
+import { useLayoutEffect, useRef } from 'react'
+import type { MascarasAbertas } from '../../lib/mascarasAbertas'
 import type { Segmentacao } from '../../lib/segmentacoes'
 
-/** a pintura de um corte como veio na lista do exame, na cor dela, antes de a mascara ser aberta (RDX-209) */
-export default function PreviaDaTinta({ chave, pintura }: { chave: string; pintura: Pick<Segmentacao, 'cor' | 'mascara'> }) {
-  const mascara = `url("${pintura.mascara}")`
-  return <div data-previa-da-tinta={chave} className="absolute inset-0" style={{ backgroundColor: pintura.cor, maskImage: mascara, maskSize: '100% 100%', WebkitMaskImage: mascara, WebkitMaskSize: '100% 100%' }} />
+/** A pintura de um corte como veio na lista do exame, na cor dela, antes de a mascara ser aberta (RDX-209).
+ *  Desenhada em pontos, antes de o navegador mostrar o corte. Ate a versao 216 a tinta era recortada por CSS (mask-image):
+ *  o navegador abre essa imagem depois, por conta propria, e a tela nao tem como saber se ela apareceu (RDX-231). */
+export default function PreviaDaTinta({ chave, pintura: { cor, mascara }, abertas, nitida }: { chave: string; pintura: Pick<Segmentacao, 'cor' | 'mascara'>; abertas: MascarasAbertas; nitida: boolean }) {
+  const tela = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(() => {
+    const img = abertas.abrir(mascara)
+    const desenhar = () => {
+      const c = tela.current
+      const ctx = c?.getContext('2d', { willReadFrequently: true }) // na memoria comum, como as folhas do corte
+      if (!c || !ctx || !img.naturalWidth) return
+      c.width = img.naturalWidth
+      c.height = img.naturalHeight
+      ctx.drawImage(img, 0, 0)
+      ctx.globalCompositeOperation = 'source-in'
+      ctx.fillStyle = cor
+      ctx.fillRect(0, 0, c.width, c.height)
+    }
+    if (img.complete) { desenhar(); return }
+    img.addEventListener('load', desenhar)
+    return () => img.removeEventListener('load', desenhar)
+  }, [abertas, cor, mascara])
+  return <canvas ref={tela} aria-hidden="true" data-previa-da-tinta={chave} className="pointer-events-none absolute inset-0 h-full w-full" style={{ imageRendering: nitida ? 'pixelated' : 'auto' }} />
 }
