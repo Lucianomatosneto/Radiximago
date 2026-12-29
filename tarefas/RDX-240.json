@@ -1,0 +1,27 @@
+{
+  "id": "RDX-240",
+  "titulo": "Dente rapido: pre-molar de 2 raizes com os lados marcados baixo perde esmalte distal",
+  "descricao": "Achado da revisao do PR 802. Com os quatro lados a 35% ou mais do caminho da coroa a ponta da raiz (a tela leva a 25%), o esmalte distal ja faltava antes (73 a 95% pintado) e agora falta mais em 3 de 4 casos (42 a 86%). De 15 a 30%, 96 a 99%. Junto: o comentario de CORTES_DO_MIOLO_DE_VARIAS fala em dente em pe, que o codigo ja nao mede, e a protecao que sobrou nao tem teste; registrar o limite em docs/VISUALIZADOR.md.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Em exame artificial, lados a 35 a 40%: esmalte distal igual ou melhor que na conta anterior a RDX-230, com teste; limite na documentacao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T19:49:18+00:00",
+      "quem": "Rodada Radix 2026-12-29 16h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
