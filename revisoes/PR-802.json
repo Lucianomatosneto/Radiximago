@@ -23,5 +23,32 @@
       "Não executado: nenhum teste em exame real, nem na tela com o motor de imagem. Não rodei os testes de tela (telas/dente-rapido.test.tsx) nem a suíte inteira; dela, só li o resultado do GitHub. Não repeti os 246 sorteios do autor, fiz os meus. Dos 210 sorteios de várias raízes, 12 foram descartados por erro ao montar o caso (o que vi foi ponto fora da linha escudo). O metal no dente vizinho foi simulado sem borrar a borda. Na última consulta, as partes estacao-2, 3 e 4 da Bancada ainda rodavam no GitHub."
     ],
     "quando": "2026-12-29T18:07:00+00:00"
+  },
+  {
+    "pr": 802,
+    "sha": "99eb4300186627ea6c34b49224978e6d6054894a",
+    "autor": "Rodada Radix 2026-12-29 16h",
+    "revisor": "Agente revisor separado (PR 802)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O critério da tarefa é atendido no molar de baixo: no caso reproduzido, com 4 sementes (2 minhas) e 2 tipos de osso, o quarto mesial da coroa foi de 63-70% para 98,0-99,3% pintado, com pior corte de 92,2%. No molar de cima, foi de 54-60% para 91,7-98,5% (pior corte, 76%). O que impede é um efeito fora da coroa, descrito em regressoes.",
+      "arquitetura": "Li o diff inteiro contra redesign-ui. A mudança segue em funções puras de denteRapido.ts, sem dependência nova nem OHIF. A guarda do ar saiu mesmo, e entraram CORTES_DO_MIOLO_DE_VARIAS e EM_PE. A regra do contato em acertarNaBorda vale para o volume todo, e não só para a coroa, e essa é a origem do defeito achado.",
+      "seguranca": "O diff só toca a conta, os testes com boca sintética e a documentação. Não há rota, permissão, segredo, dado pessoal nem mudança em anonimização.",
+      "desempenho": "Em 144 exames sorteados de 2 ou mais raízes, a média por conta foi de 532 ms na base e 486 ms no PR. A base rodou sempre primeiro, então isso mostra só que não houve piora, e não que ficou mais rápido.",
+      "qualidade": "`npx tsc --noEmit` em frontend/ terminou sem erro, e os comentários explicam o motivo de cada parte. O comentário de `contato` diz que ele reconhece 'o encontro de dois esmaltes', mas o limite é só um tom perto da dentina (daDentina - 28). Com metal muito claro na imagem, os tons se comprimem e o osso ao lado da raiz também passa desse limite.",
+      "testes": "Nos dois arquivos, no commit exato, 84 de 84 passaram. Depois rodei só os 13 testes ligados à mudança em cópias alteradas. Com a conta da base falham 6. Sem a parte 1 (cúspide) falham 2. Sem a parte 2 (miolo a 65%) falham 3: o do ar (5,4%, limite 1%) e os dois do antagonista no molar (4,4% e 9,6%). Sem a parte 3 (contato) falham 4, incluindo os 2 testes próprios (0,911 e 0,935, limite 0,94). Trocar a condição 'dente em pé' por 'sempre' não faz falhar nenhum dos 13. Nenhum teste cobre raiz junto de metal com osso claro.",
+      "regressoes": "O achado anterior está resolvido: com o antagonista encostado, em 6 exames e 8 marcações cada, a pior invasão caiu em todos (por exemplo, de 3,8% para 3,2%, de 10,8% para 7,2% e de 7,4% para 5,4%). Em 144 sorteios novos, o Dice médio foi de 0,9522 para 0,9581; 32 melhoraram mais de 0,01; tinta no ar de 0,61% para 0,01%; no vizinho igual, 0,14%; esmalte mesial de 96,0% para 98,7% e distal de 97,1% para 98,7%. Em 42 molares girados como corpo rígido de 15 a 75 graus (12 deles a 44 e 47 graus), com e sem ponto extra, o Dice médio ficou em 0,952 e o pior caso perdeu 0,002. Em 29 exames de uma raiz, o resultado foi idêntico. MAS há piora na raiz com metal forte no canal e osso pouco contrastado: a tinta no osso ao lado da raiz foi de 0,0; 0,0; 0,6 e 0,7% do dente para 5,6; 4,5; 6,5 e 2,2% em 4 de 4 molares, e nos sorteios o Dice caiu até 0,0171 (0,982 para 0,965)."
+    },
+    "achados": [
+      "IMPEDE: a regra do contato entre esmaltes (parte 3, `contato` em acertarNaBorda) age também na divisa entre a raiz e o osso, e engrossa a raiz sobre o osso. Reproduzir: boca('molarInferior', { osso: 'fraco', pino: 6000, mm: 0.3, sulcos: 0.5, inclina: [0.07, 0.06], semente: 3 }), com os lados no corte a 1/4: osso pintado de 0,0% para 5,6% do dente e Dice de 0,972 para 0,964. Desligar só a parte 3 devolve 0,0% e 0,972, então a causa é ela.",
+      "Por que impede: é um erro de alcance, e não uma troca pretendida. A regra foi feita para a coroa, a piora apareceu nos 4 molares testados e não está na documentação. O osso 'fraco' é o de menor contraste entre raiz e osso com ligamento visível da bancada. O alcance é restrito: com metal de tom 3500, sem metal, ou com osso comum, a tinta no osso ficou em até 0,7% e praticamente igual à da base. Nos mesmos 4 molares o Dice subiu em 1, ficou parecido em 1 e subiu em outro, porque a coroa ganha enquanto a raiz perde.",
+      "Sugestão, não testada: aplicar a regra do contato só acima da altura dos quatro lados (z > 0 no dente), e criar um teste de raiz com pino 6000 e osso 'fraco' que falhe neste commit.",
+      "Menor: nos 144 sorteios, 4 pioraram mais de 0,004 e 2 mais de 0,01 (-0,0171 e -0,0103, os dois com osso fraco e metal no canal). Os outros dois: -0,0090, com clique 4 pontos para fora e voxel de 0,4 mm, e -0,0051, com metal no dente vizinho. A documentação e o PR dizem que nenhum dos 228 do autor piorou mais de 0,002; convém registrar esses limites.",
+      "Menor: a condição 'só com o dente em pé' (EM_PE e a altura da cúspide) não é provada por nenhum dos 13 testes ligados à mudança. Nos meus molares girados, ligar ou desligar o miolo a 65% quase não muda o Dice.",
+      "Menor: em poucos casos um lado perde esmalte. O pior foi o distal de um pré-molar de 2 raízes, de 96,7% para 94,7%, com o mesial de 95,7% para 98,0%.",
+      "Os números da documentação batem com o que medi no caso reproduzido (98% ou mais, pior corte 92%; de cima, 91% ou mais, pior corte 76%) e são coerentes com o que medi no antagonista. Não repeti os 228 sorteios do autor, fiz os meus.",
+      "Não executado: exame real, tela com o motor de imagem, testes de tela (telas/dente-rapido.test.tsx) e a suíte inteira. Não consultei o resultado do GitHub neste commit, como pedido. A cópia sem a condição 'em pé' rodou só os 13 testes ligados à mudança, e não os 84. Dos 160 sorteios de várias raízes, 16 foram descartados por erro ao montar o caso. O metal no dente vizinho foi simulado sem borrar a borda."
+    ],
+    "quando": "2026-12-29T19:06:38+00:00"
   }
 ]
