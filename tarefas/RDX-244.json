@@ -1,0 +1,27 @@
+{
+  "id": "RDX-244",
+  "titulo": "Falha no e-mail aparece como erro em acao que ja valeu",
+  "descricao": "Achado da revisao do PR 805. users_router.py (aprovar e recusar cadastro), search_router.py e prancha_router.py mandam o e-mail depois de gravar, sem tratar a falha: com o e-mail fora do ar, a pessoa ve erro numa acao que valeu, e pode repeti-la.",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Com o e-mail falhando, a acao responde certo e a tela diz que o aviso nao foi enviado; teste em cada chamador"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T20:44:04+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
