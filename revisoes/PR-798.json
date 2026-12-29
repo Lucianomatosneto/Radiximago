@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 798,
+    "sha": "37ce437fd9aa896e2c6383e1714a0897c17662cb",
+    "autor": "Rodada Radix 2026-12-29 06h",
+    "revisor": "Agente revisor separado (ac3994e9)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Aviso de carga e rolagem feitos; ficha junto da imagem falha na pintura das Imagens selecionadas",
+      "arquitetura": "Reaproveita componentes e textos; usa no texto uma propriedade opcional do pintor",
+      "seguranca": "So telas e textos; nenhuma rota, permissao ou dado novo",
+      "desempenho": "Nenhum pedido novo ao servidor; so bloco condicional e CSS; nao medido",
+      "qualidade": "Falta tratar a imagem sem numero e a queda da placa no aviso de carga",
+      "testes": "Revertendo as telas, falham 3 Vitest e as 6 bancadas RDX-222; nao pegam o achado 1",
+      "regressoes": "VisualizacaoSelecionadas nao passa orthancReferenceId: aparece 'imagem no undefined'"
+    },
+    "achados": [
+      "IMPORTANTE: 'imagem no undefined' na pintura das Imagens selecionadas",
+      "MENOR: aviso de carga continua com a placa de video parada",
+      "Observacao: em frances, dois simbolos de numero na mesma caixa"
+    ],
+    "quando": "2026-12-29T10:28:06+00:00"
+  }
+]
