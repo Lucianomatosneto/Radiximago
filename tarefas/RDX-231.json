@@ -1,0 +1,27 @@
+{
+  "id": "RDX-231",
+  "titulo": "Tinta some 0,5 a 0,7 s a cada corte no axial em exame real, sem aviso (a RDX-216 nao resolveu)",
+  "descricao": "Teste do Luciano na v215: no axial, um a um e em saltos de 20, a tinta some 0,5 a 0,7 s; com a roda depressa, ate 1,4 s; sem 'Carregando a pintura'. No sagital e no coronal funciona. Do 130 para o 131, a tinta do 130 ficou 0,1 s sobre a imagem do 131. A pintura vinha do Dente rapido (80 cortes gravados em lote). Verificar por que tintaConhecida e a lista nao valem nesse caso, e reproduzir com 512 x 512 x 400. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v215_2026-12-29.md.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Reproduzir na bancada depois do Dente rapido, no tamanho do exame real; tinta junto com o corte ou aviso em 0,3 s; nunca a de outro corte"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T11:02:44+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
