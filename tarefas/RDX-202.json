@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Forma do incisivo inferior em apoio-dentes-rapidos.ts; teste que falha antes; os outros dentes sem piora"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 797,
-  "evidencias": [],
+  "evidencias": [
+    "PR 797 integrado (7c9266cc), 7 verificacoes verdes e revisao aprovada. Exame artificial: 0,853 para 0,864 em 622 contas da revisao; no corte da tela o ganho e pequeno; outros dentes identicos"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-29T08:15:26+00:00",
       "quem": "Rodada Radix 2026-12-29 01h",
       "o_que": "em_revisao: PR 797 aberto; revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-29T09:16:01+00:00",
+      "quem": "Rodada Radix 2026-12-29 01h",
+      "o_que": "concluida: Exame real nao verificado. Ponta fina e sem aviso: RDX-228"
     }
   ]
 }
