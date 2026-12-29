@@ -1,0 +1,27 @@
+{
+  "id": "RDX-224",
+  "titulo": "Teste da opacidade com duas estruturas falha ao acaso (opacidade.spec.ts:109)",
+  "descricao": "Achado na revisao do PR 795 e na bancada da rodada: o 2o traco e feito enquanto a tela ainda diz 'Carregando este corte', e e recusado. Falhou 3 de 5 vezes tambem na versao de antes do PR, em maquina ocupada. O GitHub repete uma vez e passa.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "O teste espera a carga acabar antes do 2o traco e passa 10 vezes seguidas em maquina ocupada; se a tela recusar traco sem motivo, corrigir a tela"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T05:42:27+00:00",
+      "quem": "Rodada Radix 2026-12-29 01h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
