@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 808,
+    "sha": "54acf5d97f98e33f5e5196273d81c53531552348",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 808)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os dois critérios têm prova com Docker de verdade na execução 52638201366: retrato da produção igual depois de ligar e de apagar, e 16 testes de tela na cópia. Falta a retomada depois de falha no envio do exame.",
+      "arquitetura": "Reaproveita os serviços com extends e as contas de semear_usuarios_teste; nomes próprios conferidos com docker compose config, também em pasta com espaço e acento.",
+      "seguranca": "Portas só em 127.0.0.1; a semente exige ambiente de teste e banco da homologação; nenhum segredo legível no registro do GitHub.",
+      "desempenho": "Não muda telas nem consultas; o custo de duas instalações no notebook não foi medido, e o guia não avisa do disco.",
+      "qualidade": "Script claro, mas a segunda execução anuncia sucesso com exame incompleto.",
+      "testes": "Executei 24 testes, que passaram; de 17 quebras feitas de propósito, 16 foram pegas. Não há teste de falha no meio do envio.",
+      "regressoes": "Só acrescenta 6 arquivos; não altera docker-compose.yml, túnel nem atualizar.ps1."
+    },
+    "achados": [
+      "IMPEDE: envio do exame interrompido fica cortado para sempre, sem aviso.",
+      "Menor: cópia dentro da pasta da produção e sem o próprio git troca o código da de cima.",
+      "Menor: criação interrompida trava; senhas perdidas com dados guardados; valores do terminal valem mais que o .env; limpeza da versão sem teste; falta aviso de disco.",
+      "Não verificado: PowerShell 5.1, Docker Desktop e o notebook."
+    ],
+    "quando": "2026-12-29T23:53:38+00:00"
+  }
+]
