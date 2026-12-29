@@ -91,6 +91,10 @@ const MIOLO_DO_CONTATO = 0.85
 /** ate que parte da altura da coroa ha miolo: a face de cima do molar e larga; os outros dentes afinam */
 const ALTURA_DO_MIOLO = 0.7
 const ALTURA_DO_MIOLO_DE_VARIAS = 0.85
+/** A face de cima acompanha o plano dos dentes, e nao o eixo do molar inclinado: em cortes axiais, o miolo para antes, para
+ *  nao entrar no ar por cima dela, nem no dente de cima encostado (RDX-230). So com o dente em pe: num deitado, os cortes nao dizem a altura */
+const CORTES_DO_MIOLO_DE_VARIAS = 0.65
+const EM_PE = 0.7
 /** ate onde a disputa vai para fora da forma esperada: partes da meia largura ali e, no minimo, do dente */
 const FAIXA = 0.5
 const FAIXA_MINIMA = 0.25
@@ -119,9 +123,7 @@ interface Forma { lado: (p: Mm) => 0 | typeof DENTRO | typeof FORA; cantos: Mm[]
    *  o dente. null com varias raizes */
   raioNaRaiz: (qual: keyof Medidas, v: number) => { de: Mm; para: Mm; raio: number } | null
   /** no miolo da coroa, ou do comeco da raiz, onde ainda ha esmalte */
-  noMioloDaCoroa: (p: Mm) => boolean
-  /** na metade de cima da coroa do dente de varias raizes: ali a face de cima e larga, com cuspides e sulcos */
-  pertoDasCuspides: (p: Mm) => boolean }
+  noMioloDaCoroa: (p: Mm) => boolean }
 
 /** o que um ponto a mais muda na forma, no lado do dente em que ele esta */
 interface Ajuste {
@@ -231,6 +233,7 @@ function formaEsperada(m: MarcasDoDente, e: Mm, medidas: Medidas | null = null):
     const [kx, ky] = pontas.length > 2 ? [RAIZ_DE_TRES, RAIZ_DE_TRES] : noMesial ? [RAIZ_NO_SENTIDO, RAIZ_NO_OUTRO] : [RAIZ_NO_OUTRO, RAIZ_NO_SENTIDO]
     return { px, py, pz, de: [lado[0] * a * 0.5, lado[1] * b * 0.5], kx, ky }
   })
+  const emPe = varias && Math.abs(eixo[2]) > EM_PE && Math.abs(coroa[2] - centro[2]) > alto / 2
   const lado = (p: Mm): 0 | typeof DENTRO | typeof FORA => {
     const [x, y, z] = noDente(p)
     // as outras cuspides, ou o dente inclinado, passam da altura do ponto marcado
@@ -242,6 +245,7 @@ function formaEsperada(m: MarcasDoDente, e: Mm, medidas: Medidas | null = null):
       const l = parte(x, y, a, b, z, false, MIOLO_DO_CONTATO)
       const k = varias ? l : parte(x - (z / alto) * cx, y - (z / alto) * cy, a, b, z, false, MIOLO_DO_CONTATO)
       if (l !== k || (l === DENTRO && z > (varias ? ALTURA_DO_MIOLO_DE_VARIAS : ALTURA_DO_MIOLO) * alto)) return 0
+      if (emPe && l === DENTRO && (p[2] - centro[2]) / (coroa[2] - centro[2]) > CORTES_DO_MIOLO_DE_VARIAS) return 0
       // o incisivo afina ate um fio na borda, no sentido vestibular-lingual: o miolo afina
       // junto, para nao pegar o ar do lado. No outro sentido ha o dente vizinho, e nao
       // afina; o dente de varias raizes tem a face de cima larga, e tambem nao
@@ -327,7 +331,6 @@ function formaEsperada(m: MarcasDoDente, e: Mm, medidas: Medidas | null = null):
   const topo = alto + 2 * ponta + SUBIDA * Math.hypot(a, b) * largura
   for (const x of [-mx, mx]) for (const y of [-my, my]) for (const z of [-maisLonge - 2 * ponta, topo]) cantos.push(mais(mais(mais(centro, paraMesial, x), paraVestibular, y), eixo, z))
   const noMioloDaCoroa = (p: Mm) => noDente(p)[2] > -menor / 2 && lado(p) === DENTRO
-  const pertoDasCuspides = (p: Mm) => varias && noDente(p)[2] > alto / 2
   const raioNaRaiz = (qual: keyof Medidas, v: number) => {
     if (varias) return null
     const [rx, ry] = [afina(v, MD_NO_COLO) * a, afina(v, vlNoColo) * b]
@@ -336,7 +339,7 @@ function formaEsperada(m: MarcasDoDente, e: Mm, medidas: Medidas | null = null):
     if (qual === 'mesial' || qual === 'distal') return { de: noLugar(0, maisLargo * ry), para: (qual === 'mesial' ? paraMesial : paraMesial.map((k) => -k)) as Mm, raio: rx }
     return { de: noLugar(0, 0), para: (qual === 'vestibular' ? paraVestibular : paraVestibular.map((k) => -k)) as Mm, raio: ry }
   }
-  return { lado, cantos, raioNaRaiz, doMeio, noMioloDaCoroa, pertoDasCuspides, raioDoExtra: RAIO_DO_EXTRA * menor }
+  return { lado, cantos, raioNaRaiz, doMeio, noMioloDaCoroa, raioDoExtra: RAIO_DO_EXTRA * menor }
 }
 
 /** a caixa do exame em que a linha escudo cabe */
@@ -692,10 +695,7 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
   for (let k = 0, i = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let x = 0; x < nx; x++, i++) {
     const [coluna, linha, corte] = [c.coluna + x, c.linha + j, c.corte + k]
     if (!noTubo[i]) { sementes[i] = FORA; continue }
-    const lugar: Mm = [coluna * e[0], linha * e[1], corte * e[2]]
-    let daForma = forma.lado(lugar)
-    // o miolo da coroa do molar chega perto do alto: o ar entre as cuspides, ou acima da mais baixa, nao e dente (RDX-230)
-    if (daForma === DENTRO && tons[i] < VAO * daDentina && forma.pertoDasCuspides(lugar)) daForma = 0
+    const daForma = forma.lado([coluna * e[0], linha * e[1], corte * e[2]])
     let lado: number = daForma
     // o ponto a mais vale mais que a forma: em volta dele o lado volta a ser disputado
     for (const p of extras) {

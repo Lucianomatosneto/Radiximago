@@ -186,6 +186,18 @@ describe('dente rápido, os lados como guia', () => {
     }
   }, 120_000)
 
+  // Entre dois esmaltes encostados, a divisa ficava no meio da descida do tom, 1 voxel antes do fundo do vale
+  it.each(['molarInferior', 'molarSuperior'] as const)('%s encostado nos vizinhos: a tinta vai até o encontro dos dois esmaltes', (tipo) => {
+    const partes = [11, 23].flatMap((semente) => ([[0.1, -0.15], [0, 0], [-0.1, 0.1]] as [number, number][]).flatMap((inclina) => {
+      const b = boca(tipo, { grao: 150, inclina, semente })
+      const { marcas } = ladosA(b)
+      const r = calcularDente(pedidoDe(b, marcas))
+      return [0.3, 0.4, 0.5, 0.6].map((v) => quartoMesial(b, r, Math.round(marcas.mesial.corte + v * (marcas.coroa.corte - marcas.mesial.corte))))
+    }))
+    expect(Math.min(...partes)).toBeGreaterThan(0.94)
+    expect(partes.reduce((s, v) => s + v, 0) / partes.length).toBeGreaterThan(0.977)
+  }, 60_000)
+
   // O miolo que nao segue mais a cuspide chegava ao ar por cima da parte mais baixa da coroa, e aos sulcos
   it('molar inclinado, com sulcos: o ar acima da face de cima não é pintado', () => {
     for (const [inclina, cuspide] of [[[-0.28, -0.21], [-2.9, -1.8]], [[0.17, 0.32], [2.7, 2.4]]] as [number, number][][]) {
