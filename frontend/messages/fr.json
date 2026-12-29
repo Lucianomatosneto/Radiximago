@@ -3297,7 +3297,11 @@
       "planos": "Ligne dans chaque plan",
       "planoComLinha": "{plano} : tracée",
       "planoSemLinha": "{plano} : sans ligne",
-      "apagarDoPlano": "Effacer la ligne du plan {plano}"
+      "apagarDoPlano": "Effacer la ligne du plan {plano}",
+      "ajustar": "Pour ajuster, faites glisser les petits carrés aux coins et sur les côtés de la limite, dans l’une des trois vues. Ce côté se déplace dans toutes les coupes. Échap annule.",
+      "alcaDica": "Faites glisser pour ajuster la ligne bouclier. Au clavier : les flèches déplacent (plus vite avec Maj), Entrée enregistre et Échap annule.",
+      "alca": "Ajuster la ligne bouclier : {onde, select, cima {côté supérieur} baixo {côté inférieur} esquerda {côté gauche} direita {côté droit} cimaEsquerda {coin supérieur gauche} cimaDireita {coin supérieur droit} baixoEsquerda {coin inférieur gauche} other {coin inférieur droit}}",
+      "medida": "Limite : {largura} sur {altura} points de l’image"
     },
     "carregandoTinta": "Chargement de la peinture…"
   },

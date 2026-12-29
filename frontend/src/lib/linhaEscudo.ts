@@ -249,3 +249,66 @@ export function segurarRegiao(r: Regiao3d, t: Tubo, exame: Tamanho3d): number {
   if (tirados > 0 && r.aviso !== 'cortada') r.aviso = null
   return tirados
 }
+
+// ---- RDX-236: ajustar o limite arrastando os cantos e os lados dele
+
+/** em fracao da imagem do plano */
+export interface Limite { x0: number; y0: number; x1: number; y1: number }
+/** ate onde se pinta neste corte. null = nada */
+export function limiteNoCorte(m: Mascara, largura: number, altura: number): Limite | null {
+  let [x0, y0, x1, y1] = [largura, altura, -1, -1]
+  for (let y = 0; y < altura; y++) {
+    const fila = m.subarray(y * largura, (y + 1) * largura)
+    const de = fila.indexOf(1)
+    if (de < 0) continue
+    x0 = Math.min(x0, de)
+    x1 = Math.max(x1, fila.lastIndexOf(1))
+    y0 = Math.min(y0, y)
+    y1 = y
+  }
+  return x1 < 0 ? null : { x0: x0 / largura, y0: y0 / altura, x1: (x1 + 1) / largura, y1: (y1 + 1) / altura }
+}
+
+/** O limite `de` deste corte passa a ser `para`. O lado que andou anda por inteiro, em todos os cortes, e em todas
+ *  as linhas que o seguram: com a de outro plano parada, aumentar nao mudaria nada. O lado que nao andou fica.
+ *  Devolve so o que mudou, como o servidor espera (RDX-211). */
+export function ajustarLimite(t: Tubo, plano: PlanoDoCorte, de: Limite, para: Limite): Partial<Pick<Tubo, 'pontos' | 'sagital' | 'coronal' | 'corte_inicial' | 'corte_final'>> {
+  type Trecho = [number, number]
+  /** antes e depois, em cada direcao do exame */
+  const eixo = (qual: 'x' | 'y') => {
+    const [antes, novo]: Trecho[] = [[de[`${qual}0`], de[`${qual}1`]], [para[`${qual}0`], para[`${qual}1`]]]
+    if (antes[0] === novo[0] && antes[1] === novo[1]) return null
+    // nunca menor que o menor desenho que vale
+    const [a, b] = novo[1] - novo[0] >= 2 * LADO_MINIMO ? novo : novo[0] !== antes[0] ? [novo[1] - 2 * LADO_MINIMO, novo[1]] : [novo[0], novo[0] + 2 * LADO_MINIMO]
+    const [ini, fim] = [Math.max(0, Math.min(1 - 2 * LADO_MINIMO, a)), Math.min(1, Math.max(2 * LADO_MINIMO, b))]
+    const leva = (v: number) => naImagem(v <= antes[0] ? v + ini - antes[0] : v >= antes[1] ? v + fim - antes[1] : ini + ((v - antes[0]) * (fim - ini)) / (antes[1] - antes[0]))
+    return { antes, novo: [ini, fim] as Trecho, leva }
+  }
+  const [x, y] = [eixo('x'), eixo('y')]
+  const coluna = plano === 'sagital' ? null : x
+  const linha = plano === 'axial' ? y : plano === 'sagital' ? x : null
+  const altura = plano === 'axial' ? null : y
+  const levar = (pontos: PontoDaLinha[], h: typeof x, v: typeof x) => pontos.map(([a, b]): PontoDaLinha => [h ? h.leva(a) : a, v ? v.leva(b) : b])
+  const mudou: ReturnType<typeof ajustarLimite> = {}
+  // sem linha no axial, ela so nasce se nenhuma outra segura aquele lado
+  const [colunaAqui, linhaAqui] = semAxial(t) ? [t.coronal ? null : coluna, t.sagital ? null : linha] : [coluna, linha]
+  if (colunaAqui || linhaAqui) {
+    mudou.pontos = levar(t.pontos, colunaAqui, linhaAqui)
+    // a imagem inteira, sozinha, seria "sem linha", e o servidor recusa. Um milionesimo a separa
+    if (!t.sagital && !t.coronal && semAxial({ ...t, pontos: mudou.pontos })) mudou.pontos[0] = [1e-6, 0]
+  }
+  if (t.sagital && (linha || altura)) mudou.sagital = levar(t.sagital, linha, altura)
+  if (t.coronal && (coluna || altura)) mudou.coronal = levar(t.coronal, coluna, altura)
+  if (altura) {
+    const n = t.cortes
+    /** os cortes so mudam se eram eles que seguravam, ou se barrariam o aumento */
+    const [cima, baixo] = [(n - 1 - t.corte_final) / n, (n - t.corte_inicial) / n]
+    const novoCima = Math.abs(cima - altura.antes[0]) <= 1 / n ? altura.novo[0] : Math.min(cima, altura.novo[0])
+    const novoBaixo = Math.abs(baixo - altura.antes[1]) <= 1 / n ? altura.novo[1] : Math.max(baixo, altura.novo[1])
+    const [ini, fim] = [Math.round(n - novoBaixo * n), Math.round(n - novoCima * n) - 1].map((c) => Math.max(0, Math.min(n - 1, c)))
+    const [inicial, final] = altura.antes[0] === altura.novo[0] ? [Math.min(ini, t.corte_final), t.corte_final] : altura.antes[1] === altura.novo[1] ? [t.corte_inicial, Math.max(fim, t.corte_inicial)] : [Math.min(ini, fim), Math.max(ini, fim)]
+    if (inicial !== t.corte_inicial) mudou.corte_inicial = inicial
+    if (final !== t.corte_final) mudou.corte_final = final
+  }
+  return mudou
+}
