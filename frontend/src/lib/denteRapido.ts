@@ -11,7 +11,7 @@
  *
  * Funcoes puras: sem tela, sem rede. Voxels como em sementes3d.ts.
  */
-import { tuboNoCorte, type Tubo } from './linhaEscudo'
+import { tuboNaCaixa, type Tubo } from './linhaEscudo'
 import { alisar, DENTRO, FORA, inundar, MAX_VOXELS, paraTons, type Caixa3d, type Ponto3d, type Regiao3d, type Tamanho3d } from './sementes3d'
 
 export type Voxel = Omit<Ponto3d, 'dentro'>
@@ -105,7 +105,9 @@ const LONGE_DEMAIS = 2
 const QUINA = 2.4
 
 /** a forma esperada: para cada lugar, em que parte da disputa ele esta */
-interface Forma { lado: (p: Mm) => 0 | typeof DENTRO | typeof FORA; cantos: Mm[]; raioDoExtra: number }
+interface Forma { lado: (p: Mm) => 0 | typeof DENTRO | typeof FORA; cantos: Mm[]; raioDoExtra: number
+  /** quanto este lugar da raiz (ou do tronco) esta longe do meio dela: 0 no meio, 1 na divisa esperada; null fora da raiz */
+  doMeio: (p: Mm) => number | null }
 
 /** o que um ponto a mais muda na forma, no lado do dente em que ele esta */
 interface Ajuste {
@@ -229,6 +231,13 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
     }
     return r
   }
+  const doMeio = (p: Mm): number | null => {
+    const [x, y, z] = noDente(p)
+    if (z > 0 || -z >= (varias ? FURCA * maisPerto : 0.8 * maisLonge)) return null
+    const v = -z / maisLonge
+    const [px, py] = varias ? [0, 0] : pontas[0]
+    return redondo(Math.abs(x - v * px) / (afina(v, MD_NO_COLO) * a), Math.abs(y - v * py) / (afina(v, vlNoColo) * b))
+  }
   // o que cada ponto a mais pede no lado do dente em que ele esta. Nas raizes ja separadas, ele
   // corrige so em volta dele: alargar uma delas pintaria o osso ate a outra
   for (const p of m.extras ?? []) {
@@ -262,19 +271,29 @@ function formaEsperada(m: MarcasDoDente, e: Mm): Forma | null {
   const cantos: Mm[] = []
   const topo = alto + 2 * ponta + SUBIDA * Math.hypot(a, b) * largura
   for (const x of [-mx, mx]) for (const y of [-my, my]) for (const z of [-maisLonge - 2 * ponta, topo]) cantos.push(mais(mais(mais(centro, paraMesial, x), paraVestibular, y), eixo, z))
-  return { lado, cantos, raioDoExtra: RAIO_DO_EXTRA * menor }
+  return { lado, cantos, doMeio, raioDoExtra: RAIO_DO_EXTRA * menor }
 }
 
 /** a caixa do exame em que a linha escudo cabe */
 function caixaDoTubo(t: Tubo): { de: Mm; ate: Mm } {
   const [xs, ys] = [t.pontos.map((p) => p[0] * t.colunas), t.pontos.map((p) => p[1] * t.linhas)]
-  return { de: [Math.floor(Math.min(...xs)), Math.floor(Math.min(...ys)), t.corte_inicial], ate: [Math.ceil(Math.max(...xs)), Math.ceil(Math.max(...ys)), t.corte_final] }
+  const de: Mm = [Math.floor(Math.min(...xs)), Math.floor(Math.min(...ys)), t.corte_inicial]
+  const ate: Mm = [Math.ceil(Math.max(...xs)), Math.ceil(Math.max(...ys)), t.corte_final]
+  // as linhas dos outros planos tambem apertam: na largura deles, e na altura
+  for (const [linha, eixo, total] of [[t.sagital, 1, t.linhas], [t.coronal, 0, t.colunas]] as const) {
+    if (!linha) continue
+    const [lado, altura] = [linha.map((p) => p[0] * total), linha.map((p) => (1 - p[1]) * t.cortes)]
+    de[eixo] = Math.max(de[eixo], Math.floor(Math.min(...lado)))
+    ate[eixo] = Math.min(ate[eixo], Math.ceil(Math.max(...lado)))
+    de[2] = Math.max(de[2], Math.floor(Math.min(...altura)))
+    ate[2] = Math.min(ate[2], Math.ceil(Math.max(...altura)))
+  }
+  return { de, ate }
 }
 
 /** O pedaco do exame em que a conta e feita, ou por que os pontos nao servem. */
 export function caixaDoDente(marcas: MarcasDoDente, tubo: Tubo, exame: Tamanho3d, espacamento: Mm): Caixa3d | Recusa {
-  const contorno = tuboNoCorte(tubo, 'axial', tubo.corte_inicial, exame.colunas, exame.linhas)
-  const naLinha = (p: Voxel) => p.corte >= tubo.corte_inicial && p.corte <= tubo.corte_final && contorno[p.linha * exame.colunas + p.coluna] === 1
+  const naLinha = (p: Voxel) => tuboNaCaixa(tubo, exame, { coluna: p.coluna, linha: p.linha, corte: p.corte, colunas: 1, linhas: 1, cortes: 1 })[0] === 1
   const { coroa, apices, mesial, distal, vestibular, lingual, extras = [] } = marcas
   if (![coroa, ...apices, mesial, distal, vestibular, lingual, ...extras.filter((p) => p.dentro)].every(naLinha)) return 'foraDaLinha'
   const forma = apices.length > 0 && formaEsperada(marcas, espacamento)
@@ -430,28 +449,20 @@ const ERRO_NORMAL = 2
 /** queda de tom, em dois voxels, que ja e a borda do dente, e nao o contato com o vizinho */
 const QUEDA_DA_BORDA = 28
 
-/** quanto o tom de um tecido varia em volta do dele, com o grao */
-const VARIA = 8
-/** acima disto pode ser metal, que enche o fim da escala */
-const METAL = 240
-/** um tecido com menos que esta parte do que mais aparece no miolo nao e a dentina */
-const MINORIA = 0.4
-/** O tom da dentina deste dente: entre os tons que mais se repetem no miolo da forma, o mais claro.
- *  O meio deles nao serve: a polpa do dente jovem, ou um pino, pode ocupar metade da raiz. */
-function tomDaDentina(forma: Forma, tons: Uint8Array, c: Caixa3d, e: Mm): number {
-  const quantos = new Uint32Array(256)
-  // um a cada dois, nas tres direcoes: basta para contar
+/** O anel da raiz em que so ha dentina, em partes da meia largura: por dentro ficam o canal, a polpa
+ *  larga do dente jovem, um pino ou o material do canal; por fora, a borda */
+const ANEL_DA_DENTINA = [0.55, 0.85]
+/** O tom da dentina deste dente: o do meio, no anel. Medir o miolo inteiro nao serve: o que enche o
+ *  canal pode ocupar metade dele, e ser mais escuro ou mais claro que a dentina. */
+function tomDaDentina(forma: Forma, tons: Uint8Array, noTubo: Uint8Array, c: Caixa3d, e: Mm): number {
+  const anel: number[] = []
+  // um a cada dois, nas tres direcoes: basta para medir
   for (let k = 0; k < c.cortes; k += 2) for (let j = 0; j < c.linhas; j += 2) for (let x = 0; x < c.colunas; x += 2) {
-    if (forma.lado([(c.coluna + x) * e[0], (c.linha + j) * e[1], (c.corte + k) * e[2]]) !== DENTRO) continue
-    quantos[tons[x + c.colunas * (j + c.linhas * k)]]++
+    const i = x + c.colunas * (j + c.linhas * k)
+    const q = noTubo[i] ? forma.doMeio([(c.coluna + x) * e[0], (c.linha + j) * e[1], (c.corte + k) * e[2]]) : null
+    if (q !== null && q >= ANEL_DA_DENTINA[0] && q < ANEL_DA_DENTINA[1]) anel.push(tons[i])
   }
-  const perto = Array.from({ length: METAL + 1 }, (_, tom) => quantos.subarray(Math.max(0, tom - VARIA), tom + VARIA + 1).reduce((s, v) => s + v, 0))
-  const maior = perto.reduce((s, v) => Math.max(s, v))
-  for (let tom = METAL; tom > 0; tom--) {
-    const pico = perto.slice(Math.max(0, tom - VARIA), tom + VARIA + 1).every((v) => v <= perto[tom])
-    if (pico && perto[tom] >= MINORIA * maior) return tom
-  }
-  return 0
+  return anel.sort((a, b) => a - b)[Math.floor(anel.length / 2)] ?? 0
 }
 
 /** Os quatro lados sao um guia (RDX-206): um clique 4 voxels para dentro tirava ate um terco da
@@ -507,18 +518,13 @@ function ladosNaBorda(m: MarcasDoDente, daDentina: number, tons: Uint8Array, noT
 export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas, tubo }: PedidoDente, aoAndar?: (parte: number) => void): RegiaoDoDente {
   const { colunas: nx, linhas: ny, cortes: nz } = c
   const n = nx * ny * nz
-  const contorno = tuboNoCorte(tubo, 'axial', tubo.corte_inicial, exame.colunas, exame.linhas)
-  const noTubo = new Uint8Array(n)
+  const noTubo = tuboNaCaixa(tubo, exame, c)
   const sementes = new Uint8Array(n)
-  for (let k = 0, i = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let x = 0; x < nx; x++, i++) {
-    const corte = c.corte + k
-    if (corte >= tubo.corte_inicial && corte <= tubo.corte_final && contorno[(c.linha + j) * exame.colunas + c.coluna + x]) noTubo[i] = 1
-  }
   const tons = paraTons(alisar(valores, c))
   aoAndar?.(0.15)
   const marcada = formaEsperada(marcas, e)
   if (!marcada) throw new Error('juntos') // caixaDoDente ja recusou estes pontos
-  const forma = formaEsperada(ladosNaBorda(marcas, tomDaDentina(marcada, tons, c, e), tons, noTubo, c, e), e) ?? marcada
+  const forma = formaEsperada(ladosNaBorda(marcas, tomDaDentina(marcada, tons, noTubo, c, e), tons, noTubo, c, e), e) ?? marcada
   const extras = (marcas.extras ?? []).map((p) => ({ ...p, raio: forma.raioDoExtra }))
   const miolo: number[] = []
   for (let k = 0, i = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let x = 0; x < nx; x++, i++) {

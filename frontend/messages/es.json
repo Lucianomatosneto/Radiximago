@@ -3108,7 +3108,7 @@
     },
     "denteRapido": {
       "faltaDente": "El Diente rápido necesita el número del diente. En Nueva estructura, elija Diente y el número.",
-      "faltaEscudo": "Antes, dibuje la línea escudo alrededor del diente, en el axial, y revise su primer y su último corte. Los puntos quedan dentro de la línea.",
+      "faltaEscudo": "Antes, dibuje la línea escudo alrededor del diente, con holgura: en el axial, lo separa de los vecinos; en el sagital o el coronal, acompaña la raíz. Los puntos quedan dentro de ella.",
       "raizes": "Raíces por marcar",
       "passo": "Punto {n} de {total}: {nome}",
       "melhorPlano": "Mejor plano: {plano}. Puede marcar en cualquiera.",
@@ -3160,8 +3160,16 @@
       "foraDaLinha": "Hay un punto fuera de la línea escudo o de sus cortes. Arrástrelo hacia dentro, o amplíe la línea.",
       "juntos": "Los puntos no forman un diente. Revise que la corona y la raíz no estén cambiadas y que los lados no estén en el mismo lugar.",
       "grande": "El área es demasiado grande para el cálculo. Ajuste la línea escudo alrededor del diente.",
-      "pintouDepois": "Usted pintó en este diente después del Diente rápido. Para no perder ni mezclar su trabajo, no se rehace: nada cambió. Siga con el pincel o, para empezar de nuevo, borre la estructura en la papelera y calcule.",
-      "anteriorSaiu": "El diente calculado antes ya se había retirado. Haga clic en Intentar de nuevo."
+      "pintouDepois": "Hay pintura en este diente que no es del Diente rápido: por ejemplo, un retoque suyo. Nada cambió. Reemplazar quita toda su pintura y pone el diente nuevo; la anterior queda en \"Estructuras borradas\" durante 30 días.",
+      "anteriorSaiu": "El diente calculado antes ya se había retirado. Haga clic en Intentar de nuevo.",
+      "jaPintada": "Esta estructura ya tiene pintura. Nada cambió. Reemplazar pone el diente nuevo en su lugar, y ella queda en \"Estructuras borradas\" durante 30 días. Sumar deja las dos juntas.",
+      "perguntaTitulo": "Qué hacer con la pintura que ya existe",
+      "trocar": "Reemplazar la pintura",
+      "somar": "Sumar",
+      "deixar": "Dejar como está",
+      "procurando": "Buscando los puntos de este diente…",
+      "linhaNoComprimento": "Consejo: dibuje la línea también en el {plano}, en el corte del medio del diente. Acompaña la inclinación de la raíz y marca la punta.",
+      "linhaNoAxial": "Consejo: dibuje la línea también en el {plano}. Separa el diente de los vecinos."
     },
     "propagar": {
       "botao": "Propagar ±2 cortes",
@@ -3245,12 +3253,10 @@
       "mudancaNaoSalva": "El cambio en la línea no se guardó. Sigue como estaba.",
       "desistir": "Desistir",
       "titulo": "Línea escudo",
-      "dica": "Dibuje en el axial una línea alrededor de \"{nome}\". Ninguna herramienta pinta fuera de ella, en ninguno de los tres planos.",
+      "dica": "Dibuje una línea alrededor de \"{nome}\" en el axial, el sagital o el coronal. Solo se pinta donde todas las líneas dibujadas lo permiten, con cualquier herramienta.",
       "desenhar": "Dibujar la línea",
-      "desenharDeNovo": "Dibujar de nuevo",
       "cancelar": "Cancelar el dibujo",
-      "comoDesenhar": "Con el botón del ratón pulsado, rodee la estructura en el axial. Al soltar, la línea se cierra. Esc cancela.",
-      "vaAoAxial": "La línea escudo se dibuja en el axial.",
+      "comoDesenhar": "Con el botón del ratón presionado, rodee la estructura en cualquiera de los cuadros. Al soltar, la línea se cierra y vale en ese plano. Esc cancela.",
       "contornar": "Rodear la pintura",
       "contornarDica": "Crea la línea alrededor de lo que ya está pintado en este corte, con un pequeño margen",
       "semPintura": "No hay pintura de esta estructura en este corte para rodear.",
@@ -3283,8 +3289,14 @@
       "corteFora": "La línea escudo no cubre este corte: aquí no se puede pintar esta estructura.",
       "saiJunto": "Su línea escudo también se borrará, sin vuelta atrás.",
       "semPinturaLista": "Líneas de estructuras aún sin pintura:",
-      "propagarFora": "La línea escudo detuvo la propagación: en los cortes vecinos, todo quedaría fuera de ella."
-    }
+      "propagarFora": "La línea escudo detuvo la propagación: en los cortes vecinos, todo quedaría fuera de ella.",
+      "desenharOutra": "Dibujar o rehacer una línea",
+      "planos": "Línea en cada plano",
+      "planoComLinha": "{plano}: dibujada",
+      "planoSemLinha": "{plano}: sin línea",
+      "apagarDoPlano": "Borrar la línea del {plano}"
+    },
+    "carregandoTinta": "Cargando la pintura…"
   },
   "BuscaTermos": {
     "tipo": {
@@ -4530,7 +4542,7 @@
     "erroEstudo": "Dirección sin el estudio de la tomografía.",
     "abrirNaEstacao": "Estación de trabajo",
     "abrirNaEstacaoDica": "Abrir la Estación de trabajo (pantalla propia de la tomografía: planos en resolución total, líneas que giran, 3D, medidas y carpeta personal)",
-    "sair": "Salir",
+    "sair": "Salir de la cuenta",
     "saindo": "Guardando y saliendo…",
     "gerar": {
       "dica": "Gire las líneas hasta que el plano quede alineado con la estructura (ej.: eje largo del diente). Los cortes salen paralelos al plano del cuadro activo ({plano}), de \"Desde\" hasta \"Hasta\" (en mm, a partir del centro), con el espesor y el modo elegidos arriba.",
@@ -4927,7 +4939,7 @@
       "titulo": "Guardar recorte de cortes",
       "texto": "Se guardarán en Carpeta del examen los cortes {primeiro} a {ultimo} ({cortes} en total). Luego puedes generar la lámina en PDF allí.",
       "botao": "Guardar en Carpeta del examen",
-      "precisaAxial": "Marca el Inicio y el Fin en el cuadro Axial para recortar los cortes originales.",
+      "precisaAxial": "Marca el Inicio y el Fin en el cuadro {quadro} para recortar los cortes originales.",
       "outroPlano": "El recorte copia los cortes originales del examen, y este cuadro muestra otros: el plano está girado, o el examen se adquirió en otra dirección. Haga clic en \"Restaurar ángulos\" y marque de nuevo. Si el aviso vuelve, genere una serie.",
       "salvo": "{cortes, plural, one {1 corte guardado} other {# cortes guardados}} en Carpeta del examen. Genera la lámina en PDF allí.",
       "erro": "No se pudo guardar el recorte."

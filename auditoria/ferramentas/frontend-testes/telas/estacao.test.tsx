@@ -87,6 +87,8 @@ const motor = vi.hoisted(() => ({
   paraGuardar: null as null | unknown[],
   porMedidas: vi.fn(),
   irParaMedida: vi.fn(),
+  /** os quadros que a tela perguntou em planoAtual */
+  planosPedidos: [] as string[],
   // Inicio/Fim (05/12): posicao do corte que a cena devolve em planoAtual
   plano: null as null | { normal: number[]; cima: number[]; centro: number[] },
   gravado: null as null | number,
@@ -111,7 +113,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     irParaCorteCentral(p: string) { motor.irParaCorteCentral(p) }
     avancarCineCorte(p: string) { motor.avancarCineCorte(p) }
     vp() { return { getCamera: () => ({ viewUp: [0, -1, 0], viewPlaneNormal: [0, 0, -1] }) } }
-    planoAtual(p: string) { return p === 'tresD' ? null : motor.plano ?? { normal: [0, 0.5, 0.866], cima: [0, -0.866, 0.5], centro: [10, 20, 30] } }
+    planoAtual(p: string) { motor.planosPedidos.push(p); return p === 'tresD' ? null : motor.plano ?? { normal: [0, 0.5, 0.866], cima: [0, -0.866, 0.5], centro: [10, 20, 30] } }
     corteGravado() { return motor.gravado }
     escolherFerramenta(n: string) { motor.escolherFerramenta(n) }
     janela(l: number | null, n: number | null) { motor.janela(l, n) }
@@ -251,6 +253,90 @@ it('serie com cortes inclinados: o 1o quadro se chama "Plano da série"', async 
   await abrir()
   await volumeChegou({ nativo: true })
   expect(within(screen.getByRole('region', { name: 'Axial' })).getByText('Plano da série')).toBeTruthy()
+})
+
+it('RDX-200: em série gravada em coronal, cada quadro tem o nome do plano que mostra', async () => {
+  await abrir()
+  await volumeChegou({ nativo: true, mostra: { axial: 'coronal', sagital: 'sagital', coronal: 'axial' } })
+  const quadro = (nome: string) => screen.getByRole('region', { name: nome }).getAttribute('data-plano')
+  expect([quadro('Coronal'), quadro('Sagital'), quadro('Axial')]).toEqual(['axial', 'sagital', 'coronal'])
+  expect(within(screen.getByRole('region', { name: 'Coronal' })).getByText('Plano da série')).toBeTruthy()
+})
+
+// quem pede um plano pelo nome recebe o quadro que o mostra
+const quadroAtivo = () => document.querySelector('[data-plano][class*="border-white/30"]')?.getAttribute('data-plano')
+const GRAVADA = {
+  coronal: { axial: 'coronal', sagital: 'sagital', coronal: 'axial' },
+  sagital: { axial: 'sagital', sagital: 'coronal', coronal: 'axial' },
+} as const
+it.each([
+  ['coronal', 'Terceiro molar', 'Coronal'], ['sagital', 'Terceiro molar', 'Coronal'], ['sagital', 'ATM', 'Sagital'], ['coronal', 'Vias aéreas', 'Sagital'], ['sagital', 'Endodontia', 'Axial'],
+] as const)('RDX-200: em série gravada em %s, o protocolo %s abre no %s', async (gravada, protocolo, plano) => {
+  await abrir()
+  await volumeChegou({ nativo: true, mostra: GRAVADA[gravada] })
+  fireEvent.click(within(screen.getByRole('group', { name: 'Protocolos de 1 clique' })).getByRole('button', { name: protocolo }))
+  expect(quadroAtivo()).toBe(screen.getByRole('region', { name: plano }).getAttribute('data-plano'))
+})
+
+it('RDX-200: aula em série gravada em coronal abre no plano certo, também a guardada antes', async () => {
+  const base = { tipo: 'cena', texto: 'Veja', layout: 'quatro', janela: 'osso', espessura_mm: 0, modo: 'media', centro: [4, 5, 6] }
+  const aula = { id: 3, titulo: 'Mandíbula', serie_uid: '1.2.3.1', e_dono: false, grupos: [], passos: [
+    { ...base, titulo: 'Antiga no coronal', quadro: 'coronal' },
+    { ...base, titulo: 'Antiga no plano da serie', quadro: 'axial', mostra: null },
+    { ...base, titulo: 'Nova no axial', quadro: 'coronal', mostra: 'axial' },
+    { ...base, titulo: 'No 3D', quadro: 'tresD', mostra: 'axial' },
+  ] }
+  servidorFalso({
+    'GET /aulas?serie=1.2.3.1': { corpo: { minhas: [], compartilhadas: [aula] } },
+    'GET /grupos': { status: 403 },
+    'GET /aulas/3': { corpo: aula },
+  })
+  await abrir()
+  await volumeChegou({ nativo: true, mostra: GRAVADA.coronal })
+  painel('Aula')
+  fireEvent.click(await screen.findByRole('button', { name: /Apresentar|Começar|Abrir/ }))
+  await screen.findByText('Antiga no coronal')
+  const ativo = () => document.querySelector(`[data-plano="${quadroAtivo()}"]`)!.getAttribute('aria-label')
+  await waitFor(() => expect(ativo()).toBe('Coronal'))
+  fireEvent.click(screen.getByRole('button', { name: 'Próximo' }))
+  await screen.findByText('Antiga no plano da serie')
+  expect(ativo()).toBe('Coronal')
+  fireEvent.click(screen.getByRole('button', { name: 'Próximo' }))
+  await screen.findByText('Nova no axial')
+  expect(ativo()).toBe('Axial')
+  fireEvent.click(screen.getByRole('button', { name: 'Próximo' }))
+  await screen.findByText('No 3D')
+  expect(ativo()).toBe('3D')
+})
+
+it('RDX-200: implante com o 3D ativo nasce na vertical do Coronal, e a cena nova da aula leva o plano mostrado', async () => {
+  const s = servidorFalso({
+    'GET /auth/me': { corpo: { id: 7, nome: 'Ana Souza', perfil: 'curador' } },
+    'GET /aulas?serie=1.2.3.1': { corpo: { minhas: [], compartilhadas: [] } },
+    'GET /grupos': { corpo: { grupos: [] } },
+    'POST /aulas': (p) => ({ status: 201, corpo: { id: 9, titulo: 'T', serie_uid: '1.2.3.1', e_dono: true, grupos: [], passos: (p.corpo as { passos: unknown[] }).passos } }),
+  })
+  await abrir()
+  await volumeChegou({ nativo: true, mostra: GRAVADA.coronal })
+  painel('Implante')
+  fireEvent.pointerDown(screen.getByRole('region', { name: '3D' }))
+  motor.planosPedidos = []
+  fireEvent.click(screen.getByRole('button', { name: 'Colocar no cruzamento' }))
+  expect(motor.planosPedidos[0]).toBe('axial') // o quadro que mostra o coronal
+  painel('Aula')
+  fireEvent.click(await screen.findByRole('button', { name: 'Nova aula' }))
+  fireEvent.change(screen.getByLabelText('Título da aula'), { target: { value: 'T' } })
+  fireEvent.pointerDown(screen.getByRole('region', { name: 'Axial' }))
+  fireEvent.click(screen.getByRole('button', { name: '+ Esta cena' }))
+  fireEvent.click(screen.getByRole('button', { name: '+ Esta cena' }))
+  // o 2o passo passa a ser do 3D: o plano de antes nao pode ficar nele
+  fireEvent.pointerDown(screen.getByRole('region', { name: '3D' }))
+  fireEvent.click(screen.getAllByRole('button', { name: /tela atual/ }).at(-1)!)
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(await screen.findByText('Aula salva.')).toBeTruthy()
+  const corpo = s.pedidos.find((p) => p.metodo === 'POST' && p.caminho === '/aulas')!.corpo as { passos: Record<string, unknown>[] }
+  expect(corpo.passos[0]).toMatchObject({ quadro: 'coronal', mostra: 'axial' })
+  expect(corpo.passos[1]).toMatchObject({ quadro: 'tresD', mostra: null })
 })
 
 it('barra de rolagem dos cortes: aparece no quadro 2D e vai direto ao corte (14/12)', async () => {
@@ -776,7 +862,7 @@ it('Sair: encerra a sessao, desliga o motor e recarrega no login (mesmo sem resp
   try {
     const s = servidorFalso({ 'POST /auth/logout': 'SEM_CONEXAO' })
     await abrir()
-    fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }))
     await waitFor(() => expect(substituir).toHaveBeenCalledWith('/login'))
     expect(s.pedidos.some((p) => p.metodo === 'POST' && p.caminho === '/auth/logout')).toBe(true)
     expect(motor.fechar).toHaveBeenCalled()
@@ -1984,7 +2070,7 @@ it('embutida: sem Voltar e sem Sair; o teclado so vale depois de um clique dentr
   expect(raiz.hasAttribute('data-embutida')).toBe(true)
   expect(raiz.className).not.toMatch(/fixed inset-0/)
   expect(screen.queryByRole('button', { name: /^Voltar/ })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Sair da conta' })).toBeNull()
   const fecharPainel = () => screen.queryByRole('button', { name: 'Recolher o painel' })
   expect(fecharPainel()).toBeTruthy()
   // clique fora (na tela de fora): P nao fecha o painel
@@ -2117,6 +2203,26 @@ it('linhas de referência: botão mostra/oculta (pedido do Luciano, 08/12)', asy
   fireEvent.click(botao)
   expect(motor.mostrarLinhas).toHaveBeenLastCalledWith(true)
   expect(botao.getAttribute('aria-pressed')).toBe('true')
+})
+
+// RDX-203: escolher as Linhas as mostrava, e o botão continuava a dizer que estavam ocultas
+it('linhas ocultas: só pedir as Linhas as mostra, e o botão acompanha', async () => {
+  await abrir()
+  const botao = screen.getByRole('button', { name: 'Linhas de referência' })
+  const linhas = screen.getAllByRole('button', { name: /^Linhas \(/ })[0]
+  motor.mostrarLinhas.mockClear()
+  fireEvent.click(linhas) // já à vista: nada a mostrar
+  expect(motor.mostrarLinhas).not.toHaveBeenCalled()
+  for (const pedir of [() => fireEvent.click(linhas), () => fireEvent.keyDown(window, { key: 'l' })]) {
+    fireEvent.click(botao)
+    fireEvent.keyDown(window, { key: 'd' })
+    fireEvent.keyDown(window, { key: 'Escape' }) // só larga a ferramenta
+    expect(motor.mostrarLinhas).toHaveBeenLastCalledWith(false)
+    expect(botao.getAttribute('aria-pressed')).toBe('false')
+    pedir()
+    expect(motor.mostrarLinhas).toHaveBeenLastCalledWith(true)
+    expect(botao.getAttribute('aria-pressed')).toBe('true')
+  }
 })
 
 // ---------------------------------------------------- item 12: "Salvar como"
@@ -2319,7 +2425,7 @@ it.each(['fechar a tela', 'Sair'])('RDX-036: %s logo depois de medir grava antes
     ordem.push(`${init?.method ?? 'GET'} ${String(url).replace(/^.*?\/(medidas|auth)/, '$1')}`)
     return original(url, init)
   }))
-  if (como === 'Sair') fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+  if (como === 'Sair') fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }))
   // RDX-092: enquanto grava, o botao diz o que esta acontecendo e nao aceita outro clique
   if (como === 'Sair') expect((screen.getByRole('button', { name: 'Salvando e saindo…' }) as HTMLButtonElement).disabled).toBe(true)
   else cleanup()
@@ -2337,10 +2443,10 @@ it('RDX-192: a pessoa escolheu ficar, na pergunta do navegador: "Sair" volta ao 
   const local = window.location
   Object.defineProperty(window, 'location', { configurable: true, value: { ...local, href: local.href, replace: ir } })
   try {
-    fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }))
     expect((screen.getByRole('button', { name: 'Salvando e saindo…' }) as HTMLButtonElement).disabled).toBe(true)
     await waitFor(() => expect(ir).toHaveBeenCalledWith('/login'))
-    expect((await screen.findByRole('button', { name: 'Sair' }) as HTMLButtonElement).disabled).toBe(false)
+    expect((await screen.findByRole('button', { name: 'Sair da conta' }) as HTMLButtonElement).disabled).toBe(false)
   } finally {
     Object.defineProperty(window, 'location', { configurable: true, value: local })
   }

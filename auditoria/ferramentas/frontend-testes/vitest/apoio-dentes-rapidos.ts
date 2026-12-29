@@ -4,8 +4,8 @@
 // borda borrada e grao. As formas vem de tabelas de largura por altura, e nao da formula que
 // a conta usa: senao, o teste mediria a formula contra ela mesma.
 import type { Tubo } from '../../../../frontend/src/lib/linhaEscudo'
-import type { MarcasDoDente } from '../../../../frontend/src/lib/denteRapido'
-import type { Tamanho3d } from '../../../../frontend/src/lib/sementes3d'
+import { caixaDoDente, type MarcasDoDente, type PedidoDente, type RegiaoDoDente } from '../../../../frontend/src/lib/denteRapido'
+import type { Caixa3d, Tamanho3d } from '../../../../frontend/src/lib/sementes3d'
 
 type Tabela = [altura: number, meiaLargura: number][]
 interface Raiz { de: [number, number]; ate: [number, number]; md: Tabela; vl: Tabela }
@@ -46,9 +46,9 @@ export function sorteio(semente: number) {
 
 export interface Boca { valores: Float32Array; certo: Uint8Array; exame: Tamanho3d; espacamento: [number, number, number]; marcas: MarcasDoDente; tubo: Tubo; voxels: number; marcar: (semente: number, erro: number) => MarcasDoDente }
 
-/** `erro`: quantos voxels a mao erra em cada ponto. `mm`: o voxel de verdade. `pino`: metal na polpa e no
- *  canal. `polpa`: a largura da camara, em partes da do dente */
-export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7, pino = false, polpa = 0.32 }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number; pino?: boolean; polpa?: number } = {}): Boca {
+/** `erro`: quantos voxels a mao erra em cada ponto. `mm`: o voxel de verdade. `pino`: o tom do metal na polpa e no
+ *  canal (0 = sem pino). `polpa`: a largura da camara, em partes da do dente */
+export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7, pino = 0, polpa = 0.32 }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number; pino?: number; polpa?: number } = {}): Boca {
   const f = FORMAS[tipo]
   const T = TONS[osso]
   const exame = { colunas: Math.round(42 / mm), linhas: Math.round(26 / mm), cortes: Math.round(30 / mm) }
@@ -100,7 +100,7 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
           return Math.hypot(xd - (r ? a + u * (r.de[0] - a) : 0), y - (r ? b + u * (r.de[1] - b) : 0)) < 0.4
         })
         const esmalte = Math.min(1.2, 0.3 * (h - f.colo))
-        tom = camara || canal ? (pino ? 8000 : T.polpa) : h > f.colo && (d > -esmalte || h > f.altura - 1.8) ? T.esmalte : T.dentina
+        tom = camara || canal ? (pino || T.polpa) : h > f.colo && (d > -esmalte || h > f.altura - 1.8) ? T.esmalte : T.dentina
       } else {
         if (d < 0.3 && h < f.colo - 1.5) tom = T.ligamento
         if (tom === T.osso || tom === T.ligamento) tom += 220 * Math.sin(i * mm * 2.1 + k * mm * 0.7) * Math.sin(j * mm * 2.3 - i * mm * 0.5) * Math.sin(k * mm * 1.9 + j * mm * 0.6)
@@ -167,4 +167,32 @@ export function ladosNoMesmoCorte(b: Boca, m: MarcasDoDente, alem = 0): MarcasDo
   }
   const [cx, cy] = [Math.round((x0 + x1) / 2), Math.round((y0 + y1) / 2)]
   return { ...m, mesial: { coluna: x0, linha: cy, corte }, distal: { coluna: x1, linha: cy, corte }, vestibular: { coluna: cx, linha: y1, corte }, lingual: { coluna: cx, linha: y0, corte } }
+}
+
+export type Exame = Pick<Boca, 'valores' | 'certo' | 'exame' | 'espacamento' | 'marcas' | 'tubo'>
+export const copiar = <T extends Float32Array | Uint8Array>(de: T, para: T, exame: Tamanho3d, c: Caixa3d): T => {
+  let i = 0
+  for (let z = 0; z < c.cortes; z++) for (let y = 0; y < c.linhas; y++) for (let x = 0; x < c.colunas; x++) para[i++] = de[x + c.coluna + exame.colunas * (y + c.linha + exame.linhas * (z + c.corte))]
+  return para
+}
+export function pedidoDe(b: Exame, marcas = b.marcas, tubo = b.tubo): PedidoDente {
+  const caixa = caixaDoDente(marcas, tubo, b.exame, b.espacamento)
+  if (typeof caixa === 'string') throw new Error(caixa)
+  return { valores: copiar(b.valores, new Float32Array(caixa.colunas * caixa.linhas * caixa.cortes), b.exame, caixa), caixa, exame: b.exame, espacamento: b.espacamento, marcas, tubo }
+}
+/** coincidencia com o gabarito do exame inteiro, e nao so da caixa */
+export function dice(b: Exame, r: RegiaoDoDente) {
+  const certo = copiar(b.certo, new Uint8Array(r.mascara.length), b.exame, r.caixa)
+  const comum = certo.reduce((s, v, i) => s + (v & r.mascara[i]), 0)
+  return (2 * comum) / (b.certo.reduce((s, v) => s + v, 0) + r.voxels)
+}
+/** naquele corte: quanto do dente foi pintado, e quanto sobrou, em partes da area certa */
+export const noCorte = (b: Boca, r: RegiaoDoDente, corte: number) => {
+  const n = r.caixa.colunas * r.caixa.linhas
+  const certo = copiar(b.certo, new Uint8Array(r.mascara.length), b.exame, r.caixa)
+  let [area, dentro, sobra] = [0, 0, 0]
+  for (let i = (corte - r.caixa.corte) * n; i < (corte - r.caixa.corte + 1) * n; i++) {
+    area += certo[i]; dentro += certo[i] & r.mascara[i]; sobra += r.mascara[i] & (1 - certo[i])
+  }
+  return { pintado: dentro / area, sobra: sobra / area }
 }

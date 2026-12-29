@@ -3108,7 +3108,7 @@
     },
     "denteRapido": {
       "faltaDente": "O Dente rápido precisa do número do dente. Em Nova estrutura, escolha Dente e o número.",
-      "faltaEscudo": "Antes, desenhe a linha escudo em volta do dente, no axial, e confira o primeiro e o último corte dela. Os pontos ficam dentro da linha.",
+      "faltaEscudo": "Antes, desenhe a linha escudo em volta do dente, com folga: no axial, ela separa dos vizinhos; no sagital ou no coronal, acompanha a raiz. Os pontos ficam dentro dela.",
       "raizes": "Raízes a marcar",
       "passo": "Ponto {n} de {total}: {nome}",
       "melhorPlano": "Melhor plano: {plano}. Vale marcar em qualquer um.",
@@ -3160,8 +3160,16 @@
       "foraDaLinha": "Há ponto fora da linha escudo ou dos cortes dela. Arraste o ponto para dentro, ou aumente a linha.",
       "juntos": "Os pontos não formam um dente. Confira se a coroa e a raiz não estão trocadas e se os lados não estão no mesmo lugar.",
       "grande": "A área é grande demais para a conta. Aperte a linha escudo em volta do dente.",
-      "pintouDepois": "Você pintou neste dente depois do Dente rápido. Para não perder nem misturar o seu trabalho, ele não se refaz: nada mudou. Continue com o pincel ou, para começar de novo, apague a estrutura na lixeira e calcule.",
-      "anteriorSaiu": "O dente calculado antes já tinha sido retirado. Clique em Tentar de novo."
+      "pintouDepois": "Há pintura neste dente que não é do Dente rápido: por exemplo, um retoque seu. Nada mudou. Trocar tira toda a pintura dele e põe o dente novo; a de antes fica em \"Estruturas apagadas\" por 30 dias.",
+      "anteriorSaiu": "O dente calculado antes já tinha sido retirado. Clique em Tentar de novo.",
+      "jaPintada": "Esta estrutura já tem pintura. Nada mudou. Trocar põe o dente novo no lugar dela, que fica em \"Estruturas apagadas\" por 30 dias. Somar deixa as duas juntas.",
+      "perguntaTitulo": "O que fazer com a pintura que já existe",
+      "trocar": "Trocar a pintura",
+      "somar": "Somar",
+      "deixar": "Deixar como está",
+      "procurando": "Procurando os pontos deste dente…",
+      "linhaNoComprimento": "Dica: desenhe a linha também no {plano}, no corte do meio do dente. Ela acompanha a inclinação da raiz e marca a ponta.",
+      "linhaNoAxial": "Dica: desenhe a linha também no {plano}. Ela separa o dente dos vizinhos."
     },
     "propagar": {
       "botao": "Propagar ±2 cortes",
@@ -3245,12 +3253,10 @@
       "mudancaNaoSalva": "A mudança na linha não foi salva. Ela continua como estava.",
       "desistir": "Desistir",
       "titulo": "Linha escudo",
-      "dica": "Desenhe no axial uma linha em volta de \"{nome}\". Nenhuma ferramenta pinta fora dela, em nenhum dos três planos.",
+      "dica": "Desenhe uma linha em volta de \"{nome}\" no axial, no sagital ou no coronal. Só se pinta onde todas as linhas desenhadas deixam, com qualquer ferramenta.",
       "desenhar": "Desenhar a linha",
-      "desenharDeNovo": "Desenhar de novo",
       "cancelar": "Cancelar o desenho",
-      "comoDesenhar": "Com o botão do mouse apertado, dê a volta na estrutura no axial. Ao soltar, a linha fecha. Esc cancela.",
-      "vaAoAxial": "A linha escudo é desenhada no axial.",
+      "comoDesenhar": "Com o botão do mouse apertado, dê a volta na estrutura em qualquer um dos quadros. Ao soltar, a linha fecha e vale naquele plano. Esc cancela.",
       "contornar": "Contornar a pintura",
       "contornarDica": "Cria a linha em volta do que já está pintado neste corte, com uma pequena folga",
       "semPintura": "Não há pintura desta estrutura neste corte para contornar.",
@@ -3283,8 +3289,14 @@
       "corteFora": "A linha escudo não vale neste corte: não dá para pintar esta estrutura aqui.",
       "saiJunto": "A linha escudo dela também será apagada, sem volta.",
       "semPinturaLista": "Linhas de estruturas ainda sem pintura:",
-      "propagarFora": "A linha escudo segurou a propagação: nos cortes vizinhos, tudo ficaria fora dela."
-    }
+      "propagarFora": "A linha escudo segurou a propagação: nos cortes vizinhos, tudo ficaria fora dela.",
+      "desenharOutra": "Desenhar ou refazer uma linha",
+      "planos": "Linha em cada plano",
+      "planoComLinha": "{plano}: desenhada",
+      "planoSemLinha": "{plano}: sem linha",
+      "apagarDoPlano": "Apagar a linha do {plano}"
+    },
+    "carregandoTinta": "Carregando a pintura…"
   },
   "BuscaTermos": {
     "tipo": {
@@ -4530,7 +4542,7 @@
     "erroEstudo": "Endereço sem o estudo da tomografia.",
     "abrirNaEstacao": "Estação de trabalho",
     "abrirNaEstacaoDica": "Abrir a Estação de trabalho (tela própria da tomografia: planos em resolução total, linhas que giram, 3D, medidas e pasta pessoal)",
-    "sair": "Sair",
+    "sair": "Sair da conta",
     "saindo": "Salvando e saindo…",
     "gerar": {
       "dica": "Gire as linhas até o plano ficar alinhado com a estrutura (ex.: longo eixo do dente). Os cortes saem paralelos ao plano do quadro ativo ({plano}), de \"De\" até \"Até\" (em mm, a partir do centro), com a espessura e o modo escolhidos acima.",
@@ -4927,7 +4939,7 @@
       "titulo": "Salvar recorte de cortes",
       "texto": "Vai salvar na Pasta do exame os cortes {primeiro} a {ultimo} ({cortes} no total). Depois você gera a prancha em PDF por lá.",
       "botao": "Salvar na Pasta do exame",
-      "precisaAxial": "Marque o Início e o Fim no quadro Axial para recortar os cortes originais.",
+      "precisaAxial": "Marque o Início e o Fim no quadro {quadro} para recortar os cortes originais.",
       "outroPlano": "O recorte copia os cortes originais do exame, e este quadro mostra outros: o plano está girado, ou o exame foi adquirido em outra direção. Clique em \"Restaurar ângulos\" e marque de novo. Se o aviso voltar, gere uma série.",
       "salvo": "{cortes, plural, one {1 corte salvo} other {# cortes salvos}} na Pasta do exame. Gere a prancha em PDF por lá.",
       "erro": "Não foi possível salvar o recorte."

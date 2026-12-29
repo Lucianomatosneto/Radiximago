@@ -12,13 +12,15 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import type { Cena, Plano2d } from '../../lib/estacao/cena'
 import { caixaDoDente, type RegiaoDoDente } from '../../lib/denteRapido'
+import { linhaDoPlano } from '../../lib/linhaEscudo'
 import { useComum, type Comum, type DenteRapido } from '../../lib/pinturaNoQuadro'
 import { corteDosLados, ehIncisivo, ehSuperior, marcasDe, melhorPlano, pedidosDo, raizesDe, type Pedido, type PontoDoDente } from '../../lib/roteiroDoDente'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
 import { lugarNoPlano, voxelDoPlano, type Tamanho3d } from '../../lib/sementes3d'
 import { calcularDenteEmSegundoPlano } from '../../lib/sementesEmSegundoPlano'
 import Estrutura3d from '../segmentacao/Estrutura3d'
-import { useGravarNoVolume, type ParaGravar } from './useGravarNoVolume'
+import { listarDentesRapidos } from '../../lib/segmentacoes'
+import { useGravarNoVolume, type Modo, type ParaGravar } from './useGravarNoVolume'
 
 /** um ponto marcado a ate tantos cortes daqui aparece apagado, e da para arrastar */
 const CORTES_PERTO = 3
@@ -28,7 +30,7 @@ const MAX_RAIZES = 3
 
 export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: () => Cena | null; curationId: number; comum: Comum; aoCalibrar?: () => void }): DenteRapido {
   const t = useTranslations('Segmentacao')
-  const { fase, setFase, recado, setRecado, feito, gravar, desistir, desfazer, emDuvida, resultado } = useGravarNoVolume({ curationId, comum, quem: 'dente' })
+  const { fase, setFase, recado, setRecado, feito, pergunta, esquecerPergunta, gravar, desistir, desfazer, emDuvida, resultado } = useGravarNoVolume({ curationId, comum, quem: 'dente' })
   const [pontos, setPontos] = useState<PontoDoDente[]>([])
   const [exame, setExame] = useState<Tamanho3d | null>(null)
   const [raizesEscolhidas, setRaizes] = useState<number | null>(null)
@@ -37,6 +39,9 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
   const [conferir, setConferir] = useState<Pick<RegiaoDoDente, 'estimados' | 'ignorados'> | null>(null)
   /** calculada e nao gravada (rede, por exemplo): "Tentar de novo" grava a mesma */
   const [porGravar, setPorGravar] = useState<ParaGravar | null>(null)
+  /** os pontos vieram do servidor, e o dente deles ja esta pintado (RDX-207) */
+  const [guardado, setGuardado] = useState(false)
+  const [procurando, setProcurando] = useState(false)
   /** os pontos mudaram, e o dente na tela e o da conta anterior */
   const [mudou, setMudou] = useState(false)
   const [ver3d, setVer3d] = useState<string | null>(null)
@@ -51,11 +56,13 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
   const arrastando = useRef<{ i: number; antes: PontoDoDente[]; andou: boolean } | null>(null)
   // o arrastar chega mais depressa que a tela redesenha
   const pontosRef = useRef(pontos)
+  const cenaAgora = useRef(cena)
+  cenaAgora.current = cena
 
   const chave = escolhida && chaveDaEstrutura(escolhida.nome)
   const dente = escolhida?.dente ?? null
   const escudo = escudos.find((e) => e.ligada && chaveDaEstrutura(e.nome) === chave)
-  const qualEscudo = escudo && JSON.stringify([escudo.pontos, escudo.corte_inicial, escudo.corte_final])
+  const qualEscudo = escudo && JSON.stringify([escudo.pontos, escudo.sagital ?? null, escudo.coronal ?? null, escudo.corte_inicial, escudo.corte_final])
   const raizes = raizesEscolhidas ?? (dente ? raizesDe(dente) : 1)
   const pedidos = pedidosDo(raizes)
   const marcados = pontos.filter((p) => p.papel !== 'extra').length
@@ -94,8 +101,27 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
     setConferir(null)
     largarGravacao()
     setMudou(false)
-    setRecado(null)
+    setGuardado(false)
+    esquecerPergunta()
   }, [chave, nomeTrocado])
+  // RDX-207: os pontos de outra visita, ou de antes de passar por outro dente
+  const usando = ferramenta === 'dente' && !!dente
+  useEffect(() => {
+    if (!usando || !chave || pontosRef.current.length > 0) return
+    let vale = true
+    setProcurando(true)
+    listarDentesRapidos(curationId).then((todos) => {
+      const achado = todos.find((d) => chaveDaEstrutura(d.nome) === chave)
+      const lido = cenaAgora.current()?.tamanhoDoExame()?.exame
+      if (!vale || !achado || !lido || pontosRef.current.length > 0) return
+      setExame(lido)
+      setRaizes(achado.raizes)
+      trocarPontos(achado.pontos)
+      setGuardado(achado.itens === null || achado.itens.length > 0)
+    }).catch(() => undefined) // sem eles, marca de novo: ao gravar, o servidor diz se ja ha um dente
+      .finally(() => { if (vale) setProcurando(false) })
+    return () => { vale = false; setProcurando(false) }
+  }, [usando, chave, curationId])
   // mudou a linha escudo: o dente calculado era o da linha anterior
   useEffect(() => {
     largarConta()
@@ -106,10 +132,12 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
   // a estrutura esta sendo apagada, ou mudando de nome: o resultado nao pode cria-la de novo
   useEffect(() => { if (mudandoInteira) largarConta() }, [mudandoInteira])
 
-  async function salvar(previa: ParaGravar, abrir: boolean) {
+  async function salvar(previa: ParaGravar, abrir: boolean, modo: Modo = previa.modo ?? 'refazer') {
+    previa.modo = modo
     setPorGravar(previa)
-    if (!(await gravar(previa, escudo, true))) return
+    if (!(await gravar(previa, escudo))) return
     setPorGravar(null)
+    setGuardado(false) // daqui em diante, quem sabe e `feito`
     if (abrir) setVer3d(previa.estrutura.nome)
   }
 
@@ -128,8 +156,8 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
     setAndamento(0)
     setFase('calculando')
     const estrutura = escolhida
-    const { pontos: linha, corte_inicial, corte_final, cortes, linhas, colunas } = escudo
-    const esta = calcularDenteEmSegundoPlano({ valores, caixa, exame: lido.exame, espacamento: lido.espacamento, marcas, tubo: { pontos: linha, corte_inicial, corte_final, cortes, linhas, colunas } }, setAndamento)
+    const { pontos: linha, sagital, coronal, corte_inicial, corte_final, cortes, linhas, colunas } = escudo
+    const esta = calcularDenteEmSegundoPlano({ valores, caixa, exame: lido.exame, espacamento: lido.espacamento, marcas, tubo: { pontos: linha, sagital, coronal, corte_inicial, corte_final, cortes, linhas, colunas } }, setAndamento)
     conta.current = esta.cancelar
     const regiao = await esta.pronto
     if (conta.current !== esta.cancelar) return
@@ -139,10 +167,11 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
     if (regiao.voxels === 0) { setRecado({ texto: t('escudo.tudoFora'), falha: true }); return }
     setConferir({ estimados: regiao.estimados, ignorados: regiao.ignorados })
     setMudou(false)
-    await salvar({ regiao, exame: lido.exame, estrutura }, abrir)
+    await salvar({ regiao, exame: lido.exame, estrutura, pontosDoDente: { pontos: pontosRef.current, raizes } }, abrir)
   }
 
   const parado = fase !== 'livre'
+  const pintado = guardado || (!!feito && chaveDaEstrutura(feito.nome) === chave)
   const dentroDaImagem = (x: number, y: number) => x >= 0 && y >= 0 && x < 1 && y < 1
   const lados = (plano: Plano2d, e: Tamanho3d) => [plano === 'sagital' ? e.linhas : e.colunas, plano === 'axial' ? e.linhas : e.cortes]
   const voxelEm = (plano: Plano2d, corte: number, x: number, y: number, e: Tamanho3d) => {
@@ -177,6 +206,8 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
         </div>
       )
     }
+    /** o axial separa dos vizinhos; o plano do comprimento do dente acompanha a raiz inclinada */
+    const outroPlano = (['axial', melhorPlano('coroa', dente)] as const).find((p) => !linhaDoPlano(escudo, p))
     const temApice = pontos.some((p) => p.papel === 'apice')
     return (
       <>
@@ -187,6 +218,12 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
               className={`rounded-lg border px-2.5 py-1 font-semibold disabled:opacity-60 ${raizes === n ? 'border-brand bg-brand/15 text-ink' : 'border-base-border text-ink-2'}`}>{n}</button>
           ))}
         </div>
+        {pontos.length === 0 && outroPlano && (
+          <div className="space-y-1 rounded-lg border border-base-border p-2" data-sugere-linha={outroPlano}>
+            <p>{t(outroPlano === 'axial' ? 'denteRapido.linhaNoAxial' : 'denteRapido.linhaNoComprimento', { plano: t(`denteRapido.plano.${outroPlano}`) })}</p>
+            <button type="button" onClick={() => setDesenhandoEscudo(true)} disabled={parado} className={`${botao} w-full`}>{t('escudo.desenharOutra')}</button>
+          </div>
+        )}
         {falta ? (
           <div aria-live="polite" className="space-y-1 rounded-lg border border-amber-500/50 bg-amber-500/10 p-2 text-ink" data-pedido={falta.papel}>
             <p className="font-semibold">{t('denteRapido.passo', { n: marcados + 1, total: pedidos.length, nome: nomeDo(falta) })}</p>
@@ -215,6 +252,14 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
             <progress value={andamento} max={1} aria-label={t('denteRapido.andamento')} className="h-1.5 w-full" />
           </div>
         )}
+        {procurando && pontos.length === 0 && <p role="status" className="font-semibold text-ink">{t('denteRapido.procurando')}</p>}
+        {pergunta && porGravar && fase === 'livre' && (
+          <div role="group" aria-label={t('denteRapido.perguntaTitulo')} className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={() => void salvar(porGravar, true, 'trocar')} className={principal}>{t('denteRapido.trocar')}</button>
+            {pergunta.podeSomar && <button type="button" onClick={() => void salvar(porGravar, true, 'somar')} className={botao}>{t('denteRapido.somar')}</button>}
+            <button type="button" onClick={() => { largarGravacao(); esquecerPergunta(); setMudou(true) }} className={botao}>{t('denteRapido.deixar')}</button>
+          </div>
+        )}
         {fase === 'gravando' && <p role="status" className="font-semibold text-ink">{t('salvamento.salvando')}</p>}
         {!falta && conferir && !mudou && !parado && (
           <div role="note" className="space-y-1 text-amber-800 dark:text-amber-200">
@@ -223,10 +268,10 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
           </div>
         )}
         <div className="flex flex-wrap gap-1.5">
-          {!falta && porGravar && <button type="button" onClick={() => void salvar(porGravar, true)} disabled={parado} className={principal}>{t('pendente.tentar')}</button>}
-          {!falta && !porGravar && (mudou || !feito) && <button type="button" onClick={() => void calcular(true)} disabled={parado} className={principal}>{t('denteRapido.calcular')}</button>}
-          {!falta && feito && !mudou && !porGravar && <button type="button" onClick={() => setVer3d(feito.nome)} disabled={parado} className={principal}>{t('denteRapido.ver3d')}</button>}
-          <button type="button" onClick={() => { trocarPontos([]); setConferir(null); largarGravacao(); setMudou(false); setRecado(null) }} disabled={parado || pontos.length === 0} className={botao}>{t('denteRapido.recomecar')}</button>
+          {!falta && porGravar && !pergunta && <button type="button" onClick={() => void salvar(porGravar, true)} disabled={parado} className={principal}>{t('pendente.tentar')}</button>}
+          {!falta && !porGravar && (mudou || !pintado) && <button type="button" onClick={() => void calcular(true)} disabled={parado} className={principal}>{t('denteRapido.calcular')}</button>}
+          {!falta && pintado && !mudou && !porGravar && <button type="button" onClick={() => setVer3d(escolhida.nome)} disabled={parado} className={principal}>{t('denteRapido.ver3d')}</button>}
+          <button type="button" onClick={() => { trocarPontos([]); setConferir(null); largarGravacao(); setMudou(false); esquecerPergunta() }} disabled={parado || pontos.length === 0} className={botao}>{t('denteRapido.recomecar')}</button>
         </div>
       </>
     )
@@ -290,7 +335,8 @@ export function useDenteRapido({ cena, curationId, comum, aoCalibrar }: { cena: 
         void desfazer(escolhida.nome).then((certo) => { if (certo) { largarGravacao(); setMudou(true) } })
         return true
       }
-      if (pontosRef.current.length === 0) return false
+      // o dente de outra visita: nada foi feito agora, e o ultimo ponto dele nao e para sair
+      if (pontosRef.current.length === 0 || (guardado && !mudou)) return false
       trocarPontos(pontosRef.current.slice(0, -1))
       largarGravacao()
       setConferir(null)

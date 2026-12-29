@@ -1,12 +1,12 @@
 /**
- * LINHA ESCUDO nas telas (RDX-157): a linha fechada que a pessoa desenha no axial em volta
- * da estrutura, e que nenhuma ferramenta de pintura ultrapassa. A conta esta em
+ * LINHA ESCUDO nas telas (RDX-157): a linha fechada que a pessoa desenha em volta da estrutura,
+ * no axial, no sagital ou no coronal (RDX-205), e que nenhuma ferramenta de pintura ultrapassa. A conta esta em
  * lib/linhaEscudo.ts; o servidor confere tudo de novo. Aqui: a linha da estrutura
  * escolhida, o que ela deixa pintar em cada corte e os pedidos ao servidor.
  */
 import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import { linhaDoDesenho, linhaEmVolta, tirarNovosDeFora, tuboNoCorte, type PlanoDoCorte, type PontoDaLinha } from '../../lib/linhaEscudo'
+import { INTEIRA, linhaDoDesenho, linhaDoPlano, linhaEmVolta, tirarNovosDeFora, tuboNoCorte, type PlanoDoCorte, type PontoDaLinha } from '../../lib/linhaEscudo'
 import { useComum, type Comum } from '../../lib/pinturaNoQuadro'
 import { contar, type Caixa, type Mascara } from '../../lib/pinturaAlgoritmos'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
@@ -26,7 +26,14 @@ export const linhaCortou = (curationId: number, pessoal: boolean) => { porDizer.
 export const linhaTinhaCortado = (curationId: number, pessoal: boolean) => porDizer.delete(ondeCortou(curationId, pessoal))
 
 const NENHUMA: Record<string, PedidoDaLinha> = {}
-export interface PedidoDaLinha { pontos?: PontoDaLinha[]; corte_inicial?: number; corte_final?: number; ligada?: boolean }
+/** `pontos`: a do axial. Nula = tirar a linha daquele plano */
+export interface PedidoDaLinha { pontos?: PontoDaLinha[]; sagital?: PontoDaLinha[] | null; coronal?: PontoDaLinha[] | null; corte_inicial?: number; corte_final?: number; ligada?: boolean }
+
+export const PLANOS: PlanoDoCorte[] = ['axial', 'sagital', 'coronal']
+const campo = (plano: PlanoDoCorte) => (plano === 'axial' ? 'pontos' : plano)
+/** o que a pessoa desenhou neste pedido, naquele plano */
+export const desenhoDe = (p: PedidoDaLinha | null | undefined, plano: PlanoDoCorte) => { const d = p?.[campo(plano)]; return d && d !== INTEIRA ? d : undefined }
+export const temDesenho = (p: PedidoDaLinha | null | undefined) => PLANOS.some((plano) => desenhoDe(p, plano))
 
 export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, largura, altura, comTelaParada }: {
   curationId: number
@@ -105,30 +112,34 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
   /** devolve se gravou */
   async function gravar(mudanca: PedidoDaLinha): Promise<boolean> {
     if (nome === null) return false
-    const pontos = mudanca.pontos ?? escudo?.pontos
+    // quem comeca por outro plano nao tem limite no axial
+    const pontos = mudanca.pontos ?? escudo?.pontos ?? (temDesenho(mudanca) ? INTEIRA : undefined)
     if (!pontos) return false
     setRecado(null)
     let ligada = false
     const certo = await comTelaParada(async () => {
       const novo = await gravarEscudo(curationId, {
         nome, pessoal, pontos,
+        sagital: mudanca.sagital !== undefined ? mudanca.sagital : escudo?.sagital ?? null,
+        coronal: mudanca.coronal !== undefined ? mudanca.coronal : escudo?.coronal ?? null,
         corte_inicial: mudanca.corte_inicial ?? escudo?.corte_inicial ?? 0,
         corte_final: mudanca.corte_final ?? escudo?.corte_final ?? null, // null = ate o ultimo corte
-        ligada: mudanca.pontos ? true : mudanca.ligada ?? escudo?.ligada ?? true,
+        ligada: temDesenho(mudanca) ? true : mudanca.ligada ?? escudo?.ligada ?? true,
       })
       ligada = novo.ligada
       trocar(nome, novo)
     }, false)
     const qual = chaveDaEstrutura(nome)
     if (!certo) { // espera aqui ate dar certo ou a pessoa desistir; o desenho a mao nao sai por outra mudanca
-      setNaoSalvas((todas) => ({ ...todas, [qual]: { ...(todas[qual]?.pontos ? todas[qual] : {}), ...mudanca } }))
+      setNaoSalvas((todas) => ({ ...todas, [qual]: { ...(temDesenho(todas[qual]) ? todas[qual] : {}), ...mudanca } }))
       return false
     }
     setNaoSalvas((todas) => {
       const { [qual]: esperava, ...outras } = todas
-      if (!esperava?.pontos || mudanca.pontos) return outras
+      const falta = Object.fromEntries(Object.entries(esperava ?? {}).filter(([k]) => !(k in mudanca)))
+      if (!temDesenho(falta)) return outras
       // o desenho continua esperando, sem os cortes de antes: eles desfariam o que acabou de valer
-      return { ...outras, [qual]: Object.fromEntries(Object.entries(esperava).filter(([k]) => !(k in mudanca))) }
+      return { ...outras, [qual]: falta }
     })
     falar(nome, t(ligada ? 'escudo.gravada' : 'escudo.desligou'))
     if (ligada) await verFora(nome, false)
@@ -151,15 +162,21 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
     /** o desenho feito a mao, em pontos da mascara; false = nao fecha area */
     terminarDesenho(desenho: { x: number; y: number }[]): boolean {
       const pontos = linhaDoDesenho(desenho.map((p) => [p.x / largura, p.y / altura]))
-      if (!pontos) return false
+      if (!pontos || !corteTc) return false
       setDesenhando(false)
-      void gravar({ pontos })
+      void gravar({ [campo(corteTc.plano)]: pontos })
       return true
     },
     emVoltaDaPintura(m: Mascara | undefined) {
       const pontos = m && contar(m) > 0 ? linhaEmVolta(m, largura, altura, Math.max(3, Math.round(largura * 0.02))) : null
-      if (pontos) void gravar({ pontos })
+      if (pontos && corteTc) void gravar({ [campo(corteTc.plano)]: pontos })
       else if (nome !== null) falar(nome, t('escudo.semPintura'))
+    },
+    /** a linha de um plano so; a ultima leva o limite inteiro */
+    apagarDoPlano(plano: PlanoDoCorte) {
+      if (!escudo || nome === null) return
+      if (PLANOS.some((p) => p !== plano && linhaDoPlano(escudo, p))) void gravar(plano === 'axial' ? { pontos: INTEIRA } : { [plano]: null })
+      else void this.apagar(nome)
     },
     async apagar(n: string) {
       if (!await comTelaParada(async () => { await apagarEscudo(curationId, n, pessoal); trocar(n, null) }, false)) return

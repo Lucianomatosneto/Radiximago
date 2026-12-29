@@ -69,6 +69,8 @@ export interface Comum {
   /** RDX-180: o que ja se sabe do corte que vai abrir */
   secoes: SecoesGuardadas
   tamanhos: TamanhoDosPlanos
+  /** RDX-209: quantas gravacoes havia quando `todasTc` foi pedida; se houve outra, ela esta velha */
+  listaDe: { gravacoes: number }
 }
 
 /** SEMENTE EM 3D (RDX-042): pontos e previa do volume, os mesmos nos tres quadros */
@@ -136,8 +138,8 @@ export function useComumDaPintura(): Comum {
     vez.current = minha.catch(() => undefined)
     return minha
   }, [])
-  const [{ secoes, tamanhos }] = useState(() => ({ secoes: criarSecoesGuardadas(), tamanhos: new Map() as TamanhoDosPlanos }))
-  return useMemo(() => ({ valores, mudar, emFila, secoes, tamanhos }), [valores, mudar, emFila, secoes, tamanhos])
+  const [{ secoes, tamanhos, listaDe }] = useState(() => ({ secoes: criarSecoesGuardadas(), tamanhos: new Map() as TamanhoDosPlanos, listaDe: { gravacoes: -1 } }))
+  return useMemo(() => ({ valores, mudar, emFila, secoes, tamanhos, listaDe }), [valores, mudar, emFila, secoes, tamanhos, listaDe])
 }
 
 /** `useState` que, na Estacao, vale para os tres quadros. */

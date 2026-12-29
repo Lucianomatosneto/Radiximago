@@ -569,6 +569,12 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   const [cinePlano, setCinePlano] = useState<Plano | null>(null)
   const [letras, setLetras] = useState<Partial<Record<Plano, ReturnType<typeof letrasDasBordas>>>>({})
   const [volume, setVolume] = useState<EstadoVolume | null>(null)
+  // RDX-200: em serie gravada em coronal ou sagital, o quadro mostra outro plano do corpo
+  const planoMostrado = (p: Plano): Plano => (p === 'tresD' ? p : volume?.mostra?.[p] ?? p)
+  /** o inverso: o quadro que mostra aquele plano do corpo */
+  const quadroQueMostra = (p: Plano): Plano => (volume?.mostra && p !== 'tresD' ? (['axial', 'sagital', 'coronal'] as const).find((q) => volume.mostra![q] === p) ?? p : p)
+  const corDoPlano = (p: Plano) => COR[planoMostrado(p)] // a das linhas dele (RDX-210)
+  const nomeDoPlano = (p: Plano) => t(`plano.${planoMostrado(p)}`)
   const [medidas, setMedidas] = useState<Medida[]>([])
   const [cursor, setCursor] = useState('')
   // timer do CINE: enquanto um plano estiver tocando, avanca 1 corte a cada
@@ -918,6 +924,14 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     setFerramenta(nome)
     setPincel(false)
   }, [])
+  /** a pessoa pediu a ferramenta. Pedir as Linhas mostra as linhas, e o botao acompanha (RDX-203);
+   *  `escolher('linhas')` so volta ao estado neutro, e as ocultas continuam ocultas */
+  const pedir = useCallback((nome: NomeFerramenta) => {
+    escolher(nome)
+    if (nome !== 'linhas' || vista.current.linhasVisiveis) return
+    setLinhasVisiveis(true)
+    cena.current?.mostrarLinhas(true)
+  }, [escolher])
   // nova tela (RDX-039): as ferramentas de medir ficam no modo Medir. Com uma
   // delas ativa (atalho ou protocolo), elas aparecem em qualquer modo
   const medindo = MEDIDAS_BARRA.some((f) => f.nome === ferramenta)
@@ -926,8 +940,9 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   // A6 (13/12/2026): clicar de novo na ferramenta JÁ ativa a desliga, voltando
   // à navegação por linhas ('linhas' é o estado neutro; o Esc já fazia isso).
   const alternarFerramenta = useCallback((nome: NomeFerramenta) => {
-    escolher(ferramenta === nome && nome !== 'linhas' && !comPincel ? 'linhas' : nome)
-  }, [escolher, ferramenta, comPincel])
+    if (ferramenta === nome && nome !== 'linhas' && !comPincel) escolher('linhas')
+    else pedir(nome)
+  }, [escolher, pedir, ferramenta, comPincel])
 
   // 20/12/2026 (frente A, pedido do Luciano): ao abrir a PANORÂMICA, a Estação
   // fica só no quadro axial (layout 'um'), num corte CENTRAL do bloco de imagens
@@ -1036,7 +1051,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   function aplicarProtocolo(p: Protocolo) {
     setProtocolo(p.chave)
     setLayout(p.layout)
-    setAtivo(p.ativo)
+    setAtivo(quadroQueMostra(p.ativo))
     aplicarJanela(p.janela)
     mudarEspessura(p.espessuraMm, p.modo)
     escolher(p.ferramenta)
@@ -1045,12 +1060,16 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
 
   // AULA GUIADA (05/12/2026, Onda 2): o estado da tela vira um passo e volta
   function estadoAula(): EstadoTela {
-    return { layout, quadro: ativo, janela, espessura_mm: espessura, modo }
+    const plano = planoMostrado(ativo)
+    // sempre com `mostra`: "Usar a tela atual" junta os campos, e o valor antigo ficava
+    return { layout, quadro: ativo, mostra: volume?.mostra && volume.mostra.axial !== 'axial' && plano !== 'tresD' ? plano : null, janela, espessura_mm: espessura, modo }
   }
 
   function aplicarPassoAula(p: PassoAula) {
     setLayout(p.layout)
-    setAtivo(p.quadro)
+    // passo de antes da RDX-200, em serie coronal ou sagital: o 1o quadro ja mostrava os cortes
+    // gravados, e os outros, o plano do proprio nome
+    setAtivo(p.mostra && p.quadro !== 'tresD' ? quadroQueMostra(p.mostra) : p.quadro === 'axial' ? 'axial' : quadroQueMostra(p.quadro))
     aplicarJanela(p.janela)
     mudarEspessura(p.espessura_mm, p.modo)
     // depois do layout montar os quadros
@@ -1063,7 +1082,10 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
 
   // Fase B: marcacao da lesao (previa do curador enquanto marca; revelacao no fim).
   const [marcacaoAula, setMarcacaoAula] = useState<MarcacaoComPlano | null>(null)
-  const mostrarMarcacaoAula = useCallback((p: PassoAula | null) => { setMarcacaoAula(passoParaMarcacao(p)) }, [])
+  const mostrarMarcacaoAula = useCallback((p: PassoAula | null) => {
+    const m = passoParaMarcacao(p)
+    setMarcacaoAula(m && m.plano !== 'tresD' ? { ...m, plano: cena.current?.quadroDoGuardado?.(m.plano, m.normal) ?? m.plano } : m)
+  }, [])
   const marcarLesaoAula = useCallback((forma: FormaLesao, aoMarcar: (g: GeomLesao) => void) => {
     cena.current?.marcarLesao?.((d) => {
       const eixos = cena.current?.planoAtual(d.plano)
@@ -1106,7 +1128,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   /** implante no cruzamento das linhas, eixo na vertical da tela do quadro ativo */
   function colocarImplante() {
     const centro = cena.current?.centroDasLinhas()
-    const plano = cena.current?.planoAtual(ativo === 'tresD' ? 'coronal' : ativo)
+    const plano = cena.current?.planoAtual(ativo === 'tresD' ? quadroQueMostra('coronal') : ativo)
     if (!centro || !plano) return
     mudarPlan({ implante: { centro, eixo: plano.cima.map((v) => -v), diametroMm: plan.diametroMm, comprimentoMm: plan.comprimentoMm } })
   }
@@ -1194,7 +1216,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     if (!url) return
     const a = document.createElement('a')
     a.href = url
-    a.download = `radix-${plano}.png`
+    a.download = `radix-${planoMostrado(plano)}.png`
     a.click()
   }
 
@@ -1341,7 +1363,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     const naPasta = destino === 'pasta'
     const ok = await pedirConfirmacao({
       titulo: t(naPasta ? 'gerar.pastaTitulo' : 'gerar.confirmarTitulo'),
-      texto: t(naPasta ? 'gerar.pastaTexto' : 'gerar.confirmarTexto', { cortes, plano: t(`plano.${usandoMarcas && marcaInicio ? marcaInicio.plano : ativo}`) }),
+      texto: t(naPasta ? 'gerar.pastaTexto' : 'gerar.confirmarTexto', { cortes, plano: nomeDoPlano(usandoMarcas && marcaInicio ? marcaInicio.plano : ativo) }),
       botao: t(naPasta ? 'gerar.pastaBotao' : 'gerar.confirmarBotao'),
       cancelar: t('gerar.cancelar'),
     })
@@ -1394,7 +1416,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     setGerMensagem('')
     setGerErro('')
     if (!serie || !marcaInicio || !marcaFim || marcaInicio.plano !== 'axial' || marcaFim.plano !== 'axial') {
-      setGerErro(t('recorte.precisaAxial'))
+      setGerErro(t('recorte.precisaAxial', { quadro: volume?.nativo ? t('planoDaSerie') : t('plano.axial') }))
       return
     }
     // RDX-075: plano girado ou exame inclinado: copiar pelo numero mostrado salvava cortes que ninguem viu
@@ -1556,7 +1578,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       const k = ev.key.toUpperCase()
       const f = [...FERRAMENTAS_BARRA, ...MEDIDAS_BARRA].find((x) => x.tecla === k)
       if (f) {
-        escolher(f.nome)
+        pedir(f.nome)
         if (teclasRef.current.novaTela && MEDIDAS_BARRA.includes(f)) setGrupoPainel('medidas')
         ev.preventDefault()
         return
@@ -1574,7 +1596,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [escolher])
+  }, [escolher, pedir])
 
   const grade = useMemo(() => areas(layout, ativo), [layout, ativo])
   gradeAgora.current = grade
@@ -1858,7 +1880,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
           return (
             <section
               key={p}
-              aria-label={t(`plano.${p}`)}
+              aria-label={nomeDoPlano(p)}
               data-plano={p}
               onPointerDown={() => setAtivo(p)}
               onPointerMove={(ev) => { if (!comPincel) procurarMedida(p, ev) }}
@@ -1885,8 +1907,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                   max={i.total}
                   value={i.corte}
                   onChange={(e) => cena.current?.irParaCorte(p, Number(e.target.value))}
-                  aria-label={t('quadro.barraCortes', { plano: t(`plano.${p}`) })}
-                  title={t('quadro.barraCortes', { plano: t(`plano.${p}`) })}
+                  aria-label={t('quadro.barraCortes', { plano: nomeDoPlano(p) })}
+                  title={t('quadro.barraCortes', { plano: nomeDoPlano(p) })}
                   data-barra-cortes={p}
                   className="absolute right-1 top-16 bottom-8 z-20 w-3 cursor-pointer accent-sky-400"
                   style={{ writingMode: 'vertical-lr', direction: 'rtl' }}
@@ -1901,8 +1923,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                   type="button"
                   onClick={() => setCinePlano((v) => (v === p ? null : p))}
                   aria-pressed={cinePlano === p}
-                  title={cinePlano === p ? t('quadro.cinePausar') : t('quadro.cinePassar', { plano: t(`plano.${p}`) })}
-                  aria-label={cinePlano === p ? t('quadro.cinePausar') : t('quadro.cinePassar', { plano: t(`plano.${p}`) })}
+                  title={cinePlano === p ? t('quadro.cinePausar') : t('quadro.cinePassar', { plano: nomeDoPlano(p) })}
+                  aria-label={cinePlano === p ? t('quadro.cinePausar') : t('quadro.cinePassar', { plano: nomeDoPlano(p) })}
                   data-cine={p}
                   className={`absolute right-1 top-9 z-20 rounded p-1 ${cinePlano === p ? 'bg-sky-500 text-white' : 'bg-black/60 text-sky-200 hover:bg-black/80'}`}
                 >
@@ -1924,7 +1946,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                 <div
                   className="absolute inset-0 z-30 cursor-crosshair touch-none"
                   role="application"
-                  aria-label={t('tres.caixaDesenharQuadro', { plano: t(`plano.${p}`) })}
+                  aria-label={t('tres.caixaDesenharQuadro', { plano: nomeDoPlano(p) })}
                   onPointerDown={(e) => {
                     const r = e.currentTarget.getBoundingClientRect()
                     e.currentTarget.setPointerCapture?.(e.pointerId)
@@ -1976,15 +1998,15 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
               {/* rotulo do plano, com a cor das linhas dele (A3: ocultavel) */}
               {infoVisivel && (
                 <div data-nome-do-plano className={`pointer-events-none absolute flex items-center rounded-md bg-black/55 font-semibold text-white backdrop-blur-sm ${ehMini ? 'left-1 top-6 gap-1 px-1 text-[9px]' : 'left-2 top-2 gap-1.5 px-2 py-0.5 text-[11px]'}`}>
-                  <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: COR[p] }} />
-                  {p === 'axial' && volume?.nativo ? t('planoDaSerie') : t(`plano.${p}`)}
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: corDoPlano(p) }} />
+                  {p === 'axial' && volume?.nativo ? t('planoDaSerie') : nomeDoPlano(p)}
                 </div>
               )}
               {/* controles no proprio quadro (01/12/2026): zoom, mover e brilho/contraste com o mouse */}
               {!ehMini && (
               <div
                 role="toolbar"
-                aria-label={t('controlesQuadro', { plano: t(`plano.${p}`) })}
+                aria-label={t('controlesQuadro', { plano: nomeDoPlano(p) })}
                 className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-lg bg-black/55 p-0.5 text-slate-300 opacity-70 backdrop-blur-sm transition hover:opacity-100 focus-within:opacity-100"
               >
                 <BotaoQuadro rotulo={t('quadro.aproximar')} onClick={() => cena.current?.zoomPasso(p, 1.25)}><ZoomIn aria-hidden="true" className="h-3.5 w-3.5" /></BotaoQuadro>
@@ -1998,7 +2020,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                   </AlcaArrastar>
                 )}
                 <BotaoQuadro
-                  rotulo={layout === 'um' ? t('restaurarQuadros') : t('ampliarQuadro', { plano: t(`plano.${p}`) })}
+                  rotulo={layout === 'um' ? t('restaurarQuadros') : t('ampliarQuadro', { plano: nomeDoPlano(p) })}
                   onClick={() => alternarAmpliar(p)}
                 >
                   {layout === 'um' ? <Minimize2 aria-hidden="true" className="h-3.5 w-3.5" /> : <Maximize2 aria-hidden="true" className="h-3.5 w-3.5" />}
@@ -2125,6 +2147,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
           <Secao titulo={t('secao.video')}>
             <GravarVideo
               ativo={ativo}
+              mostrado={planoMostrado(ativo)}
               quadro={ativo === 'tresD' ? undefined : info[ativo] ? { corte: info[ativo]!.corte, total: info[ativo]!.total } : undefined}
               marcas={marcaInicio && marcaFim && marcaInicio.plano === ativo ? { de: marcaInicio.corte, ate: marcaFim.corte } : null}
               gravar={(pedido, aoProgresso, aoComecar) => {
@@ -2257,7 +2280,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
           <Secao titulo={t('secao.obliquo')}>
             <p className="text-[11px] leading-relaxed text-slate-400">{t('obliquoDica')}</p>
             <div className="grid grid-cols-2 gap-1.5">
-              <Pilula ativo={ferramenta === 'linhas'} onClick={() => escolher('linhas')}>{t('ferramenta.linhas')}</Pilula>
+              <Pilula ativo={ferramenta === 'linhas'} onClick={() => pedir('linhas')}>{t('ferramenta.linhas')}</Pilula>
               <Pilula onClick={restaurarAngulos}>{t('restaurarAngulos')}</Pilula>
             </div>
             {/* 11/12/2026 (pedido do Luciano): desfazer/refazer a ultima angulacao */}
@@ -2285,8 +2308,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
             <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] p-2">
               <p className="mb-1.5 flex items-center justify-between text-xs text-slate-300">
                 <span>
-                  <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: COR[planoGiro] }} />
-                  {t('giro.titulo', { plano: t(`plano.${planoGiro}`) })}
+                  <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: corDoPlano(planoGiro) }} />
+                  {t('giro.titulo', { plano: nomeDoPlano(planoGiro) })}
                 </span>
                 <span className="font-mono text-slate-100" data-inclinacao>{numero(info[planoGiro]?.inclinacao ?? 0, 1)}°</span>
               </p>
@@ -2404,7 +2427,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
               <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-2.5">
                 <p className="flex items-center justify-between text-[11px] font-medium text-slate-200">
                   <span className="flex items-center gap-1.5">
-                    <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full" style={{ background: COR[planoGiro] }} />
+                    <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full" style={{ background: corDoPlano(planoGiro) }} />
                     {t('inclinado.titulo')}
                   </span>
                   <span className="font-mono text-slate-100" data-inclinacao-recorte>{numero(info[planoGiro]?.inclinacao ?? 0, 1)}°</span>
@@ -2434,8 +2457,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
               </div>
               {(marcaInicio || marcaFim) && (
                 <div className="space-y-0.5 font-mono text-[11px] text-slate-300" role="status">
-                  {marcaInicio && <p>{t('inicioFim.marcadoInicio', { plano: t(`plano.${marcaInicio.plano}`), corte: marcaInicio.corte, total: marcaInicio.total })}</p>}
-                  {marcaFim && <p>{t('inicioFim.marcadoFim', { plano: t(`plano.${marcaFim.plano}`), corte: marcaFim.corte, total: marcaFim.total })}</p>}
+                  {marcaInicio && <p>{t('inicioFim.marcadoInicio', { plano: nomeDoPlano(marcaInicio.plano), corte: marcaInicio.corte, total: marcaInicio.total })}</p>}
+                  {marcaFim && <p>{t('inicioFim.marcadoFim', { plano: nomeDoPlano(marcaFim.plano), corte: marcaFim.corte, total: marcaFim.total })}</p>}
                   {usandoMarcas && <p className="text-brand-300">{comEscala(t('inicioFim.distancia', { mm: Math.abs(gerAte - gerDe).toFixed(1) }), volume?.escalaConfirmada)}</p>}
                   <button type="button" onClick={limparMarcas} className="text-slate-400 underline decoration-white/20 underline-offset-2 hover:text-white">
                     {t('inicioFim.limpar')}
@@ -2494,7 +2517,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                 </div>
               ) : (
                 <>
-                  <p className="text-[11px] leading-relaxed text-slate-500">{t('gerar.dica', { plano: t(`plano.${ativo}`) })}</p>
+                  <p className="text-[11px] leading-relaxed text-slate-500">{t('gerar.dica', { plano: nomeDoPlano(ativo) })}</p>
                   <div className="grid grid-cols-3 gap-1.5 text-xs">
                     <label className="block text-slate-400">
                       {t('gerar.de')}
@@ -2655,7 +2678,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                 const quadro = info[ativo]
                 const foco = (c.vp(ativo)?.getCamera() as { focalPoint?: number[] } | undefined)?.focalPoint
                 return {
-                  plano: ativo,
+                  plano: planoMostrado(ativo),
                   png: c.foto(ativo),
                   // o momento guarda a partir de 0 e mostra somando 1
                   corte: ativo !== 'tresD' && quadro ? quadro.corte - 1 : undefined,
@@ -2705,7 +2728,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                   {medidas.map((m, i) => (
                     <li key={m.uid} className="space-y-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
-                      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: m.plano ? COR[m.plano] : '#94a3b8' }} />
+                      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: m.plano ? corDoPlano(m.plano) : '#94a3b8' }} />
                       <input
                         type="text" maxLength={30} value={nomesMedidas[m.uid] ?? ''}
                         onChange={(e) => guardadas.nomear(m.uid, e.target.value)}
@@ -2718,7 +2741,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                       <span className="min-w-0 text-right font-mono text-slate-100">{m.texto}</span>
                       {m.plano && m.corte !== undefined && (
                         <button type="button" onClick={() => cena.current?.irParaMedida?.(m.uid)} title={t('medidasSalvas.irDica')}
-                          aria-label={t('medidasSalvas.ir', { n: i + 1, plano: t(`plano.${m.plano}`), corte: m.corte ?? '—' })}
+                          aria-label={t('medidasSalvas.ir', { n: i + 1, plano: nomeDoPlano(m.plano), corte: m.corte ?? '—' })}
                           className="shrink-0 rounded border border-white/10 px-1 py-0.5 font-mono text-[10px] text-slate-300 hover:border-white/40">
                           {m.corte ?? '—'}
                         </button>
@@ -2783,7 +2806,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       {/* ------------------------------------------------ status */}
       <footer className={`col-span-3 flex items-center gap-4 rounded-xl px-3 font-mono text-[11px] text-slate-400 ${vidro}`}>
         {novaTela && quadroAtivo && ativo !== 'tresD' && (
-          <span className="shrink-0 text-slate-200" data-situacao-quadro>{t('modos.situacao', { plano: t(`plano.${ativo}`), n: quadroAtivo.corte, total: quadroAtivo.total, zoom: Math.round(quadroAtivo.zoom * 100) })}</span>
+          <span className="shrink-0 text-slate-200" data-situacao-quadro>{t('modos.situacao', { plano: nomeDoPlano(ativo), n: quadroAtivo.corte, total: quadroAtivo.total, zoom: Math.round(quadroAtivo.zoom * 100) })}</span>
         )}
         <span className="truncate" aria-live="off">{cursor || t('cursorDica')}</span>
         <span className="hidden truncate font-sans text-[11px] text-slate-400 lg:inline" data-dica-ferramenta>

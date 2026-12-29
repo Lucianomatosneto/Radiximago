@@ -107,6 +107,8 @@ export interface EstadoVolume {
   /** cortes NAO axiais (ex.: serie gerada por angulacao): o 1o quadro mostra
    *  o plano da propria serie (etapa 1b) */
   nativo: boolean
+  /** RDX-200: que plano do corpo cada quadro mostra. So muda em serie gravada em coronal ou sagital */
+  mostra?: Record<Plano2d, Plano2d>
   /** 05/12/2026 (Documento Mestre 4.7): o DICOM NAO traz o tamanho do pixel
    *  (Pixel Spacing) - as medidas em mm nao tem escala fisica garantida */
   semEscalaFisica?: boolean
@@ -201,6 +203,23 @@ export function contaParaFrente(linha: number[], coluna: number[], passo: number
 }
 
 export type Plano2d = 'axial' | 'sagital' | 'coronal'
+
+/**
+ * QUE PLANO DO CORPO CADA QUADRO MOSTRA (RDX-200). O 1o quadro mostra os cortes gravados; os
+ * outros dois, os planos que atravessam as colunas e as linhas da imagem. Em serie axial isso e
+ * axial, sagital e coronal. Em serie gravada em coronal, e coronal, sagital e axial: sem esta
+ * conta, dois quadros mostravam o coronal e nenhum o axial.
+ */
+export function planosDosQuadros(linha: number[], coluna: number[], passo: number[]): Record<Plano2d, Plano2d> {
+  const plano = (d: number[]): Plano2d => {
+    const [x, y, z] = d.map(Math.abs)
+    return z >= x && z >= y ? 'axial' : x >= y ? 'sagital' : 'coronal'
+  }
+  const mostra = { axial: plano(passo), sagital: plano(linha), coronal: plano(coluna) }
+  // cortes empilhados na altura, retos ou inclinados, e casos em que a conta repetiria um plano: como sempre foi
+  if (mostra.axial === 'axial' || new Set(Object.values(mostra)).size < 3) return { axial: 'axial', sagital: 'sagital', coronal: 'coronal' }
+  return mostra
+}
 /** a imagem inteira de um corte, em pontos do quadro: o canto e os dois lados */
 export interface Encaixe { origem: [number, number]; x: [number, number]; y: [number, number] }
 /** foto das câmeras dos 3 planos (para desfazer/refazer a angulação) */
@@ -292,6 +311,7 @@ export class Cena {
 
   private fechada = false
   private normaisIniciais: Partial<Record<Plano2d, number[]>> = {}
+  private cimaInicial: Partial<Record<Plano2d, number[]>> = {}
   /** para onde o numero do corte cresce em cada plano (ver quadroDosCortes) */
   private eixos: Record<Plano2d, number[]> = { axial: [0, 0, 1], sagital: [1, 0, 0], coronal: [0, 1, 0] }
   private motorId = ''
@@ -333,12 +353,17 @@ export class Cena {
     if (this.fechada) return
     // as linhas e as colunas da imagem, no espaco do exame (ver quadroDosCortes)
     const d = Array.from((volume as unknown as { direction?: ArrayLike<number> }).direction ?? [])
+    let mostra: Record<Plano2d, Plano2d> = { axial: 'axial', sagital: 'sagital', coronal: 'coronal' }
     if (d.length === 9) {
       const [linha, coluna, passo] = [d.slice(0, 3), d.slice(3, 6), d.slice(6, 9)]
       this.eixos = { ...this.eixos, sagital: linha, coronal: coluna }
       // o 1o quadro mostra os cortes como foram gravados: conta na direcao deles (RDX-075)
-      if (nativo) this.eixos.axial = contaParaFrente(linha, coluna, passo) ? passo : passo.map((x) => -x)
+      if (nativo) {
+        this.eixos.axial = contaParaFrente(linha, coluna, passo) ? passo : passo.map((x) => -x)
+        mostra = planosDosQuadros(linha, coluna, passo)
+      }
     }
+    this.estadoVolume = { ...this.estadoVolume, mostra }
     soltarImagem3d(this.volumeId)
     const motor = pedirMotor('estacao')
     this.motor = motor
@@ -350,7 +375,7 @@ export class Cena {
         viewportId: p,
         type: core.Enums.ViewportType.ORTHOGRAPHIC,
         element: elementos[p],
-        defaultOptions: { orientation: p === 'axial' && nativo ? O.ACQUISITION : O[ORIENTACAO[p].toUpperCase()], background: preto },
+        defaultOptions: { orientation: p === 'axial' && nativo ? O.ACQUISITION : O[ORIENTACAO[mostra[p]].toUpperCase()], background: preto },
       })),
       {
         viewportId: 'tresD',
@@ -376,8 +401,9 @@ export class Cena {
     })
     // como os planos comecam (para medir a inclinacao das linhas depois)
     PLANOS_2D.forEach((p) => {
-      const n = this.vp(p)?.getCamera()?.viewPlaneNormal
-      if (n) this.normaisIniciais[p] = [...n]
+      const cam = this.vp(p)?.getCamera()
+      if (cam?.viewPlaneNormal) this.normaisIniciais[p] = [...cam.viewPlaneNormal]
+      if (cam?.viewUp) this.cimaInicial[p] = [...cam.viewUp]
     })
     if (nativo) this.anotarFaixasAoAbrir()
     this.montarFerramentas()
@@ -597,7 +623,8 @@ export class Cena {
     const planos = T.ToolGroupManager.createToolGroup(this.grupoPlanos)!
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => planos.addViewport(p, this.motorId))
     planos.addTool(FERRAMENTAS.linhas, {
-      getReferenceLineColor: (id: string) => COR_DO_PLANO[id as Plano] ?? '#94a3b8',
+      // a cor e do plano que o quadro mostra, e nao do lugar dele (RDX-210)
+      getReferenceLineColor: (id: string) => COR_DO_PLANO[this.estadoVolume.mostra?.[id as Plano2d] ?? (id as Plano)] ?? '#94a3b8',
       getReferenceLineControllable: () => true,
       getReferenceLineDraggableRotatable: () => true,
       // a espessura e a do painel (os quadradinhos da ferramenta ficam desligados)
@@ -893,7 +920,8 @@ export class Cena {
     if (nome === 'janela') g.setToolActive(FERRAMENTAS.janela, { bindings: [{ mouseButton: B.Primary }, { mouseButton: B.Secondary }] })
     else if (nome === 'mover') g.setToolActive(FERRAMENTAS.mover, { bindings: [{ mouseButton: B.Primary }, { mouseButton: B.Auxiliary }] })
     else if (nome === 'zoom') g.setToolActive(FERRAMENTAS.zoom, { bindings: [{ mouseButton: B.Primary }, { mouseButton: B.Wheel, modifierKey: tools.Enums.KeyboardBindings.Ctrl }] })
-    else this.semMoverOsPlanos(() => g.setToolActive(FERRAMENTAS[nome], { bindings: [{ mouseButton: B.Primary }] }))
+    // com as linhas ocultas, voltar ao estado neutro nao as traz de volta (RDX-203): so `mostrarLinhas`
+    else if (nome !== 'linhas' || !this.linhasOcultas) this.semMoverOsPlanos(() => g.setToolActive(FERRAMENTAS[nome], { bindings: [{ mouseButton: B.Primary }] }))
     this.ferramenta = nome
   }
 
@@ -907,7 +935,9 @@ export class Cena {
    * reagir). Visivel = ferramenta ativa quando as linhas sao a escolhida; senao
    * so renderizadas (passiva). Conferencia no Cornerstone real: homologacao.
    */
+  private linhasOcultas = false
   mostrarLinhas(visivel: boolean) {
+    this.linhasOcultas = !visivel
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
     if (!g) return
     this.semMoverOsPlanos(() => {
@@ -943,11 +973,23 @@ export class Cena {
     const antes = this.centroDasLinhas()
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
     const inst = g?.getToolInstance(FERRAMENTAS.linhas) as { resetCrosshairs?: () => void } | undefined
+    this.endireitar()
     try { inst?.resetCrosshairs?.() } catch { /* segue */ }
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => this.vp(p)?.resetCamera({ resetPan: true, resetZoom: true, resetToCenter: true, resetRotation: true }))
     this.voltarAosCortes(antes)
     this.motor?.render()
     this.depoisDeAngular()
+  }
+
+  /**
+   * RDX-210: o "restaurar" do motor so conhece axial, sagital e coronal. O quadro que mostra os
+   * cortes como foram gravados ("plano da serie") continuava girado, e o corte dele mudava.
+   */
+  private endireitar() {
+    PLANOS_2D.forEach((p) => {
+      const [viewPlaneNormal, viewUp] = [this.normaisIniciais[p], this.cimaInicial[p]]
+      if (viewPlaneNormal && viewUp) this.vp(p)?.setCamera?.({ viewPlaneNormal: [...viewPlaneNormal], viewUp: [...viewUp] })
+    })
   }
 
   /** com os planos ja retos: cada um anda so na propria direcao ate passar pelo ponto */
@@ -1003,9 +1045,8 @@ export class Cena {
     if (!ativo?.viewPlaneNormal || !Number.isFinite(graus) || graus === 0) return
     this.antesDeAngular()
     const eixo = normalizar(ativo.viewPlaneNormal)
-    const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
-    const inst = g?.getToolInstance(FERRAMENTAS.linhas) as { toolCenter?: number[] } | undefined
-    const centro = inst?.toolCenter && inst.toolCenter.some((x) => x !== 0) ? inst.toolCenter : ativo.focalPoint
+    // onde os planos se cruzam AGORA: o centro guardado pelo motor para no tempo com as linhas ocultas (RDX-203)
+    const centro = this.centroDasLinhas() ?? ativo.focalPoint
     const rad = (graus * Math.PI) / 180
     PLANOS_2D.filter((p) => p !== plano).forEach((p) => {
       const v = this.vp(p) as unknown as {
@@ -2379,8 +2420,19 @@ export class Cena {
     const dito = PLANOS_2D.find((p) => p === m.viewportId)
     const normal = m.viewPlaneNormal && Array.from(m.viewPlaneNormal)
     if (dito || !normal) return dito ?? null
+    return this.quadroDaDirecao(normal)
+  }
+  private quadroDaDirecao(normal: number[]): Plano2d {
     const alinhado = (p: Plano2d) => Math.abs(produtoEscalar(normal, this.direcaoDoQuadro(p)))
     return PLANOS_2D.reduce((melhor, p) => (alinhado(p) > alinhado(melhor) ? p : melhor))
+  }
+  /**
+   * RDX-200: o quadro que mostra hoje uma marca ou medida guardada. Antes, em serie gravada em
+   * coronal ou sagital, o mesmo quadro mostrava outro plano; vale a direcao em que ela foi feita.
+   */
+  quadroDoGuardado(dito: Plano2d, normal: number[] | null | undefined): Plano2d {
+    const trocou = this.estadoVolume.mostra && this.estadoVolume.mostra.axial !== 'axial'
+    return !trocou || !normal || Math.abs(produtoEscalar(normal, this.direcaoDoQuadro(dito))) > 0.7 ? dito : this.quadroDaDirecao(normal)
   }
 
   /** o numero do corte (o mostrado no quadro) de um ponto; null se a medida foi feita com as linhas giradas */
@@ -2493,7 +2545,7 @@ export class Cena {
           annotationUID: m.uid, highlighted: false, isLocked: false, isVisible: true,
           invalidated: true, // o motor recalcula ao desenhar
           metadata: {
-            toolName: FERRAMENTAS[m.tipo], viewportId: m.plano, FrameOfReferenceUID,
+            toolName: FERRAMENTAS[m.tipo], viewportId: this.quadroDoGuardado(m.plano, m.normal), FrameOfReferenceUID,
             viewPlaneNormal: m.normal, viewUp: m.cima, cameraFocalPoint: pontos[0],
           },
           data: {

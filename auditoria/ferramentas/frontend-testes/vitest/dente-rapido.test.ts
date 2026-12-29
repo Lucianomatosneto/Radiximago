@@ -2,28 +2,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { calcularDente, caixaDoDente, type MarcasDoDente, type PedidoDente, type RegiaoDoDente } from '../../../../frontend/src/lib/denteRapido'
 import { calcularDenteEmSegundoPlano } from '../../../../frontend/src/lib/sementesEmSegundoPlano'
-import { tuboNoCorte, type Tubo } from '../../../../frontend/src/lib/linhaEscudo'
+import { tuboNaCaixa, tuboNoCorte, type Tubo } from '../../../../frontend/src/lib/linhaEscudo'
 import type { Caixa3d, Tamanho3d } from '../../../../frontend/src/lib/sementes3d'
 import { arcada, DENTES, EXAME, MM, voxel } from './apoio-arcada-sintetica'
-import { boca, FORMAS, ladosNoMesmoCorte, TIPOS, type Boca, type Osso, type TipoDeDente } from './apoio-dentes-rapidos'
+import { boca, copiar, dice, FORMAS, ladosNoMesmoCorte, noCorte, pedidoDe, TIPOS, type Boca, type Exame, type Osso, type TipoDeDente } from './apoio-dentes-rapidos'
 
-type Exame = Pick<Boca, 'valores' | 'certo' | 'exame' | 'espacamento' | 'marcas' | 'tubo'>
-const copiar = <T extends Float32Array | Uint8Array>(de: T, para: T, exame: Tamanho3d, c: Caixa3d): T => {
-  let i = 0
-  for (let z = 0; z < c.cortes; z++) for (let y = 0; y < c.linhas; y++) for (let x = 0; x < c.colunas; x++) para[i++] = de[x + c.coluna + exame.colunas * (y + c.linha + exame.linhas * (z + c.corte))]
-  return para
-}
-function pedidoDe(b: Exame, marcas = b.marcas, tubo = b.tubo): PedidoDente {
-  const caixa = caixaDoDente(marcas, tubo, b.exame, b.espacamento)
-  if (typeof caixa === 'string') throw new Error(caixa)
-  return { valores: copiar(b.valores, new Float32Array(caixa.colunas * caixa.linhas * caixa.cortes), b.exame, caixa), caixa, exame: b.exame, espacamento: b.espacamento, marcas, tubo }
-}
-/** coincidencia com o gabarito do exame inteiro, e nao so da caixa */
-function dice(b: Exame, r: RegiaoDoDente) {
-  const certo = copiar(b.certo, new Uint8Array(r.mascara.length), b.exame, r.caixa)
-  const comum = certo.reduce((s, v, i) => s + (v & r.mascara[i]), 0)
-  return (2 * comum) / (b.certo.reduce((s, v) => s + v, 0) + r.voxels)
-}
 /** pintados fora da linha escudo ou dos cortes dela */
 function foraDaLinha(r: RegiaoDoDente, t: Tubo) {
   const contorno = tuboNoCorte(t, 'axial', t.corte_inicial, t.colunas, t.linhas)
@@ -144,6 +127,28 @@ describe('dente rápido na boca sintética', () => {
     expect(r.voxels).toBeGreaterThan(inteiro.voxels / 2)
   })
 
+  // RDX-205: a linha do sagital acompanha a raiz inclinada, que a do axial, reta, nao acompanha
+  it('linha escudo no axial e no sagital: nada sai de nenhuma das duas, e o dente continua inteiro', () => {
+    const b = boca('incisivoSuperior', { osso: 'casca', inclina: [0.1, -0.5] })
+    const { linhas, cortes } = b.exame
+    const n = b.exame.colunas * linhas
+    // a sombra do dente no sagital, com 1 mm de folga
+    const lado = (z: number, qual: 'min' | 'max') => { const ys = [...Array(n).keys()].filter((i) => b.certo[z * n + i]).map((i) => Math.floor(i / b.exame.colunas)); return Math[qual](...ys) }
+    const [z0, z1] = pontas(b.certo, n)
+    const zs = Array.from({ length: 12 }, (_, i) => Math.round(z0 + (i * (z1 - z0)) / 11))
+    const alem = (i: number) => (i === 0 ? -4 : i === 11 ? 4 : 0)
+    const ponto = (y: number, z: number): [number, number] => [(y + 0.5) / linhas, (cortes - 1 - z + 0.5) / cortes]
+    const sagital = [...zs.map((z, i) => ponto(lado(z, 'min') - 4, z + alem(i))), ...[...zs].reverse().map((z, i) => ponto(lado(z, 'max') + 4, z + alem(11 - i)))]
+    const tubo: Tubo = { ...b.tubo, sagital }
+    const [so, r] = [calcularDente(pedidoDe(b)), calcularDente(pedidoDe(b, b.marcas, tubo))]
+    const dentro = tuboNaCaixa(tubo, b.exame, r.caixa)
+    expect(r.mascara.every((v, i) => !v || dentro[i])).toBe(true)
+    expect(dice(b, r)).toBeGreaterThanOrEqual(dice(b, so) - 0.005)
+    // o ponto dentro da do axial e fora da do sagital e recusado
+    const fora = { ...b.marcas, vestibular: { ...b.marcas.vestibular, linha: b.marcas.vestibular.linha + 7 } }
+    expect([caixaDoDente(fora, b.tubo, b.exame, b.espacamento), caixaDoDente(fora, tubo, b.exame, b.espacamento)].map((c) => typeof c)).toEqual(['object', 'string'])
+  })
+
   it('um ponto a mais corrige o lugar em que a forma esperada errou', () => {
     // raiz bem curva, sem borda para seguir: a forma esperada passa ao lado
     const b = boca('incisivoSuperior', { osso: 'parecido', curva: 3, erro: 0 })
@@ -166,16 +171,6 @@ describe('dente rápido na boca sintética', () => {
   // RDX-199, teste do Luciano de 28/12/2026 (dente 11): a tela leva o axial para um corte so, e
   // ali o incisivo e fino da frente para tras. Essa medida ia para a raiz e faltava ate 70% dela.
   // Os exames daqui marcavam cada par de lados na altura mais larga, e escondiam o defeito.
-  /** parte do dente pintada, e o que sobrou em volta, num corte do exame */
-  const noCorte = (b: Boca, r: RegiaoDoDente, corte: number) => {
-    const n = r.caixa.colunas * r.caixa.linhas
-    const certo = copiar(b.certo, new Uint8Array(r.mascara.length), b.exame, r.caixa)
-    let [area, dentro, sobra] = [0, 0, 0]
-    for (let i = (corte - r.caixa.corte) * n; i < (corte - r.caixa.corte + 1) * n; i++) {
-      area += certo[i]; dentro += certo[i] & r.mascara[i]; sobra += r.mascara[i] & (1 - certo[i])
-    }
-    return { pintado: dentro / area, sobra: sobra / area }
-  }
   it.each(TIPOS)('%s com os quatro lados marcados no mesmo corte: a raiz sai inteira', (tipo) => {
     for (const [osso, minimo] of [['comum', 0.96], ['parecido', 0.9], ['casca', 0.93]] as const) for (const inclina of [[0.1, -0.15], [0.1, -0.53]] as [number, number][]) {
       const b = boca(tipo, { osso, grao: 150, inclina })
@@ -210,77 +205,6 @@ describe('dente rápido na boca sintética', () => {
     expect(Math.max(...ganho(30).filter(Number.isFinite).map(Math.abs)), 'a 30 cortes').toBeLessThan(0.02)
     expect(dice(b, depois)).toBeGreaterThan(dice(b, antes) + 0.01)
   })
-
-  // RDX-206, teste do Luciano de 28/12/2026 na versao 212
-  /** os quatro lados no corte a que a tela leva: 1/4 do caminho da coroa a raiz */
-  const comoNaTela = (b: Boca) => {
-    const { coroa, apices, mesial } = b.marcas
-    const ponta = apices.reduce((s, p) => s + p.corte, 0) / apices.length
-    return { marcas: ladosNoMesmoCorte(b, b.marcas, Math.round(coroa.corte + (ponta - coroa.corte) / 4) - mesial.corte), ponta }
-  }
-  it.each(TIPOS)('%s: um lado marcado 4 voxels fora do lugar muda pouco o dente', (tipo) => {
-    for (const osso of ['comum', 'parecido', 'casca'] as const) {
-      const b = boca(tipo, { osso, grao: 150, inclina: [0.1, -0.4] })
-      const { marcas, ponta } = comoNaTela(b)
-      const area = (r: RegiaoDoDente, corte: number) => { const n = r.caixa.colunas * r.caixa.linhas; return r.mascara.subarray((corte - r.caixa.corte) * n, (corte - r.caixa.corte + 1) * n).reduce((s, v) => s + v, 0) }
-      const certo = calcularDente(pedidoDe(b, marcas))
-      const alturas = [0, 0.1, 0.3, 0.5, 0.7].map((v) => Math.round(marcas.mesial.corte + v * (ponta - marcas.mesial.corte)))
-      for (const [lado, eixo, sinal] of [['mesial', 'coluna', 1], ['distal', 'coluna', -1], ['vestibular', 'linha', -1], ['lingual', 'linha', 1]] as const) for (const erro of [4, -4]) {
-        const r = calcularDente(pedidoDe(b, { ...marcas, [lado]: { ...marcas[lado], [eixo]: marcas[lado][eixo] + sinal * erro } }))
-        for (const corte of alturas) expect(Math.abs(area(r, corte) / area(certo, corte) - 1), `osso ${osso}, ${lado} ${erro > 0 ? 'para dentro' : 'para fora'}, corte ${corte}`).toBeLessThanOrEqual(0.15)
-      }
-    }
-  }, 120_000)
-
-  // Revisao do PR 788: o ponto certo ia para o canal, 7 voxels para dentro (Dice de 0,84 para 0,41)
-  it.each(TIPOS)('%s com os lados marcados certos, mas na raiz: o canal não é tomado como borda', (tipo) => {
-    for (const osso of ['comum', 'parecido', 'casca'] as const) for (const inclina of [[0.1, -0.15], [0.1, -0.4]] as [number, number][]) {
-      const b = boca(tipo, { osso, grao: 150, inclina })
-      const { coroa, mesial } = b.marcas
-      const { ponta } = comoNaTela(b)
-      for (const v of [0.45, 0.5, 0.55, 0.6]) {
-        const marcas = ladosNoMesmoCorte(b, b.marcas, Math.round(coroa.corte + (ponta - coroa.corte) * v) - mesial.corte)
-        // um pouco abaixo do pior medido
-        expect(dice(b, calcularDente(pedidoDe(b, marcas))), `osso ${osso}, inclinado ${inclina}, altura ${v}`).toBeGreaterThan(tipo === 'preMolarInferior' ? 0.76 : 0.85)
-      }
-    }
-  }, 120_000)
-
-  // 2a revisao do PR 788: a borda de um pino de metal, ou da polpa larga do dente jovem, tambem e de
-  // dentro do dente. O pior caso caia de 0,89 para 0,15
-  it.each([['pino de metal', { pino: true }, 0.7], ['polpa larga', { polpa: 0.55 }, 0.74]] as const)('dente com %s: o ponto não é levado para dentro', (_, mais, minimo) => {
-    for (const tipo of ['incisivoSuperior', 'preMolarInferior', 'molarInferior'] as const) for (const osso of ['comum', 'parecido'] as const) {
-      const b = boca(tipo, { osso, grao: 150, semente: 31, inclina: [0.2, -0.3], ...mais })
-      const { coroa, mesial } = b.marcas
-      const { ponta } = comoNaTela(b)
-      for (const v of [0.25, 0.4, 0.5]) {
-        const marcas = ladosNoMesmoCorte(b, b.marcas, Math.round(coroa.corte + (ponta - coroa.corte) * v) - mesial.corte)
-        const caso = `${tipo}, osso ${osso}, altura ${v}`
-        const certo = dice(b, calcularDente(pedidoDe(b, marcas)))
-        expect(certo, caso).toBeGreaterThan(v === 0.25 ? 0.85 : minimo)
-        if (v !== 0.25) continue
-        // 2 voxels errado, para dentro e para fora
-        for (const erro of [2, -2]) for (const [lado, eixo, sinal] of [['mesial', 'coluna', 1], ['distal', 'coluna', -1], ['vestibular', 'linha', -1]] as const) {
-          const r = calcularDente(pedidoDe(b, { ...marcas, [lado]: { ...marcas[lado], [eixo]: marcas[lado][eixo] + sinal * erro } }))
-          expect(Math.abs(dice(b, r) - certo), `${caso}, ${lado} ${erro}`).toBeLessThan(0.05)
-        }
-      }
-    }
-  }, 120_000)
-
-  // o esmalte continua no do dente vizinho, sem borda, e ia para ele: faltavam ate 19% da coroa
-  it.each(TIPOS)('%s encostado nos vizinhos: a coroa sai com o esmalte dos lados, e sem o do vizinho', (tipo) => {
-    for (const inclina of [[0.1, -0.15], [0.1, -0.4], [0.1, 0.4]] as [number, number][]) {
-      const b = boca(tipo, { grao: 150, inclina })
-      const { marcas } = comoNaTela(b)
-      const r = calcularDente(pedidoDe(b, marcas))
-      for (const v of [0.3, 0.5, 0.75]) {
-        const { pintado, sobra } = noCorte(b, r, Math.round(marcas.mesial.corte + v * (marcas.coroa.corte - marcas.mesial.corte)))
-        expect(pintado, `inclinado ${inclina}, altura ${v}`).toBeGreaterThan(0.93)
-        expect(sobra, `inclinado ${inclina}, altura ${v}`).toBeLessThan(0.06)
-      }
-    }
-  }, 60_000)
 
   // Revisao do PR 784: o ponto certo perto da divisa das raizes alargava uma delas ate a outra
   it.each(['molarInferior', 'molarSuperior'] as const)('%s: ponto certo perto da divisa das raízes não pinta o osso entre elas', (tipo) => {

@@ -267,7 +267,9 @@ export default function LoginPage() {
   // campo EM CAIXA (e-mail/senha) - mesmo estilo dos campos com holofote das
   // telas de busca/curadoria: borda, fundo e cantos arredondados (18/12/2026)
   const caixaCampo =
-    'w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-[15px] text-white outline-hidden transition placeholder:text-slate-500 focus:border-brand-300'
+    'w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-[15px] text-white outline-hidden transition placeholder:text-slate-400 focus:border-brand-300'
+  // no celular o globo e o verde claro da base passam por tras dos textos (RDX-162)
+  const fundoNoCelular = 'max-lg:self-start max-lg:rounded-xl max-lg:bg-black/70 max-lg:px-3 max-lg:py-2'
   const area = foco >= 0 ? AREAS[foco] : null
 
   return (
@@ -312,7 +314,7 @@ export default function LoginPage() {
               </span>
             </h1>
             {/* descricao embaixo, pode quebrar; cor teal da cena, nao roxa */}
-            <p className="mt-4 max-w-[480px] text-[18px] font-medium uppercase leading-snug tracking-[0.16em] text-[#99f6e4]/90 sm:text-[20px]" style={sombraTexto}>
+            <p className={`mt-4 max-w-[480px] text-[18px] font-medium uppercase leading-snug tracking-[0.16em] text-[#99f6e4]/90 sm:text-[20px] ${fundoNoCelular}`} style={sombraTexto}>
               {t('tituloDestaque1')} {t('tituloDestaque2')}
             </p>
           </div>
@@ -320,11 +322,11 @@ export default function LoginPage() {
           <div className="mt-[42vh] lg:hidden" aria-hidden="true" />
 
           {codigosRecuperacao ? (
-            <div className="mt-8 max-w-[430px] lg:mt-10">
+            <div className={`mt-8 max-w-[430px] lg:mt-10 ${fundoNoCelular}`}>
               <CodigosRecuperacao codigos={codigosRecuperacao} aoContinuar={() => irParaInicio(perfilFinal)} variante="escura" trocados={codigosTrocados} />
             </div>
           ) : etapa ? (
-            <form method="post" onSubmit={enviarCodigo} noValidate className="mt-8 flex max-w-[430px] flex-col gap-4 lg:mt-10" style={sombraTexto}>
+            <form method="post" onSubmit={enviarCodigo} noValidate className={`mt-8 flex max-w-[430px] flex-col gap-4 lg:mt-10 ${fundoNoCelular}`} style={sombraTexto}>
               <p className="text-lg font-semibold text-white">
                 {etapa.tipo === 'cadastro' ? tSF('tituloCadastro') : tSF('tituloCodigo')}
               </p>
@@ -361,7 +363,7 @@ export default function LoginPage() {
               {/* 18/12/2026: e-mail e senha LADO A LADO numa CAIXA com HOLOFOTE,
                   igual as telas de busca/curadoria - cartao com borda + campos em
                   caixa; o campo em foco acende em teal e o outro apaga */}
-              <div className="busca-holofote rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-xs">
+              <div className="busca-holofote rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-xs max-lg:bg-black/60">
               <div className="grade-busca grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
               <div>
                 <label htmlFor="email" className="mb-1.5 block text-[13px] font-medium text-slate-200" style={sombraTexto}>{t('email')}</label>
@@ -403,10 +405,10 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={carregando}
-                className="group relative mt-1 flex min-w-[200px] items-center justify-center self-start overflow-hidden rounded-full bg-gradient-to-b from-sky-400 via-blue-500 to-blue-700 px-9 py-3.5 text-[15px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.55),inset_0_-3px_8px_rgba(0,0,0,0.28),0_10px_26px_-8px_rgba(37,99,235,0.9)] transition hover:brightness-110 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 disabled:opacity-60"
+                className="group relative mt-1 flex min-w-[200px] items-center justify-center self-start overflow-hidden rounded-full bg-gradient-to-b from-sky-400 via-blue-600 via-28% to-blue-700 px-9 py-3.5 text-[15px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.55),inset_0_-3px_8px_rgba(0,0,0,0.28),0_10px_26px_-8px_rgba(37,99,235,0.9)] transition hover:brightness-110 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 disabled:opacity-60"
               >
-                {/* brilho de vidro (glossy) na metade de cima */}
-                <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1/2 rounded-t-full bg-gradient-to-b from-white/45 to-transparent" />
+                {/* brilho de vidro (glossy) so acima das letras: por cima delas, o contraste caia para 2,7 (RDX-162) */}
+                <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[28%] rounded-t-full bg-gradient-to-b from-white/45 to-transparent" />
                 <span className="relative z-[1] inline-flex items-center gap-2">
                   {carregando ? t('entrando') : t('entrar')}
                   {!carregando && (
@@ -418,16 +420,16 @@ export default function LoginPage() {
               </button>
 
               {/* 18/12/2026: os tres links lado a lado, abaixo do botao Entrar */}
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
-                <Link href="/solicitar-acesso" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>{t('primeiroAcesso')}</Link>
-                <Link href="/instituicao/cadastro" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>{t('cadastrarInstituicao')}</Link>
-                <Link href="/esqueci-senha" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>{t('esqueciSenha')}</Link>
+              <div className={`mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] ${fundoNoCelular}`}>
+                <Link href="/solicitar-acesso" className="text-blue-300 hover:text-blue-200 hover:underline" style={sombraTexto}>{t('primeiroAcesso')}</Link>
+                <Link href="/instituicao/cadastro" className="text-blue-300 hover:text-blue-200 hover:underline" style={sombraTexto}>{t('cadastrarInstituicao')}</Link>
+                <Link href="/esqueci-senha" className="text-blue-300 hover:text-blue-200 hover:underline" style={sombraTexto}>{t('esqueciSenha')}</Link>
               </div>
             </form>
           )}
 
           {/* 18/12/2026: "Conheca" na base da coluna (preenche a metade esquerda) */}
-          <Link href="/conheca" className="group inline-flex items-center gap-2 self-start text-[14px] font-medium text-brand-300 transition hover:text-brand-hover" style={sombraTexto}>
+          <Link href="/conheca" className={`group inline-flex items-center gap-2 self-start text-[14px] font-medium text-blue-300 transition hover:text-blue-200 max-lg:mt-3 ${fundoNoCelular}`} style={sombraTexto}>
             {t('conhecaRadix')}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true">
               <path d="M5 12h14M13 6l6 6-6 6" />
@@ -445,7 +447,7 @@ export default function LoginPage() {
             <span
               key={foco}
               className="etiqueta-area animate-[etiquetaEntra_.45s_cubic-bezier(.2,.8,.2,1)_both] inline-flex items-center gap-3 rounded-full border py-2.5 pl-3 pr-5 text-[17px] font-semibold text-white"
-              style={{ borderColor: area.cor, background: `linear-gradient(135deg, ${area.cor}cc, ${area.cor}66)`, boxShadow: `0 0 22px -4px ${area.cor}` }}
+              style={{ borderColor: area.cor, background: `linear-gradient(rgba(0,0,0,.4), rgba(0,0,0,.4)), linear-gradient(135deg, ${area.cor}cc, ${area.cor}66)`, boxShadow: `0 0 22px -4px ${area.cor}` }}
             >
               <span className="rounded-full bg-black/25 px-2 py-0.5 font-mono text-[11px] tracking-widest">{String(foco + 1).padStart(2, '0')}</span>
               {t(area.chave)}

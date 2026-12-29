@@ -3108,7 +3108,7 @@
     },
     "denteRapido": {
       "faltaDente": "Dent rapide a besoin du numéro de la dent. Dans Nouvelle structure, choisissez Dent et le numéro.",
-      "faltaEscudo": "D’abord, dessinez la ligne bouclier autour de la dent, sur l’axial, et vérifiez sa première et sa dernière coupe. Les points restent dans la ligne.",
+      "faltaEscudo": "D’abord, tracez la ligne bouclier autour de la dent, avec un peu de marge : dans la vue axiale, elle la sépare des voisines ; dans la vue sagittale ou coronale, elle suit la racine. Les points restent à l’intérieur.",
       "raizes": "Racines à marquer",
       "passo": "Point {n} sur {total} : {nome}",
       "melhorPlano": "Meilleur plan : {plano}. Vous pouvez marquer sur n’importe lequel.",
@@ -3160,8 +3160,16 @@
       "foraDaLinha": "Un point est hors de la ligne bouclier ou de ses coupes. Faites-le glisser à l’intérieur, ou agrandissez la ligne.",
       "juntos": "Les points ne forment pas une dent. Vérifiez que la couronne et la racine ne sont pas inversées et que les côtés ne sont pas au même endroit.",
       "grande": "La zone est trop grande pour le calcul. Resserrez la ligne bouclier autour de la dent.",
-      "pintouDepois": "Vous avez peint sur cette dent après Dent rapide. Pour ne pas perdre ni mélanger votre travail, elle n’est pas refaite : rien n’a changé. Continuez au pinceau ou, pour recommencer, supprimez la structure avec la corbeille et calculez.",
-      "anteriorSaiu": "La dent calculée auparavant avait déjà été retirée. Cliquez sur Réessayer."
+      "pintouDepois": "Cette dent a une peinture qui ne vient pas de Dent rapide, par exemple une retouche de votre part. Rien n’a changé. Remplacer enlève toute sa peinture et met la nouvelle dent ; la précédente reste dans « Structures effacées » pendant 30 jours.",
+      "anteriorSaiu": "La dent calculée auparavant avait déjà été retirée. Cliquez sur Réessayer.",
+      "jaPintada": "Cette structure a déjà une peinture. Rien n’a changé. Remplacer met la nouvelle dent à sa place, et elle reste dans « Structures effacées » pendant 30 jours. Ajouter garde les deux ensemble.",
+      "perguntaTitulo": "Que faire de la peinture existante",
+      "trocar": "Remplacer la peinture",
+      "somar": "Ajouter",
+      "deixar": "Laisser tel quel",
+      "procurando": "Recherche des points de cette dent…",
+      "linhaNoComprimento": "Conseil : tracez la ligne aussi dans le plan {plano}, sur la coupe au milieu de la dent. Elle suit l’inclinaison de la racine et marque son extrémité.",
+      "linhaNoAxial": "Conseil : tracez la ligne aussi dans le plan {plano}. Elle sépare la dent des voisines."
     },
     "propagar": {
       "botao": "Propager ±2 coupes",
@@ -3245,12 +3253,10 @@
       "mudancaNaoSalva": "La modification de la ligne n’a pas été enregistrée. Elle reste comme avant.",
       "desistir": "Abandonner",
       "titulo": "Ligne bouclier",
-      "dica": "Dessinez sur l’axial une ligne autour de « {nome} ». Aucun outil ne peint au-delà, dans aucun des trois plans.",
+      "dica": "Tracez une ligne autour de « {nome} » dans la vue axiale, sagittale ou coronale. On ne peint que là où toutes les lignes tracées le permettent, avec n’importe quel outil.",
       "desenhar": "Dessiner la ligne",
-      "desenharDeNovo": "Redessiner",
       "cancelar": "Annuler le dessin",
-      "comoDesenhar": "Bouton de la souris enfoncé, faites le tour de la structure sur l’axial. La ligne se ferme au relâchement. Échap annule.",
-      "vaAoAxial": "La ligne bouclier se dessine sur l’axial.",
+      "comoDesenhar": "En gardant le bouton de la souris enfoncé, faites le tour de la structure dans l’une des vues. Au relâchement, la ligne se ferme et vaut dans ce plan. Échap annule.",
       "contornar": "Entourer la peinture",
       "contornarDica": "Crée la ligne autour de ce qui est déjà peint sur cette coupe, avec une petite marge",
       "semPintura": "Aucune peinture de cette structure à entourer sur cette coupe.",
@@ -3283,8 +3289,14 @@
       "corteFora": "La ligne bouclier ne couvre pas cette coupe : impossible de peindre cette structure ici.",
       "saiJunto": "Sa ligne bouclier sera aussi supprimée, définitivement.",
       "semPinturaLista": "Lignes de structures pas encore peintes :",
-      "propagarFora": "La ligne bouclier a arrêté la propagation : sur les coupes voisines, tout serait hors d’elle."
-    }
+      "propagarFora": "La ligne bouclier a arrêté la propagation : sur les coupes voisines, tout serait hors d’elle.",
+      "desenharOutra": "Tracer ou refaire une ligne",
+      "planos": "Ligne dans chaque plan",
+      "planoComLinha": "{plano} : tracée",
+      "planoSemLinha": "{plano} : sans ligne",
+      "apagarDoPlano": "Effacer la ligne du plan {plano}"
+    },
+    "carregandoTinta": "Chargement de la peinture…"
   },
   "BuscaTermos": {
     "tipo": {
@@ -4530,7 +4542,7 @@
     "erroEstudo": "Adresse sans l’étude de tomodensitométrie.",
     "abrirNaEstacao": "Station de travail",
     "abrirNaEstacaoDica": "Ouvrir la Station de travail (écran dédié à la tomodensitométrie : plans en résolution totale, lignes qui pivotent, 3D, mesures et dossier personnel)",
-    "sair": "Quitter",
+    "sair": "Se déconnecter",
     "saindo": "Enregistrement et déconnexion…",
     "gerar": {
       "dica": "Faites pivoter les lignes jusqu’à ce que le plan soit aligné sur la structure (ex. : grand axe de la dent). Les coupes sont parallèles au plan du cadre actif ({plano}), de « De » à « À » (en mm, à partir du centre), avec l’épaisseur et le mode choisis plus haut.",
@@ -4927,7 +4939,7 @@
       "titulo": "Enregistrer la découpe de coupes",
       "texto": "Les coupes {primeiro} à {ultimo} ({cortes} au total) seront enregistrées dans Dossier de l’examen. Vous pourrez ensuite générer la planche en PDF là-bas.",
       "botao": "Enregistrer dans Dossier de l’examen",
-      "precisaAxial": "Marquez le Début et la Fin sur le cadre Axial pour découper les coupes d'origine.",
+      "precisaAxial": "Marquez le Début et la Fin sur le cadre {quadro} pour découper les coupes d'origine.",
       "outroPlano": "Le recadrage copie les coupes d'origine de l'examen, et cette vue en montre d'autres : le plan est incliné, ou l'examen a été acquis dans une autre direction. Cliquez sur \"Restaurer les angles\" et marquez de nouveau. Si le message revient, générez une série.",
       "salvo": "{cortes, plural, one {1 coupe enregistrée} other {# coupes enregistrées}} dans Dossier de l’examen. Générez la planche en PDF là-bas.",
       "erro": "Impossible d'enregistrer la découpe."

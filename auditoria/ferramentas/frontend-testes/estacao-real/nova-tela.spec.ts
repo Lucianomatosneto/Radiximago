@@ -93,8 +93,9 @@ test('no celular, o painel fica embaixo e a imagem usa a largura toda', async ({
   const [quadros, painel] = [page.locator('[data-estacao] > main'), page.getByRole('complementary', { name: 'Painel de ajustes' })]
   if (!(await painel.isVisible())) await page.locator('[data-modo="ver"]').click()
   await expect(painel).toBeVisible()
+  // RDX-213: a arrumacao muda depois da janela; medir uma vez so pegava a tela ainda larga
+  await expect.poll(async () => (await quadros.boundingBox())!.width).toBeGreaterThan(300)
   const [q, p] = [(await quadros.boundingBox())!, (await painel.boundingBox())!]
-  expect(q.width).toBeGreaterThan(300)
   expect(q.height).toBeGreaterThan(280)
   expect(p.y).toBeGreaterThanOrEqual(q.y + q.height)
   expect(p.height).toBeGreaterThan(200)
@@ -123,9 +124,10 @@ for (const [width, height] of [[360, 740], [390, 844], [480, 800], [600, 360]] a
       .filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.left < 0 || r.right > window.innerWidth) })
       .map((b) => b.getAttribute('aria-label') ?? b.textContent))
     await expect.poll(fora).toEqual([])
-    const q = (await page.locator('[data-estacao] > main').boundingBox())!
-    expect(q.height).toBeGreaterThan(height * 0.4)
-    expect(q.width).toBeGreaterThan(280)
+    // RDX-213: idem
+    const lado = async (qual: 'width' | 'height') => (await page.locator('[data-estacao] > main').boundingBox())![qual]
+    await expect.poll(() => lado('width')).toBeGreaterThan(280)
+    await expect.poll(() => lado('height')).toBeGreaterThan(height * 0.4)
     await semDeformar(page, `${width} x ${height}`)
     await foto(page, `rdx-193-${width}x${height}`)
     await page.getByRole('button', { name: 'Recolher o painel' }).click()

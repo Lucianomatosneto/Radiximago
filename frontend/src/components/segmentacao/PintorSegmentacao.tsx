@@ -38,7 +38,7 @@ import TrocarNome, { TAMANHO_DO_NOME } from './TrocarNome'
 import VersoesDaPintura from './VersoesDaPintura'
 import EstruturasApagadas from './EstruturasApagadas'
 import PainelDaLinhaEscudo, { ContornoDoEscudo } from './LinhaEscudo'
-import { contadorDeLinhas, linhaCortou, linhasMudaram, linhaTinhaCortado, useLinhaEscudo } from './useLinhaEscudo'
+import { contadorDeLinhas, desenhoDe, linhaCortou, linhasMudaram, linhaTinhaCortado, useLinhaEscudo } from './useLinhaEscudo'
 import { criarSecoesGuardadas } from '../../lib/secoesDaPintura'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import {
@@ -65,6 +65,7 @@ import { tirarNovosDeFora } from '../../lib/linhaEscudo'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import { digitando, devolverSetas, janelaPorCima } from '../../lib/digitando'
 import SecaoPintada, { type Tirados } from './SecaoPintada'
+import AvisoDaTinta from './AvisoDaTinta'
 import { noCorte, useComum, type Comum, type EstruturaEscolhida, type PintorNoQuadro } from '../../lib/pinturaNoQuadro'
 
 /**
@@ -655,6 +656,11 @@ function PintorSegmentacaoImpl({
   // servidor monta o volume da estrutura em cada pedido: ao abrir o corte vem todas;
   // depois, so a que esta sendo pintada, com uma pausa para juntar tracos seguidos.
   const [secoes, setSecoes] = useState<Record<string, string>>(quadro ? jaVieram : {})
+  // RDX-209: pular para um corte distante esperava a lista e as secoes (0,7 s, as vezes 3 s), e parecia
+  // que ele nao estava pintado. A lista do exame ja tem a pintura feita neste plano: aparece logo, ate a
+  // deste corte carregar. Com traco a caminho do servidor, ou gravacao em lote depois dela, a lista esta velha
+  const [listaEmDia] = useState(() => comum?.listaDe.gravacoes === contadorDeCriadas() && !temPinturaACaminho({ ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha' }))
+  const [buscandoSecoes, setBuscandoSecoes] = useState(false)
   const porConfirmar = useRef(new Set(Object.keys(secoes)))
   /** o servidor nao confirmou a que veio com o corte anterior: sai da tela */
   const largarNaoConfirmada = (chave: string) => {
@@ -671,6 +677,7 @@ function PintorSegmentacaoImpl({
   useEffect(() => {
     if (!temQuadro || !mostrarReslice || !planoTc || corteNum === undefined) return
     const parar = new AbortController()
+    setBuscandoSecoes(nomesNoExame !== '')
     const hora = setTimeout(async () => {
       const ativa = escolhidaRef.current && chaveDaEstrutura(escolhidaRef.current.nome)
       for (const nome of nomesNoExame.split('\n').filter(Boolean)) {
@@ -690,6 +697,7 @@ function PintorSegmentacaoImpl({
           largarNaoConfirmada(chave)
         }
       }
+      setBuscandoSecoes(false)
     }, ESPERA_DA_SECAO_MS)
     return () => { clearTimeout(hora); parar.abort() }
   }, [temQuadro, mostrarReslice, curationId, planoTc, corteNum, versaoReslice, nomesNoExame, apagada])
@@ -820,6 +828,7 @@ function PintorSegmentacaoImpl({
         prontas.forEach((m, id) => { mascaras.current.set(id, m); escudo.mandadas.current.set(id, noServidor.get(id) ?? new Uint8Array(m)) })
         if (linhas) escudo.setEscudos(linhas)
         if (planoTc) setTodasTc(todas.filter((s) => !!s.plano))
+        if (planoTc && comum) comum.listaDe.gravacoes = criadasAntes
         setConhecido(true)
         setSegs(itens)
         itens.forEach((s) => desenhar(s.id)) // recarga: as folhas ja existem
@@ -1000,13 +1009,14 @@ function PintorSegmentacaoImpl({
   async function talvezPelaLinha(e: unknown) {
     if (!corteTc || (e as { status?: number }).status !== 422) return
     const linhas = await listarEscudos(curationId, pessoal).catch(() => null)
-    const resumo = (lista: typeof escudo.escudos) => JSON.stringify(lista.map((l) => [l.nome, l.ligada, l.corte_inicial, l.corte_final, l.pontos]).sort())
+    const resumo = (lista: typeof escudo.escudos) => JSON.stringify(lista.map((l) => [l.nome, l.ligada, l.corte_inicial, l.corte_final, l.pontos, l.sagital ?? null, l.coronal ?? null]).sort())
     if (linhas && resumo(linhas) !== resumo(escudosAgora.current)) conferirExameDeNovo()
   }
   async function acompanhar(id: number, envio: Promise<Segmentacao>) {
     try {
-      const { pixels } = await envio
-      if (pixels !== undefined) setTodasTc((lista) => (lista.some((s) => s.id === id && s.pixels !== pixels) ? lista.map((s) => (s.id === id ? { ...s, pixels } : s)) : lista))
+      const { pixels, mascara } = await envio
+      // a mascara tambem: e ela que aparece primeiro ao voltar a este corte (RDX-209)
+      if (pixels !== undefined) setTodasTc((lista) => (lista.some((s) => s.id === id && (s.pixels !== pixels || (mascara && s.mascara !== mascara))) ? lista.map((s) => (s.id === id ? { ...s, pixels, ...(mascara ? { mascara } : {}) } : s)) : lista))
     } catch (e) {
       // 409 = mudou no servidor: o exame e conferido de novo (ouvirMudouNoServidor)
       if ((e as { status?: number }).status === 409) return
@@ -1182,7 +1192,6 @@ function PintorSegmentacaoImpl({
   function comecarLinha(ev: React.PointerEvent<HTMLDivElement>) {
     const p = naMascara(ev.clientX, ev.clientY)
     if (!p) return
-    if (planoTc !== 'axial') { setAviso(t('escudo.vaAoAxial')); return }
     setAviso('')
     ev.currentTarget.setPointerCapture(ev.pointerId)
     prenderCorte()
@@ -2033,7 +2042,7 @@ function PintorSegmentacaoImpl({
   const pixels = ativo ? contar(mascaras.current.get(ativo.id) ?? new Uint8Array()) : 0
 
   /** a tinta de cada estrutura neste corte: a secao que veio do servidor e o que foi desenhado aqui */
-  const tintas: { chave: string; url?: string; folhas: Segmentacao[] }[] = []
+  const tintas: { chave: string; url?: string; previa?: Segmentacao; folhas: Segmentacao[] }[] = []
   const tintaDe = (chave: string) => {
     let g = tintas.find((x) => x.chave === chave)
     if (!g) tintas.push(g = { chave, folhas: [] })
@@ -2041,6 +2050,9 @@ function PintorSegmentacaoImpl({
   }
   if (quadro) for (const [chave, u] of Object.entries(secoes)) if (!ocultas.includes(chave) && gruposTc.some((g) => g.chave === chave)) tintaDe(chave).url = u
   if (!quadro && mostrarReslice) for (const { chave, url } of resliceUrls) if (!segs.some((s) => oculta(s) && chaveDaEstrutura(s.nome) === chave)) tintaDe(chave).url = url
+  if (quadro && carregando && listaEmDia && !soBorda) for (const s of todasTc) {
+    if (s.plano === planoTc && s.corte === corteNum && s.pixels !== 0 && !oculta(s) && !ocultas.includes(chaveDaEstrutura(s.nome))) tintaDe(chaveDaEstrutura(s.nome)).previa ??= s
+  }
   // a ordem nao pode depender de quando cada secao chega: embaixo, as que so tem secao; por cima, as deste corte
   tintas.sort((a, b) => a.chave.localeCompare(b.chave))
   for (const s of segs) {
@@ -2048,12 +2060,16 @@ function PintorSegmentacaoImpl({
     if (g.folhas.length === 0) tintas.push(...tintas.splice(tintas.indexOf(g), 1))
     g.folhas.push(s)
   }
+  /** a espera pela pintura, sem nenhuma tinta a vista: a pessoa pode achar que o corte nao esta pintado */
+  const semTintaAinda = !!quadro && !erroImagem && (carregando || buscandoSecoes) && gruposTc.some((g) => g.cortes > 0 && !ocultas.includes(g.chave))
+    && !tintas.some((g) => g.url || g.previa || g.folhas.some((s) => mascaras.current.get(s.id)?.includes(1)))
   const imagem = (
       <div
         ref={areaRef}
         className={quadro ? `absolute inset-0 overflow-hidden ${medindo ? 'pointer-events-none' : ''}` : 'relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg border border-base-border bg-black'}
         onContextMenu={(e) => e.preventDefault()}
       >
+        {semTintaAinda && <AvisoDaTinta texto={t('carregandoTinta')} />}
         {erroImagem ? (
           <p className="p-4 text-xs text-slate-400">{t('semImagem')}</p>
         ) : quadro && !caixaNoQuadro ? null : (!src && !quadro) || !tela || !tam ? (
@@ -2088,6 +2104,9 @@ function PintorSegmentacaoImpl({
               {tintas.map((g) => (
                 <div key={g.chave} data-tinta-de={g.chave} className="absolute inset-0" style={{ opacity: soBorda ? 1 : opacidade }}>
                   {g.url && <SecaoPintada key={quadro ? 'secao' : g.url} chave={g.chave} url={g.url} tirados={tirados[g.chave]} contorno={soBorda} nitida={(quadro ? porPonto : zoom) >= 3} />}
+                  {!g.url && g.previa && !soBorda && (
+                    <div data-previa-da-tinta={g.chave} className="absolute inset-0" style={{ backgroundColor: g.previa.cor, maskImage: `url("${g.previa.mascara}")`, maskSize: '100% 100%', WebkitMaskImage: `url("${g.previa.mascara}")`, WebkitMaskSize: '100% 100%' }} />
+                  )}
                   {g.folhas.map((s) => (
                     <canvas
                       key={s.id}
@@ -2103,8 +2122,8 @@ function PintorSegmentacaoImpl({
             </div>
             {corteTc && !escondendo && quadro?.sementes3d?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto, comPontos: em3d && ferramenta === 'sementes' })}
             {corteTc && !escondendo && ferramenta === 'dente' && quadro?.dente?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto })}
-            {corteTc && (linhaNova || escudo.escudo || escudo.naoSalva?.pontos) && (
-              <ContornoDoEscudo escudo={escudo.escudo} desenho={linhaNova} naoSalva={escudo.naoSalva?.pontos} plano={corteTc.plano} corte={corteTc.corte} largura={w} altura={h} porPonto={porPonto} />
+            {corteTc && (linhaNova || escudo.escudo || desenhoDe(escudo.naoSalva, corteTc.plano)) && (
+              <ContornoDoEscudo escudo={escudo.escudo} desenho={linhaNova} naoSalva={desenhoDe(escudo.naoSalva, corteTc.plano)} plano={corteTc.plano} corte={corteTc.corte} largura={w} altura={h} porPonto={porPonto} />
             )}
             {ferramenta === 'pontos' && pontos.length > 0 && tela && (
               <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
