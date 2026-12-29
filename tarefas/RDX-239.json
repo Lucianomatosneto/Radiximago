@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Apontamentos corrigidos ou recusados com motivo; nova analise com bugs 0, vulnerabilidades 0 e portao aprovado; a analise semanal volta a terminar"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": 806,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Integrar o PR 806, rodar a analise do SonarCloud e conferir o portao",
   "historico": [
     {
       "quando": "2026-12-29T19:41:06+00:00",
@@ -52,6 +52,11 @@
       "quando": "2026-12-29T22:06:50+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_testes: Segunda leva"
+    },
+    {
+      "quando": "2026-12-29T22:06:52+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_revisao: Revisao separada pedida"
     }
   ]
 }
