@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Cada item com teste que falha antes"
   ],
   "responsavel": "Rodada Radix 2026-12-28 20h",
-  "reservada_em": "2026-12-29T01:42:12+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 794,
@@ -47,6 +47,11 @@
       "quando": "2026-12-29T01:42:12+00:00",
       "quem": "Rodada Radix 2026-12-28 20h",
       "o_que": "em_desenvolvimento: 794 reprovado: dica do Dente rapido indica o plano errado em serie coronal/sagital; corrigindo, com os achados 2 a 5"
+    },
+    {
+      "quando": "2026-12-29T01:46:49+00:00",
+      "quem": "Rodada Radix 2026-12-28 20h",
+      "o_que": "em_testes: Corrigido em 09bdc4fb: achados 1 a 5"
     }
   ]
 }
