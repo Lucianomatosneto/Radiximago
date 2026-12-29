@@ -1,0 +1,27 @@
+{
+  "id": "RDX-220",
+  "titulo": "Nova tela estreita: modos cortados sem sinal de que a faixa rola",
+  "descricao": "Em 434 x 724, Medir aparece cortado, e Reconstruir, Segmentar, Planejar e Ensinar nao aparecem na faixa do alto. Teste do Luciano na v214 (28/12, 23h29 a 23h48); relatorio no Projeto: claude/auditoria/RELATORIO_teste_v214_2026-12-28.md. Pacote do teste da 214: ele pediu que saia tudo numa versao so, facil de reverter, sem alterar as pinturas da ficha 2494.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Em 390 x 844 e 434 x 724, todos os modos visiveis ou sinal claro de que ha mais; teste em navegador de verdade"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T02:52:07+00:00",
+      "quem": "Conversa da rodada 2026-12-28 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
