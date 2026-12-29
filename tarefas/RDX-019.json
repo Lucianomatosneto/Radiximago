@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "mensagem propria no lugar do erro 500"
@@ -22,6 +22,11 @@
       "quando": "2026-12-22T17:22:43+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-29T02:12:58+00:00",
+      "quem": "Rodada Radix 2026-12-28 20h",
+      "o_que": "planejada: Clara: gravar pintura numa ficha que acabou de ser solta deve responder com aviso proprio, e nao 500"
     }
   ]
 }
