@@ -1,0 +1,27 @@
+{
+  "id": "RDX-236",
+  "titulo": "Linha escudo: ajustar arrastando os cantos, nos tres planos",
+  "descricao": "Pedido do Luciano em 29/12, na conversa: 'o escudo deve ser ajustado arrastando os cantos'. Hoje, para acertar a linha e preciso redesenhar. Proposta: alcas nos quatro cantos (e no meio dos lados) do limite que aparece no quadro; arrastar uma alca leva junto a parte da linha daquele lado, no plano em que se arrasta; grava ao soltar; Esc desiste; o que ficou pintado fora pede confirmacao, como hoje. Tambem pelo teclado (WCAG 2.2, alternativa ao arrastar).",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Nos tres quadros, arrastar um canto muda a linha e grava ao soltar; com zoom e janela redimensionada a alca fica no lugar; o Dente rapido refaz com a linha nova; teste no motor de imagem real"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T11:30:17+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
