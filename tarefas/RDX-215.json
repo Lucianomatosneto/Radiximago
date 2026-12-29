@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-206"
   ],
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 788,
-  "evidencias": [],
+  "evidencias": [
+    "Teste novo falha na versao no ar (0,66 e 0,60 da coroa) e passa; revisao: coroa pintada de 0,844 para 0,984 em 132 exames artificiais"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -44,6 +46,11 @@
       "quando": "2026-12-29T04:26:29+00:00",
       "quem": "Conversa viva 2026-12-28",
       "o_que": "em_revisao: Feita no PR 788, com a RDX-206"
+    },
+    {
+      "quando": "2026-12-29T04:26:31+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "concluida: Integrado. Falta o teste do Luciano: sagital 257, axial 135 e 3D sem fendas"
     }
   ]
 }
