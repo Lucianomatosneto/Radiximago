@@ -1,0 +1,27 @@
+{
+  "id": "RDX-218",
+  "titulo": "Linha escudo: clique em Desenhar logo depois de voltar a aba se perde, e o traco vira tinta",
+  "descricao": "Aconteceu uma vez. Lido no codigo, nao reproduzido: o botao fica desligado enquanto a lista e relida (parado inclui carregando), e o clique em botao desligado nao faz nada. Teste do Luciano na v214 (28/12, 23h29 a 23h48); relatorio no Projeto: claude/auditoria/RELATORIO_teste_v214_2026-12-28.md. Pacote do teste da 214: ele pediu que saia tudo numa versao so, facil de reverter, sem alterar as pinturas da ficha 2494.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "O clique durante a releitura entra no modo de desenho quando ela acaba, ou a tela avisa que ainda esta atualizando, e o traco nao vira tinta; teste que falha antes"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T02:51:59+00:00",
+      "quem": "Conversa da rodada 2026-12-28 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
