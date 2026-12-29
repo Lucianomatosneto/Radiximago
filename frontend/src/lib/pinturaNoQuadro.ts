@@ -59,7 +59,7 @@ export interface ValoresComuns {
   /** a ultima troca de nome que valeu: `de` = a chave de antes (RDX-187) */
   nomeTrocado: { de: string; para: string } | null
   /** a ultima estrutura recuperada das apagadas: os pontos do dente rapido voltaram com ela (RDX-211) */
-  recuperada: { chave: string } | null
+  recuperada: { chave: string; /** false = a recuperacao falhou, ou a resposta se perdeu */ certo: boolean } | null
   /** a ultima estrutura que perdeu um corte: a secao dela e pedida de novo */
   apagada: { chave: string } | null
 }

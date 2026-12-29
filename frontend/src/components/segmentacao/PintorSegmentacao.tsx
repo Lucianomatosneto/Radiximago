@@ -468,7 +468,7 @@ function PintorSegmentacaoImpl({
   const nomeEmUso = corteTc ? (nasceNoTraco ? escolhida?.nome : segs.find((s) => s.id === ativoId)?.nome) ?? null : null
   const escudo = useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome: nomeEmUso, largura: w, altura: h, comTelaParada })
   /** a linha muda com a pintura parada: um traco a caminho poderia ser recusado por ela */
-  async function comTelaParada(pedir: () => Promise<void>, reler: boolean): Promise<boolean> {
+  async function comTelaParada(pedir: () => Promise<void>, reler: boolean, de = nomeEmUso): Promise<boolean> {
     if (conflitos.length > 0 || mudandoInteira || quadro?.sementes3d?.gravando) { setAviso(conflitos.length > 0 ? t('pendente.escolha') : t('escudo.aguarde')); return false }
     setErro('')
     setGravandoEscudo(true)
@@ -482,7 +482,7 @@ function PintorSegmentacaoImpl({
       setErro((e as Error).message)
     } finally {
       // na falha tambem: a resposta pode ter se perdido depois de valer
-      if ((reler || !certo) && nomeEmUso) estruturaMudouInteira(nomeEmUso)
+      if ((reler || !certo) && de) estruturaMudouInteira(de)
       setMudandoInteira(false)
       setGravandoEscudo(false)
     }
@@ -1944,7 +1944,9 @@ function PintorSegmentacaoImpl({
   })
   const recuperarInteira = (g: EstruturaApagada) => mudarInteira(g.nome, async () => {
     // tambem na falha: a resposta pode ter se perdido depois de valer, e reler nao estraga nada
-    const feito = await recuperarApagada(curationId, g.lote, pessoal).finally(() => setRecuperada({ chave: chaveDaEstrutura(g.nome) }))
+    const avisar = (certo: boolean) => setRecuperada({ chave: chaveDaEstrutura(g.nome), certo })
+    const feito = await recuperarApagada(curationId, g.lote, pessoal).catch((e) => { avisar(false); throw e })
+    avisar(true)
     return t('inteira.recuperou', { nome: feito.nome, total: feito.cortes })
   })
   /** os tres quadros releem o exame, e a secao dela sai (ou volta) nos outros planos */

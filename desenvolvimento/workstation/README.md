@@ -98,7 +98,7 @@ O que ainda vale dos registros das sessões WORKSTATION-2 (22/12/2026). O andame
 | RDX-217 | Estrutura só com linha escudo entra em "Estruturas desta tomografia", marcada "sem tinta, só a linha escudo", com "Pintar" e a lixeira (que apaga a linha, com confirmação). A linha não guarda o dente nem a cor: o dente vem do nome quando ele é o nome sugerido ("Dente 46"); com nome livre, ela é retomada sem dente. O painel da linha escudo não repete mais essa lista. |
 | RDX-218 | "Desenhar a linha" não espera a releitura do exame: o clique em botão desligado se perdia, e o traço virava tinta. Os outros botões do painel esperam, porque dependem da linha que está chegando. |
 | RDX-219 | Desfazer depois de "Trocar a pintura" não traz a pintura antiga: ela está em "Estruturas apagadas", e a mensagem diz isso. Trazer sozinho seria somar duas operações do servidor, e uma falha no meio deixaria a estrutura pela metade. |
-| RDX-220 | Nova tela com menos de 640 pontos de largura: o nome do modo fica embaixo do ícone, e os seis cabem sem rolar a partir de 360. Com o painel embaixo, os layouts e a Ficha descem para uma segunda fileira. |
+| RDX-220 | Nova tela com menos de 900 pontos de largura: o nome do modo fica embaixo do ícone, e os seis cabem sem rolar a partir de 360. Com o painel embaixo, os layouts e a Ficha descem para uma segunda fileira. |
 
 ## Exame sintético
 

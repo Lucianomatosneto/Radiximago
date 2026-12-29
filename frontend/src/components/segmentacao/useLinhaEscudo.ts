@@ -44,8 +44,9 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
   nome: string | null
   largura: number
   altura: number
-  /** espera os tracos a caminho e para a pintura; `reler`: a pintura mudou no servidor. Falhou = false */
-  comTelaParada: (pedir: () => Promise<void>, reler: boolean) => Promise<boolean>
+  /** espera os tracos a caminho e para a pintura; `reler`: a pintura mudou no servidor;
+   *  `de`: a estrutura, se nao e a escolhida. Falhou = false */
+  comTelaParada: (pedir: () => Promise<void>, reler: boolean, de?: string) => Promise<boolean>
 }) {
   const t = useTranslations('Segmentacao')
   const [escudos, setEscudos] = useComum(comum, 'escudos', [])
@@ -170,7 +171,7 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
       else void this.apagar(nome)
     },
     async apagar(n: string) {
-      if (!await comTelaParada(async () => { await apagarEscudo(curationId, n, pessoal); trocar(n, null) }, false)) return
+      if (!await comTelaParada(async () => { await apagarEscudo(curationId, n, pessoal); trocar(n, null) }, false, n)) return
       esquecerNaoSalva(chaveDaEstrutura(n))
       falar(n, t('escudo.apagada'))
     },

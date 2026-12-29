@@ -3745,6 +3745,15 @@ describe('nos quadros da Estação', () => {
       await waitFor(() => expect(doMetodo(s, 'DELETE').map((p) => p.caminho)).toEqual([`${BASE}/escudo?nome=Raiz&pessoal=true`]))
       await waitFor(() => expect(screen.queryByText('sem tinta, só a linha escudo')).toBeNull())
     })
+    // Revisao do PR 796
+    it('RDX-217: a linha já foi apagada noutra aba: mostra o erro e relê a lista, mesmo sem estrutura escolhida', async () => {
+      const linhas = [linha({ nome: 'Raiz' })]
+      await montarQuadros([], comLinhas(linhas, { [`DELETE ${BASE}/escudo?nome=Raiz&pessoal=true`]: () => { linhas.splice(0); return { status: 404, corpo: { detail: 'Linha não encontrada.' } } } }))
+      await waitFor(() => expect(document.querySelector('[data-so-com-linha]')).toBeTruthy())
+      clicarEm('Apagar a linha escudo de Raiz')
+      clicarEm('Confirmar: apagar a linha')
+      await waitFor(() => expect(document.querySelector('[data-so-com-linha]')).toBeNull())
+    })
     // RDX-218, teste do Luciano na v214: ao voltar a aba, o clique se perdia, e o traco virava tinta
     it('RDX-218: "Desenhar a linha" durante a releitura do exame vale, e o traço vira linha, e não tinta', async () => {
       const s = await abrir()

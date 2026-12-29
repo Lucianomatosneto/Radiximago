@@ -226,6 +226,7 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
     itens ??= []
     // tambem depois de uma troca que nao entrou: o que ela ia tirar continua la
     if (itens.length === 0 && !pintouDepois.current.has(chave) && !escolheuSomar.current.has(chave) && await temPintura(chave)) {
+      trocadas.current.delete(chave) // a troca que ficou em duvida nao entrou: a pintura de antes continua aqui
       throw new PintouDepois(t('denteRapido.jaPintada'), { podeSomar: true })
     }
     if (!pintouDepois.current.has(chave) && itens.length > 0) {
@@ -385,7 +386,7 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
 
   // a pintura antiga voltou das apagadas: desfazer o que veio depois devolve a ela
   const [recuperada] = useComum(comum, 'recuperada', null)
-  useEffect(() => { if (recuperada) trocadas.current.delete(recuperada.chave) }, [recuperada])
+  useEffect(() => { if (recuperada?.certo) trocadas.current.delete(recuperada.chave) }, [recuperada])
 
   // RDX-208: o "Desfazer" do dente anterior aparecia no novo. O dela volta ao voltar a ela
   const desta = feito && (quem !== 'dente' || !escolhida || chaveDaEstrutura(feito.nome) === chaveDaEstrutura(escolhida.nome)) ? feito : null
