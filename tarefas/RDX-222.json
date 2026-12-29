@@ -5,13 +5,13 @@
   "prioridade": "P4",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Cada sugestao feita com teste, ou recusada com motivo"
   ],
   "responsavel": "Rodada Radix 2026-12-29 06h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-29T10:28:08+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 798,
@@ -42,6 +42,11 @@
       "quando": "2026-12-29T10:14:01+00:00",
       "quem": "Rodada Radix 2026-12-29 06h",
       "o_que": "em_revisao: Revisao separada pedida; proxima acao: registrar o parecer e integrar"
+    },
+    {
+      "quando": "2026-12-29T10:28:08+00:00",
+      "quem": "Rodada Radix 2026-12-29 06h",
+      "o_que": "em_desenvolvimento: Revisao reprovou: imagem no undefined em Imagens selecionadas, e aviso de carga com a placa parada. Corrigindo"
     }
   ]
 }
