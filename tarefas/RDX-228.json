@@ -1,0 +1,27 @@
+{
+  "id": "RDX-228",
+  "titulo": "Dente rapido: ponta da raiz fina e sem aviso com raiz e osso de tons iguais",
+  "descricao": "Medido na revisao do PR 797, em exame artificial: no incisivo de baixo, nos 15% finais da raiz faltam de 60 a 70% da area, e o trecho estimado nao cobre os ultimos 2 mm (apice no corte 14, aviso de 21 a 49). No corte a que a tela leva, a RDX-202 ganhou pouco (0,870 para 0,880). E raiz arredondada com lados marcados em alturas diferentes pinta mais osso.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "O aviso cobre ate a ponta quando ela e estimada, com teste que falha antes; se der, falta menor na ponta sem piorar as outras formas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T08:49:41+00:00",
+      "quem": "Rodada Radix 2026-12-29 01h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
