@@ -311,6 +311,7 @@ export class Cena {
 
   private fechada = false
   private normaisIniciais: Partial<Record<Plano2d, number[]>> = {}
+  private cimaInicial: Partial<Record<Plano2d, number[]>> = {}
   /** para onde o numero do corte cresce em cada plano (ver quadroDosCortes) */
   private eixos: Record<Plano2d, number[]> = { axial: [0, 0, 1], sagital: [1, 0, 0], coronal: [0, 1, 0] }
   private motorId = ''
@@ -400,8 +401,9 @@ export class Cena {
     })
     // como os planos comecam (para medir a inclinacao das linhas depois)
     PLANOS_2D.forEach((p) => {
-      const n = this.vp(p)?.getCamera()?.viewPlaneNormal
-      if (n) this.normaisIniciais[p] = [...n]
+      const cam = this.vp(p)?.getCamera()
+      if (cam?.viewPlaneNormal) this.normaisIniciais[p] = [...cam.viewPlaneNormal]
+      if (cam?.viewUp) this.cimaInicial[p] = [...cam.viewUp]
     })
     if (nativo) this.anotarFaixasAoAbrir()
     this.montarFerramentas()
@@ -621,7 +623,8 @@ export class Cena {
     const planos = T.ToolGroupManager.createToolGroup(this.grupoPlanos)!
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => planos.addViewport(p, this.motorId))
     planos.addTool(FERRAMENTAS.linhas, {
-      getReferenceLineColor: (id: string) => COR_DO_PLANO[id as Plano] ?? '#94a3b8',
+      // a cor e do plano que o quadro mostra, e nao do lugar dele (RDX-210)
+      getReferenceLineColor: (id: string) => COR_DO_PLANO[this.estadoVolume.mostra?.[id as Plano2d] ?? (id as Plano)] ?? '#94a3b8',
       getReferenceLineControllable: () => true,
       getReferenceLineDraggableRotatable: () => true,
       // a espessura e a do painel (os quadradinhos da ferramenta ficam desligados)
@@ -917,7 +920,8 @@ export class Cena {
     if (nome === 'janela') g.setToolActive(FERRAMENTAS.janela, { bindings: [{ mouseButton: B.Primary }, { mouseButton: B.Secondary }] })
     else if (nome === 'mover') g.setToolActive(FERRAMENTAS.mover, { bindings: [{ mouseButton: B.Primary }, { mouseButton: B.Auxiliary }] })
     else if (nome === 'zoom') g.setToolActive(FERRAMENTAS.zoom, { bindings: [{ mouseButton: B.Primary }, { mouseButton: B.Wheel, modifierKey: tools.Enums.KeyboardBindings.Ctrl }] })
-    else this.semMoverOsPlanos(() => g.setToolActive(FERRAMENTAS[nome], { bindings: [{ mouseButton: B.Primary }] }))
+    // com as linhas ocultas, voltar ao estado neutro nao as traz de volta (RDX-203): so `mostrarLinhas`
+    else if (nome !== 'linhas' || !this.linhasOcultas) this.semMoverOsPlanos(() => g.setToolActive(FERRAMENTAS[nome], { bindings: [{ mouseButton: B.Primary }] }))
     this.ferramenta = nome
   }
 
@@ -931,7 +935,9 @@ export class Cena {
    * reagir). Visivel = ferramenta ativa quando as linhas sao a escolhida; senao
    * so renderizadas (passiva). Conferencia no Cornerstone real: homologacao.
    */
+  private linhasOcultas = false
   mostrarLinhas(visivel: boolean) {
+    this.linhasOcultas = !visivel
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
     if (!g) return
     this.semMoverOsPlanos(() => {
@@ -967,11 +973,23 @@ export class Cena {
     const antes = this.centroDasLinhas()
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
     const inst = g?.getToolInstance(FERRAMENTAS.linhas) as { resetCrosshairs?: () => void } | undefined
+    this.endireitar()
     try { inst?.resetCrosshairs?.() } catch { /* segue */ }
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => this.vp(p)?.resetCamera({ resetPan: true, resetZoom: true, resetToCenter: true, resetRotation: true }))
     this.voltarAosCortes(antes)
     this.motor?.render()
     this.depoisDeAngular()
+  }
+
+  /**
+   * RDX-210: o "restaurar" do motor so conhece axial, sagital e coronal. O quadro que mostra os
+   * cortes como foram gravados ("plano da serie") continuava girado, e o corte dele mudava.
+   */
+  private endireitar() {
+    PLANOS_2D.forEach((p) => {
+      const [viewPlaneNormal, viewUp] = [this.normaisIniciais[p], this.cimaInicial[p]]
+      if (viewPlaneNormal && viewUp) this.vp(p)?.setCamera?.({ viewPlaneNormal: [...viewPlaneNormal], viewUp: [...viewUp] })
+    })
   }
 
   /** com os planos ja retos: cada um anda so na propria direcao ate passar pelo ponto */
@@ -1027,9 +1045,8 @@ export class Cena {
     if (!ativo?.viewPlaneNormal || !Number.isFinite(graus) || graus === 0) return
     this.antesDeAngular()
     const eixo = normalizar(ativo.viewPlaneNormal)
-    const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
-    const inst = g?.getToolInstance(FERRAMENTAS.linhas) as { toolCenter?: number[] } | undefined
-    const centro = inst?.toolCenter && inst.toolCenter.some((x) => x !== 0) ? inst.toolCenter : ativo.focalPoint
+    // onde os planos se cruzam AGORA: o centro guardado pelo motor para no tempo com as linhas ocultas (RDX-203)
+    const centro = this.centroDasLinhas() ?? ativo.focalPoint
     const rad = (graus * Math.PI) / 180
     PLANOS_2D.filter((p) => p !== plano).forEach((p) => {
       const v = this.vp(p) as unknown as {
