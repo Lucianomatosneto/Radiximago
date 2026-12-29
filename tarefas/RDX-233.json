@@ -1,0 +1,27 @@
+{
+  "id": "RDX-233",
+  "titulo": "Dente rapido: clique para marcar a raiz ignorado sem mensagem",
+  "descricao": "Teste do Luciano na v215, dente 46: um clique no corte 48 nao foi registrado e nada foi dito. Hipotese: ponto fora da linha escudo ou dos cortes dela, ou quadro ainda trocando de corte. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v215_2026-12-29.md.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Todo clique recusado diz o motivo, nos 4 idiomas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T11:02:48+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
