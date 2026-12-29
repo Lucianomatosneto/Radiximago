@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "homologacao",
   "nivel": 2,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "sobe sem tocar nos dados da producao",
@@ -17,7 +17,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Escrever o docker-compose.homologacao.yml e o teste no GitHub, conforme o estudo",
   "historico": [
     {
       "quando": "2026-12-22T16:38:31+00:00",
@@ -33,6 +33,11 @@
       "quando": "2026-12-29T20:46:07+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "backlog: Estudo de 29/12: (1) os container_name fixos e as portas 3000/8000/8042/3001/4242 colidem com a producao: precisa de docker-compose.homologacao.yml com projeto, nomes, rede, volumes e portas proprios (so em 127.0.0.1), .env proprio gerado com senhas novas, SEM tunel, backup e voz; e-mail so na caixa falsa. (2) A API monta ./backend: usar outra pasta (git worktree), nunca a da producao. (3) orthanc/cors-proxy.conf.template so aceita as origens 3000/3001. (4) Dados: backend/scripts/gerar_exame_sintetico.py e semear_usuarios_teste.py. (5) Script homologacao.ps1 com ligar, desligar e apagar, que recusa rodar na pasta da producao. (6) A sessao nao baixa imagens do Docker Hub: provar no GitHub Actions, subindo as duas instalacoes juntas e conferindo que a outra nao muda. Falta medir se o notebook aguenta as duas ao mesmo tempo"
+    },
+    {
+      "quando": "2026-12-29T20:46:09+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "planejada: Pronta para pegar: proxima da ordem do Luciano"
     }
   ]
 }
