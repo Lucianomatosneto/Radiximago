@@ -23,5 +23,28 @@
       "Baixa: testes da RDX-220 so em portugues"
     ],
     "quando": "2026-12-29T06:35:01+00:00"
+  },
+  {
+    "pr": 796,
+    "sha": "4b710bfad88a797e77ded3920124e96137ef3834",
+    "autor": "Rodada Radix 2026-12-29 01h",
+    "revisor": "Agente revisor separado (PR 796)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-217 a 220 atendidas, conferidas em 2c41f71b; desde entao so mudaram dois testes da bancada, e nenhum arquivo do sistema.",
+      "arquitetura": "Correcoes pequenas no lugar certo: marca da troca em tirarAnterior, recuperada com certo, comTelaParada com o nome da estrutura.",
+      "seguranca": "So telas, textos, testes e documentacao; nenhuma rota, permissao ou dado novo; exame sintetico.",
+      "desempenho": "Sem pedidos novos no caminho normal; de 640 a 899 px a imagem perde 10 px de altura.",
+      "qualidade": "Tela e mensagem coerentes na troca, na recuperacao e ao apagar a linha; os testes nao dependem mais da velocidade da maquina.",
+      "testes": "Quebrou o codigo protegido e os testes reprovaram (carga sem acordar, 4 pedidos por vez, aviso sem espera, conta recomecando). Os do PR falham no codigo anterior.",
+      "regressoes": "265 testes de tela, tipos e 16 no motor real em 2c41f71b, mesmo codigo do sistema; os dois arquivos da bancada, 8 de 8."
+    },
+    "achados": [
+      "Baixa: nenhum teste percebe se o pintor recomecar a conta do aviso ao abrir (o sistema esta certo)",
+      "Baixa: em 900 x 700, em frances e com Ficha, a faixa dos modos passa 8 px (RDX-227)",
+      "Baixa: recuperacao que valeu sem resposta (RDX-227)",
+      "Baixa: nome livre volta sem dente (RDX-227)"
+    ],
+    "quando": "2026-12-29T07:39:57+00:00"
   }
 ]
