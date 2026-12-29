@@ -1,0 +1,27 @@
+{
+  "id": "RDX-237",
+  "titulo": "GitHub: a verificacao das telas estoura 20 minutos quando o servidor esta lento",
+  "descricao": "Em 29/12, 3 execucoes de 'Testes do frontend' foram canceladas pelo limite de 20 minutos (testes-frontend.yml), com a mesma suite que noutras leva 12. O mais pesado e vitest/dente-rapido*.test.ts. Cada cancelamento atrasa a integracao em uns 20 minutos.",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "A suite termina com folga no servidor lento (dividir em partes ou aliviar os testes do Dente rapido), sem tirar nenhum teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T15:55:07+00:00",
+      "quem": "Conversa viva 2026-12-28",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
