@@ -9,11 +9,13 @@ import type { Caixa3d, Tamanho3d } from '../../../../frontend/src/lib/sementes3d
 
 type Tabela = [altura: number, meiaLargura: number][]
 interface Raiz { de: [number, number]; ate: [number, number]; md: Tabela; vl: Tabela }
-interface Forma { superior: boolean; altura: number; colo: number; md: Tabela; vl: Tabela; quina: number; furca: number; raizes: Raiz[]; cuspide: [number, number] }
+interface Forma { superior: boolean; altura: number; colo: number; md: Tabela; vl: Tabela; quina: number; furca: number; raizes: Raiz[]; cuspide: [number, number]; dente?: number }
 const FINA: Tabela = [[0, 0.5], [1, 1], [4, 1.5], [9, 2]]
 /** alturas em mm a partir da ponta da raiz; `md` = mesial a distal, `vl` = vestibular a lingual */
-export const FORMAS: Record<'incisivoSuperior' | 'preMolarInferior' | 'molarInferior' | 'molarSuperior', Forma> = {
+export const FORMAS: Record<'incisivoSuperior' | 'incisivoInferior' | 'preMolarInferior' | 'molarInferior' | 'molarSuperior', Forma> = {
   incisivoSuperior: { superior: true, altura: 23, colo: 13, quina: 2.2, furca: 0, raizes: [], cuspide: [0, 0], md: [[0, 0.4], [1, 1], [3, 1.6], [7, 2.3], [13, 3.1], [19, 4.1], [22, 4], [23, 3.7]], vl: [[0, 0.4], [1, 1.1], [3, 1.8], [7, 2.8], [13, 3.2], [15, 3.4], [19, 2.2], [23, 0.5]] },
+  // estreito de lado a lado e espesso da frente para tras: no colo, 3,5 por 5,3 mm (RDX-202)
+  incisivoInferior: { dente: 41, superior: false, altura: 21.5, colo: 12.5, quina: 2.2, furca: 0, raizes: [], cuspide: [0, 0], md: [[0, 0.4], [1, 0.8], [3, 1.1], [7, 1.4], [12.5, 1.75], [19.5, 2.6], [21, 2.5], [21.5, 2.4]], vl: [[0, 0.4], [1, 1.1], [3, 1.8], [7, 2.45], [12.5, 2.65], [14.5, 3], [18, 1.9], [21.5, 0.5]] },
   preMolarInferior: { superior: false, altura: 22, colo: 14, quina: 2.2, furca: 0, raizes: [], cuspide: [0, 1.4], md: [[0, 0.4], [1, 0.9], [3, 1.4], [8, 2], [14, 2.5], [19, 3.5], [21.5, 2.6], [22, 1.5]], vl: [[0, 0.4], [1, 1.1], [3, 1.9], [8, 3], [14, 3.6], [17, 4.2], [21, 3.2], [22, 2]] },
   molarInferior: { superior: false, altura: 20, colo: 13, quina: 2.8, furca: 9, cuspide: [-2, 2], md: [[9, 4.4], [13, 4.6], [17, 5.5], [19.5, 4.6], [20, 4]], vl: [[9, 4.2], [13, 4.5], [15.5, 5.2], [19, 4.2], [20, 3.5]], raizes: [
     { de: [-2.6, 0], ate: [-3.5, 0], md: FINA, vl: [[0, 0.6], [1, 1.4], [3, 2.4], [9, 3.9]] },
@@ -49,9 +51,10 @@ export function sorteio(semente: number) {
 export interface Boca { valores: Float32Array; certo: Uint8Array; exame: Tamanho3d; espacamento: [number, number, number]; marcas: MarcasDoDente; tubo: Tubo; voxels: number; marcar: (semente: number, erro: number) => MarcasDoDente }
 
 /** `erro`: quantos voxels a mao erra em cada ponto. `mm`: o voxel de verdade. `pino`: o tom do metal na polpa e no
- *  canal (0 = sem pino). `polpa`: a largura da camara, em partes da do dente */
-export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7, pino = 0, polpa = 0.32, esmalte: tomDoEsmalte, gasta = false }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number; pino?: number; polpa?: number; esmalte?: number; gasta?: boolean } = {}): Boca {
-  const f = gasta ? { ...FORMAS[tipo], vl: GASTA } : FORMAS[tipo]
+ *  canal (0 = sem pino). `espessura`: a da raiz, da frente para tras, em partes da do livro. `polpa`: a largura da camara, em partes da do dente */
+export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7, pino = 0, polpa = 0.32, esmalte: tomDoEsmalte, gasta = false, espessura = 1 }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number; pino?: number; polpa?: number; esmalte?: number; gasta?: boolean; espessura?: number } = {}): Boca {
+  const f = { ...FORMAS[tipo], ...(gasta ? { vl: GASTA } : {}) }
+  if (espessura !== 1) f.vl = f.vl.map(([h, r]) => [h, h < f.colo + 3 ? r * espessura : r])
   const T = { ...TONS[osso], esmalte: tomDoEsmalte ?? TONS[osso].esmalte }
   const exame = { colunas: Math.round(42 / mm), linhas: Math.round(26 / mm), cortes: Math.round(30 / mm) }
   const { colunas: nx, linhas: ny, cortes: nz } = exame
@@ -133,7 +136,7 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
       return { coluna: Math.round((cx + x) / mm) + treme(), linha: Math.round((cy + y) / mm) + treme(), corte: Math.round(zDe(h) / mm) + treme() }
     }
     return {
-      coroa: marca(...f.cuspide, f.altura - mm), apices: f.raizes.length > 0 ? f.raizes.map((r) => marca(...r.ate, mm)) : [marca(0, 0, mm)],
+      ...(f.dente ? { dente: f.dente } : {}), coroa: marca(...f.cuspide, f.altura - mm), apices: f.raizes.length > 0 ? f.raizes.map((r) => marca(...r.ate, mm)) : [marca(0, 0, mm)],
       mesial: marca(-rm, 0, hm), distal: marca(rm, 0, hm), vestibular: marca(0, rv, hv), lingual: marca(0, -rv, hv),
     }
   }
