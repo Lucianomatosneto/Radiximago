@@ -24,5 +24,26 @@
       "Baixa: a tela exige o numero do dente"
     ],
     "quando": "2026-12-29T08:42:37+00:00"
+  },
+  {
+    "pr": 797,
+    "sha": "7c9266cc4a786c3c12cf5c195f1bb8745412616c",
+    "autor": "Rodada Radix 2026-12-29 01h",
+    "revisor": "Agente revisor separado (PR 797)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Ha forma do incisivo inferior, teste que falha antes e os outros dentes identicos a base (medido em cae45de5; a conta nao mudou); o ganho no corte da tela e pequeno, e esta escrito.",
+      "arquitetura": "Um campo opcional em MarcasDoDente e uma constante em formaEsperada; desde cae45de5 so mudou um comentario no sistema.",
+      "seguranca": "So conta local na tela; nenhum dado novo vai ao servidor; exames sinteticos.",
+      "desempenho": "So escolhe uma constante; 1184 ms do ultimo ponto ao 3D na bancada, em cae45de5.",
+      "qualidade": "Numero ausente cai na conta de antes; a documentacao traz a condicao de cada numero e os limites.",
+      "testes": "Tirar o numero do dente da tela agora faz falhar o teste novo; com a constante de volta, falhavam 3; teto de 0,40 por corte no clique errado.",
+      "regressoes": "64 testes de tela e 22 dos lados nesta versao, tsc limpo; em cae45de5, com a mesma conta, todos os do dente rapido."
+    },
+    "achados": [
+      "Baixa: o pior caso medido foi 0,756 para 0,696, e nao 0,764 para 0,708",
+      "Baixa: ponta fina e sem aviso com tons iguais (RDX-228)"
+    ],
+    "quando": "2026-12-29T08:57:15+00:00"
   }
 ]
