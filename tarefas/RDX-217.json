@@ -1,0 +1,27 @@
+{
+  "id": "RDX-217",
+  "titulo": "Estrutura so com linha escudo nao aparece na lista de estruturas",
+  "descricao": "Criar a estrutura, desenhar so a linha e abrir o exame em outra aba: ela nao esta em Estruturas desta tomografia em nenhuma das duas. Lido no codigo: a lista (gruposTc) sai so das pinturas; a linha sem pintura aparece apenas no painel da linha escudo, e com outra estrutura escolhida. Teste do Luciano na v214 (28/12, 23h29 a 23h48); relatorio no Projeto: claude/auditoria/RELATORIO_teste_v214_2026-12-28.md. Pacote do teste da 214: ele pediu que saia tudo numa versao so, facil de reverter, sem alterar as pinturas da ficha 2494.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Toda estrutura com linha salva aparece na lista, marcada como sem tinta, com Pintar e a lixeira; teste que falha antes"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T02:51:54+00:00",
+      "quem": "Conversa da rodada 2026-12-28 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
