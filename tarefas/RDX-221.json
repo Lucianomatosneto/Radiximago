@@ -1,0 +1,27 @@
+{
+  "id": "RDX-221",
+  "titulo": "Erro 502 ao abrir Imagens recebidas, logo depois de instalar a v214",
+  "descricao": "28/12, 23h29m49s (02:29:49 UTC de 29/12). Abriu na tentativa seguinte. Hipotese, nao confirmada: o servidor ainda subia depois da instalacao. A rodada nao acessa os registros da producao: depende de o Luciano enviar o trecho. Teste do Luciano na v214 (28/12, 23h29 a 23h48); relatorio no Projeto: claude/auditoria/RELATORIO_teste_v214_2026-12-28.md. Pacote do teste da 214: ele pediu que saia tudo numa versao so, facil de reverter, sem alterar as pinturas da ficha 2494.",
+  "prioridade": "P3",
+  "categoria": "observacao",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Causa vista nos registros do horario, ou encerrada como reinicio da instalacao com a hora conferida"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-29T02:52:12+00:00",
+      "quem": "Conversa da rodada 2026-12-28 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
