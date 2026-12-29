@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 794,
+    "sha": "d2f006e446af9cda51e452498c9782f1bac69a07",
+    "autor": "Rodada Radix 2026-12-28 20h",
+    "revisor": "Agente revisor separado (PR 794)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Quatro dos 5 itens atendidos. No item 2, a lista e os botoes da linha escudo ficaram certos, mas a dica do Dente rapido traduz o nome do quadro sem escolher o quadro certo e recomenda o plano errado em serie coronal ou sagital.",
+      "arquitetura": "Reaproveita mostra da cena, o estado comum dos quadros e as funcoes de guardar e devolver o dente que ja existiam; sem dependencia nova e sem migracao.",
+      "seguranca": "Permissoes, trava e auditoria do PUT sao as de antes; pedido parcial continua limitado; sem dado pessoal nem segredo no diff.",
+      "desempenho": "O PUT faz as mesmas consultas; a troca acrescenta uma busca do dente guardado; na bancada real, 1227 ms do ultimo ponto ao 3D.",
+      "qualidade": "Erros tratados: 404 ao mudar cortes sem linha, 422 para cortes invertidos ou linhas que nao se encontram, sem gravar pela metade. Restam observacoes menores.",
+      "testes": "Com o codigo da base falham 3 testes do servidor e 9 de tela; o de publicar falha quando copiar_escudo perde os planos. O teste da dica em serie coronal fixa como certo o texto errado do achado 1.",
+      "regressoes": "Pagina antiga, nulos, PUT simultaneos, troca recusada ou repetida, limite de 10 guardadas e recuperar por cima: corretos. Regressao: a dica do Dente rapido nomeia o plano errado em serie coronal ou sagital."
+    },
+    "achados": [
+      "1 (IMPEDE): dicas melhorPlano, linhaNoComprimento e linhaNoAxial em useDenteRapido.tsx nomeiam o plano errado em serie coronal ou sagital.",
+      "2 (menor, anterior): mudarCortes manda sempre os dois cortes; duas janelas se desfazem.",
+      "3 (menor): tirar a linha do ultimo plano, com a tela desatualizada, deixa gravada uma linha sem limite.",
+      "4 (menor): recuperar limpa os pontos em andamento mesmo se a recuperada nao tem pontos.",
+      "5 (menor): resposta de Recuperar perdida nao avisa a tela.",
+      "6 (menor, anterior): estimados diz cortes axiais, e irParaCorte move o quadro dos cortes gravados, em serie coronal ou sagital."
+    ],
+    "quando": "2026-12-29T01:42:09+00:00"
+  }
+]
