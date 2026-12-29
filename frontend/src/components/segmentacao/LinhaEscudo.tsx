@@ -77,7 +77,7 @@ function CampoDeCorte({ rotulo, valor, ultimo, aoMudar, parado }: { rotulo: stri
   )
 }
 
-export default function PainelDaLinhaEscudo({ linha, nome, nomeDoPlano, corteAxial, parado, aoDesenhar, aoContornar }: {
+export default function PainelDaLinhaEscudo({ linha, nome, nomeDoPlano, corteAxial, parado, semDesenhar, aoDesenhar, aoContornar }: {
   linha: LinhaEscudoDaTela
   nome: string
   /** como a tela chama cada plano: em serie gravada em coronal ou sagital, o nome muda (RDX-211) */
@@ -85,6 +85,8 @@ export default function PainelDaLinhaEscudo({ linha, nome, nomeDoPlano, corteAxi
   /** o corte axial aberto; null = o plano em uso e outro */
   corteAxial: number | null
   parado: boolean
+  /** o desenho nao espera a releitura do exame: o clique se perdia, e o traco virava tinta (RDX-218) */
+  semDesenhar: boolean
   aoDesenhar: () => void
   aoContornar: () => void
 }) {
@@ -102,7 +104,7 @@ export default function PainelDaLinhaEscudo({ linha, nome, nomeDoPlano, corteAxi
       <h3 id={titulo} className="font-semibold text-ink">{t('escudo.titulo')}</h3>
       <p className="text-[11px] leading-snug text-slate-500">{t('escudo.dica', { nome })}</p>
       <div className="flex flex-wrap gap-1.5">
-        <button type="button" aria-pressed={desenhando} onClick={aoDesenhar} disabled={parado} className={`${BOTAO} flex-1 ${desenhando ? '!border-brand bg-brand/15' : ''}`}>
+        <button type="button" aria-pressed={desenhando} onClick={aoDesenhar} disabled={semDesenhar} className={`${BOTAO} flex-1 ${desenhando ? '!border-brand bg-brand/15' : ''}`}>
           {t(desenhando ? 'escudo.cancelar' : escudo ? 'escudo.desenharOutra' : 'escudo.desenhar')}
         </button>
         {!desenhando && (

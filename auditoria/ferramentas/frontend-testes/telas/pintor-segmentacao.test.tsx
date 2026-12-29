@@ -3745,6 +3745,33 @@ describe('nos quadros da Estação', () => {
       await waitFor(() => expect(doMetodo(s, 'DELETE').map((p) => p.caminho)).toEqual([`${BASE}/escudo?nome=Raiz&pessoal=true`]))
       await waitFor(() => expect(screen.queryByText('sem tinta, só a linha escudo')).toBeNull())
     })
+    // RDX-218, teste do Luciano na v214: ao voltar a aba, o clique se perdia, e o traco virava tinta
+    it('RDX-218: "Desenhar a linha" durante a releitura do exame vale, e o traço vira linha, e não tinta', async () => {
+      const s = await abrir()
+      let soltar = () => {}
+      const direto = globalThis.fetch
+      const espera = new Promise<void>((ok) => { soltar = ok })
+      vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => { if (!init?.method || init.method === 'GET') await espera; return direto(url, init) }))
+      act(() => conferirExameDeNovo())
+      expect((screen.getByRole('button', { name: 'Contornar a pintura' }) as HTMLButtonElement).disabled).toBe(true) // esta relendo
+      clicarEm('Desenhar a linha')
+      expect(screen.getByRole('button', { name: 'Cancelar o desenho' })).toBeTruthy()
+      await act(async () => { soltar(); await new Promise((ok) => setTimeout(ok, 50)) })
+      tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
+      await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
+      expect(doMetodo(s, 'POST')).toHaveLength(0)
+    })
+    it('RDX-218: a linha desenhada antes de a releitura acabar também é gravada, e continua na tela depois dela', async () => {
+      const s = await abrir()
+      act(() => conferirExameDeNovo())
+      clicarEm('Desenhar a linha')
+      tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
+      await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
+      expect(await screen.findByText('Linha escudo salva.')).toBeTruthy()
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 100)) })
+      expect(document.querySelector('[data-linha-escudo="axial"] polygon')).toBeTruthy()
+      expect(doMetodo(s, 'POST')).toHaveLength(0)
+    })
     // RDX-217, teste do Luciano na v214: criada noutra aba so com a linha, ela nao estava em "Estruturas desta tomografia"
     it('RDX-217: estrutura só com linha está na lista, mesmo sem nenhuma escolhida, e "Pintar" a escolhe com o dente do nome', async () => {
       const { s } = await montarQuadros([], comLinhas([linha({ nome: 'Dente 46' })]))

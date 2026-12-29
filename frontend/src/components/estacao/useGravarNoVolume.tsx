@@ -91,6 +91,8 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
   const gravadas = useRef(new Map<string, { itens: CorteDoLote[]; enviada: Enviada }>())
   /** as estruturas em que a pessoa pintou depois da gravacao: refazer apagaria, ou somaria ao, trabalho dela */
   const pintouDepois = useRef(new Set<string>())
+  /** as estruturas que tomaram o lugar de outra pintura: "Desfazer" nao a traz de volta (RDX-219) */
+  const trocadas = useRef(new Set<string>())
   /** as estruturas em que a pessoa escolheu somar o dente ao que ja havia */
   const escolheuSomar = useRef(new Set<string>())
   // a gravacao pode comecar sozinha, segundos depois do clique (dente rapido): vale o de agora
@@ -281,13 +283,16 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
     const chave = chaveDaEstrutura(previa.estrutura.nome)
     if (modo === 'somar' && previa.pontosDoDente) escolheuSomar.current.add(chave)
     if (modo === 'trocar') await conferirATroca(previa, largura, altura)
+    const saiAntiga = modo === 'trocar' && !!previa.aTirar?.length
     const saiu = modo === 'refazer' && await tirarAnterior(previa, enviando)
     try {
       await enviar(previa, cortes, largura, altura, enviando, modo === 'trocar')
     } catch (e) {
+      if (saiAntiga && semCerteza(e)) trocadas.current.add(chave) // pode ter entrado
       if (saiu) (e as Error).message += ` ${t('denteRapido.anteriorSaiu')}`
       throw e
     }
+    if (saiAntiga) trocadas.current.add(chave)
   })
   async function enviar(previa: ParaGravar, cortes: CorteDaRegiao[], largura: number, altura: number, enviando: () => void, trocar: boolean) {
     const { exame, pontosDoDente, estrutura: { nome, dente, cor } } = previa
@@ -335,6 +340,8 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
     setFeito(itens.length > 0 ? { nome, itens } : null)
     setRecado({ texto: itens.length > 0 ? t('sementes3d.gravada', { nome, n: itens.length }) : t('sementes3d.jaEstava', { nome }) })
   }
+  /** depois de desfazer. Na troca, a pintura antiga foi para as apagadas, e a estrutura fica vazia */
+  const comoFicou = (nome: string) => t(trocadas.current.delete(chaveDaEstrutura(nome)) ? 'denteRapido.trocaDesfeita' : 'sementes3d.desfeita', { nome })
   /** `nome`: a estrutura cuja gravacao sai; sem ele, a ultima desta ferramenta */
   const desfazer = async (nome = feito?.nome) => {
     if (nome === undefined) return false
@@ -345,17 +352,18 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
       const itens = duvida ? await oQueEntrou(duvida) : feito?.itens ?? []
       if (duvida && pintouDepois.current.has(chave)) { largarBotao(); throw new PintouDepois(t('sementes3d.mudouDepois')) }
       if (itens.length === 0) { // ficou em duvida, e nao esta no servidor
+        const texto = comoFicou(nome)
         const jaDesfez = desfezSemResposta.current.delete(chave) // o Ctrl+Z de antes valeu, e so a resposta se perdeu
         duvidas.current.delete(chave)
         largarBotao()
         if (jaDesfez) avisarGravadaPorFora({ ficha: curationId, camada: 'pessoal' })
-        setRecado({ texto: t(jaDesfez ? 'sementes3d.desfeita' : 'sementes3d.nadaADesfazer', { nome }) })
+        setRecado({ texto: jaDesfez ? texto : t('sementes3d.nadaADesfazer', { nome }) })
         return
       }
       enviando()
       await voltarAtras(nome, itens)
       duvidas.current.delete(chave)
-      setRecado({ texto: t('sementes3d.desfeita', { nome }) })
+      setRecado({ texto: comoFicou(nome) })
     }, true)
   }
   /** a gravacao desta estrutura ficou sem resposta (ou mudou de nome): so o servidor sabe o que entrou */
@@ -371,9 +379,13 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
     gravadas.current.delete(de)
     duvidas.current.delete(de)
     if (estava) duvidas.current.set(chave, { ...estava, estrutura: { ...estava.estrutura, nome: para } })
-    for (const quais of [pintouDepois, desfezSemResposta, escolheuSomar]) if (quais.current.delete(de)) quais.current.add(chave)
+    for (const quais of [pintouDepois, desfezSemResposta, escolheuSomar, trocadas]) if (quais.current.delete(de)) quais.current.add(chave)
     setFeito((f) => (f && chaveDaEstrutura(f.nome) === de ? { ...f, nome: para } : f))
   }, [nomeTrocado])
+
+  // a pintura antiga voltou das apagadas: desfazer o que veio depois devolve a ela
+  const [recuperada] = useComum(comum, 'recuperada', null)
+  useEffect(() => { if (recuperada) trocadas.current.delete(recuperada.chave) }, [recuperada])
 
   // RDX-208: o "Desfazer" do dente anterior aparecia no novo. O dela volta ao voltar a ela
   const desta = feito && (quem !== 'dente' || !escolhida || chaveDaEstrutura(feito.nome) === chaveDaEstrutura(escolhida.nome)) ? feito : null

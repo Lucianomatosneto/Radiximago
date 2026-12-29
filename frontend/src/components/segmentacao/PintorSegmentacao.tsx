@@ -1958,6 +1958,8 @@ function PintorSegmentacaoImpl({
   // ---------------------------------------------------------------- tela
   const dentesOrdenados = [...dentesFicha, ...TODOS_OS_DENTES.filter((d) => !dentesFicha.includes(d))]
   const ativo = segs.find((s) => s.id === ativoId) ?? null
+  /** gravando, ou no meio de uma conta: nada muda ate acabar */
+  const telaOcupada = mudandoInteira || crescendo || propagando || !!quadro?.sementes3d?.gravando
   /** RDX-217: so tem a linha escudo. A linha nao guarda o dente nem a cor: o dente vem do nome sugerido */
   const soComLinha = planoTc ? escudo.escudos.filter((e) => !gruposTc.some((g) => g.chave === chaveDaEstrutura(e.nome))) : []
   const denteDoNome = (nome: string) => TODOS_OS_DENTES.find((d) => chaveDaEstrutura(nomeSugerido('dente', d)) === chaveDaEstrutura(nome)) ?? null
@@ -2493,7 +2495,8 @@ function PintorSegmentacaoImpl({
             nome={nomeEmUso}
             nomeDoPlano={(p) => t(`denteRapido.plano.${quadro?.mostra?.[p] ?? p}`)}
             corteAxial={planoTc === 'axial' ? corteNum ?? null : null}
-            parado={mudandoInteira || carregando || crescendo || propagando || !!quadro?.sementes3d?.gravando}
+            parado={carregando || telaOcupada}
+            semDesenhar={telaOcupada}
             aoDesenhar={() => { const ligar = !escudo.desenhando; aoEscolherFerramenta?.(); escudo.setDesenhando(ligar) }}
             aoContornar={() => escudo.emVoltaDaPintura(ativo ? mascaras.current.get(ativo.id) : undefined)}
           />

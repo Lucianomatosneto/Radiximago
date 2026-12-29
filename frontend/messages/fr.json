@@ -3161,6 +3161,7 @@
       "juntos": "Les points ne forment pas une dent. Vérifiez que la couronne et la racine ne sont pas inversées et que les côtés ne sont pas au même endroit.",
       "grande": "La zone est trop grande pour le calcul. Resserrez la ligne bouclier autour de la dent.",
       "pintouDepois": "Cette dent a une peinture qui ne vient pas de Dent rapide, par exemple une retouche de votre part. Rien n’a changé. Remplacer enlève toute sa peinture et met la nouvelle dent ; la précédente reste dans « Structures effacées » pendant 30 jours.",
+      "trocaDesfeita": "La nouvelle dent a été retirée de « {nome} ». La peinture précédente se trouve dans « Structures effacées » : cliquez sur Récupérer pour la retrouver, avec ses points.",
       "anteriorSaiu": "La dent calculée auparavant avait déjà été retirée. Cliquez sur Réessayer.",
       "jaPintada": "Cette structure a déjà une peinture. Rien n’a changé. Remplacer met la nouvelle dent à sa place, et elle reste dans « Structures effacées » pendant 30 jours. Ajouter garde les deux ensemble.",
       "perguntaTitulo": "Que faire de la peinture existante",
