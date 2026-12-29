@@ -1653,7 +1653,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       className={`tela-estacao ${embutida ? 'relative isolate z-0 h-full w-full rounded-2xl' : 'fixed inset-0 z-50'} grid select-none text-slate-200 ${
         // no celular o painel fica embaixo da imagem: ao lado, sobravam uns 80 px para os quadros (RDX-095).
         // A barra do alto cresce se os botoes nao couberem numa linha: nenhum sai da tela (RDX-193)
-        novaTela ? `grid-cols-[44px_minmax(0,1fr)_auto] gap-1 p-1 ${painel && painelEmbaixo ? 'grid-rows-[minmax(40px,auto)_34px_minmax(0,1fr)_38%_24px]' : 'grid-rows-[minmax(40px,auto)_34px_minmax(0,1fr)_24px]'}` : 'grid-cols-[60px_minmax(0,1fr)_auto] grid-rows-[52px_minmax(0,1fr)_30px] gap-2 p-2'
+        novaTela ? `grid-cols-[44px_minmax(0,1fr)_auto] gap-1 p-1 ${painel && painelEmbaixo ? 'grid-rows-[minmax(40px,auto)_auto_minmax(0,1fr)_38%_24px]' : barraCurta ? 'grid-rows-[minmax(40px,auto)_auto_minmax(0,1fr)_24px]' : 'grid-rows-[minmax(40px,auto)_34px_minmax(0,1fr)_24px]'}` : 'grid-cols-[60px_minmax(0,1fr)_auto] grid-rows-[52px_minmax(0,1fr)_30px] gap-2 p-2'
       }`}
       style={{
         colorScheme: 'dark',
@@ -1774,7 +1774,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         )}
       </header>
       {novaTela && (
-        <BarraDosModos modo={painel ? modoAtual : null} aoEscolher={escolherModo} medidas={medidas.length} layouts={botoesDeLayout}
+        <BarraDosModos modo={painel ? modoAtual : null} aoEscolher={escolherModo} medidas={medidas.length} layouts={botoesDeLayout} estreita={barraCurta} emDuasFileiras={painelEmbaixo}
           ficha={painelFicha ? { aberta: painel && grupoPainel === 'ficha', alternar: alternarFicha } : null} />
       )}
 

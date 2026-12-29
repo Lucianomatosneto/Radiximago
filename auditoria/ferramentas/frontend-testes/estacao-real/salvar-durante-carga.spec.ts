@@ -76,11 +76,15 @@ test('um corte travado durante o salvamento nao para a carga', async ({ page }) 
   let modo: 'normal' | 'travar' = 'normal'
   let [aCaminho, travados] = [0, 0]
   const prontos = new Set<string>() // o mesmo corte pode ser pedido duas vezes
+  // depois de 20 cortes, a carga espera o "+ Criar": em maquina rapida ela acabava antes dele
+  let soltarCarga!: () => void
+  const noMeio = new Promise<void>((ok) => { soltarCarga = ok })
   await page.route('**/frames/**', async (r) => {
     if (modo === 'travar' && aCaminho === 0 && travados === 0) { travados = 1; return } // nunca responde
     aCaminho += 1
     const resposta = await r.fetch()
     await new Promise((ok) => setTimeout(ok, 150))
+    if (prontos.size >= 20) await noMeio
     aCaminho -= 1
     prontos.add(r.request().url())
     await r.fulfill({ response: resposta }).catch(() => undefined)
@@ -92,7 +96,7 @@ test('um corte travado durante o salvamento nao para a carga', async ({ page }) 
   let liberar!: () => void
   const presa = new Promise<void>((ok) => { liberar = ok })
   await page.route('**/segmentacoes-pessoais/**', async (r) => {
-    if (r.request().method() === 'POST') { modo = 'travar'; await presa }
+    if (r.request().method() === 'POST') { modo = 'travar'; soltarCarga(); await presa }
     await r.fallback()
   })
   await page.getByRole('button', { name: /^\+ Criar/ }).click()

@@ -3743,7 +3743,58 @@ describe('nos quadros da Estação', () => {
       expect(doMetodo(s, 'DELETE')).toHaveLength(0)
       clicarEm('Confirmar: apagar a linha')
       await waitFor(() => expect(doMetodo(s, 'DELETE').map((p) => p.caminho)).toEqual([`${BASE}/escudo?nome=Raiz&pessoal=true`]))
-      await waitFor(() => expect(screen.queryByText('Linhas de estruturas ainda sem pintura:')).toBeNull())
+      await waitFor(() => expect(screen.queryByText('sem tinta, só a linha escudo')).toBeNull())
+    })
+    // Revisao do PR 796
+    it('RDX-217: a linha já foi apagada noutra aba: mostra o erro e relê a lista, mesmo sem estrutura escolhida', async () => {
+      const linhas = [linha({ nome: 'Raiz' })]
+      await montarQuadros([], comLinhas(linhas, { [`DELETE ${BASE}/escudo?nome=Raiz&pessoal=true`]: () => { linhas.splice(0); return { status: 404, corpo: { detail: 'Linha não encontrada.' } } } }))
+      await waitFor(() => expect(document.querySelector('[data-so-com-linha]')).toBeTruthy())
+      clicarEm('Apagar a linha escudo de Raiz')
+      clicarEm('Confirmar: apagar a linha')
+      await waitFor(() => expect(document.querySelector('[data-so-com-linha]')).toBeNull())
+    })
+    // RDX-218, teste do Luciano na v214: ao voltar a aba, o clique se perdia, e o traco virava tinta
+    it('RDX-218: "Desenhar a linha" durante a releitura do exame vale, e o traço vira linha, e não tinta', async () => {
+      const s = await abrir()
+      let soltar = () => {}
+      const direto = globalThis.fetch
+      const espera = new Promise<void>((ok) => { soltar = ok })
+      vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => { if (!init?.method || init.method === 'GET') await espera; return direto(url, init) }))
+      act(() => conferirExameDeNovo())
+      expect((screen.getByRole('button', { name: 'Contornar a pintura' }) as HTMLButtonElement).disabled).toBe(true) // esta relendo
+      clicarEm('Desenhar a linha')
+      expect(screen.getByRole('button', { name: 'Cancelar o desenho' })).toBeTruthy()
+      await act(async () => { soltar(); await new Promise((ok) => setTimeout(ok, 50)) })
+      tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
+      await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
+      expect(doMetodo(s, 'POST')).toHaveLength(0)
+    })
+    it('RDX-218: a linha desenhada antes de a releitura acabar também é gravada, e continua na tela depois dela', async () => {
+      const s = await abrir()
+      act(() => conferirExameDeNovo())
+      clicarEm('Desenhar a linha')
+      tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
+      await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
+      expect(await screen.findByText('Linha escudo salva.')).toBeTruthy()
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 100)) })
+      expect(document.querySelector('[data-linha-escudo="axial"] polygon')).toBeTruthy()
+      expect(doMetodo(s, 'POST')).toHaveLength(0)
+    })
+    // RDX-217, teste do Luciano na v214: criada noutra aba so com a linha, ela nao estava em "Estruturas desta tomografia"
+    it('RDX-217: estrutura só com linha está na lista, mesmo sem nenhuma escolhida, e "Pintar" a escolhe com o dente do nome', async () => {
+      const { s } = await montarQuadros([], comLinhas([linha({ nome: 'Dente 46' })]))
+      const lista = await screen.findByRole('region', { name: 'Estruturas desta tomografia' })
+      await waitFor(() => expect(within(lista).getByText('Dente 46')).toBeTruthy())
+      expect(within(lista).getByText('sem tinta, só a linha escudo')).toBeTruthy()
+      fireEvent.click(within(lista).getByRole('button', { name: 'Pintar Dente 46' }))
+      await waitFor(() => expect(document.querySelector('[data-estrutura-ativa]')!.textContent).toContain('Dente 46'))
+      expect(within(lista).queryByRole('button', { name: 'Pintar Dente 46' })).toBeNull() // ja e a escolhida
+      tracar('axial', [[25, 15], [30, 15]])
+      await waitFor(() => expect(doMetodo(s, 'POST')).toHaveLength(1))
+      expect(doMetodo(s, 'POST')[0].corpo).toMatchObject({ nome: 'Dente 46', dente: 46 })
+      await waitFor(() => expect(document.querySelector('[data-so-com-linha]')).toBeNull()) // com tinta, e uma linha comum
+      expect(within(lista).getAllByText('Dente 46')).toHaveLength(1)
     })
   })
 })

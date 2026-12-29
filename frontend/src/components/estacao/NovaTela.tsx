@@ -13,26 +13,30 @@ import { MEDIDAS_NAO_SALVAS } from './MedidasSalvas'
 const ICONES: Record<Modo, LucideIcon> = { ver: Eye, medir: Ruler, reconstruir: Scissors, segmentar: Paintbrush, planejar: Bone, ensinar: GraduationCap }
 const BOTAO = 'flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition'
 
-export function BarraDosModos({ modo, aoEscolher, medidas, ficha, layouts }: {
+export function BarraDosModos({ modo, aoEscolher, medidas, ficha, layouts, estreita, emDuasFileiras }: {
   modo: Modo | null
   aoEscolher: (m: Modo) => void
   medidas: number
   /** null = exame sem ficha */
   ficha: { aberta: boolean; alternar: () => void } | null
   layouts: ReactNode
+  /** pouca largura: o nome fica embaixo do icone, para os seis modos caberem sem rolar (RDX-220) */
+  estreita: boolean
+  /** os layouts e a ficha descem para a segunda fileira */
+  emDuasFileiras: boolean
 }) {
   const t = useTranslations('Estacao')
   return (
-    <div className={`col-span-3 flex min-w-0 items-stretch gap-2 rounded-xl px-1.5 py-0.5 ${VIDRO}`}>
-      <div role="group" aria-label={t('modos.rotulo')} className="flex min-w-0 flex-1 items-stretch gap-1 overflow-x-auto [scrollbar-width:none]">
+    <div className={`col-span-3 flex min-w-0 items-stretch ${emDuasFileiras ? 'flex-wrap justify-between gap-x-2 gap-y-0.5' : 'gap-2'} rounded-xl px-1.5 py-0.5 ${VIDRO}`}>
+      <div role="group" aria-label={t('modos.rotulo')} className={`flex min-w-0 items-stretch overflow-x-auto [scrollbar-width:none] ${emDuasFileiras ? 'basis-full' : 'flex-1'} ${estreita ? '' : 'gap-1'}`}>
         {MODOS.map((m) => {
           const Icone = ICONES[m]
           return (
             <button key={m} type="button" onClick={() => aoEscolher(m)} aria-pressed={modo === m} title={t(`modos.${m}.dica`)} data-modo={m}
-              className={`${BOTAO} ${modo === m ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
+              className={`${estreita ? 'relative flex shrink-0 grow flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-[10px] font-semibold leading-none transition' : BOTAO} ${modo === m ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
               <Icone aria-hidden="true" className="h-4 w-4" />
               {t(`modos.${m}.nome`)}
-              {m === 'medir' && medidas > 0 && <span aria-hidden="true" className="rounded-full bg-brand/90 px-1 font-mono text-[9px] text-slate-950">{medidas}</span>}
+              {m === 'medir' && medidas > 0 && <span aria-hidden="true" className={`rounded-full bg-brand/90 px-1 font-mono text-[9px] text-slate-950 ${estreita ? 'absolute right-0 top-0' : ''}`}>{medidas}</span>}
             </button>
           )
         })}

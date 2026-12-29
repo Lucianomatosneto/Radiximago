@@ -136,6 +136,31 @@ for (const [width, height] of [[360, 740], [390, 844], [480, 800], [600, 360]] a
   })
 }
 
+// RDX-220, teste do Luciano na v214: em 434 x 724, "Medir" saia cortado, e os outros quatro modos nao apareciam
+for (const [width, height, idioma] of [[360, 740, 'pt'], [360, 740, 'fr'], [390, 844, 'pt'], [434, 724, 'pt'], [600, 360, 'pt'], [768, 1024, 'fr'], [900, 700, 'fr']] as const) {
+  test(`RDX-220: em ${width} x ${height} (${idioma}), os seis modos aparecem inteiros, sem rolar`, async ({ page }) => {
+    await page.context().addCookies([{ name: 'idioma', value: idioma, url: 'http://127.0.0.1:3790' }]) // o frances tem os nomes mais longos
+    await page.addInitScript(() => window.localStorage.setItem('workstation_v2', '1'))
+    await abrir(page)
+    await page.setViewportSize({ width, height })
+    const cortados = () => page.locator('[data-modo]').evaluateAll((botoes) => botoes.filter((b) => {
+      const [r, faixa] = [b.getBoundingClientRect(), b.parentElement!.getBoundingClientRect()]
+      const nome = document.createRange()
+      nome.selectNodeContents(b)
+      const n = nome.getBoundingClientRect()
+      // inteiro na faixa e na janela, com o nome dentro do botao, e o ponto do meio e dele
+      return r.left < faixa.left - 0.5 || r.right > faixa.right + 0.5 || r.right > window.innerWidth || n.left < r.left - 0.5 || n.right > r.right + 0.5
+        || r.height < 24 || document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-modo]') !== b
+    }).map((b) => b.getAttribute('data-modo')))
+    await expect(page.locator('[data-modo]')).toHaveCount(6)
+    await expect.poll(cortados).toEqual([])
+    await page.locator('[data-modo="ensinar"]').click()
+    await expect(page.locator('[data-modo="ensinar"]')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('[data-modo]').first().locator('xpath=../following-sibling::*[1]')).toBeInViewport({ ratio: 1 }) // os layouts continuam a mao
+    await foto(page, `rdx-220-${width}x${height}-${idioma}`)
+  })
+}
+
 test('RDX-193: Estação estreita dentro de uma janela larga usa a arrumação de celular', async ({ page }) => {
   await abrir(page)
   await trocar(page)

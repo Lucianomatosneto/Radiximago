@@ -318,6 +318,8 @@ function PintorSegmentacaoImpl({
   const [confirmarApagar, setConfirmarApagar] = useState<number | null>(null)
   // RDX-156: a estrutura em todos os cortes. `inteira` = a que espera a confirmacao (chave)
   const [inteira, setInteira] = useState<string | null>(null)
+  /** RDX-217: o nome da estrutura sem tinta cuja linha escudo espera a confirmacao */
+  const [linhaPorApagar, setLinhaPorApagar] = useState<string | null>(null)
   /** nos quadros da Estacao, vale para os tres: pintar agora se perderia */
   const [mudandoInteira, setMudandoInteira] = useComum(comum, 'mudandoInteira', false)
   const [recadoInteira, setRecadoInteira] = useState('')
@@ -466,7 +468,7 @@ function PintorSegmentacaoImpl({
   const nomeEmUso = corteTc ? (nasceNoTraco ? escolhida?.nome : segs.find((s) => s.id === ativoId)?.nome) ?? null : null
   const escudo = useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome: nomeEmUso, largura: w, altura: h, comTelaParada })
   /** a linha muda com a pintura parada: um traco a caminho poderia ser recusado por ela */
-  async function comTelaParada(pedir: () => Promise<void>, reler: boolean): Promise<boolean> {
+  async function comTelaParada(pedir: () => Promise<void>, reler: boolean, de = nomeEmUso): Promise<boolean> {
     if (conflitos.length > 0 || mudandoInteira || quadro?.sementes3d?.gravando) { setAviso(conflitos.length > 0 ? t('pendente.escolha') : t('escudo.aguarde')); return false }
     setErro('')
     setGravandoEscudo(true)
@@ -480,7 +482,7 @@ function PintorSegmentacaoImpl({
       setErro((e as Error).message)
     } finally {
       // na falha tambem: a resposta pode ter se perdido depois de valer
-      if ((reler || !certo) && nomeEmUso) estruturaMudouInteira(nomeEmUso)
+      if ((reler || !certo) && de) estruturaMudouInteira(de)
       setMudandoInteira(false)
       setGravandoEscudo(false)
     }
@@ -1942,7 +1944,9 @@ function PintorSegmentacaoImpl({
   })
   const recuperarInteira = (g: EstruturaApagada) => mudarInteira(g.nome, async () => {
     // tambem na falha: a resposta pode ter se perdido depois de valer, e reler nao estraga nada
-    const feito = await recuperarApagada(curationId, g.lote, pessoal).finally(() => setRecuperada({ chave: chaveDaEstrutura(g.nome) }))
+    const avisar = (certo: boolean) => setRecuperada({ chave: chaveDaEstrutura(g.nome), certo })
+    const feito = await recuperarApagada(curationId, g.lote, pessoal).catch((e) => { avisar(false); throw e })
+    avisar(true)
     return t('inteira.recuperou', { nome: feito.nome, total: feito.cortes })
   })
   /** os tres quadros releem o exame, e a secao dela sai (ou volta) nos outros planos */
@@ -1956,6 +1960,11 @@ function PintorSegmentacaoImpl({
   // ---------------------------------------------------------------- tela
   const dentesOrdenados = [...dentesFicha, ...TODOS_OS_DENTES.filter((d) => !dentesFicha.includes(d))]
   const ativo = segs.find((s) => s.id === ativoId) ?? null
+  /** gravando, ou no meio de uma conta: nada muda ate acabar */
+  const telaOcupada = mudandoInteira || crescendo || propagando || !!quadro?.sementes3d?.gravando
+  /** RDX-217: so tem a linha escudo. A linha nao guarda o dente nem a cor: o dente vem do nome sugerido */
+  const soComLinha = planoTc ? escudo.escudos.filter((e) => !gruposTc.some((g) => g.chave === chaveDaEstrutura(e.nome))) : []
+  const denteDoNome = (nome: string) => TODOS_OS_DENTES.find((d) => chaveDaEstrutura(nomeSugerido('dente', d)) === chaveDaEstrutura(nome)) ?? null
   const listadas = segs.filter((s) => s.id !== POR_CRIAR)
   /** a troca de nome ficou em duvida, e a estrutura com o nome antigo nao esta mais no exame */
   const trocaSemLinha = renomeando?.erro && renomeando.duvida && !renomeando.salvando && conhecido && typeof renomeando.qual === 'string' && !gruposTc.some((g) => g.chave === renomeando.qual) ? renomeando : null
@@ -2488,8 +2497,8 @@ function PintorSegmentacaoImpl({
             nome={nomeEmUso}
             nomeDoPlano={(p) => t(`denteRapido.plano.${quadro?.mostra?.[p] ?? p}`)}
             corteAxial={planoTc === 'axial' ? corteNum ?? null : null}
-            parado={mudandoInteira || carregando || crescendo || propagando || !!quadro?.sementes3d?.gravando}
-            semPintura={escudo.escudos.filter((e) => chaveDaEstrutura(e.nome) !== chaveDaEstrutura(nomeEmUso) && !gruposTc.some((g) => g.chave === chaveDaEstrutura(e.nome)))}
+            parado={carregando || telaOcupada}
+            semDesenhar={telaOcupada}
             aoDesenhar={() => { const ligar = !escudo.desenhando; aoEscolherFerramenta?.(); escudo.setDesenhando(ligar) }}
             aoContornar={() => escudo.emVoltaDaPintura(ativo ? mascaras.current.get(ativo.id) : undefined)}
           />
@@ -2552,7 +2561,7 @@ function PintorSegmentacaoImpl({
           )}
         </section>
 
-        {planoTc && (gruposTc.length > 0 || conhecido) && (
+        {planoTc && (gruposTc.length > 0 || soComLinha.length > 0 || conhecido) && (
           <section className="space-y-1" aria-label={t('tres.estruturasTc')}>
             <h3 className="font-semibold text-ink">{t('tres.estruturasTc')}</h3>
             {gruposTc.length > 0 && <p className="text-[11px] leading-snug text-slate-500">{t('tres.estruturasTcDica')}</p>}
@@ -2641,6 +2650,47 @@ function PintorSegmentacaoImpl({
                           </button>
                           <button type="button" onClick={() => setInteira(null)} disabled={mudandoInteira} className="rounded px-2 py-0.5 hover:underline">{t('inteira.cancelar')}</button>
                         </div>
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+              {soComLinha.map(({ nome }) => {
+                const emUso = !!escolhida && chaveDaEstrutura(escolhida.nome) === chaveDaEstrutura(nome)
+                return (
+                  <li key={chaveDaEstrutura(nome)} data-so-com-linha className="flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-base-border px-1.5 py-1">
+                    <span className="h-3 w-3 shrink-0 rounded-full border border-slate-500" style={emUso ? { background: escolhida.cor } : undefined} aria-hidden="true" />
+                    <span className="min-w-0 grow shrink basis-40 leading-tight text-ink" title={nome}>
+                      <span className="block break-words">{nome}</span>
+                      <span className="block text-[11px] text-slate-500">{t('escudo.semTinta')}</span>
+                    </span>
+                    {!emUso && (
+                      <button
+                        type="button"
+                        onClick={() => criar({ nome, dente: denteDoNome(nome), cor: proximaCor(coresDoExame()) })}
+                        disabled={criando || carregando || !tam || mudandoInteira}
+                        className={`${chip(false)} !px-1.5 !py-0.5 disabled:opacity-40`}
+                        title={t(quadro ? 'quadros.escolherDica' : 'tres.continuarDica', { nome })}
+                        aria-label={t(quadro ? 'quadros.escolherDica' : 'tres.continuarDica', { nome })}
+                      >
+                        {t(quadro ? 'quadros.escolher' : 'tres.continuar')}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setLinhaPorApagar(linhaPorApagar === nome ? null : nome)}
+                      disabled={mudandoInteira}
+                      aria-expanded={linhaPorApagar === nome}
+                      title={t('escudo.apagarDe', { nome })}
+                      aria-label={t('escudo.apagarDe', { nome })}
+                      className="text-red-600 hover:text-red-500 disabled:opacity-50 dark:text-red-300"
+                    >
+                      🗑
+                    </button>
+                    {linhaPorApagar === nome && (
+                      <div role="group" aria-label={t('escudo.apagarDe', { nome })} className="flex w-full flex-wrap gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1.5 text-ink">
+                        <button type="button" onClick={() => { setLinhaPorApagar(null); void escudo.apagar(nome) }} disabled={mudandoInteira} className="rounded bg-red-600 px-2 py-0.5 font-semibold text-white disabled:opacity-50">{t('escudo.confirmarApagar')}</button>
+                        <button type="button" onClick={() => setLinhaPorApagar(null)} disabled={mudandoInteira} className="rounded px-2 py-0.5 hover:underline">{t('inteira.cancelar')}</button>
                       </div>
                     )}
                   </li>

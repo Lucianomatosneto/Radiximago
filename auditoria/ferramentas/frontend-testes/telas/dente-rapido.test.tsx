@@ -825,6 +825,56 @@ describe('Dente rápido nas telas', () => {
     expect(banco.find((l) => l.id === 900)?.mascara).toBe('m1,2,3')
   })
 
+  // RDX-219, teste do Luciano na v214: dizia "voltou ao que era antes", com a estrutura vazia
+  it('RDX-219: Ctrl+Z depois de "Trocar" diz onde está a pintura de antes; sem troca, a mensagem é a de sempre', async () => {
+    banco = [{ id: 900, nome: 'Dente 11', plano: 'axial', corte: 2, mascara: 'm1,2,3', atualizado_em: 'v0', pixels: 3 }]
+    abrir()
+    for (const v of seis()) await clicar(v)
+    fireEvent.click(await screen.findByRole('button', { name: 'Trocar a pintura' }))
+    await waitFor(() => expect(janela()).toBeTruthy())
+    fireEvent.click(botao('fechar 3D'))
+    // recalcular por cima do dente novo nao traz o antigo de volta
+    const { mesial } = b.marcas
+    await arrastar(mesial, { ...mesial, coluna: mesial.coluna + 5 })
+    await waitFor(() => expect(botao(/^Desfazer/).disabled).toBe(false))
+    await act(async () => { expect(dente.voltar()).toBe(true) })
+    await waitFor(() => expect(screen.getByText(/A pintura de antes está em “Estruturas apagadas”/)).toBeTruthy())
+    expect(noBanco()).toBe(0)
+    fireEvent.click(botao('Calcular o dente'))
+    await waitFor(() => expect(botao(/^Desfazer/).disabled).toBe(false))
+    await act(async () => { expect(dente.voltar()).toBe(true) })
+    await waitFor(() => expect(screen.getByText('“Dente 11” voltou ao que era antes.')).toBeTruthy())
+  }, 20_000)
+
+  // Revisao do PR 796
+  it('RDX-219: a troca não entrou, e a pessoa somou: desfazer não manda procurar nas apagadas', async () => {
+    banco = [{ id: 900, nome: 'Dente 11', plano: 'axial', corte: 2, mascara: 'm1,2,3', atualizado_em: 'v0', pixels: 3 }]
+    let falhas = 3
+    abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => (falhas-- > 0 ? { status: 503, corpo: { detail: 'Servidor ocupado.' } } : aceita(p) as { corpo: unknown }) } })
+    for (const v of seis()) await clicar(v)
+    fireEvent.click(await screen.findByRole('button', { name: 'Trocar a pintura' }))
+    await waitFor(() => expect(botao('Tentar de novo').disabled).toBe(false), { timeout: 15_000 })
+    const { mesial } = b.marcas
+    await arrastar(mesial, { ...mesial, coluna: mesial.coluna + 5 })
+    fireEvent.click(await screen.findByRole('button', { name: 'Somar' }))
+    await waitFor(() => expect(janela()).toBeTruthy())
+    fireEvent.click(botao('fechar 3D'))
+    await act(async () => { expect(dente.voltar()).toBe(true) })
+    await waitFor(() => expect(screen.getByText('“Dente 11” voltou ao que era antes.')).toBeTruthy())
+    expect(banco.find((l) => l.id === 900)?.mascara).toBe('m1,2,3')
+  }, 40_000)
+  it.each([[false, /A pintura de antes está em “Estruturas apagadas”/], [true, '“Dente 11” voltou ao que era antes.']])('RDX-219: depois da troca, recuperar das apagadas (deu certo: %s) muda o que o Ctrl+Z diz', async (certo, texto) => {
+    banco = [{ id: 900, nome: 'Dente 11', plano: 'axial', corte: 2, mascara: 'm1,2,3', atualizado_em: 'v0', pixels: 3 }]
+    abrir()
+    for (const v of seis()) await clicar(v)
+    fireEvent.click(await screen.findByRole('button', { name: 'Trocar a pintura' }))
+    await waitFor(() => expect(janela()).toBeTruthy())
+    fireEvent.click(botao('fechar 3D'))
+    await act(async () => { comum.mudar('recuperada', { chave: 'dente 11', certo }, null) })
+    await act(async () => { expect(dente.voltar()).toBe(true) })
+    await waitFor(() => expect(screen.getByText(texto)).toBeTruthy())
+  }, 20_000)
+
   // Revisao do PR 789: "Tentar de novo" somava, sem dizer
   it('"Trocar" com o servidor fora do ar: tentar de novo ainda troca, e um dente recalculado pergunta outra vez', async () => {
     banco = [{ id: 900, nome: 'Dente 11', plano: 'axial', corte: 2, mascara: 'm1,2,3', atualizado_em: 'v0', pixels: 3 }]
