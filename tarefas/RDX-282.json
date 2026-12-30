@@ -1,0 +1,27 @@
+{
+  "id": "RDX-282",
+  "titulo": "Curadoria: 'Salvo ha 20542 min', 'Otima' sem sugestao e 'dentes' na duvida",
+  "descricao": "Fotos do teste da v220. (1) ficha salva ha dias mostra minutos: usar horas e dias. (2) 'Otima' com o Tipo aceso vira duvida sem sugestao: sugerir Qualidade: Otima. (3) com Dentes aceso, a duvida mostra a palavra 'dentes' que a pessoa nao falou. (4) sugestoes do relatorio: mostrar numero da imagem e versao do sistema na Curadoria. (5) ao escolher Oclusal a ficha vira cartoes e esconde Salvar e Aprovar: conferir.",
+  "prioridade": "P3",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Cada item com teste; textos nos 4 idiomas."
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T20:02:33+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
