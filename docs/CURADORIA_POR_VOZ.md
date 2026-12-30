@@ -236,3 +236,29 @@ Para trocar o modelo (ex.: `base`, mais leve), altere `args: MODELO` no `docker-
 | Usabilidade | questionário SUS |
 
 Referências de apoio: Whisper (Radford et al., 2022, *Robust Speech Recognition via Large-Scale Weak Supervision*); DeCS/MeSH (BIREME/OPAS); princípio *human-in-the-loop*.
+
+## Dicas do reconhecimento: o que foi medido (30/12/2026, RDX-260)
+
+Cada fala curta vai ao Whisper com uma "dica": as palavras esperadas naquele item (`DICAS_ETAPA`, em
+`backend/app/modules/voz_router.py`). No teste da versão 218, "radiografia periapical do dente trinta e seis" saiu
+"Adiografia" e "Periapical. Dentino 36". A causa principal era a dica, que não tinha as palavras "radiografia" nem "dente".
+
+Medido com o modelo da instalação (small) e **voz sintética** (espeak-ng, três vozes), dica `curto`:
+
+| Dica | Frase do teste certa | Palavras certas em 17 outras frases | Dente errado em 24 falas de número |
+|---|---|---|---|
+| Antes | 0 de 6 | 41 de 90 | 1 |
+| Com "Radiografia periapical do dente 36" | 6 de 6 | 54 de 90 | não medido |
+| Com a frase sem número e "Dentes 36 e 37" | não medido | 54 de 90 | 3 |
+| Com dentes variados em algarismos | não medido | não medido | 8 |
+| **Em uso:** a frase sem número e os dentes por extenso | 5 de 6 | 52 de 90 | 0 |
+
+Na dica `tipo`: a frase do teste foi de 0 para 5 de 6, e as outras, de 31 para 46 de 90. A escolha troca dois pontos de
+acerto por não puxar o número do exemplo: dente errado preenchido é pior que uma dúvida.
+
+**Limites:** voz sintética erra muito mais que a de uma pessoa, sobretudo nos números, e os totais não valem como
+precisão do sistema; servem só para comparar as dicas entre si. Falta medir com vozes reais.
+
+Regras que acompanham: palavra parecida com "dente" antes de um número de dente vira dúvida com o botão "Dente 36";
+palavra parecida com "radiografia" é ignorada, em vez de sugerir tomografia. Nada parecido é preenchido sozinho.
+Ao despausar, o que foi dito durante a pausa é descartado.

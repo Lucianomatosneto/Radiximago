@@ -233,6 +233,10 @@ const PALAVRAS_VAZIAS = new Set([
   'presente', 'apresenta', 'mostra', 'observa', 'se', 'nota',
 ])
 
+/** "adiografia", "hagiografia": o reconhecimento errou "radiografia", que sozinha nao preenche nada (RDX-260) */
+const ehVazia = (n: string) =>
+  PALAVRAS_VAZIAS.has(n) || (semelhanca(n, 'radiografia') >= 0.8 && semelhanca(n, 'radiografia') > semelhanca(n, 'tomografia'))
+
 // ------------------------------------------------------------ numeros
 const UNIDADES: Record<string, number> = {
   zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9,
@@ -787,15 +791,32 @@ export function interpretar(
     anotar('achados_detalhe', `Outro: ${valor}`)
   }
 
+  // "dentino 36", "gente 36": palavra parecida com "dente" antes de um numero de dente.
+  // Vira duvida com o botao "Dente 36"; nunca preenche sozinha (RDX-260)
+  const sugerirDentes = (trecho: Token[]): Sugestao[] => {
+    for (let k = 0; k < trecho.length - 1; k++) {
+      if (!trecho[k].n.startsWith('dent') && semelhanca(trecho[k].n, 'dente') < 0.6) continue
+      const inicio = tokens.indexOf(trecho[k + 1])
+      const [novos] = lerDentes(inicio)
+      if (novos.length)
+        return [{
+          rotulo: `${novos.length > 1 ? 'Dentes' : 'Dente'} ${novos.join(', ')}`,
+          aplicar: (f) => ({ ...f, dentes: Array.from(new Set([...f.dentes, ...novos])).sort((a, b) => a - b) }),
+          campo: 'dentes',
+        }]
+    }
+    return []
+  }
+
   // pedacos nao entendidos: acumula tokens e fecha no proximo reconhecido
   let pendente: Token[] = []
   const fecharPendente = () => {
     const uteis = pendente.filter((t) => !t.pontuacao)
-    if (uteis.length && uteis.some((t) => !PALAVRAS_VAZIAS.has(t.n))) {
+    if (uteis.length && uteis.some((t) => !ehVazia(t.n))) {
       const original = texto.slice(pendente[0].inicio, pendente[pendente.length - 1].fim)
       const limpo = limparLivre(original)
       const n = uteis.map((t) => t.n).join(' ')
-      naoReconhecidos.push({ texto: limpo, sugestoes: sugerir(n) })
+      naoReconhecidos.push({ texto: limpo, sugestoes: [...sugerirDentes(pendente), ...sugerir(n)] })
     }
     pendente = []
   }

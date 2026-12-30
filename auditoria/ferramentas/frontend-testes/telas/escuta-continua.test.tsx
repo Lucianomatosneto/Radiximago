@@ -131,6 +131,45 @@ describe('abrir o microfone', () => {
   })
 })
 
+describe('pausa (RDX-260)', () => {
+  it('voltar ja falando: o que foi dito durante a pausa nao vai junto', async () => {
+    const { escuta, trechos } = nova()
+    await escuta.iniciar()
+    escuta.pausar(true)
+    falar(3000) // conversa com o microfone pausado
+    const daPausa = sala.gravadores.at(-1)
+    escuta.pausar(false)
+    expect(daPausa?.state).toBe('inactive')
+    expect(sala.gravadores.at(-1)).not.toBe(daPausa)
+    falar(400)
+    expect(trechos).toHaveLength(1)
+    escuta.parar()
+  })
+
+  it('pausar no meio de uma fala: ela e descartada e nao volta depois', async () => {
+    const { escuta, trechos, falando } = nova()
+    await escuta.iniciar()
+    falar(400, 0)
+    escuta.pausar(true)
+    vi.advanceTimersByTime(2000)
+    escuta.pausar(false)
+    vi.advanceTimersByTime(2000)
+    expect(falando).toEqual([true, false])
+    expect(trechos).toHaveLength(0)
+    escuta.parar()
+  })
+
+  it('repetir "despausar" sem estar pausada nao corta a fala em curso', async () => {
+    const { escuta, trechos } = nova()
+    await escuta.iniciar()
+    falar(300, 0)
+    escuta.pausar(false)
+    falar(300)
+    expect(trechos).toHaveLength(1)
+    escuta.parar()
+  })
+})
+
 describe('perceber as falas', () => {
   it('fala normal + pausa: avisa "falando" e entrega 1 trecho de audio; o volume vai para o medidor', async () => {
     const { escuta, trechos, falando, niveis } = nova()
