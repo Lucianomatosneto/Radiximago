@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "repetir o dente fecha a duvida; documento com os dois limites"
   ],
   "responsavel": "Rodada Radix 2026-12-30 12h",
-  "reservada_em": "2026-12-30T15:42:13+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-30T15:42:13+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T15:44:41+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_testes: PR 844; proxima acao: revisao separada"
     }
   ]
 }
