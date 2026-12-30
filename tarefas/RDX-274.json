@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "cada caso com teste; o aviso diz de qual imagem e"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 848,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T17:16:50+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_testes: PR 848; proxima acao: revisao separada"
+    },
+    {
+      "quando": "2026-12-30T17:16:52+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_revisao: pedida revisao separada"
     }
   ]
 }
