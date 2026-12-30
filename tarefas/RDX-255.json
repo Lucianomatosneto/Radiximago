@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "itens 1 e 2 com teste; item 3 corrigido ou mantido com justificativa"
@@ -22,6 +22,11 @@
       "quando": "2026-12-30T07:22:06+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T23:46:20+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: clara, com criterio"
     }
   ]
 }
