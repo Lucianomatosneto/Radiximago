@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Giro e salvar origem ou triagem ao mesmo tempo terminam os dois sem erro; teste automatico que falha sem a correcao"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 809,
-  "evidencias": [],
+  "evidencias": [
+    "PR 809: giro e triagem ao mesmo tempo, 500 antes e 200 nos dois depois; de 217 para 0 combinacoes que gravavam a auditoria antes do resto; revisao separada aprovada; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T00:39:40+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_revisao: Revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-30T01:23:19+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "concluida: Integrada; achados menores na RDX-246"
     }
   ]
 }
