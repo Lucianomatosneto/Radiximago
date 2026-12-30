@@ -1,0 +1,27 @@
+{
+  "id": "RDX-274",
+  "titulo": "Curadoria: aprovacao recusada depois de trocar de imagem mostra o motivo na ficha errada",
+  "descricao": "Da revisao do PR 845, anterior a ele: aprovar a 501 com o servidor lento, abrir a 502, e a recusa da 501 aparece na ficha da 502. Em aprovar(), concluirSugestao() e trocarModo() falta conferir a ficha antes de escrever o erro. A pessoa pode achar que a 501 foi aprovada. Junto: approve e enviar-sugestao sem limite de tempo prendem os botoes se o servidor nunca responder; e testar a trava do professor (concluindoRef).",
+  "prioridade": "P2",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "cada caso com teste; o aviso diz de qual imagem e"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T16:45:36+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
