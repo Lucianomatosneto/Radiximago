@@ -21,5 +21,28 @@
       "Menor: comentário do halo; cobertura das cores só trocadas."
     ],
     "quando": "2026-12-30T02:33:45+00:00"
+  },
+  {
+    "pr": 813,
+    "sha": "f81d54fcea37a0860605fbee7d1d74f6b9b14309",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 813)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Botão, etiqueta da voz e barra passam nos dois temas; banner e parecer da segunda opinião, de 1,1 a 3,5 na base, agora passam de 4,5.",
+      "arquitetura": "Usa o recurso dark: existente; não cria cor nem componente.",
+      "seguranca": "Só classes de cor, comentário de CSS e teste com dados inventados.",
+      "desempenho": "Nenhum cálculo novo; a repetição só gasta tempo quando a medição falha.",
+      "qualidade": "tsc sem erro; comentário corrigido; a regra da RDX-189 corresponde ao código integrado.",
+      "testes": "4 de 4 em 3 rodadas; na base os 4 falham, e a repetição não esconde o defeito. 1316 testes de tela passaram. A parte do GitHub ainda rodava.",
+      "regressoes": "No escuro os quadros não mudaram e os rótulos melhoraram; fotos olhadas nos dois temas."
+    },
+    "achados": [
+      "Conferir antes de integrar: a parte estacao-1 no GitHub precisa ficar verde.",
+      "Menor: o visto some em 1,8 s e pode não entrar na foto repetida.",
+      "Menor: selo revisada em 4,52; textos só trocados sem teste próprio.",
+      "Menor, fora do PR: botão roxo da barra superior com o mouse em cima."
+    ],
+    "quando": "2026-12-30T02:44:24+00:00"
   }
 ]
