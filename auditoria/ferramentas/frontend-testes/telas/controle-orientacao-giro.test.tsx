@@ -45,6 +45,21 @@ describe('giro ainda nao gravado', () => {
     expect(girou).toHaveBeenCalledWith(180, true)
   })
 
+  it('com uma pergunta aberta por cima, a tecla R nao gira a imagem de tras (RDX-261)', async () => {
+    montar()
+    const pergunta = document.createElement('div')
+    pergunta.setAttribute('role', 'alertdialog')
+    pergunta.setAttribute('aria-modal', 'true')
+    document.body.append(pergunta)
+    fireEvent.keyDown(window, { key: 'r' })
+    await passar(2000)
+    expect(pedidos).toHaveLength(0)
+    pergunta.remove()
+    fireEvent.keyDown(window, { key: 'r' })
+    await passar(2000)
+    expect(pedidos.map((p) => p.graus)).toEqual([90])
+  })
+
   it('o controle sai da tela antes da pausa: o giro e gravado assim mesmo, uma vez so', async () => {
     const { unmount } = montar()
     direita()

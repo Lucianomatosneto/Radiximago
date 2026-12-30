@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { janelaPorCima } from '../../lib/digitando'
 import { arcadaDosDentes, chaveSugestao, type Giro } from '../../lib/orientacao'
 
 /**
@@ -102,6 +103,7 @@ export default function ControleOrientacao({
     function aoTeclar(ev: KeyboardEvent) {
       if ((ev.key !== 'r' && ev.key !== 'R') || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return
       const alvo = ev.target as HTMLElement | null
+      if (janelaPorCima(null, true)) return // com uma pergunta aberta, a tecla nao e desta imagem
       if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return
       ev.preventDefault()
       girarRef.current(ev.shiftKey ? 270 : 90)
@@ -115,7 +117,7 @@ export default function ControleOrientacao({
       try { origemEsperada = new URL(quadro.src).origin } catch { return }
       if (ev.origin !== origemEsperada) return
       const dados = ev.data as { tipo?: unknown; sentido?: unknown } | null
-      if (dados && dados.tipo === 'radix-tecla-girar') girarRef.current(dados.sentido === 'anti' ? 270 : 90)
+      if (dados && dados.tipo === 'radix-tecla-girar' && !janelaPorCima(null, true)) girarRef.current(dados.sentido === 'anti' ? 270 : 90)
     }
     window.addEventListener('keydown', aoTeclar)
     window.addEventListener('message', aoReceber)
