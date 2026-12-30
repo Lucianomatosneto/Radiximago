@@ -1,0 +1,27 @@
+{
+  "id": "RDX-264",
+  "titulo": "Triagem em celular: a barra presa ocupa quase a tela",
+  "descricao": "Achado da revisao do PR 836: com imagens selecionadas, em 320 x 568 sobram 132 px para as imagens (281 antes do PR, quando os botoes saiam da tela). Ideia: em tela pequena, prender so a linha de Mover para, ou nao prender.",
+  "prioridade": "P4",
+  "categoria": "frontend",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "em 320 x 568, com imagens selecionadas, sobra pelo menos metade da altura para as imagens, com teste em navegador"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T10:52:21+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
