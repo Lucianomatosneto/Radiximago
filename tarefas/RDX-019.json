@@ -5,16 +5,16 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "mensagem propria no lugar do erro 500"
   ],
   "responsavel": "Conversa viva 2026-12-29",
-  "reservada_em": "2026-12-30T00:59:08+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 810,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -32,6 +32,11 @@
       "quando": "2026-12-30T00:59:08+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T01:02:15+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_testes: PR aberto"
     }
   ]
 }
