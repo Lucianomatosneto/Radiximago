@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "documentacao",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "uma fonte por tema"
@@ -14,9 +14,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 829,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "registrar a revisao e integrar",
   "historico": [
     {
       "quando": "2026-12-22T16:38:41+00:00",
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T07:38:51+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_testes: PR 829 aberto"
+    },
+    {
+      "quando": "2026-12-30T07:38:54+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "em_revisao: revisao separada pedida"
     }
   ]
 }
