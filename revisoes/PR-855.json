@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 855,
+    "sha": "0c04b270850f19ac0968bcd458a3dd3913b9ec9a",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 855)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Nada entrou em outra ficha; mas a fala com Aprovar aceso ainda pode se perder sem aviso.",
+      "arquitetura": "Segue o padrao existente; a conferencia por ficha ficou so em aplicarVoz.",
+      "seguranca": "So telas; nenhum acesso ou dado novo.",
+      "desempenho": "As falas da fila nao ocupam mais o servico.",
+      "qualidade": "Falta tratar as perguntas sem resposta na troca e na saida.",
+      "testes": "188 passam; 3 dos 4 novos falham na base; falta cobrir o achado 1.",
+      "regressoes": "Nenhuma encontrada."
+    },
+    "achados": [
+      "IMPEDE: a pergunta Usar esta fala some sem aviso quando a aprovacao conclui",
+      "Menor: Salvar e proximo campo falados nao conferem a ficha",
+      "Menor: dica ao servico de voz com Aprovar aceso; microfone pode abrir depois de o painel sair"
+    ],
+    "quando": "2026-12-30T21:15:23+00:00"
+  }
+]
