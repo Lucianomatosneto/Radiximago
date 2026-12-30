@@ -53,17 +53,18 @@ jobs:
               docker pull -q "$origem" || { echo "::error::$nome não baixou"; continue; }
               imagem=$origem
             fi
-            docker save "$imagem" -o imagem.tar
+            docker save "$imagem" -o imagem.tar || { echo "::error::$nome não foi gravada"; continue; }
             # sem rede e sem acesso ao Docker: a ferramenta só lê o arquivo. O detalhe vai para arquivo, e não para o registro
             docker run --rm --network none -v "$PWD:/trabalho" -w /trabalho \
               -e GRYPE_DB_CACHE_DIR=/trabalho/base -e GRYPE_DB_AUTO_UPDATE=false -e GRYPE_CHECK_FOR_APP_UPDATE=false \
               "$GRYPE" "docker-archive:imagem.tar" -q -o "json=json/$nome.json" -o "sarif=sarif/$nome.sarif" \
-              || echo "::error::$nome: a verificação falhou"
+              || { echo "::error::$nome: a verificação falhou"; sudo rm -f "json/$nome.json" "sarif/$nome.sarif"; }
             sudo rm -f imagem.tar
             docker image rm -f "$imagem" > /dev/null || true
             echo "::endgroup::"
           done < imagens.txt
           sudo chown -R "$USER" json sarif
+          # sem o relatório, o resumo reprova: é assim que uma falha acima aparece
           # cada imagem é uma categoria própria em Security
           python3 - <<'PY'
           import json, pathlib

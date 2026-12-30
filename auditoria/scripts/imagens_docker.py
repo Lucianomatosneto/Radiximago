@@ -3,7 +3,7 @@
   listar             uma linha por imagem: nome curto, tabulação, imagem ou pasta (se é montada aqui)
   resumir PASTA      tabela em markdown, a partir dos relatórios do Grype (PASTA/<nome curto>.json)
 
-A lista sai dos arquivos docker-compose: uma imagem nova entra sozinha na verificação.
+A lista sai dos três arquivos docker-compose da instalação: uma imagem nova neles entra sozinha.
 O repositório é público: o resumo só tem números. O nome de cada falha fica na aba Security do
 GitHub, que só quem pode gravar no repositório vê.
 """
@@ -58,11 +58,13 @@ def imagens(raiz: Path = RAIZ) -> dict[str, str]:
 
 def contar(relatorio: dict) -> dict[str, int]:
     """falhas críticas e altas, sem repetir a mesma falha em vários pacotes, e quantas já têm correção."""
+    # a mesma falha pode vir com gravidades diferentes, conforme a fonte: vale a maior
+    ordem = ("Unknown", "Negligible", "Low", "Medium", "High", "Critical")
     falhas: dict[str, tuple[str, bool]] = {}
     for achado in relatorio["matches"]:
         falha = achado["vulnerability"]
-        antes = falhas.get(falha["id"], ("", False))
-        falhas[falha["id"]] = (falha["severity"], antes[1] or falha.get("fix", {}).get("state") == "fixed")
+        antes = falhas.get(falha["id"], ("Unknown", False))
+        falhas[falha["id"]] = (max(antes[0], falha["severity"], key=ordem.index), antes[1] or falha.get("fix", {}).get("state") == "fixed")
     numeros = {}
     for gravidade in ("Critical", "High"):
         desta = [com_correcao for nivel, com_correcao in falhas.values() if nivel == gravidade]
@@ -87,7 +89,7 @@ def resumir(pasta: Path, esperadas: dict[str, str]) -> tuple[str, list[str]]:
         linhas.append(f"| {nome} | {n['Critical']} ({n['Critical_com_correcao']}) | {n['High']} ({n['High_com_correcao']}) | {n['total']} |")
     if not problemas and soma == 0:
         problemas.append("nenhuma falha em nenhuma imagem: conferir se a ferramenta funcionou")
-    linhas += ["", "O nome de cada falha está em Security, Code scanning (só para quem pode gravar no repositório)."]
+    linhas += ["", "A mesma falha pode contar duas vezes, se tiver dois códigos. O nome de cada uma está em Security, Code scanning (só para quem pode gravar no repositório)."]
     return "\n".join(linhas + [f"\n**Problema:** {p}" for p in problemas]), problemas
 
 

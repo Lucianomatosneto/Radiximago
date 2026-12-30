@@ -32,6 +32,12 @@ def test_a_mesma_falha_em_dois_pacotes_conta_uma_vez():
     assert n == {"Critical": 1, "Critical_com_correcao": 1, "High": 1, "High_com_correcao": 0, "total": 3}
 
 
+@pytest.mark.parametrize("ordem", [("Critical", "Low"), ("Low", "Critical")])
+def test_gravidades_diferentes_vale_a_maior(ordem):
+    n = contar({"matches": [achado("CVE-1", g) for g in ordem]})
+    assert n["Critical"] == 1 and n["total"] == 1
+
+
 def test_o_resumo_nao_traz_o_nome_da_falha(tmp_path):
     (tmp_path / "a.json").write_text(json.dumps({"matches": [achado("CVE-2026-1", "High")]}))
     texto, problemas = resumir(tmp_path, {"a": "a:1"})
