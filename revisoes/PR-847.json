@@ -22,5 +22,28 @@
       "Menor: na primeira publicacao o reinicio e a mao"
     ],
     "quando": "2026-12-30T17:01:21+00:00"
+  },
+  {
+    "pr": 847,
+    "sha": "86b6b65b3f3ed9205e7940bcc42d991b60642814",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 847)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Quatro pontos e o prazo de 14 dias atendidos; a correcao mexeu so em backup.sh e no teste.",
+      "arquitetura": "Quinto parametro opcional em manter_recentes; as outras chamadas seguem iguais.",
+      "seguranca": "A copia recem-feita nunca sai pela conta; tamanho desconhecido ou bem menor nao apaga as vencidas.",
+      "desempenho": "Um grep e um wc a mais por copia.",
+      "qualidade": "Erro de conta eliminado; o registro diz quantas o prazo apagou.",
+      "testes": "101 do servidor e 17 da tela passam; os 7 novos falham na versao anterior, e 14 falham com o backup.sh da base.",
+      "regressoes": "14 copias futuras, retencao 0, 1 e 14, nomes com espaco e falhas de stat, find e rm nao derrubam o script."
+    },
+    "achados": [
+      "Menor: se o rm falhar, o registro diz que apagou",
+      "Menor, ja existia: 10 copias -antes-da- futuras expulsam a da publicacao atual",
+      "Menor, ja existia: copias futuras seguram as vagas",
+      "Nao verificado: Docker e Alpine de verdade, PowerShell 5.1, suspensao real"
+    ],
+    "quando": "2026-12-30T17:13:12+00:00"
   }
 ]
