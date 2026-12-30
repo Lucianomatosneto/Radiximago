@@ -45,5 +45,27 @@
       "Não verificado: PowerShell 5.1, Docker Desktop, notebook."
     ],
     "quando": "2026-12-30T00:05:51+00:00"
+  },
+  {
+    "pr": 808,
+    "sha": "69f0c0b86479e2154c65c2a16f13d1936e0dd328",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 808)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Prova com Docker de verdade neste commit (trabalho 162907849003): retrato da produção igual depois de ligar e de apagar, e 16 testes de tela na cópia. Pintura, medida e três planos não foram conferidos em tela.",
+      "arquitetura": "Mudança pequena desde f1fa3690: a função Compose, a condição que sorteia senhas e os testes.",
+      "seguranca": "Ambiente do terminal idêntico antes e depois nas versões 7.4.6 e 7.5.0; apagar removeu só o que é radix-homologacao; nenhum segredo legível no registro público.",
+      "desempenho": "Nada muda no sistema; memória e disco do notebook avisados no guia e não medidos.",
+      "qualidade": "Variáveis tiradas e devolvidas pelo Env:, com o motivo escrito; .env sem senha é tratado como ausente.",
+      "testes": "31 passaram no 7.4.6 e 31 no 7.5.0; 7 quebras, todas pegas no 7.5.0. Corte repetido reconhecido no Orthanc real (0 enviados agora).",
+      "regressoes": "Só acrescenta arquivos; não altera docker-compose.yml, túnel, atualizar.ps1 nem o sistema."
+    },
+    "achados": [
+      "Menor: o defeito das variáveis só aparece com PowerShell 7.5 ou mais novo.",
+      "Limite aceito: queda entre o registro e o dono deixa um corte sem enviado por.",
+      "Não verificado: PowerShell 5.1, Docker Desktop e o notebook."
+    ],
+    "quando": "2026-12-30T00:15:35+00:00"
   }
 ]
