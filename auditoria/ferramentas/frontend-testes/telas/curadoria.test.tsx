@@ -383,6 +383,22 @@ describe('salvar e aprovar', () => {
     await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
     expect((screen.getByRole('button', { name: 'Próxima imagem' }) as HTMLButtonElement).disabled).toBe(true)
   })
+
+  it('"Imagem anterior" volta para a imagem aberta antes, e nao para uma ja aprovada (RDX-279)', async () => {
+    const usuario = userEvent.setup()
+    await abrirComFicha(rotasPadrao({ 'POST /curation/501/approve': { corpo: {} } }))
+    const anterior = () => screen.getByRole('button', { name: 'Imagem anterior' }) as HTMLButtonElement
+    await usuario.click(screen.getByRole('button', { name: 'Próxima imagem' }))
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    expect(anterior().disabled).toBe(false)
+    await usuario.click(anterior())
+    await waitFor(() => expect(screen.getByText('Imagem 1 de 2')).toBeTruthy())
+    await preencherObrigatorios(usuario)
+    await usuario.click(botao('✓ Aprovar'))
+    await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Aprovar mesmo assim' }))
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    expect(anterior().disabled).toBe(true)
+  })
 })
 
 // desde 23/11/2026 "Descartar" fica na linha do titulo (fora da ficha)

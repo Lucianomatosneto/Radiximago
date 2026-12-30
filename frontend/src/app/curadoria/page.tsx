@@ -190,6 +190,7 @@ export default function CuradoriaPage() {
   const [aguardandoRecorte, setAguardandoRecorte] = useState(0)
   const filaRef = useRef<ImagemPendente[]>([])
   const ordemInicialRef = useRef<ImagemPendente[]>([])
+  const concluidasRef = useRef(new Set<number>()) // imagens concluidas nesta visita
 
   const [carregandoFila, setCarregandoFila] = useState(false)
   const [erroFila, setErroFila] = useState('')
@@ -566,6 +567,7 @@ export default function CuradoriaPage() {
     const novaOrdem = opcoes?.append ? [...ordemInicialRef.current, ...itens] : itens
     filaRef.current = novaFila
     ordemInicialRef.current = novaOrdem
+    if (!opcoes?.append) concluidasRef.current.clear() // lista nova do servidor: so traz o que esta pendente
     setFila(novaFila)
     setOrdemInicial(novaOrdem)
     setTotalPendentes(total)
@@ -1111,16 +1113,15 @@ export default function CuradoriaPage() {
     }
   }
 
-  // Procura, a partir da posicao atual, o proximo/anterior item que ainda
-  // esteja pendente (ainda em `fila`) - itens ja abertos saem da fila
-  // assim que a ficha e criada, entao "Anterior" so alcanca algo se o
-  // usuario tiver pulado itens sem processa-los.
+  // Procura, a partir da posicao atual, a imagem vizinha que ainda se pode abrir: as da fila e as que ja foram abertas
+  // nesta visita. So ficam de fora as concluidas (aprovadas, descartadas, enviadas). Antes, abrir uma imagem ja a tirava
+  // do alcance do "Anterior" (RDX-279).
   function indiceDisponivel(direcao: 1 | -1): number | null {
     if (indiceAtual === null) return null // -1: a imagem aberta nao esta nesta fila (filtro trocado); a proxima e a 1a
     let i = indiceAtual + direcao
     while (i >= 0 && i < ordemInicialRef.current.length) {
       const alvo = ordemInicialRef.current[i]
-      if (filaRef.current.some((f) => f.orthanc_reference_id === alvo.orthanc_reference_id)) return i
+      if (!concluidasRef.current.has(alvo.orthanc_reference_id)) return i
       i += direcao
     }
     return null
@@ -1409,6 +1410,7 @@ export default function CuradoriaPage() {
         avisarErroDaFicha(fichaAtiva, numero, await extrairErro(resposta, t('ficha.erroSugestao')))
         return
       }
+      concluidasRef.current.add(fichaAtiva.orthancReferenceId)
       setAvisoSugestao(t(acao === 'enviar-sugestao' ? 'ficha.sugestaoEnviada' : 'ficha.sugestaoGuardada'))
       setTimeout(() => setAvisoSugestao(''), 5000)
       if (!aindaNa(fichaAtiva.curationId)) return
@@ -1449,6 +1451,7 @@ export default function CuradoriaPage() {
         avisarErroDaFicha(fichaAtiva, numero, await extrairErro(resposta, t('ficha.erroAprovar')))
         return
       }
+      concluidasRef.current.add(fichaAtiva.orthancReferenceId)
       if (!aindaNa(fichaAtiva.curationId)) return // a pessoa ja abriu outra
       editavelRef.current = false
       concluidaRef.current = true
@@ -1509,6 +1512,7 @@ export default function CuradoriaPage() {
         avisarNoMotivo(await extrairErro(resposta, t('modalMotivo.erroConcluirAcao')))
         return
       }
+      concluidasRef.current.add(fichaAtiva.orthancReferenceId)
       if (!aindaNa(fichaAtiva.curationId)) return
       setModalMotivo(null)
       setMotivoTexto('')
