@@ -1,0 +1,27 @@
+{
+  "id": "RDX-279",
+  "titulo": "Pacote do teste da v220: ditado, espera da transcricao, setas e primeiro clique",
+  "descricao": "Teste da v220 com voz do Luciano (30/12); relatorio no Projeto: claude/auditoria/RELATORIO_teste_v220_2026-12-30.md. Pedido dele: as 6 falhas num pacote so, facil de reverter.  (1) 'radiografia periapical' vira termo: a frase inteira pode ser sinonimo do termo (o Lembrar grava sinonimos) e vence por ser mais longa; (2) transcricao de 7 a 125 s sem aviso na tela; (3) fala antiga entra na ficha com o microfone religado; (4) Imagem anterior desligada depois de avancar; (5) o primeiro clique so acende o item; (6) 'Ocluso' sugere Dente incluso antes de Tipo: Oclusal.",
+  "prioridade": "P1",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "cada uma das 6 falhas com teste que falha sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T19:35:10+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
