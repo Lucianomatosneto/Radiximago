@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "backup",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "os quatro pontos corrigidos com teste ou justificados"
@@ -16,12 +16,17 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "ramo novo a partir de redesign-ui; nada comecado",
   "historico": [
     {
       "quando": "2026-12-30T09:58:11+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T10:55:18+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "planejada: Acrescentar: copias diarias saem so por quantidade; com o notebook desligado por dias, passam dos 14 dias que a Politica de Privacidade promete (revisao do PR 835). Conferir tambem o find -delete no BusyBox do Alpine"
     }
   ]
 }
