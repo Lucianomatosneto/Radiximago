@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 810,
+    "sha": "5c9ba5b4436c025f326fc40087fc6949eb32ba66",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 810)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Traço oficial, pessoal e lote de 5 cortes com a ficha apagada no meio: 404 com o motivo; o mesmo em achado, erro técnico, anexo e anotação.",
+      "arquitetura": "Segue o tratador que já existe em main.py; as 15 ligações para a ficha no banco têm os nomes que o código espera.",
+      "seguranca": "O texto novo só sai depois da permissão nas rotas de pintura; outro IntegrityError continuou 500 e registrado na auditoria.",
+      "desempenho": "Sem custo no caminho normal; nenhuma conexão presa depois do erro.",
+      "qualidade": "Condição exige código, INSERT e a ligação certa; conferido com 1, 3 e 1500 linhas. A docstring promete mais do que cobre.",
+      "testes": "Sem o tratador, os 2 testes do traço falham com o erro 500; 1348 testes ligados ao tema passaram. Suíte completa não terminou aqui.",
+      "regressoes": "Rotas que já tratam o erro não mudam; na tela, o 404 não é repetido, guarda o desenho e mostra o motivo (sonda em vitest)."
+    },
+    "achados": [
+      "Menor: Salvar a ficha e pedir segunda opinião ainda dão 500 na mesma corrida.",
+      "Menor: anexo órfão no disco quando a ficha foi solta.",
+      "Menor: falta teste por HTTP de outro erro do banco continuar 500.",
+      "Menor: depois do 404, a pessoa precisa refazer o traço na ficha nova."
+    ],
+    "quando": "2026-12-30T01:23:33+00:00"
+  }
+]
