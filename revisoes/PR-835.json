@@ -21,5 +21,30 @@
       "Baixa: volta interrompida antes da troca apaga o aviso de tentativa nao terminada"
     ],
     "quando": "2026-12-30T10:11:38+00:00"
+  },
+  {
+    "pr": 835,
+    "sha": "d8133a79ffe6c2342eab3febd955feabac1b95d6",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 835)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os quatro itens atendidos; copia de publicacao com 13,5 dias ou mais sai na rodada seguinte; versao do meio com o banco mudo para antes de mudar.",
+      "arquitetura": "Comandos que o backup.sh ja usava e uma comparacao de numeros de versao; nada duplicado.",
+      "seguranca": "As copias de publicacao respeitam os 14 dias da politica em uso normal.",
+      "desempenho": "No maximo 24 copias do banco em disco depois de cada rodada.",
+      "qualidade": "So ASCII; a parada explica o motivo e as saidas.",
+      "testes": "48 passam; com os scripts da versao anterior falham os 4 casos que provam a mudanca.",
+      "regressoes": "Reproducoes anteriores repetidas e 7 combinacoes de versao com o banco mudo; a limpeza por idade nunca deixa a pasta sem copia."
+    },
+    "achados": [
+      "Baixa: prazo pode passar com o notebook desligado ou o banco sem copiar; as diarias ja tinham o mesmo limite",
+      "Baixa: prazo sem folga de minutos",
+      "Baixa: limpeza por idade falha em silencio",
+      "Baixa: relogio adiantado apaga as copias de publicacao de uma vez",
+      "Baixa: limite conhecido do livro com duas falhas seguidas",
+      "Nao executado: PowerShell 5.1, find do BusyBox do Alpine, Docker e banco reais"
+    ],
+    "quando": "2026-12-30T10:18:27+00:00"
   }
 ]
