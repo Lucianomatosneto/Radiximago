@@ -297,7 +297,7 @@ export default function LoginPage() {
               (pode quebrar). Simbolo GLOSSY em vetor (tres camadas, sem planeta/
               espermatozoide, com brilho/reflexos - efeito glossy, sem emenda). */}
           <div className="flex flex-col items-start">
-            <h1 className="flex items-center gap-4">
+            <h1 className="flex items-center gap-3 min-[400px]:gap-4">
               <Image
                 src="/assets/simbolo-radix-glossy.svg"
                 alt=""
@@ -305,11 +305,11 @@ export default function LoginPage() {
                 width={512}
                 height={512}
                 priority
-                className="h-[160px] w-[160px] shrink-0 drop-shadow-[0_0_26px_rgba(45,212,191,0.45)] sm:h-[196px] sm:w-[196px]"
+                className="h-[120px] w-[120px] shrink-0 min-[400px]:h-[160px] min-[400px]:w-[160px] drop-shadow-[0_0_26px_rgba(45,212,191,0.45)] sm:h-[196px] sm:w-[196px]"
               />
               {/* degrade animado (branco -> verde-agua -> turquesa -> azul claro);
                   sem text-shadow, que apareceria por dentro do texto transparente */}
-              <span className="titulo-login-animado block text-[44px] font-extrabold leading-none tracking-wide sm:text-[54px]">
+              <span className="titulo-login-animado block text-[36px] min-[400px]:text-[44px] font-extrabold leading-none tracking-wide sm:text-[54px]">
                 RADIX IMAGO
               </span>
             </h1>

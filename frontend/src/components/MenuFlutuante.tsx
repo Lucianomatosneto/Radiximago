@@ -17,8 +17,14 @@
 // - ESC fecha SO o menu (com `aoFechar`). A tecla e pega antes de chegar a
 //   pagina, senao o visualizador e a galeria, que tambem fecham com Esc,
 //   fechavam junto. O foco volta ao botao que abriu o menu.
-import { useEffect, useLayoutEffect, useState, type ReactNode, type RefObject } from 'react'
+//
+// 30/12/2026 (RDX-201): o menu nao passa do fim da tela. Em celular deitado, faltava
+// altura e as opcoes de baixo sumiam. Se nao couber no lado pedido, ele sobe (ou desce)
+// ate caber; se for mais alto que a tela, rola por dentro.
+import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+
+const FOLGA = 8 // entre o menu e o botao, e entre o menu e a borda da tela
 
 interface Posicao {
   right: number
@@ -51,6 +57,11 @@ export default function MenuFlutuante({
 }) {
   const [pos, setPos] = useState<Posicao | null>(null)
   const [alvo, setAlvo] = useState<HTMLElement | null>(null)
+  const [menu, setMenu] = useState<HTMLDivElement | null>(null)
+  const guardarMenu = useCallback((el: HTMLDivElement | null) => {
+    setMenu(el)
+    if (menuRef) menuRef.current = el
+  }, [menuRef])
 
   // onde pendurar: dentro do elemento em tela cheia, se houver; senao no fim da pagina
   useLayoutEffect(() => {
@@ -80,26 +91,37 @@ export default function MenuFlutuante({
     function medir() {
       const r = ancora.current?.getBoundingClientRect()
       if (!r) return
-      const right = Math.max(8, window.innerWidth - r.right)
-      setPos(paraBaixo ? { right, top: r.bottom + 8 } : { right, bottom: window.innerHeight - r.top + 8 })
+      // o quanto o menu pode se afastar de uma borda da tela sem sair pela outra
+      const caber = (afastado: number, tela: number, tamanho = 0) => Math.max(FOLGA, Math.min(afastado, tela - tamanho - FOLGA))
+      const right = caber(window.innerWidth - r.right, window.innerWidth, menu?.offsetWidth)
+      const longe = caber((paraBaixo ? r.bottom : window.innerHeight - r.top) + FOLGA, window.innerHeight, menu?.offsetHeight)
+      setPos((atual) => {
+        const antes = paraBaixo ? atual?.top : atual?.bottom
+        if (atual && atual.right === right && antes === longe) return atual
+        return paraBaixo ? { right, top: longe } : { right, bottom: longe }
+      })
     }
     medir()
+    // o conteudo muda de tamanho com o menu aberto (lista de pessoas, aviso de erro)
+    const observador = menu ? new ResizeObserver(medir) : null
+    if (menu) observador?.observe(menu)
     window.addEventListener('resize', medir)
     window.addEventListener('scroll', medir, true)
     return () => {
+      observador?.disconnect()
       window.removeEventListener('resize', medir)
       window.removeEventListener('scroll', medir, true)
     }
-  }, [ancora, paraBaixo])
+  }, [ancora, paraBaixo, menu])
 
   if (!pos || !alvo) return null
   return createPortal(
     <div
-      ref={menuRef}
+      ref={guardarMenu}
       role={role}
       aria-label={ariaLabel}
       style={{ position: 'fixed', right: pos.right, top: pos.top, bottom: pos.bottom }}
-      className={`z-[300] max-w-[calc(100vw-1rem)] rounded-xl border border-base-border bg-base-surface text-left shadow-2xl ${className}`}
+      className={`z-[300] max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-base-border bg-base-surface text-left shadow-2xl ${className}`}
     >
       {children}
     </div>,
