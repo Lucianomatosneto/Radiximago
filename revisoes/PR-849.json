@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 849,
+    "sha": "330ca9f67b2bf0111c401df5d8575751d5db83d9",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 849)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "A troca conjunta atende a intencao, mas Salvar, Aprovar ou giro que falha durante a abertura some sem aviso.",
+      "arquitetura": "pedirViewerUrl separado de mostrarViewer e contador contra resposta atrasada; nada novo do OHIF.",
+      "seguranca": "So tela, textos e documento; o servidor continua conferindo ao soltar.",
+      "desempenho": "Endereco da imagem segue em paralelo; espera nova limitada a 30 s por gravacao.",
+      "qualidade": "carregarFichaCompleta ignora o resultado da gravacao que espera.",
+      "testes": "156 passam; 7 falham com a tela anterior; o teste antigo do Salvar foi reescrito e escondeu a regressao.",
+      "regressoes": "Regrediram o aviso de Salvar recusado e o de giro recusado."
+    },
+    "achados": [
+      "IMPEDE: Salvar ou Aprovar que falha durante a abertura some, e a ficha nunca salva e solta",
+      "IMPEDE: giro que falha durante a abertura some",
+      "Menor: Salvar atras de um giro sai depois do soltar",
+      "Menor: visor reaproveitado entre imagens",
+      "Ja existia, grave: Desfazer do marcador na 502 grava as marcacoes da 501 na 502"
+    ],
+    "quando": "2026-12-30T18:01:06+00:00"
+  }
+]
