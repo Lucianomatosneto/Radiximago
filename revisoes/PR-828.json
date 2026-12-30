@@ -25,5 +25,28 @@
       "Observacao: confirmacoes simultaneas geram uma conta so, mas com erro 500"
     ],
     "quando": "2026-12-30T07:08:29+00:00"
+  },
+  {
+    "pr": 828,
+    "sha": "81234b81bceb6588bd1f83c825cc675ec0fa1883",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 828)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Entrada, cadastro e redefinicao tratam as duas grafias como a mesma conta, com teste em cada uma. A grafia exata sempre acha a conta antiga. Falha do banco na auditoria e limite por destinatario conferidos.",
+      "arquitetura": "Gravacao, busca e limite usam as mesmas minusculas, as do Python. Busca num so lugar. Sem migracao nem dependencia nova.",
+      "seguranca": "Refeito o contorno com letra especial: 12 pedidos de 12 enderecos, 5 e-mails. Com o limite de cadastros esgotado por terceiros, a dona pede a redefinicao e recebe o link. Avisos vao ao endereco gravado.",
+      "desempenho": "lower(email) sem indice funcional; por leitura, irrelevante com poucos usuarios. Nao medido com volume.",
+      "qualidade": "Endereco que passa de 150 caracteres em minusculas recebe 422 nos dois cadastros. Comentarios explicam as escolhas.",
+      "testes": "20 testes do arquivo passam. Desfeitas 8 partes, uma por vez, todas fizeram testes falhar.",
+      "regressoes": "145 testes de servidor ligados ao tema passaram. Telas iguais as de 3ef4acd5, onde 85 testes de tela e o tsc passaram."
+    },
+    "achados": [
+      "Baixa: cadastro de instituicao nao reconhece conta antiga gravada com I turco maiusculo",
+      "Observacao: falha do servidor de e-mail gasta o limite (risco escrito em REGRAS_DE_NEGOCIO.md)",
+      "Observacao, anterior ao PR: confirmacoes simultaneas geram uma conta so, mas quem perde recebe 500",
+      "Nao executado: suites completas, tempo de resposta, navegador real, scripts de terminal"
+    ],
+    "quando": "2026-12-30T07:12:43+00:00"
   }
 ]
