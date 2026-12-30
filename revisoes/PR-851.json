@@ -21,5 +21,27 @@
       "Mensagem errada quando so havia uma estrutura apagada recuperavel; quem so abriu a imagem impedia desistir; botao aparecia em ficha reaberta; recusa com mudanca pendente nao guardava a mudanca"
     ],
     "quando": "2026-12-30T19:07:59+00:00"
+  },
+  {
+    "pr": 851,
+    "sha": "a5a788f6c4bf9895a8357e0d13d52d5775bb49b7",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 851)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os 7 achados anteriores resolvidos; mas a Triagem, fora do escopo, quebrou.",
+      "arquitetura": "desistir.py e janelaPorCima bons; o import de consultas para ficha mudou a ordem das rotas.",
+      "seguranca": "401, 403, 404 e 409 conferidos no servidor; auditoria sem conteudo.",
+      "desempenho": "4 consultas a mais so para o dono; ate 3 s de espera com a ficha ocupada, sem segurar trava.",
+      "qualidade": "Mensagens claras; a dependencia da ordem de import nao estava escrita.",
+      "testes": "61 no servidor e 191 na tela passam nos arquivos pedidos; 12 testes existentes da triagem falham.",
+      "regressoes": "POST /curation/triagem respondia 422; nenhuma outra rota encoberta."
+    },
+    "achados": [
+      "IMPEDE: POST /curation/triagem responde 422, porque o import novo mudou a ordem das rotas",
+      "Menor: pode_desistir so e calculado ao abrir a ficha",
+      "Menor: sem o botao, a tela nao diz por que"
+    ],
+    "quando": "2026-12-30T19:27:33+00:00"
   }
 ]
