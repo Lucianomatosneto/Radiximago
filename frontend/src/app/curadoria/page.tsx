@@ -405,6 +405,8 @@ export default function CuradoriaPage() {
   const [erroFormulario, setErroFormulario] = useState('')
 
   const [modalMotivo, setModalMotivo] = useState<'descartar' | 'segunda_opiniao' | null>(null)
+  const janelaMotivoRef = useRef(false)
+  janelaMotivoRef.current = modalMotivo !== null
   const [motivoTexto, setMotivoTexto] = useState('')
   const [enviandoMotivo, setEnviandoMotivo] = useState(false)
   const [erroMotivo, setErroMotivo] = useState('')
@@ -938,6 +940,7 @@ export default function CuradoriaPage() {
     setErroFormulario('') // o aviso era da ficha que saiu
     const erroDeQuemSai = erroDeQuemSaiRef.current
     erroDeQuemSaiRef.current = null
+    fecharJanelasDaFicha()
     setFichaAtiva({ curationId: ficha.id, orthancReferenceId })
     // item 5: ficha ja salva antes (rascunho) fica reservada; ficha recem-aberta
     // (salvo_em vazio) e solta se o curador sair sem salvar. Escrevo os refs de
@@ -1137,6 +1140,7 @@ export default function CuradoriaPage() {
     fichaSalvaRef.current = false
     setFichaSalva(false)
     setErroFormulario('')
+    fecharJanelasDaFicha()
     setFichaAtiva(null)
     setViewerInfo(null)
     setForm(FORM_VAZIO)
@@ -1204,7 +1208,7 @@ export default function CuradoriaPage() {
     const janela = t('ficha.erroDeOutraImagem', { numero, motivo })
     if (!aindaNa(ficha.curationId)) return window.alert(janela)
     setErroFormulario(motivo)
-    if (abrindoRef.current) erroDeQuemSaiRef.current = janela // a outra ja esta abrindo, e apagaria este aviso
+    if (abrindoRef.current) erroDeQuemSaiRef.current = [erroDeQuemSaiRef.current, janela].filter(Boolean).join('\n\n') // a outra ja esta abrindo, e apagaria este aviso
   }
   const aindaNa = (curationId: number) => fichaAtivaRef.current?.curationId === curationId
 
@@ -1395,7 +1399,11 @@ export default function CuradoriaPage() {
 
     const numero = posicaoNaFila(fichaAtiva)
     // "Cancelar" e ir para outra imagem nao cancela o pedido: a janela que estiver aberta depois e da outra ficha
-    const avisarNoMotivo = (motivo: string) => (aindaNa(fichaAtiva.curationId) ? setErroMotivo(motivo) : avisarErroDaFicha(fichaAtiva, numero, motivo))
+    const avisarNoMotivo = (texto: string) => {
+      const janelaAinda = janelaMotivoRef.current && !abrindoRef.current && aindaNa(fichaAtiva.curationId)
+      if (janelaAinda) setErroMotivo(texto)
+      else avisarErroDaFicha(fichaAtiva, numero, texto)
+    }
     setEnviandoMotivo(true)
     setErroMotivo('')
     const caminho = modalMotivo === 'descartar' ? 'discard' : 'request-review'
@@ -1442,6 +1450,15 @@ export default function CuradoriaPage() {
     } finally {
       setEnviandoMotivo(false)
     }
+  }
+
+  /** as janelas "Descartar", "Segunda opiniao" e "Aprovar mesmo assim" sao da ficha que saiu: abertas sobre a outra,
+   * o Confirmar valeria para ela, com o motivo escrito para a anterior */
+  function fecharJanelasDaFicha() {
+    setModalMotivo(null)
+    setMotivoTexto('')
+    setErroMotivo('')
+    setConferenciaAberta(false)
   }
 
   function abrirModalMotivo(tipo: 'descartar' | 'segunda_opiniao') {

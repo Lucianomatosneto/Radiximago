@@ -503,6 +503,60 @@ describe('erro que chega depois de trocar de imagem', () => {
     expect(aviso).toBe('Sobre a imagem 1: Descarte recusado. Abra essa imagem de novo e confira.')
   })
 
+  it('descarte recusado enquanto a outra imagem ainda abre', async () => {
+    const { aviso } = await sairNoMeio('/501/discard', { 'POST /curation/501/discard': { status: 403, corpo: { detail: 'Descarte recusado.' } } }, descartar, 1200)
+    expect(aviso).toBe('Sobre a imagem 1: Descarte recusado. Abra essa imagem de novo e confira.')
+  })
+
+  it('descarte recusado depois de cancelar, sem sair da imagem: o motivo aparece na ficha', async () => {
+    await abrirComFicha(rotasPadrao({ 'POST /curation/501/discard': { status: 403, corpo: { detail: 'Descarte recusado.' } } }))
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (u.endsWith('/discard')) await esperar(200); return direto(u, i) }))
+    await descartar()
+    expect((await within(ficha_()).findByRole('alert')).textContent).toBe('Descarte recusado.')
+  })
+
+  it.each([[true], [false]])('janela de motivo da 501 (confirmada: %s) nao fica aberta sobre a 502', async (confirmar) => {
+    const servidor = await abrirComFicha(rotasPadrao({ 'POST /curation/501/discard': { corpo: {} }, 'POST /curation/502/discard': { corpo: {} } }))
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (u.endsWith('/curation/302')) await esperar(600); if (u.endsWith('/discard')) await esperar(1000); return direto(u, i) }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Descartar' })[0])
+    const janela = await screen.findByRole('dialog')
+    fireEvent.change(within(janela).getByRole('textbox'), { target: { value: 'Da 501.' } })
+    if (confirmar) fireEvent.click(within(janela).getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy(), { timeout: 3000 })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await esperar(1200)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(servidor.alteracoes().filter((x) => x.caminho.endsWith('/discard')).map((x) => x.caminho)).toEqual(confirmar ? ['/curation/501/discard'] : [])
+    expect(screen.getByText('Imagem 2 de 2')).toBeTruthy()
+  })
+
+  it('"Aprovar mesmo assim" da 501 nao fica aberto sobre a 502', async () => {
+    await abrirComFicha(rotasPadrao())
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (u.endsWith('/curation/302')) await esperar(500); return direto(u, i) }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    fireEvent.click(botao(/aprovar/i))
+    expect(screen.getByRole('button', { name: 'Aprovar mesmo assim' })).toBeTruthy()
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy(), { timeout: 3000 })
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Aprovar mesmo assim' })).toBeNull())
+  })
+
+  it('duas recusas durante a abertura: a janela diz as duas', async () => {
+    const avisar = vi.fn()
+    vi.stubGlobal('alert', avisar)
+    await abrirComFicha(rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, PRONTA) }, 'POST /curation/501/approve': { status: 409, corpo: { detail: 'Aprovação recusada.' } }, 'POST /curation/501/discard': { status: 403, corpo: { detail: 'Descarte recusado.' } } }))
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (u.endsWith('/curation/302')) await esperar(1500); if (/approve|discard/.test(u)) await esperar(500); return direto(u, i) }))
+    aprovar()
+    await descartar()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    await waitFor(() => expect(avisar).toHaveBeenCalledTimes(1), { timeout: 4000 })
+    expect(avisar.mock.calls[0][0]).toMatch(/recusad[ao]\.[^]*recusad[ao]\./)
+  })
+
   it('descarte da 501 que termina com a janela da 502 aberta: a janela e o motivo da 502 ficam', async () => {
     await abrirComFicha(rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, PRONTA) }, 'POST /curation/501/discard': { corpo: {} } }))
     const direto = globalThis.fetch
