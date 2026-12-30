@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 847,
+    "sha": "1f6a0404a86cfa2b60dc538b9b2b1766f76b4ec9",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 847)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Quatro pontos e o prazo de 14 dias feitos, mas o prazo trouxe a falha do achado 1.",
+      "arquitetura": "apagar_vencidas ao lado de manter_recentes; AtualizarCopias unica para os tres finais.",
+      "seguranca": "Sem acesso novo; com o relogio atrasado o servico de copias para.",
+      "desempenho": "Um stat e um find por copia; reinicio so quando os scripts mudam.",
+      "qualidade": "stat sem tratar falha dentro da conta encerra o shell.",
+      "testes": "94 e 17 passam; com a base falham 17 e 1; falta a copia nova apagada pela retencao.",
+      "regressoes": "Com 14 copias de data futura a base continua viva, e a versao nova sai com codigo 2."
+    },
+    "achados": [
+      "IMPEDE: backup.sh morre quando a retencao apaga a copia recem-feita ou o stat falha",
+      "Menor: relogio adiantado apaga as antigas sem dizer",
+      "Menor: a protecao so percebe perda acima da metade",
+      "Menor: o find entra em subpastas",
+      "Menor: na primeira publicacao o reinicio e a mao"
+    ],
+    "quando": "2026-12-30T17:01:21+00:00"
+  }
+]
