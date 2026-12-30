@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 831,
+    "sha": "35c8aa069359bc438bbc442c3b06d2022544d577",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 831)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os quatro arquivos da tarefa usam o dia do Brasil ou o do navegador; restam dois calculos em UTC fora do PR.",
+      "arquitetura": "Um auxiliar no servidor e um na tela, sem dependencia nova.",
+      "seguranca": "Diff lido inteiro: permissao, cifragem, auditoria e prazos nao mudam.",
+      "desempenho": "Fuso carregado uma vez; sem consulta nova.",
+      "qualidade": "Curto e claro; sem a lista de fusos cai em -03:00, executado.",
+      "testes": "Desfeita a mudanca em cada modulo: dados_paciente_router.py nao derruba nenhum teste.",
+      "regressoes": "91 testes ligados passaram em UTC; nada ordena serie pela data."
+    },
+    "achados": [
+      "Media, impede: rota de idade e nascimento sem teste que falhe sem a correcao",
+      "Media, anterior: filtro de data em Imagens recebidas usa UTC",
+      "Baixa, anterior: mes das estatisticas do curador vira em UTC",
+      "Baixa: varredura do codigo incompleta e com falso alarme",
+      "Baixa: segunda opiniao sem teste do comportamento"
+    ],
+    "quando": "2026-12-30T08:25:32+00:00"
+  }
+]
