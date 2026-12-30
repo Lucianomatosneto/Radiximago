@@ -4336,6 +4336,8 @@
     "aprovarTexto": "L’institution devient active et {admin} devient son administrateur, avec accès uniquement aux personnes de l’institution.",
     "aprovada": "{nome} approuvée.",
     "recusada": "Inscription refusée.",
+    "aprovadaSemAviso": "{nome} approuvée, mais l’e-mail d’avis n’est pas parti. Prévenez l’administrateur de l’établissement autrement.",
+    "recusadaSemAviso": "Inscription refusée, mais l’e-mail d’avis n’est pas parti. Prévenez la personne autrement.",
     "instituicao": "Institution",
     "situacao": "Situation",
     "situacoes": {

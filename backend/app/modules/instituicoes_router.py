@@ -53,6 +53,7 @@ from app.modules.instituicoes import (
     TipoInstituicao,
     instituicao_ativa_do_gestor,
 )
+from app.modules.tentar_email import tentar_email
 from app.modules.users import User, UserRole, perfil_texto
 
 logger = logging.getLogger(__name__)
@@ -246,11 +247,10 @@ class AprovarInstituicao(BaseModel):
     sigla: Optional[str] = Field(None, max_length=30)
 
 
-def _avisar(email: str, assunto: str, corpo: str) -> None:
-    try:
-        enviar_email(email, assunto, corpo)
-    except Exception as erro:  # o aviso e cortesia; a decisao ja esta gravada
-        logger.warning("Aviso por e-mail nao enviado (%s).", type(erro).__name__)
+def _avisar(db: Session, usuario_id: int, pedido_id: int, email: str, assunto: str, corpo: str) -> bool:
+    """O aviso e cortesia: a decisao ja esta gravada. Devolve se saiu, para a tela dizer."""
+    return tentar_email(db, lambda: enviar_email(email, assunto, corpo), "Aviso da decisão sobre a instituição",
+                        usuario_id, "pedido_instituicao", pedido_id)
 
 
 @router.post("/pedidos/{pedido_id}/aprovar")
@@ -293,12 +293,13 @@ def aprovar_pedido(
              f"Pedido #{pedido.id} aprovado; instituição #{inst.id} ativa; 1º administrador da instituição: conta #{admin.id}"
              + (f" ({'; '.join(ajustes)})" if ajustes else "") + ".")
     db.commit()
-    _avisar(admin.email, "Instituição aprovada - Rádix Imago", f"""
+    ids = {"instituicao_id": inst.id, "administrador_id": admin.id}
+    aviso_enviado = _avisar(db, usuario.id, pedido.id, admin.email, "Instituição aprovada - Rádix Imago", f"""
         <p>Olá, {escape(admin.nome)}.</p>
         <p>A instituição <strong>{escape(inst.nome)}</strong> foi aprovada no Rádix Imago e você é o administrador dela.</p>
         <p>Entre com o e-mail e a senha que definiu no cadastro. No primeiro acesso, você cadastra o login em 2 etapas.</p>
         <p><a href="{escape(settings.FRONTEND_URL, quote=True)}/login">Acessar o Rádix Imago</a></p>""")
-    return {"instituicao_id": inst.id, "administrador_id": admin.id}
+    return {**ids, "aviso_enviado": aviso_enviado}
 
 
 class RecusarInstituicao(BaseModel):
@@ -326,10 +327,10 @@ def recusar_pedido(
     pedido.revisado_em = datetime.now(timezone.utc)
     _auditar(db, usuario.id, "recusa_instituicao", None, f"Pedido de instituição #{pedido.id} recusado: {motivo}")
     db.commit()
-    _avisar(pedido.admin_email, "Cadastro de instituição não aprovado - Rádix Imago",
+    aviso_enviado = _avisar(db, usuario.id, pedido.id, pedido.admin_email, "Cadastro de instituição não aprovado - Rádix Imago",
             f"<p>Olá, {escape(pedido.admin_nome)}.</p><p>O cadastro da instituição <strong>{escape(pedido.nome)}</strong> "
             f"não foi aprovado. Motivo: {escape(motivo)}</p>")
-    return {"mensagem": "Pedido recusado."}
+    return {"mensagem": "Pedido recusado.", "aviso_enviado": aviso_enviado}
 
 
 def _contagem_por_perfil(db: Session, instituicao_id: int) -> dict[str, int]:

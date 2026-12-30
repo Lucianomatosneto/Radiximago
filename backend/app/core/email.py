@@ -3,7 +3,8 @@ Envio de e-mail (SMTP) - usado pelo fluxo de redefinicao de senha.
 
 Se SMTP_HOST nao estiver configurado (.env), o envio real e pulado e o
 conteudo (assunto + link) e so registrado no log - permite testar o fluxo
-completo em dev sem precisar de credenciais de e-mail reais. Configurar
+completo em dev sem precisar de credenciais de e-mail reais. Em producao, e
+erro (EmailNaoConfigurado): a tela nao pode dizer que enviou. Configurar
 SMTP_HOST/SMTP_USER/SMTP_PASSWORD no .env pra envio de verdade.
 """
 
@@ -21,6 +22,10 @@ from typing import Optional
 from app.core.config import settings
 
 logger = logging.getLogger("radix_imago.email")
+
+
+class EmailNaoConfigurado(smtplib.SMTPException):
+    """Em producao, sem servidor de e-mail no .env: nada sai."""
 
 
 def enviar_email(
@@ -41,7 +46,8 @@ def enviar_email(
             # senha, confirmacao): em producao ele NUNCA vai para o registro
             # (OWASP ASVS 16.2.5 - docs/REGISTROS.md)
             logger.error("SMTP_HOST nao configurado em producao - e-mail NAO enviado (assunto=%r).", assunto)
-            return
+            # RDX-248: quem chamou precisa saber; antes a tela dizia que o e-mail tinha saido
+            raise EmailNaoConfigurado("SMTP_HOST nao configurado")
         logger.info(
             "SMTP_HOST nao configurado - e-mail NAO enviado de verdade (so desenvolvimento). "
             "Destinatario=%s Assunto=%r Corpo=%s Anexos=%s",

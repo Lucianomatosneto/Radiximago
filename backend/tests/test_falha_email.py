@@ -12,9 +12,11 @@ import uuid
 
 import pytest
 
-from app.modules import auth, integracoes_router, orthanc_client, prancha_router, search_router, users_router
+from app.core import email as modulo_email
+from app.modules import auth, instituicoes_router, integracoes_router, orthanc_client, prancha_router, search_router, users_router
 from app.modules.access_requests import AccessRequest
 from app.modules.audit_logs import AuditLog
+from app.modules.instituicoes import Instituicao, PedidoInstituicao, SituacaoPedidoInstituicao
 from app.modules.tentar_email import ENVIO_NAO_CONFIRMADO, tentar_email
 from app.modules.users import User, UserRole
 from tests.conftest import cabecalho_auth, obter_token
@@ -153,3 +155,54 @@ def test_o_registro_tecnico_nao_guarda_o_endereco(db, criar_usuario, caplog):
     assert tentar_email(db, recusar, "Aviso de teste", usuario.id, "user", usuario.id) is False
     assert "SMTPRecipientsRefused" in caplog.text and "pessoa@exemplo.test" not in caplog.text
     assert "pessoa@" not in db.query(AuditLog).filter(AuditLog.acao == "falha_envio_email", AuditLog.usuario_id == usuario.id).one().detalhes
+
+
+@pytest.mark.parametrize("acao, corpo", [("aprovar", {}), ("recusar", {"motivo": "Dados incompletos."})])
+def test_instituicao_a_decisao_vale_e_a_resposta_diz_que_o_aviso_nao_saiu(client, db, criar_usuario, monkeypatch, acao, corpo):
+    """RDX-248: a falha so ficava no registro tecnico."""
+    monkeypatch.setattr(instituicoes_router, "enviar_email", _falhar)
+    marca = uuid.uuid4().hex[:8]
+    pedido = PedidoInstituicao(nome=f"Faculdade {marca}", pais="Brasil", tipo="universidade_publica", admin_nome="Pessoa Teste",
+                               admin_email=f"inst-{marca}@teste.example", admin_senha_hash="x", declarou_representar=True, termo_adesao_versao="1",
+                               situacao=SituacaoPedidoInstituicao.pendente)
+    db.add(pedido)
+    db.commit()
+    admin = criar_usuario(perfil=UserRole.administrador)
+    r = client.post(f"/instituicoes/pedidos/{pedido.id}/{acao}", headers=cabecalho_auth(obter_token(client, admin.email)), json=corpo)
+    try:
+        assert r.status_code == 200 and r.json()["aviso_enviado"] is False
+        db.refresh(pedido)
+        assert pedido.situacao != SituacaoPedidoInstituicao.pendente
+        assert db.query(AuditLog).filter(AuditLog.acao == "falha_envio_email", AuditLog.usuario_id == admin.id).count() == 1
+    finally:
+        inst_id, novo_id = r.json().get("instituicao_id"), r.json().get("administrador_id")
+        db.delete(pedido)
+        db.flush()
+        if inst_id:
+            novo = db.get(User, novo_id)
+            novo.excluido, novo.instituicao_id = True, None
+            db.flush()
+            db.delete(db.get(Instituicao, inst_id))
+        db.commit()
+
+
+def test_prancha_a_pessoas_diz_a_quantas_o_aviso_nao_saiu(client, db, criar_usuario, criar_ficha, monkeypatch):
+    aluno, colega, prof = criar_usuario(), criar_usuario(), criar_usuario(perfil=UserRole.professor)
+    ficha = criar_ficha(descricao_didatica="aviso-248")
+    monkeypatch.setattr(prancha_router, "enviar_email_link_prancha", lambda para, *a: _falhar() if para == colega.email else None)
+    r = client.post("/prancha/enviar", headers=cabecalho_auth(obter_token(client, aluno.email)),
+                    json={"curation_ids": [ficha.id], "pessoas": [colega.id, prof.id]})
+    assert r.status_code == 200, r.text
+    assert r.json()["avisos_que_falharam"] == 1 and "não saiu para 1" in r.json()["mensagem"]
+    assert "Cada uma recebe" not in r.json()["mensagem"]
+    assert db.query(AuditLog).filter(AuditLog.acao == "falha_envio_email", AuditLog.usuario_id == aluno.id).count() == 1
+
+
+def test_producao_sem_servidor_de_email_nao_diz_que_enviou(client, criar_usuario, criar_ficha, monkeypatch):
+    monkeypatch.setattr(modulo_email.settings, "SMTP_HOST", "")
+    monkeypatch.setattr(modulo_email.settings, "ENVIRONMENT", "production")
+    usuario = criar_usuario()
+    ficha = criar_ficha(descricao_didatica="sem-smtp")
+    monkeypatch.setattr(orthanc_client, "obter_preview_instancia", lambda _i: _png())
+    r = client.post("/prancha/email", headers=cabecalho_auth(obter_token(client, usuario.email)), json={"curation_ids": [ficha.id]})
+    assert r.status_code == 503 and r.json()["detail"] == ENVIO_NAO_CONFIRMADO

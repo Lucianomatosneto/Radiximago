@@ -487,7 +487,8 @@ def test_16_2_5_sem_smtp_em_producao_o_codigo_do_link_nao_vai_para_o_registro(mo
     monkeypatch.setattr(modulo_email.settings, "SMTP_HOST", "")
     monkeypatch.setattr(modulo_email.settings, "ENVIRONMENT", "production")
     with caplog.at_level("INFO"):
-        modulo_email.enviar_email("a@b.c", "Redefinir senha", "<a href='x#token=CODIGO-SECRETO'>link</a>")
+        with pytest.raises(modulo_email.EmailNaoConfigurado):  # quem chamou precisa saber (RDX-248)
+            modulo_email.enviar_email("a@b.c", "Redefinir senha", "<a href='x#token=CODIGO-SECRETO'>link</a>")
     assert "CODIGO-SECRETO" not in caplog.text and "NAO enviado" in caplog.text
 
 

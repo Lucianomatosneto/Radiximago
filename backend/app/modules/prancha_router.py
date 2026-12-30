@@ -62,7 +62,7 @@ from app.modules.search_router import _buscar_ficha_aprovada
 from app.modules.calibracao import escala_do_momento
 from app.modules.momentos_router import momentos_para_prancha
 from app.modules.orthanc_references import OrthancReference
-from app.modules.tentar_email import exigir_email
+from app.modules.tentar_email import exigir_email, tentar_email
 from app.modules.users import User, perfil_texto
 from app.core.email_digitacao import sugestao_de_email
 
@@ -374,13 +374,17 @@ def enviar_prancha_a_pessoas(
     for envio, d in zip(criadas, destinos, strict=False):
         # 29/11/2026 (ponto 18): aba Pranchas de Compartilhadas comigo
         link = f"{settings.FRONTEND_URL.rstrip('/')}/compartilhadas-comigo?aba=pranchas&abrir={envio.id}"
-        try:
-            enviar_email_link_prancha(d.email, d.nome, usuario.nome, len(ids_unicos), link)
-        except Exception:
-            falhas += 1
-            logger.exception("Prancha: aviso por e-mail nao saiu (envio %s).", envio.id)
+        saiu = tentar_email(
+            db, lambda d=d, link=link: enviar_email_link_prancha(d.email, d.nome, usuario.nome, len(ids_unicos), link),
+            "Aviso de prancha recebida", usuario.id, "prancha_enviada", envio.id)
+        falhas += not saiu
+    if falhas:
+        aviso = (f"O e-mail de aviso não saiu para {falhas} delas: avise por outro meio. "
+                 "A prancha está em Compartilhadas comigo, no Rádix.")
+    else:
+        aviso = "Cada uma recebe um e-mail com o link (é preciso entrar no Rádix para ver)."
     return {
-        "mensagem": f"Prancha enviada a {len(destinos)} pessoa(s). Cada uma recebe um e-mail com o link (é preciso entrar no Rádix para ver).",
+        "mensagem": f"Prancha enviada a {len(destinos)} pessoa(s). {aviso}",
         "enviadas": len(destinos),
         "avisos_que_falharam": falhas,
     }
