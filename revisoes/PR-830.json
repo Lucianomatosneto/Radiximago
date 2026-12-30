@@ -20,5 +20,29 @@
       "Baixa: cancel() sem teste"
     ],
     "quando": "2026-12-30T08:13:30+00:00"
+  },
+  {
+    "pr": 830,
+    "sha": "0dfd7ff0b4ec4521fbd24d2dae07abd459d60345",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 830)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Um so comentario na piora, tambem com 100 e 250 comentarios de terceiros; banco travado responde 503 em 5,0 s.",
+      "arquitetura": "Modulo pequeno (saude_banco.py), sem dependencia nova; pool com os mesmos 5 + 10, agora escritos.",
+      "seguranca": "Visitante ve so ok ou erro; senha nao aparece nas mensagens; limite por endereco segurou rajada de 40 pedidos; so contam comentarios do robo.",
+      "desempenho": "Cerca de 10 ms com o sistema saudavel; nao sobra sessao no banco depois do travamento.",
+      "qualidade": "Prazo unico para conectar e consultar, fechamento garantido; limites conhecidos nos achados.",
+      "testes": "44 passam nos dois arquivos; 8 partes desfeitas, uma por vez, todas detectadas.",
+      "regressoes": "A rota volta a 200 quando o banco volta, com proxy mudo e com Postgres real congelado, morto e religado."
+    },
+    "achados": [
+      "Baixa: parametro com espaco no endereco do banco falha na conferencia (nao usado no projeto)",
+      "Baixa: com mais de 1023 descritores abertos, select() falha",
+      "Baixa: a busca do nome do servidor do banco fica fora do prazo",
+      "Baixa: sem o prazo, o teste trava em vez de falhar",
+      "Nao executado: suite completa, workflow real do vigia, Orthanc real"
+    ],
+    "quando": "2026-12-30T08:18:23+00:00"
   }
 ]
