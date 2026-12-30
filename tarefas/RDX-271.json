@@ -1,0 +1,27 @@
+{
+  "id": "RDX-271",
+  "titulo": "Ditado: 'idade 30 e 6' vira 6 a 30 anos, e 'remover dente 36' acrescenta o 36",
+  "descricao": "Da revisao do PR 841, anterior a ele: 'idade 30 e 6' grava de 6 a 30 e 'idade 40 e 5 anos', de 5 a 40; 'dente 36, 25 a 30 anos' grava o dente 25; 'remover', 'tirar' e 'excluir' nao sao comandos, entao 'remover dente 36' acrescenta o 36; 'corrigir dente 46 para 30. E6' acrescenta o 46.",
+  "prioridade": "P1",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "nenhuma dessas falas grava valor errado sozinha; cada uma com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T14:16:15+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
