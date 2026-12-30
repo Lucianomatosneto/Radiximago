@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "interface",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "ao rolar, a barra de ferramentas para embaixo da barra do topo nas tres telas, em computador, tablet e celular; teste em navegador de verdade"
   ],
   "responsavel": "Rodada Radix 2026-12-30 03h",
-  "reservada_em": "2026-12-30T09:23:13+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-30T09:23:13+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T09:23:15+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "em_testes: PR 833 aberto"
     }
   ]
 }
