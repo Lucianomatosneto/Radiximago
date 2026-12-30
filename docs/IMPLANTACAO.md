@@ -248,7 +248,7 @@ docker compose exec radix-backup sh /testar-restauracao.sh
 
 Confere a versão do esquema, as tabelas principais, a proteção da auditoria e a abertura e o
 tamanho do último backup do Orthanc. A leitura completa das imagens, que demora, é opcional:
-`docker compose exec -e COMPLETO=1 radix-backup sh /testar-restauracao.sh`. Pode passar de meia hora sem ser dado como interrompido. Se o ensaio não conseguir ler o banco do sistema, ele aprova a cópia, mas avisa que não comparou as contagens (RDX-168).
+`docker compose exec -e COMPLETO=1 radix-backup sh /testar-restauracao.sh`. Pode passar de meia hora sem ser dado como interrompido. Se o ensaio não conseguir ler o banco do sistema, ele aprova a cópia, mas avisa que não comparou as contagens (RDX-168), e a tela Integrações também diz isso (RDX-258).
 
 Termina com "ENSAIO APROVADO" ou lista os `[ERRO]`.
 
@@ -261,13 +261,18 @@ seguinte e repetido.
 ## Cópias de segurança (backup)
 
 - O serviço `radix-backup` grava, uma vez por dia, uma cópia do banco e das
-  imagens em `~/radiximago/backups` (mantém as 14 mais recentes).
+  imagens em `~/radiximago/backups` (mantém as 14 mais recentes, por até 14 dias).
+- As cópias com mais de 13 dias só são apagadas depois que uma cópia nova dá certo. Se a nova tiver menos da
+  metade do tamanho de uma das guardadas, as antigas ficam até sair pela quantidade, e o registro mostra `AVISO`:
+  algo pode ter sumido do sistema. Depois de uma limpeza grande de propósito, esse aviso é esperado (RDX-258).
+- A espera entre as cópias é feita em pedaços de até 15 minutos, para uma suspensão do computador não atrasar a próxima.
 - Se o banco não responder (por exemplo, ainda ligando), o serviço espera até 5
   minutos e depois tenta copiar **só o banco** a cada 15 minutos, até conseguir.
   Se a cópia das imagens falhar, o arquivo fica como `.incompleto` e não conta entre as cópias guardadas.
   Enquanto isso, o registro mostra `Backup INCOMPLETO`. Para conferir:
   `docker logs radix-backup --tail 30`.
-- Depois de atualizar o `scripts/backup.sh`, reinicie o serviço para ele usar o
+- O `atualizar.ps1` reinicia o serviço quando os scripts dele mudam (RDX-258). Se você mudar o `scripts/backup.sh`
+  de outro jeito, reinicie para ele usar o
   arquivo novo (isso também faz uma cópia na hora): `docker compose restart radix-backup`.
 - Essa cópia fica **no mesmo servidor**. Ative também o **backup semanal da
   Hostinger** (hPanel → VPS → Backups) e, de vez em quando, baixe uma cópia

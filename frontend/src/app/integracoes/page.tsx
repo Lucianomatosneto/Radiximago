@@ -86,7 +86,7 @@ interface SituacaoArmazenamento {
   orthanc: { tamanho_mb: number | null; instancias: number | null } | null
   backup_banco: InfoBackup | null
   backup_imagens: InfoBackup | null
-  ensaio_restauracao?: { aprovado: boolean; arquivo: string; data: string; dias_desde: number } | null
+  ensaio_restauracao?: { aprovado: boolean; arquivo: string; data: string; dias_desde: number; sem_comparar?: number } | null
 }
 
 const ALERTAS_CONHECIDOS = [
@@ -227,7 +227,7 @@ export default function IntegracoesPage() {
         linhaBackup(t('backupBanco'), armazenamento.backup_banco),
         linhaBackup(t('backupImagens'), armazenamento.backup_imagens),
         armazenamento.ensaio_restauracao?.aprovado
-          ? t('linhaEnsaio', { data: formatarData(armazenamento.ensaio_restauracao.data) })
+          ? t(armazenamento.ensaio_restauracao.sem_comparar ? 'linhaEnsaioSemComparar' : 'linhaEnsaio', { data: formatarData(armazenamento.ensaio_restauracao.data) })
           : null,
       ].filter(Boolean) as string[])
     : []

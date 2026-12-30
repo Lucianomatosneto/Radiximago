@@ -1820,6 +1820,7 @@
     "backupBanco": "de la base de données",
     "backupImagens": "des images",
     "linhaEnsaio": "Restauration testée le {data} : la copie de la base de données s’est ouverte et les données sont revenues.",
+    "linhaEnsaioSemComparar": "Restauration testée le {data} : la copie de la base de données s’est ouverte, mais ses données n’ont pas pu être comparées à celles du système. Le test se répète tout seul dans une semaine.",
     "alertas": {
       "backup_banco_ausente": "Aucune sauvegarde de la base de données trouvée.",
       "backup_banco_vazio": "La dernière sauvegarde de la base de données est VIDE (0 octet).",
