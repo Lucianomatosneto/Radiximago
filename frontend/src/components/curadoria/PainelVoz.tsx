@@ -17,6 +17,7 @@ import {
 import { ETAPAS_FICHA, SECAO_DA_ETAPA, etapaVizinha, type EtapaFicha, type SecaoFicha } from '../../lib/secoesCuradoria'
 import { EscutaContinua } from '../../lib/escutaContinua'
 import { aparaFim } from '../../lib/texto'
+import { janelaPorCima } from '../../lib/digitando'
 import { girarMarcacoes, type Giro } from '../../lib/orientacao'
 
 // CURADORIA POR VOZ (topo da coluna da ficha; flutua no canto so no modo
@@ -436,7 +437,7 @@ export default function PainelVoz({
     if (!continuo || !disponivel) return
     function tecla(e: KeyboardEvent) {
       if (e.key !== ' ' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
-      if (etapaRef.current === 'aprovar') return
+      if (etapaRef.current === 'aprovar' || janelaPorCima(null, true)) return
       const alvo = document.activeElement
       if (
         alvo instanceof HTMLElement &&

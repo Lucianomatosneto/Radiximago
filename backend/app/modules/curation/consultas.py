@@ -31,6 +31,7 @@ from app.modules.curations import (
 from app.modules.vocabulario import CurationTermo
 from app.modules.achados import Achado, ErroTecnico
 from .common import STATUS_EDITAVEIS, _buscar_ficha, limite_reserva, reserva_ativa_em
+from .desistir import motivo_para_nao_desistir
 from .router import router
 
 
@@ -659,6 +660,8 @@ def obter_ficha(
         # item 5: a tela sabe se a ficha ja foi salva (rascunho) ou e so uma
         # reserva aberta (solta ao sair sem salvar)
         "salvo_em": ficha.salvo_em.isoformat() if ficha.salvo_em else None,
+        # RDX-261: a tela nao oferece "Desistir do rascunho" quando ele seria recusado (o servidor confere de novo)
+        "pode_desistir": motivo_para_nao_desistir(db, ficha, usuario) is None,
         # P7 (13/12/2026): modo de curadoria ('completa' ou 'metadados')
         "modo_curadoria": ficha.modo_curadoria,
         # secao unica "Achados" (ver ficha._sincronizar_achados)

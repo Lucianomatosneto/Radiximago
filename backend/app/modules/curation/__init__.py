@@ -46,6 +46,7 @@ Endpoints:
 - GET    /curation/{curation_id}/erros-tecnicos/{erro_id}   -> obtem um erro tecnico
 - PATCH  /curation/{curation_id}/erros-tecnicos/{erro_id}   -> edita um erro tecnico (parcial)
 - DELETE /curation/{curation_id}/erros-tecnicos/{erro_id}   -> exclui um erro tecnico
+- POST   /curation/{curation_id}/desistir                  -> apaga o proprio rascunho, e a imagem volta para a fila
 - POST   /curation/imagem/{orthanc_reference_id}/girar     -> gira a imagem 90/180/270 graus (horario)
 
 Acesso: administrador, suporte e curador podem operar todos os endpoints
@@ -58,6 +59,6 @@ campos legados via PATCH /curation/{curation_id}.
 """
 
 from .router import router
-from . import consultas, triagem, ficha, aprovacao_descarte, segunda_opiniao, achados, erros_tecnicos, orientacao, sugestao_professor  # noqa: F401 - registram as rotas no router compartilhado
+from . import consultas, triagem, ficha, aprovacao_descarte, segunda_opiniao, achados, erros_tecnicos, orientacao, sugestao_professor, desistir  # noqa: F401 - registram as rotas no router compartilhado
 
 __all__ = ["router"]

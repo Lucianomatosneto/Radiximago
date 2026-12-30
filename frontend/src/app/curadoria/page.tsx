@@ -19,6 +19,7 @@ import MarcadorAchado from '../../components/curadoria/MarcadorAchado'
 import MarcadorTomografia from '../../components/curadoria/MarcadorTomografia'
 import PintorSegmentacao from '../../components/segmentacao/PintorSegmentacao'
 import AvisoTextoNaImagem from '../../components/curadoria/AvisoTextoNaImagem'
+import { janelaPorCima } from '../../lib/digitando'
 import { useConfirmacao } from '../../components/useConfirmacao'
 import ControleOrientacao, { type AcoesDoGiro } from '../../components/curadoria/ControleOrientacao'
 import { girarMarcacoes, type Giro } from '../../lib/orientacao'
@@ -409,6 +410,7 @@ export default function CuradoriaPage() {
   const [ultimoSalvoEm, setUltimoSalvoEm] = useState<number | null>(null)
   const [aprovando, setAprovando] = useState(false)
   const [desistindo, setDesistindo] = useState(false)
+  const [podeDesistir, setPodeDesistir] = useState(true)
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
   const [erroFormulario, setErroFormulario] = useState('')
 
@@ -980,6 +982,7 @@ export default function CuradoriaPage() {
     setUltimoSalvoEm(ficha.salvo_em ? Date.parse(String(ficha.salvo_em)) : null)
     setTextoNaImagem({ situacao: ficha.texto_na_imagem ?? null, regioes: ficha.texto_regioes ?? null, cortes: ficha.cortes ?? 1 })
     setStatusFicha(ficha.status ?? 'em_analise')
+    setPodeDesistir(ficha.pode_desistir !== false)
     setSegundaOpiniaoReview(null)
     setEtapaAtiva(ETAPA_INICIAL)
     setMarcacaoAberta(false)
@@ -1492,7 +1495,10 @@ export default function CuradoriaPage() {
         avisarErroDaFicha(ficha, numero, `${t('desistir.erro')} ${t('ficha.podeTerConcluido')}`)
       } finally {
         concluindoRef.current = false
-        if (!apagou && aindaNa(ficha.curationId)) editavelRef.current = true
+        if (!apagou && aindaNa(ficha.curationId)) {
+          editavelRef.current = true
+          setForm({ ...formRef.current }) // a mudanca que esperava para ser guardada volta a contar
+        }
       }
       if (!apagou) return
       setAvisoSugestao(t('desistir.feito'))
@@ -1599,7 +1605,7 @@ export default function CuradoriaPage() {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const alvo = document.activeElement
       if (alvo instanceof HTMLElement && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return
-      if (!fichaAtiva || modoAjustado || modoSemMarcacao) return
+      if (!fichaAtiva || modoAjustado || modoSemMarcacao || janelaPorCima(null, true)) return
       e.preventDefault()
       alternarMarcacao()
     }
@@ -1982,7 +1988,7 @@ export default function CuradoriaPage() {
       {fichaAtiva && guardadoRef.current !== null && guardadoRef.current !== retrato(form)
         ? <span className="text-amber-400">· {t('ficha.naoGuardado')}</span>
         : salvoTexto && <span className="text-emerald-400" title={t('ficha.rascunhoDica')}>· {salvoTexto}</span>}
-      {fichaAtiva && fichaSalva && STATUS_EDITAVEIS.includes(statusFicha) && (
+      {fichaAtiva && fichaSalva && podeDesistir && STATUS_EDITAVEIS.includes(statusFicha) && (
         <button type="button" onClick={() => void desistirDoRascunho()} disabled={desistindo || aprovando || enviandoSugestao} className="underline hover:text-ink disabled:opacity-50">
           {t('desistir.botao')}
         </button>

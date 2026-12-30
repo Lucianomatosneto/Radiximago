@@ -578,6 +578,22 @@ describe('escuta continua (coluna da ficha)', () => {
     expect(etapas).toEqual(['achados', 'curto'])
   })
 
+  it('com uma pergunta aberta por cima, o espaco e da pergunta (RDX-261)', async () => {
+    montar()
+    await espacoQuandoPronto()
+    await waitFor(() => expect(microfoneBotao().getAttribute('aria-pressed')).toBe('true'))
+    const pergunta = document.createElement('div')
+    pergunta.setAttribute('role', 'alertdialog')
+    pergunta.setAttribute('aria-modal', 'true')
+    document.body.append(pergunta)
+    fireEvent.keyDown(document, { key: ' ' })
+    await act(async () => {})
+    expect(microfoneBotao().getAttribute('aria-pressed')).toBe('true')
+    pergunta.remove()
+    fireEvent.keyDown(document, { key: ' ' })
+    await waitFor(() => expect(microfoneBotao().getAttribute('aria-pressed')).toBe('false'))
+  })
+
   it('espaco de novo pausa; clique no microfone retoma; desmontar desliga a escuta', async () => {
     const usuario = userEvent.setup()
     const { tela } = montar()

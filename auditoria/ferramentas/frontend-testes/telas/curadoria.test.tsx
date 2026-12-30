@@ -958,6 +958,35 @@ describe('rascunho: dizer que e, e desistir dele', () => {
     await waitFor(() => expect(caminhos(servidor)).toContain('/curation/501'), { timeout: 4000 })
   }, 10_000)
 
+  it('recusado com uma mudanca ainda por guardar: ela e guardada, sem precisar mexer de novo', async () => {
+    const servidor = await abrirComFicha(rotas({ 'POST /curation/501/desistir': { status: 409, corpo: { detail: 'Esta ficha tem pintura.' } } }))
+    const direto = globalThis.fetch // a resposta demora mais que a espera do salvamento automatico
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (u.endsWith('/desistir')) await esperar(2500); return direto(u, i) }))
+    fireEvent.change(within(ficha_()).getByRole('textbox', { name: 'Descrição didática' }), { target: { value: 'Mudei antes.' } })
+    fireEvent.click(await pedir())
+    await within(ficha_()).findByRole('alert', {}, { timeout: 4000 })
+    await waitFor(() => expect(servidor.alteracoes().filter((p) => p.caminho === '/curation/501').at(-1)?.corpo).toMatchObject({ descricao_didatica: 'Mudei antes.' }), { timeout: 4000 })
+  }, 10_000)
+
+  it('com a pergunta aberta, a tecla M nao troca a tela por tras', async () => {
+    await abrirComFicha(rotas())
+    const marcando = () => screen.getByTestId('visualizador').closest('.opacity-0') !== null
+    await pedir()
+    fireEvent.keyDown(document, { key: 'm' })
+    await esperar(50)
+    expect(marcando()).toBe(false)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Continuar na ficha' }).at(-1)!)
+    await esperar(50)
+    fireEvent.keyDown(document, { key: 'm' })
+    await waitFor(() => expect(marcando()).toBe(true))
+  })
+
+  it('ficha que o servidor diz que nao pode ser apagada: o botao nem aparece', async () => {
+    await abrirComFicha(rotas({ 'GET /curation/501': { corpo: ficha(501, { ...GUARDADO, pode_desistir: false }) } }))
+    expect(within(ficha_()).getByText(/Rascunho guardado há/)).toBeTruthy()
+    expect(within(ficha_()).queryByRole('button', { name: 'Desistir do rascunho' })).toBeNull()
+  })
+
   it('apagado, e a proxima nao abre: volta a lista, sem a ficha apagada', async () => {
     await abrirComFicha(rotas({ 'POST /curation/302': { status: 500, corpo: {} } }))
     fireEvent.click(await pedir())
