@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "mesma resposta e mesmo caminho para todos; teste em cada formulario"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Conversa viva 2026-12-29",
+  "reservada_em": "2026-12-30T05:02:21+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-30T05:01:49+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "planejada: Proxima a pegar, depois de integrar o PR 826 (mexe nos mesmos arquivos). Junto: mostrar nas telas publicas o motivo do envio desligado"
+    },
+    {
+      "quando": "2026-12-30T05:02:21+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
