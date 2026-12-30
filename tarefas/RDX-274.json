@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "cada caso com teste; o aviso diz de qual imagem e"
@@ -22,6 +22,11 @@
       "quando": "2026-12-30T16:45:36+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T16:52:51+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: defeito claro, nivel 1"
     }
   ]
 }
