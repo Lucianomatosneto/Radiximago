@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "com rascunho ja guardado, a mudanca a mao e gravada sozinha, tambem ao sair logo; se a gravacao falhar, a tela diz; ficha nunca salva continua sendo solta ao sair"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 842,
-  "evidencias": [],
+  "evidencias": [
+    "PR 842 integrado: 7 verificacoes verdes; 13 casos novos na tela e 1 no servidor; revisao separada aprovada no sha 24a47ff5"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T14:23:08+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_revisao: pedida revisao separada"
+    },
+    {
+      "quando": "2026-12-30T15:15:34+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "concluida: Integrado, ainda nao publicado"
     }
   ]
 }
