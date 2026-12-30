@@ -375,8 +375,11 @@ describe('duvidas: fala nao reconhecida espera a confirmacao do curador', () => 
     const duvida = (texto: string, dentes?: number[]) => ({ texto, dentes, sugestoes: [{ rotulo: `Dente ${texto.slice(-2)}`, aplicar: () => ({}), campo: 'dentes' as const }] })
     voz.respostas['tres duvidas'] = { naoReconhecidos: [duvida('dentino 36', [36]), duvida('gente 46', [46]), duvida('fratura gente 36')] }
     voz.respostas['idade 36'] = { ficha: { ...FORM, idade_min: '36' }, alteracoes: [{ campo: 'idade' as const, descricao: 'Idade: 36' }] }
-    voz.respostas['dente 36'] = { ficha: { ...FORM, dentes: [36] }, alteracoes: [{ campo: 'dentes' as const, descricao: 'Dentes: 36' }] }
-    montarTela(<PainelVoz fichaId={1} form={FORM} onAplicar={vi.fn()} onSalvar={vi.fn()} />)
+    voz.respostas['dente 36'] = { ficha: { ...FORM, dentes: [36] }, alteracoes: [{ campo: 'dentes' as const, descricao: 'Dentes: 36', dentes: [36] }] }
+    // a ficha ja tinha o 36: falar ou tirar outro dente nao responde a duvida
+    voz.respostas['dente 11'] = { ficha: { ...FORM, dentes: [11, 36] }, alteracoes: [{ campo: 'dentes' as const, descricao: 'Dentes: 11', dentes: [11] }] }
+    voz.respostas['remover dente 11'] = { ficha: { ...FORM, dentes: [36] }, alteracoes: [{ campo: 'dentes' as const, descricao: 'Dentes removidos: 11' }] }
+    montarTela(<PainelVoz fichaId={1} form={{ ...FORM, dentes: [36] }} onAplicar={vi.fn()} onSalvar={vi.fn()} />)
     await screen.findByRole('button', { name: 'Curadoria por voz' })
     const falar = async (texto: string) => {
       servidor({ corpo: { texto } })
@@ -388,6 +391,11 @@ describe('duvidas: fala nao reconhecida espera a confirmacao do curador', () => 
     await screen.findByText(/dentino 36/)
     await falar('idade 36')
     await screen.findAllByText(/Idade: 36/)
+    expect(screen.queryByText(/dentino 36/)).toBeTruthy()
+    await falar('dente 11')
+    await screen.findAllByText(/Dentes: 11/)
+    await falar('remover dente 11')
+    await screen.findAllByText(/Dentes removidos: 11/)
     expect(screen.queryByText(/dentino 36/)).toBeTruthy()
     await falar('dente 36')
     await waitFor(() => expect(screen.queryByText(/dentino 36/)).toBeNull())

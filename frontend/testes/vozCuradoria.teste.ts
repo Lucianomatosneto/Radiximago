@@ -313,9 +313,12 @@ caso('nao no meio da descricao e texto', 'não há lesão visível', r => r.coma
   for (const fala of ['cisto no exame periapical', 'lesão no raio x periapical', 'achado no exame periapical'])
     chk(`"${fala}" nao troca o tipo`, ler(fala).ficha.tipo_radiografia === '')
   chk('"impressão digital" continua duvida', ler('impressão digital').naoReconhecidos[0]?.texto === 'impressão digital')
+  chk('"dente 36 x" continua duvida', ler('dente 36 x').naoReconhecidos.length === 1)
+  chk('os dentes falados vao na alteracao, e os tirados nao', ler('dente 36').alteracoes[0].dentes?.join() === '36' && !ler('remover dente 36').alteracoes[0].dentes)
+  chk('"dentário 36" pode ser outra coisa: repetir o dente nao a responde', ler('dentário 36').naoReconhecidos[0]?.dentes === undefined)
   const i = ler('idade 30 e 6 periapical')
   chk('"idade 30 e 6 periapical": pergunta a idade e preenche o tipo', i.ficha.tipo_radiografia === 'periapical' && !i.ficha.termos.length && i.naoReconhecidos[0]?.sugestoes[0]?.rotulo === 'Idade: 36 anos')
-  for (const [fala, certo] of [['dentes 46, 47 e 30 anos', '46,47'], ['dente 46, 47 e 30 anos', '46,47'], ['dentes 36, 37 e 40 anos', '36,37'], ['dente 46, 25 e 30 anos', '46'],
+  for (const [fala, certo] of [['dentes 46, 47 e 30 anos', '46,47'], ['dente 46, 47 e 30 anos', '46,47'], ['dentes 46, 25 e 30 anos', '46'], ['dentes 36, 12 e 14 anos', '36'], ['dente 46, 25 e 30 anos', '46'],
     ['dentes 46, 47, 25 e 30 anos', '46,47'], ['dentes 46, 47, 25 a 30 anos', '46,47']])
     chk(`"${fala}" guarda ${certo}`, ler(fala).ficha.dentes.join() === certo)
   chk('com Dentes em destaque, "46, 25 e 30 anos" guarda so o 46', ler('46, 25 e 30 anos', 'dentes').ficha.dentes.join() === '46')

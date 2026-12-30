@@ -99,6 +99,8 @@ export interface Alteracao {
   descricao: string
   /** reconhecida por semelhanca (palavra parecida) - conferir com atencao */
   aproximada?: boolean
+  /** os dentes que esta fala acrescentou */
+  dentes?: number[]
 }
 
 export interface ResultadoVoz {
@@ -843,14 +845,16 @@ export function interpretar(
   let pendente: Token[] = []
   const fecharPendente = () => {
     const uteis = pendente.filter((t) => !t.pontuacao)
-    if (uteis.some((t) => !ehVazia(t.n) && !PALAVRAS_DE_EXAME.has(t.n))) {
+    const antesDoTipo = casarOpcao(tokens, pularPontuacao(i), TIPOS) !== null
+    if (uteis.some((t) => !ehVazia(t.n) && !(antesDoTipo && PALAVRAS_DE_EXAME.has(t.n)))) {
       const original = texto.slice(pendente[0].inicio, pendente[pendente.length - 1].fim)
       const limpo = limparLivre(original)
       const n = uteis.map((t) => t.n).join(' ')
       // "dente 30": so o numero saiu errado; "Dente incluso" seria um achado que ninguem falou (RDX-268)
       const { sugestoes: dosDentes, dentes } = sugerirDentes(pendente)
       const soNumeroDeDente = /^dentes?( \d+)+$/.test(n)
-      naoReconhecidos.push({ texto: limpo, sugestoes: soNumeroDeDente ? dosDentes : [...dosDentes, ...sugerir(n)], dentes })
+      const outras = soNumeroDeDente ? [] : sugerir(n)
+      naoReconhecidos.push({ texto: limpo, sugestoes: [...dosDentes, ...outras], dentes: outras.length ? undefined : dentes })
     }
     pendente = []
   }
@@ -1000,9 +1004,6 @@ export function interpretar(
   const lerDentes = (i: number, juntar = true): [number[], number] => {
     const dentes: number[] = []
     let j = i
-    let guia = i - 1
-    while (tokens[guia] && (tokens[guia].pontuacao || ehVazia(tokens[guia].n))) guia--
-    const plural = tokens[guia]?.n === 'dentes' && tokens[guia].inicio >= guiaPosta
     while (j < tokens.length) {
       const t = tokens[j]
       if (t.pontuacao && t.n !== ',') break
@@ -1022,8 +1023,8 @@ export function interpretar(
         }
       }
       // "dente 36, 25 a 30 anos": o 25 e idade. Com "e" ("dente 46, 25 e 30 anos"), so se couber uma faixa: em "46, 47 e
-      // 30 anos" e em "dentes 36, 37 e 40 anos" (no plural, pelo menos dois), o segundo numero e dente (RDX-267)
-      const cabeFaixa = tokens[j - 1]?.n === ',' && dentes.length >= (plural ? 2 : 1) && (lerNumero(tokens, j + usados + 1)?.[0] ?? 0) > valor
+      // 30 anos", o 47 e dente (RDX-267)
+      const cabeFaixa = tokens[j - 1]?.n === ',' && dentes.length > 0 && (lerNumero(tokens, j + usados + 1)?.[0] ?? 0) > valor
       const ligaFaixa = ['a', 'ate', ...(cabeFaixa ? ['e'] : [])]
       const seguinte = ligaFaixa.includes(tokens[j + usados]?.n ?? '') ? j + usados + 1 + (lerNumero(tokens, j + usados + 1)?.[1] ?? 0) : j + usados
       if (/^anos?$/.test(tokens[seguinte]?.n ?? '')) break
@@ -1106,7 +1107,7 @@ export function interpretar(
           i = prox
         } else if (dentes.length) {
           ficha.dentes = Array.from(new Set([...ficha.dentes, ...dentes])).sort((a, b) => a - b)
-          anotar('dentes', `Dentes: ${dentes.join(', ')}`)
+          alteracoes.push({ campo: 'dentes', descricao: `Dentes: ${dentes.join(', ')}`, dentes })
           i = prox
         } else {
           const separado = tirandoOuCorrigindo() ? null : lerDezenaSeparada(j, true)
@@ -1390,7 +1391,7 @@ export function interpretar(
           const b = lerDentes(pularPontuacaoEVazias(k))
           if (a[0].length === 1 && b[0].length === 1) {
             ficha.dentes = Array.from(new Set(ficha.dentes.filter((d) => d !== a[0][0]).concat(b[0][0]))).sort((x, y) => x - y)
-            anotar('dentes', `Dente ${a[0][0]} corrigido para ${b[0][0]}`)
+            alteracoes.push({ campo: 'dentes', descricao: `Dente ${a[0][0]} corrigido para ${b[0][0]}`, dentes: b[0] })
             i = b[1]
             continue
           }

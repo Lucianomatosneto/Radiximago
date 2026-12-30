@@ -260,8 +260,9 @@ export default function PainelVoz({
       setDuvidas((d) => [...d, ...novas])
     }
     // "dentino 36" na lista e a pessoa repetiu "dente 36": a duvida esta respondida (RDX-267)
-    if (r.alteracoes.some((a) => a.campo === 'dentes')) {
-      const respondida = (d: Duvida) => !!d.dentes?.length && d.dentes.every((x) => formRef.current.dentes.includes(x))
+    const falados = r.alteracoes.flatMap((a) => a.dentes ?? [])
+    if (falados.length) {
+      const respondida = (d: Duvida) => !!d.dentes?.some((x) => falados.includes(x)) && d.dentes.every((x) => formRef.current.dentes.includes(x))
       duvidasRef.current = duvidasRef.current.filter((d) => !respondida(d))
       setDuvidas(duvidasRef.current)
     }

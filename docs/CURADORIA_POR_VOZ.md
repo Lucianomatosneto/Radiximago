@@ -307,6 +307,6 @@ uma frase: é um primeiro sinal, não uma medida de precisão.
   entendido, o dente vira dúvida. Em "dente 36, 25 a 30 anos", o 25 é idade.
 
 - E (RDX-267): "exame periapical", "raio x periapical" e "radiografia digital periapical" são o tipo, e não um termo. "Dentes
-  46, 47 e 30 anos" guarda os dois dentes. Em "dente 46, 25 e 30 anos", só o 46: 25 e 30 podem ser uma faixa de idade.
+  46, 47 e 30 anos" guarda os dois dentes. Em "dentes 46, 25 e 30 anos", só o 46: 25 e 30 podem ser uma faixa de idade.
 
 Essas transcrições são casos de teste em `frontend/testes/vozCuradoria.teste.ts`.
