@@ -248,7 +248,7 @@ docker compose exec radix-backup sh /testar-restauracao.sh
 
 Confere a versão do esquema, as tabelas principais, a proteção da auditoria e a abertura e o
 tamanho do último backup do Orthanc. A leitura completa das imagens, que demora, é opcional:
-`docker compose exec -e COMPLETO=1 radix-backup sh /testar-restauracao.sh`.
+`docker compose exec -e COMPLETO=1 radix-backup sh /testar-restauracao.sh`. Pode passar de meia hora sem ser dado como interrompido. Se o ensaio não conseguir ler o banco do sistema, ele aprova a cópia, mas avisa que não comparou as contagens (RDX-168).
 
 Termina com "ENSAIO APROVADO" ou lista os `[ERRO]`.
 
