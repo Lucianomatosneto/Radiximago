@@ -5,18 +5,18 @@
   "prioridade": "P3",
   "categoria": "publicacao",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "os quatro casos com ensaio"
   ],
   "responsavel": "Rodada Radix 2026-12-30 03h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-30T10:13:13+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 835,
   "evidencias": [],
-  "proxima_acao": "registrar a revisao e integrar o PR 835",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-26T08:48:29+00:00",
@@ -42,6 +42,11 @@
       "quando": "2026-12-30T10:11:04+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-30T10:13:13+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "em_desenvolvimento: 1a revisao reprovou (prazo de 14 dias das copias); corrigido"
     }
   ]
 }
