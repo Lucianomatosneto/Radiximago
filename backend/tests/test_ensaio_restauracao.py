@@ -149,7 +149,22 @@ def test_tabela_vazia_na_copia_reprova_mesmo_com_poucas_linhas_no_sistema(ambien
     assert resultado["aprovado"] is False
 
 
-def test_ensaio_morto_a_forca_fica_registrado(ambiente):
+def marcas(pasta: Path) -> list[Path]:
+    return sorted(pasta.glob("em-andamento*"))
+
+
+@pytest.fixture
+def sem_sobra_em_tmp():
+    """Um ensaio morto a forca deixa a pasta temporaria (sai sozinha depois de 1 dia). O teste limpa a dele."""
+    antes = set(Path("/tmp").glob("radix-ensaio.*"))
+    yield
+    for sobra in set(Path("/tmp").glob("radix-ensaio.*")) - antes:
+        subprocess.run(["pkill", "-9", "-f", str(sobra)], check=False)
+        shutil.rmtree(sobra, ignore_errors=True)
+    assert set(Path("/tmp").glob("radix-ensaio.*")) <= antes
+
+
+def test_ensaio_morto_a_forca_fica_registrado(ambiente, sem_sobra_em_tmp):
     """Com kill -9 (ou o computador desligado) ele nao grava nada: a marca que sobra conta."""
     copia = copiar(ambiente)
     pasta = Path(ambiente["BACKUP_PASTA"]) / "ensaio"
@@ -158,19 +173,45 @@ def test_ensaio_morto_a_forca_fica_registrado(ambiente):
     processo = subprocess.Popen(["sh", str(SCRIPT)], env=ambiente, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
     try:
         limite = time.monotonic() + 30
-        while not (pasta / "em-andamento").exists():
+        while not marcas(pasta):
             assert time.monotonic() < limite
             time.sleep(0.02)
     finally:
         os.killpg(processo.pid, signal.SIGKILL)
         processo.wait()
+    [marca] = marcas(pasta)
+    assert marca.name == f"em-andamento.{processo.pid}"
     assert json.loads((pasta / "ultimo.json").read_text())["aprovado"] is True  # ainda o de antes
-    r = subprocess.run(["sh", str(SCRIPT), "--interrompido"], env=ambiente, capture_output=True, text=True)
+    r = subprocess.run(["sh", str(SCRIPT), "--interrompido", str(marca)], env=ambiente, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     assert json.loads((pasta / "ultimo.json").read_text())["aprovado"] is False
     assert (pasta / "historico.txt").read_text().strip().endswith("interrompido")
-    assert not (pasta / "em-andamento").exists()
+    assert not marcas(pasta)
     # o seguinte vale normalmente, e nao deixa a marca
     r, resultado = ensaiar(ambiente)
     assert resultado["aprovado"] is True and resultado["arquivo"] == copia.name, r.stdout
-    assert not (pasta / "em-andamento").exists()
+    assert not marcas(pasta)
+
+
+def test_dois_ensaios_ao_mesmo_tempo_nao_mexem_na_marca_um_do_outro(ambiente):
+    """RDX-168: o da semana e um rodado a mao dividiam a mesma marca."""
+    copiar(ambiente)
+    pasta = Path(ambiente["BACKUP_PASTA"]) / "ensaio"
+    pasta.mkdir()
+    (pasta / "em-andamento.1").touch()  # o outro, ainda rodando
+    r, resultado = ensaiar(ambiente)
+    assert resultado["aprovado"] is True, r.stdout
+    assert [m.name for m in marcas(pasta)] == ["em-andamento.1"]
+
+
+def test_banco_do_sistema_ilegivel_na_contagem_avisa(ambiente):
+    """RDX-168: sem ter com que comparar, o ensaio aprovava calado."""
+    copiar(ambiente)
+    r, resultado = ensaiar({**ambiente, "PGDATABASE": "banco_que_nao_existe_teste"})
+    assert r.returncode == 0 and resultado["aprovado"] is True  # a copia restaura; so a comparacao faltou
+    assert r.stdout.count("no banco do sistema: so sei que ela voltou com") == 5
+    assert "ATENCAO: 5 tabela(s) nao foram comparadas" in r.stdout
+    historico = Path(ambiente["BACKUP_PASTA"]) / "ensaio" / "historico.txt"
+    assert historico.read_text().strip().endswith("tabelas-sem-comparar=5")
+    r, _ = ensaiar(ambiente)
+    assert "ATENCAO" not in r.stdout and "sem-comparar" not in historico.read_text().splitlines()[-1]

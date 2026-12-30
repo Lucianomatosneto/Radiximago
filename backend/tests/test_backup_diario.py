@@ -240,8 +240,8 @@ def test_ensaio_morto_a_forca_nao_some(tmp_path):
     script = tmp_path / "ensaio.sh"
     script.write_text(
         'mkdir -p "$BACKUP_PASTA/ensaio"\n'
-        'if [ "${1:-}" = "--interrompido" ]; then echo x >> "$ESTADO/interrompidos"; rm -f "$BACKUP_PASTA/ensaio/em-andamento"; exit 0; fi\n'
-        'touch "$BACKUP_PASTA/ensaio/em-andamento"\nkill -KILL $$\n'
+        'if [ "${1:-}" = "--interrompido" ]; then echo x >> "$ESTADO/interrompidos"; rm -f "$2"; exit 0; fi\n'
+        'touch "$BACKUP_PASTA/ensaio/em-andamento.$$"\nkill -KILL $$\n'
     )
     ensaio = Ensaio(tmp_path, BACKUP_ENSAIO=str(script))
     ensaio.ligar_banco()
@@ -250,33 +250,71 @@ def test_ensaio_morto_a_forca_nao_some(tmp_path):
     assert "REPROVADO" in ensaio.texto()
 
 
-def test_marca_de_ensaio_que_parou_com_o_computador_repete_o_ensaio(tmp_path):
+@pytest.mark.parametrize("marca, idade_h", [("em-andamento", 3), ("em-andamento.4194303", 0)], ids=["formato antigo", "processo que nao existe"])
+def test_marca_de_ensaio_que_parou_com_o_computador_repete_o_ensaio(tmp_path, marca, idade_h):
     script = tmp_path / "ensaio.sh"
     script.write_text(
-        'if [ "${1:-}" = "--interrompido" ]; then echo x >> "$ESTADO/interrompidos"; rm "$BACKUP_PASTA/ensaio/em-andamento"\n'
+        'if [ "${1:-}" = "--interrompido" ]; then echo x >> "$ESTADO/interrompidos"; rm "$2"\n'
         'echo "{\\"aprovado\\": false}" > "$BACKUP_PASTA/ensaio/ultimo.json"; exit 0; fi\necho x >> "$ESTADO/ensaios"\n'
     )
     ensaio = Ensaio(tmp_path, BACKUP_ENSAIO=str(script))
     pasta = ensaio.backups / "ensaio"
     pasta.mkdir(parents=True)
     (pasta / "ultimo.json").write_text('{"aprovado": true}')  # recente: sem a marca, nao repetiria
-    (pasta / "em-andamento").touch()
-    os.utime(pasta / "em-andamento", (time.time() - 3 * 3600,) * 2)
+    (pasta / marca).touch()
+    os.utime(pasta / marca, (time.time() - idade_h * 3600,) * 2)
     ensaio.ligar_banco()
     with ensaio:
         assert ensaio.esperar(lambda: (ensaio.estado / "ensaios").exists()), ensaio.texto()
     assert (ensaio.estado / "interrompidos").exists() and "foi interrompido" in ensaio.texto()
 
 
-def test_ensaio_rodando_a_mao_nao_e_dado_como_interrompido(tmp_path):
+@pytest.mark.parametrize("interpretador", [("sh",), ("busybox", "sh")], ids=["sh", "busybox"])
+def test_ensaio_rodando_a_mao_nao_e_dado_como_interrompido(tmp_path, interpretador):
+    """RDX-168: com COMPLETO=1 ele passa de meia hora; a idade da marca nao diz que morreu."""
+    if not shutil.which(interpretador[0]):
+        pytest.skip("sem BusyBox neste ambiente")
     script = tmp_path / "ensaio.sh"
-    script.write_text('echo "$1" >> "$ESTADO/chamadas"\n')
-    ensaio = Ensaio(tmp_path, BACKUP_ENSAIO=str(script), BACKUP_INTERVALO_S="1")
+    script.write_text('if [ "$1" = a-mao ]; then sleep 60; fi\necho "$1" >> "$ESTADO/chamadas"\n')
+    ensaio = Ensaio(tmp_path, interpretador, BACKUP_ENSAIO=str(script), BACKUP_INTERVALO_S="1")
     pasta = ensaio.backups / "ensaio"
     pasta.mkdir(parents=True)
     (pasta / "ultimo.json").write_text('{"aprovado": true}')
-    (pasta / "em-andamento").touch()
     ensaio.ligar_banco()
+    a_mao = subprocess.Popen(["sh", str(script), "a-mao"], env=ensaio.env, start_new_session=True)
+    marca = pasta / f"em-andamento.{a_mao.pid}"
+    marca.touch()
+    os.utime(marca, (time.time() - 3 * 3600,) * 2)
+    try:
+        with ensaio:
+            assert ensaio.esperar(lambda: ensaio.texto().count("Backup concluido") >= 2), ensaio.texto()
+            assert not (ensaio.estado / "chamadas").exists()
+            # o numero do processo passou a ser de outro programa: ai, sim, ele morreu
+            marca.rename(pasta / f"em-andamento.{os.getpid()}")
+            assert ensaio.esperar(lambda: (ensaio.estado / "chamadas").exists()), ensaio.texto()
+            assert "--interrompido" in (ensaio.estado / "chamadas").read_text()
+    finally:
+        os.killpg(a_mao.pid, signal.SIGKILL)
+        a_mao.wait()
+
+
+@pytest.mark.parametrize("interpretador", [("sh",), ("busybox", "sh")], ids=["sh", "busybox"])
+@pytest.mark.parametrize("acerto_s", [-3, -7200])
+def test_atrasar_o_relogio_no_meio_da_espera_nao_atrasa_a_proxima_copia(tmp_path, interpretador, acerto_s):
+    """RDX-168: a espera recomecava, e a proxima copia podia demorar ate 48 horas."""
+    if not shutil.which(interpretador[0]):
+        pytest.skip("sem BusyBox neste ambiente")
+    ensaio = Ensaio(tmp_path, interpretador, BACKUP_INTERVALO_S="5")
+    ensaio.ligar_banco()
+    data = shutil.which("date")
+    programa(ensaio, "date", f'''#!/bin/sh
+if [ "$1" = "+%s" ]; then echo $(($({data} +%s) + $(cat "$ESTADO/acerto" 2>/dev/null || echo 0))); else exec {data} "$@"; fi
+''')
     with ensaio:
-        assert ensaio.esperar(lambda: ensaio.texto().count("Backup concluido") >= 2), ensaio.texto()
-    assert not (ensaio.estado / "chamadas").exists()
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+        comeco = time.monotonic()
+        time.sleep(1)
+        (ensaio.estado / "acerto").write_text(str(acerto_s))
+        os.kill(ensaio.processo.pid, signal.SIGCHLD)
+        assert ensaio.esperar(lambda: ensaio.texto().count("Iniciando backup") == 2, 20), ensaio.texto()
+        assert 3 < time.monotonic() - comeco < 6.5

@@ -33,15 +33,17 @@ ok()    { echo "  [OK]    $1"; }
 aviso() { echo "  [AVISO] $1"; }
 erro()  { echo "  [ERRO]  $1"; FALHAS=$((FALHAS + 1)); }
 FALHAS=0
-EM_ANDAMENTO="$PASTA/ensaio/em-andamento" # existe enquanto o ensaio roda; se sobrou, ele foi morto a forca
+SEM_COMPARAR=0 # tabelas que nao deu para comparar com o banco do sistema
+# existe enquanto ESTE ensaio roda; se sobrou, ele foi morto a forca (o backup.sh confere pelo numero do processo)
+EM_ANDAMENTO="$PASTA/ensaio/em-andamento.$$"
 
 # Guarda o resultado para a tela Integracoes e uma linha no historico.
 registrar_resultado() {
   mkdir -p "$PASTA/ensaio" || return 1
   quando=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   arquivo=$(basename "${ARQ:-nenhum}")
-  printf '{"data": "%s", "aprovado": %s, "problemas": %s, "arquivo": "%s"}\n' "$quando" "$1" "$2" "$arquivo" >"$PASTA/ensaio/ultimo.json.parcial" \
-    && mv "$PASTA/ensaio/ultimo.json.parcial" "$PASTA/ensaio/ultimo.json"
+  printf '{"data": "%s", "aprovado": %s, "problemas": %s, "arquivo": "%s"}\n' "$quando" "$1" "$2" "$arquivo" >"$PASTA/ensaio/ultimo.json.parcial.$$" \
+    && mv "$PASTA/ensaio/ultimo.json.parcial.$$" "$PASTA/ensaio/ultimo.json"
   gravou=$?
   echo "$quando aprovado=$1 problemas=$2 arquivo=$arquivo${3:+ $3}" >>"$PASTA/ensaio/historico.txt"
   rm -f "$EM_ANDAMENTO"
@@ -50,6 +52,7 @@ registrar_resultado() {
 
 # Chamado pelo backup.sh no lugar do ensaio que nao teve como dizer que falhou.
 if [ "${1:-}" = "--interrompido" ]; then
+  EM_ANDAMENTO="${2:?falta dizer qual e a marca do ensaio interrompido}"
   registrar_resultado false 1 interrompido
   exit $?
 fi
@@ -77,7 +80,9 @@ encerrar() {
   [ ! -d "$TEMP/dados" ] || como_postgres "pg_ctl -D '$TEMP/dados' -m immediate stop" >/dev/null 2>&1
   rm -rf "$TEMP"
   [ "$APROVADO" = true ] || [ "$FALHAS" -gt 0 ] || FALHAS=1
-  if ! registrar_resultado "$APROVADO" "$FALHAS"; then
+  observacao=""
+  [ "$SEM_COMPARAR" -eq 0 ] || observacao="tabelas-sem-comparar=$SEM_COMPARAR"
+  if ! registrar_resultado "$APROVADO" "$FALHAS" "$observacao"; then
     echo "  [ERRO]  nao consegui gravar o resultado em $PASTA/ensaio"
     APROVADO=false
   fi
@@ -135,6 +140,9 @@ for T in users audit_logs curations compartilhamentos_imagem sessoes_usuario; do
   printf "  %-24s %7s   %7s\n" "$T" "${N_REST:-?}" "${N_REAL:-?}"
   if [ -z "$N_REST" ]; then
     erro "tabela $T nao voltou"
+  elif [ -z "$N_REAL" ]; then
+    aviso "nao consegui ler a tabela $T no banco do sistema: so sei que ela voltou com $N_REST linha(s)"
+    SEM_COMPARAR=$((SEM_COMPARAR + 1))
   elif [ "$T" != sessoes_usuario ] && [ "$N_REST" -eq 0 ] && [ "${N_REAL:-0}" -gt 0 ]; then
     # se for o primeiro registro, feito depois da copia, o ensaio da proxima copia passa
     erro "tabela $T voltou VAZIA, e o sistema tem dados nela"
@@ -184,6 +192,7 @@ echo
 if [ "$FALHAS" -eq 0 ]; then
   APROVADO=true
   echo "RESULTADO: ENSAIO APROVADO. O backup restaura e os dados voltam."
+  [ "$SEM_COMPARAR" -eq 0 ] || echo "ATENCAO: $SEM_COMPARAR tabela(s) nao foram comparadas com o banco do sistema, que nao respondeu."
 else
   echo "RESULTADO: $FALHAS PROBLEMA(S). Veja os [ERRO] acima."
 fi

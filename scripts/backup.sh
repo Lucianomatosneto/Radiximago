@@ -28,18 +28,26 @@ ENSAIO_LIMITE="${BACKUP_ENSAIO_LIMITE_S:-1800}"
 
 registrar() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1"; }
 
+# Segundos desde que o computador ligou: acertar o relogio nao mexe neste contador.
+desde_que_ligou() {
+  if read -r contador _ 2>/dev/null </proc/uptime; then echo "${contador%%.*}"; else date +%s; fi
+}
+
 # Dorme o tempo TODO pedido. O sleep do ash (imagem alpine) acorda quando termina um
 # processo que o container adotou, e o PostgreSQL temporario de um ensaio rodado a mao
 # e um deles: sem isto, comecava ali uma rodada extra de copias (RDX-021).
+#
+# Vale o que terminar primeiro, o relogio ou o contador. So pelo relogio, atrasa-lo no
+# meio da espera empurrava a proxima copia em ate 24 horas (RDX-168); so pelo contador,
+# o tempo com o computador suspenso poderia nao contar.
 dormir() {
   ate=$(($(date +%s) + $1))
+  ate_contador=$(($(desde_que_ligou) + $1))
   while true; do
     resta=$((ate - $(date +%s)))
+    resta_contador=$((ate_contador - $(desde_que_ligou)))
+    [ "$resta" -le "$resta_contador" ] || resta="$resta_contador"
     [ "$resta" -gt 0 ] || return 0
-    if [ "$resta" -gt "$1" ]; then # atrasaram o relogio: conta de novo a partir de agora
-      resta="$1"
-      ate=$(($(date +%s) + $1))
-    fi
     sleep "$resta" || true
   done
 }
@@ -128,6 +136,30 @@ com_limite() {
   wait "$grupo"
 }
 
+# Marcas de ensaios que morreram sem poder dizer (kill -9, computador desligado). Cada ensaio
+# tem a sua, com o numero do processo no nome: um ensaio rodado a mao, que pode passar de meia
+# hora com COMPLETO=1, continua vivo e nao e dado como morto (RDX-168).
+ensaios_mortos() {
+  for marca in "$PASTA"/ensaio/em-andamento*; do
+    [ -e "$marca" ] || continue
+    processo=$(basename "$marca" | sed -n 's/^em-andamento\.\([0-9][0-9]*\)$/\1/p')
+    if [ -n "$processo" ]; then
+      # o numero pode ter sido reaproveitado por outro programa: confere se e mesmo o ensaio
+      if { tr '\0' ' ' <"/proc/$processo/cmdline" | grep -qF "$(basename "$ENSAIO")"; } 2>/dev/null; then continue; fi
+    elif [ -z "$(find "$marca" -mmin "+$((ENSAIO_LIMITE / 60 + 1))")" ]; then
+      continue # marca do formato antigo, sem o processo: so a idade diz
+    fi
+    echo "$marca"
+  done
+}
+
+registrar_mortos() {
+  ensaios_mortos | while read -r marca; do
+    registrar "ERRO: um ensaio de restauracao foi interrompido antes de terminar" >&2
+    BACKUP_PASTA="$PASTA" sh "$ENSAIO" --interrompido "$marca" || true
+  done
+}
+
 # Restaura a copia num PostgreSQL temporario, 1 vez por semana. Se o ultimo
 # ensaio reprovou, repete a cada rodada ate passar.
 ensaiar_restauracao() {
@@ -136,11 +168,7 @@ ensaiar_restauracao() {
     return 0
   fi
   ultimo="$PASTA/ensaio/ultimo.json"
-  # um ensaio que passou do limite sem terminar foi morto a forca (computador desligado, por exemplo)
-  if [ -n "$(find "$PASTA/ensaio/em-andamento" -mmin "+$((ENSAIO_LIMITE / 60 + 1))" 2>/dev/null)" ]; then
-    registrar "ERRO: o ensaio de restauracao anterior foi interrompido" >&2
-    BACKUP_PASTA="$PASTA" sh "$ENSAIO" --interrompido || true
-  fi
+  registrar_mortos
   if grep -q '"aprovado": true' "$ultimo" 2>/dev/null && [ -n "$(find "$ultimo" -mmin "-$ENSAIO_MINUTOS")" ]; then
     return 0
   fi
@@ -150,14 +178,22 @@ ensaiar_restauracao() {
   else
     registrar "ERRO: ensaio de restauracao REPROVADO. Repete na proxima rodada" >&2
     # morto a forca, ele nao teve como gravar o proprio resultado
-    if [ -f "$PASTA/ensaio/em-andamento" ]; then BACKUP_PASTA="$PASTA" sh "$ENSAIO" --interrompido || true; fi
+    registrar_mortos
   fi
+}
+
+# segundos desde o inicio da rodada, pelo relogio ou pelo contador: o que tiver andado mais
+corrido_da_rodada() {
+  a=$(($(date +%s) - inicio))
+  b=$(($(desde_que_ligou) - inicio_contador))
+  if [ "$a" -gt "$b" ]; then echo "$a"; else echo "$b"; fi
 }
 
 mkdir -p "$PASTA/postgres" "$PASTA/orthanc"
 
 while true; do
   inicio=$(date +%s)
+  inicio_contador=$(desde_que_ligou)
   registrar "Iniciando backup"
   find "$PASTA/postgres" "$PASTA/orthanc" -name '*.parcial' -mmin +120 -delete 2>/dev/null || true
 
@@ -171,7 +207,7 @@ while true; do
   while [ "$banco_ok" = 0 ]; do
     registrar "Backup INCOMPLETO: sem copia do banco. Nova tentativa em ${NOVA_TENTATIVA}s" >&2
     dormir "$NOVA_TENTATIVA"
-    [ $(($(date +%s) - inicio)) -lt "$INTERVALO" ] || break
+    [ "$(corrido_da_rodada)" -lt "$INTERVALO" ] || break
     if copiar_banco; then banco_ok=1; fi
   done
   if [ "$imagens_ok" = 0 ]; then
@@ -183,7 +219,6 @@ while true; do
   if [ "$banco_ok" = 1 ]; then ensaiar_restauracao; fi
 
   # a proxima rodada continua contando do inicio desta
-  falta=$((INTERVALO - ($(date +%s) - inicio)))
-  [ "$falta" -le "$INTERVALO" ] || falta="$INTERVALO" # relogio atrasado no meio da rodada
+  falta=$((INTERVALO - $(corrido_da_rodada)))
   if [ "$falta" -gt 0 ]; then dormir "$falta"; fi
 done
