@@ -113,8 +113,9 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
   **Shift+Tab** ou **↑** (anterior). Falar, clicar num valor ou "Nada a
   registrar" **não** mudam o item sozinhos — o curador fala, confere e passa.
 - O item aceso tem contorno e cor (e, na coluna larga, letras maiores); os outros ficam em cinza, mas
-  sempre legíveis (contraste mínimo de 4,5 para 1). Clicar num item em cinza
-  apenas o acende (o primeiro clique não altera valores).
+  sempre legíveis (contraste mínimo de 4,5 para 1). Um clique só numa
+  opção de item em cinza já escolhe a opção e acende o item (RDX-279, pedido
+  do Luciano em 30/12/2026; antes o primeiro clique só acendia).
 - Com o item aceso basta falar o **valor**: "ok"/"anonimizada"/"sim"
   (anonimização), "pan"/"panorâmica" (tipo), "35" (idade), "m"/"feminino"
   (gênero), "36 e 37" (dentes), "boa" (qualidade). As palavras-guia
@@ -145,8 +146,13 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
   com o ruído de fundo da sala. Cada fala separada por uma pausa curta
   (~0,55 s) vira um trecho, transcrito pelo Whisper local em **modo rápido**
   (busca gulosa, beam 1). Trechos só com ruído são descartados no navegador.
-- Os trechos são transcritos em paralelo, mas aplicados **na ordem em que
-  foram falados**; o holofote é atualizado na hora, então a fala seguinte já
+- Os trechos são transcritos **um de cada vez**, na ordem em que foram
+  falados (RDX-279: o serviço de voz já atende um por vez, e mandar todos
+  juntos só fazia os pedidos esperarem até a internet cortar). A tela conta os
+  segundos, diz quantas falas faltam e avisa a partir de 15 s; aos 90 s
+  desiste daquela fala e diz que ela não foi usada. Fala de antes de o
+  microfone ser fechado, entendida mais de 10 s depois e com ele já reaberto,
+  vira pergunta ("Usar esta fala") em vez de entrar sozinha. O holofote é atualizado na hora, então a fala seguinte já
   vai para o item certo, mesmo com o curador falando rápido.
 - **O holofote anda sozinho** quando o item foi resolvido pela fala
   (`itemResolvidoPelaFala`): anonimização, tipo, idade, gênero, dentes e
@@ -315,5 +321,8 @@ uma frase: é um primeiro sinal, não uma medida de precisão.
 
 - E (RDX-267): "exame periapical", "raio x periapical" e "radiografia digital periapical" são o tipo, e não um termo. "Dentes
   46, 47 e 30 anos" guarda os dois dentes. Em "dentes 46, 25 e 30 anos", só o 46: 25 e 30 podem ser uma faixa de idade.
+- E (RDX-279): "radiografia periapical" é o tipo mesmo quando a frase inteira foi aprendida como sinônimo de um termo, e
+  também com Achados aceso. "Periapical" sozinho, com Achados aceso, continua sendo o termo. Nas dúvidas, a sugestão do
+  item aceso vem primeiro.
 
 Essas transcrições são casos de teste em `frontend/testes/vozCuradoria.teste.ts`.

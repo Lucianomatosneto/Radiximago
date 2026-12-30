@@ -8,6 +8,7 @@ import { errosParaTipo } from '../../lib/errosTecnicos'
 import type { EtapaFicha } from '../../lib/secoesCuradoria'
 import { DECIDUOS_INFERIOR, DECIDUOS_SUPERIOR, DENTICOES, mostraDeciduos, trocarDenticao } from '../../lib/situacaoDentaria'
 import { useFichaCompacta } from './FichaCompacta'
+import { useAcender } from './useAcender'
 
 // DADOS DA IMAGEM (secao 1 da ficha), um ITEM por vez no holofote: so o
 // item em destaque (`etapa`) aparece aceso, com a sua PALAVRA-CHAVE de voz
@@ -61,14 +62,12 @@ function Item({
   children: ReactNode
 }) {
   const compacta = useFichaCompacta()
+  const acender = useAcender(ativa, () => onAtivar?.(etapa))
   return (
     <div
       data-etapa={etapa}
       aria-current={ativa ? 'step' : undefined}
-      // 30/11/2026 (SonarCloud S6848): ativada pelo ponteiro e pelo teclado
-      // (quando o foco entra num campo dela)
-      onPointerDown={() => !ativa && onAtivar?.(etapa)}
-      onFocus={() => !ativa && onAtivar?.(etapa)}
+      {...acender}
       className={`scroll-my-6 rounded-xl transition-[opacity,box-shadow,background-color] duration-200 ${compacta ? 'px-1.5 py-0.5' : 'px-2.5 py-2'} ${
         ativa
           ? `relative z-10 bg-base-surface shadow-[0_0_0_2px_rgba(45,212,191,.85),0_0_32px_-4px_rgba(45,212,191,.6)] ${compacta ? '' : 'zoom-[1.5]'}`
@@ -77,10 +76,9 @@ function Item({
             : ''
       }`}
     >
-      {/* item apagado: o primeiro clique so acende (nao muda o valor) */}
       {/* no cartao baixo (compacta) rotulo e opcoes ficam na MESMA linha */}
       <div
-        className={`${ativa || !onAtivar ? '' : 'pointer-events-none'} ${
+        className={`${
           compacta ? 'flex flex-wrap items-center gap-x-2 gap-y-0.5 [&>p]:mb-0! [&_button]:px-2! [&_button]:py-0.5! [&_button]:text-xs! [&_input]:py-0.5!' : ''
         }`}
       >

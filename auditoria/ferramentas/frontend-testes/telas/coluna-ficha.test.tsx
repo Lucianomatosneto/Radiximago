@@ -8,7 +8,7 @@
 // Enter confirma), os cliques e o que vai para a ficha.
 // Fica de fora: "Informacoes adicionais"/anexos (envio de arquivos - outro componente).
 import { useState } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import mensagensEn from '../../../../frontend/messages/en.json'
 import userEvent from '@testing-library/user-event'
@@ -204,21 +204,32 @@ describe('holofote pelo teclado', () => {
 })
 
 describe('cliques', () => {
-  it('clicar num item apagado so o acende (o valor nao muda); no item aceso, escolher ja passa adiante', async () => {
+  it('item apagado: um clique so ja escolhe a opcao e acende o item; no item aceso, escolher passa adiante (RDX-279)', async () => {
     const usuario = userEvent.setup()
     abrir()
-    fireEvent.pointerDown(item('tipo'))
-    expect(aceso()).toBe('tipo')
-    expect(estado.form.tipo_radiografia).toBe('periapical')
-    await usuario.click(within(item('tipo')).getByRole('button', { name: /Oclusal/ }))
+    expect(aceso()).not.toBe('tipo')
+    const oclusal = within(item('tipo')).getByRole('button', { name: /Oclusal/ })
+    // apertar o botao do mouse ainda nao acende: o item cresceria e a opcao sairia debaixo do ponteiro
+    await usuario.pointer({ keys: '[MouseLeft>]', target: oclusal })
+    expect(aceso()).not.toBe('tipo')
+    await usuario.pointer({ keys: '[/MouseLeft]', target: oclusal })
     expect(estado.form.tipo_radiografia).toBe('oclusal')
+    expect(aceso()).toBe('tipo')
+    await usuario.click(within(item('tipo')).getByRole('button', { name: /Interproximal/ }))
+    expect(estado.form.tipo_radiografia).toBe('interproximal')
     expect(aceso()).toBe('idade')
+  })
+
+  it('pelo teclado, o item acende quando o foco entra nele', () => {
+    abrir()
+    act(() => within(item('qualidade')).getAllByRole('button')[0].focus())
+    expect(aceso()).toBe('qualidade')
   })
 
   it('trocar para panoramica tira o erro tecnico que nao vale para ela (corte de cone)', async () => {
     const usuario = userEvent.setup()
     abrir({ erros_tecnicos: ['corte_cone', 'distorcao'] })
-    fireEvent.pointerDown(item('tipo'))
+    fireEvent.click(item('tipo'))
     await usuario.click(within(item('tipo')).getByRole('button', { name: /Panorâmica/ }))
     expect(estado.form.erros_tecnicos).toEqual(['distorcao'])
   })
@@ -226,7 +237,7 @@ describe('cliques', () => {
   it('odontograma: clicar marca e desmarca o dente', async () => {
     const usuario = userEvent.setup()
     abrir()
-    fireEvent.pointerDown(item('dentes'))
+    fireEvent.click(item('dentes'))
     const d36 = within(item('dentes')).getByRole('button', { name: '36' })
     await usuario.click(d36)
     expect(d36.getAttribute('aria-pressed')).toBe('true')
@@ -261,7 +272,7 @@ describe('achados das marcacoes', () => {
   it('sem marcacao: "Imagem sem alterações (normal)" marca e desmarca', async () => {
     const usuario = userEvent.setup()
     abrir()
-    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    fireEvent.click(document.querySelector('[data-secao="achados"]') as HTMLElement)
     const normal = screen.getByRole('button', { name: /Imagem sem alterações \(normal\)/ })
     await usuario.click(normal)
     expect(estado.form.sem_alteracoes).toBe(true)
@@ -273,7 +284,7 @@ describe('achados das marcacoes', () => {
   it('cada marcacao recebe um achado: digitar as iniciais e escolher (ate pelo sinonimo do vocabulario)', async () => {
     const usuario = userEvent.setup()
     abrir({ marcacoes: MARCACOES })
-    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    fireEvent.click(document.querySelector('[data-secao="achados"]') as HTMLElement)
     const primeira = screen.getByPlaceholderText(/achado da marcação 1/)
     await usuario.click(primeira)
     await usuario.type(primeira, 'periap')
@@ -302,7 +313,7 @@ describe('achados das marcacoes', () => {
         },
       },
     })
-    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    fireEvent.click(document.querySelector('[data-secao="achados"]') as HTMLElement)
     const campo = screen.getByPlaceholderText(/achado da marcação 1/)
     await usuario.click(campo)
     await usuario.type(campo, 'fictional pulp')
@@ -323,7 +334,7 @@ describe('achados das marcacoes', () => {
       ],
     }
     abrir({ marcacoes: MARCACOES.slice(0, 1) }, { 'GET /vocabulario?com_nomes=true': { corpo: MISTO } })
-    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    fireEvent.click(document.querySelector('[data-secao="achados"]') as HTMLElement)
     const campo = screen.getByPlaceholderText(/achado da marcação 1/)
     await usuario.click(campo)
     await usuario.type(campo, 'nodulo')
@@ -359,7 +370,7 @@ describe('achados das marcacoes', () => {
         <Dono inicial={{ marcacoes: MARCACOES.slice(0, 1) }} />
       </NextIntlClientProvider>,
     )
-    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    fireEvent.click(document.querySelector('[data-secao="achados"]') as HTMLElement)
     const campo = screen.getByPlaceholderText(/finding for marking 1/i)
     await usuario.click(campo)
     await usuario.type(campo, 'denticle')
@@ -374,7 +385,7 @@ describe('achados das marcacoes', () => {
   it('o achado escolhido ganha dente e regiao', async () => {
     const usuario = userEvent.setup()
     abrir({ marcacoes: MARCACOES.slice(0, 1), achados: [{ tipo: 'lesao_periapical', dentes: [], regiao: '', marcacoes: ['m1'] }] })
-    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    fireEvent.click(document.querySelector('[data-secao="achados"]') as HTMLElement)
     await usuario.selectOptions(screen.getByRole('combobox', { name: 'Adicionar dente' }), '36')
     expect(estado.form.achados[0].dentes).toEqual([36])
     expect(estado.form.dentes).toContain(36)
@@ -390,7 +401,7 @@ describe('achados das marcacoes', () => {
   it('regiao sugerida pelo sistema: botao "sugerida · confirmar" a torna escolha do curador', async () => {
     const usuario = userEvent.setup()
     abrir({ marcacoes: MARCACOES.slice(0, 1), achados: [{ tipo: 'lesao_periapical', dentes: [], regiao: '', marcacoes: ['m1'] }] })
-    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    fireEvent.click(document.querySelector('[data-secao="achados"]') as HTMLElement)
     expect((screen.getByRole('combobox', { name: 'Região' }) as HTMLSelectElement).value).toBe('regiao_periapical')
     await usuario.click(screen.getByRole('button', { name: 'Confirmar a região sugerida: Região periapical' }))
     expect(estado.form.achados[0].regiao).toBe('regiao_periapical')
@@ -402,7 +413,7 @@ describe('achados das marcacoes', () => {
     const servidor = abrir({ marcacoes: MARCACOES.slice(0, 1) }, {
       'POST /vocabulario/termos': { status: 201, corpo: { id: 9, termo: 'Pérola de esmalte', categoria: 'achado' } },
     })
-    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    fireEvent.click(document.querySelector('[data-secao="achados"]') as HTMLElement)
     const campo = screen.getByPlaceholderText(/achado da marcação 1/)
     await usuario.click(campo)
     await usuario.type(campo, 'Pérola de esmalte')
@@ -421,7 +432,7 @@ describe('achados das marcacoes', () => {
   ])('"Outros" com erro (%s): avisa e o formulario continua aberto', async (_caso, resposta, mensagem) => {
     const usuario = userEvent.setup()
     abrir({ marcacoes: MARCACOES.slice(0, 1) }, { 'POST /vocabulario/termos': resposta })
-    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    fireEvent.click(document.querySelector('[data-secao="achados"]') as HTMLElement)
     const campo = screen.getByPlaceholderText(/achado da marcação 1/)
     await usuario.click(campo)
     await usuario.type(campo, 'xx')
@@ -440,7 +451,7 @@ describe('achados das marcacoes', () => {
       termos: [5],
       achados_detalhe: 'Texto antigo do achado.',
     })
-    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    fireEvent.click(document.querySelector('[data-secao="achados"]') as HTMLElement)
     expect(await screen.findByText('Cárie em dentina')).toBeTruthy()
     expect(await screen.findByText('Nódulo pulpar')).toBeTruthy()
     expect((screen.getByDisplayValue('Texto antigo do achado.') as HTMLTextAreaElement).tagName).toBe('TEXTAREA')
@@ -455,7 +466,7 @@ describe('erro tecnico, textos e "nada a registrar"', () => {
   it('erros tecnicos do tipo do exame: clicar marca/desmarca; ←/→ e Enter tambem', async () => {
     const usuario = userEvent.setup()
     abrir()
-    fireEvent.pointerDown(document.querySelector('[data-secao="erro_tecnico"]') as HTMLElement)
+    fireEvent.click(document.querySelector('[data-secao="erro_tecnico"]') as HTMLElement)
     expect(screen.getByText('Erros possíveis para Periapical:')).toBeTruthy()
     await usuario.click(screen.getByRole('button', { name: 'Distorção' }))
     expect(estado.form.erros_tecnicos).toEqual(['distorcao'])
@@ -466,7 +477,7 @@ describe('erro tecnico, textos e "nada a registrar"', () => {
   it('"Nada a registrar" numa secao opcional vazia fica anotado ("Sem erro técnico")', async () => {
     const usuario = userEvent.setup()
     abrir()
-    fireEvent.pointerDown(document.querySelector('[data-secao="erro_tecnico"]') as HTMLElement)
+    fireEvent.click(document.querySelector('[data-secao="erro_tecnico"]') as HTMLElement)
     await usuario.click(screen.getByRole('button', { name: 'Nada a registrar nesta seção' }))
     expect(screen.getByText('Sem erro técnico')).toBeTruthy()
     expect(screen.getByRole('button', { name: '✓ Revisada — nada a registrar' }).getAttribute('aria-pressed')).toBe('true')
@@ -475,9 +486,9 @@ describe('erro tecnico, textos e "nada a registrar"', () => {
   it('descricao e observacoes vao para a ficha', async () => {
     const usuario = userEvent.setup()
     abrir()
-    fireEvent.pointerDown(document.querySelector('[data-secao="descricao"]') as HTMLElement)
+    fireEvent.click(document.querySelector('[data-secao="descricao"]') as HTMLElement)
     await usuario.type(screen.getByRole('textbox', { name: 'Descrição didática' }), 'Imagem de teste.')
-    fireEvent.pointerDown(document.querySelector('[data-secao="observacoes"]') as HTMLElement)
+    fireEvent.click(document.querySelector('[data-secao="observacoes"]') as HTMLElement)
     await usuario.type(screen.getByRole('textbox', { name: 'Observações internas' }), 'Só para a equipe.')
     expect(estado.form.descricao_didatica).toBe('Imagem de teste.')
     expect(estado.form.observacoes_internas).toBe('Só para a equipe.')
@@ -674,7 +685,7 @@ describe('denticao, deciduos e odontograma de situacao', () => {
 describe('deciduos no dente de cada achado', () => {
   const abrirComAchado = (denticao: string) => {
     abrir({ denticao, marcacoes: MARCACOES.slice(0, 1), achados: [{ tipo: 'lesao_periapical', dentes: [], regiao: '', marcacoes: ['m1'] }] })
-    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    fireEvent.click(document.querySelector('[data-secao="achados"]') as HTMLElement)
     return screen.getByRole('combobox', { name: 'Adicionar dente' }) as HTMLSelectElement
   }
 

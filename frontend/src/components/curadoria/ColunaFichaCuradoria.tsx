@@ -13,6 +13,7 @@ import { SECOES_OPCIONAIS, estadoSecoes, temConteudo, type EstadoSecao } from '.
 import AjudaSecao from './AjudaSecao'
 import OdontogramaSituacao, { EstruturasExtradentais } from './OdontogramaSituacao'
 import { FichaCompactaContext, useFichaCompacta } from './FichaCompacta'
+import { useAcender } from './useAcender'
 import { ESTRUTURAS, TIPOS_COM_ODONTOGRAMA, mostraDeciduos } from '../../lib/situacaoDentaria'
 import { errosParaTipo } from '../../lib/errosTecnicos'
 
@@ -121,6 +122,7 @@ function Secao({
 }) {
   const t = useTranslations('Curadoria.coluna')
   const compacta = useFichaCompacta()
+  const acender = useAcender(ativa || Boolean(simples), onAtivar)
   // colapsada = ficha recolhida E esta secao nao e a que esta em foco
   const colapsada = Boolean(recolher) && !ativa && !holofote
   return (
@@ -128,10 +130,7 @@ function Secao({
       data-secao={id}
       data-etapa={simples ? undefined : id}
       aria-current={holofote ? 'step' : undefined}
-      // 30/11/2026 (SonarCloud S6848): a etapa e ativada pelo ponteiro (mouse,
-      // toque ou caneta) E pelo teclado - quando o foco entra num campo dela
-      onPointerDown={() => !ativa && !simples && onAtivar()}
-      onFocus={() => !ativa && !simples && onAtivar()}
+      {...acender}
       className={`scroll-mt-2 rounded-xl border relative transition-[opacity,border-color,box-shadow] duration-200 ${compacta ? 'h-full p-2' : 'p-3'} ${
         holofote
           ? `z-10 border-brand bg-base-surface shadow-[0_0_0_3px_rgb(var(--rgb-brand)/0.28),0_0_40px_-2px_rgb(var(--rgb-brand)/0.55)] ${compacta ? '' : 'zoom-[1.5]'}`
@@ -160,9 +159,7 @@ function Secao({
         {/* cartao baixo: "Nada a registrar" sobe para a linha do titulo */}
         {compacta && ativa && rodape && <div className={`${extra ? '' : 'ml-auto'} [&_button]:px-2 [&_button]:py-0 [&_button]:text-[11px]`}>{rodape}</div>}
       </header>
-      {/* secao apagada: o primeiro clique so acende (nao muda valores); em
-          "Dados" cada item cuida disso (PainelDadosSobrepostos) */}
-      <div className={`${colapsada ? 'hidden' : ''} ${ativa || simples ? '' : 'pointer-events-none'}`}>{children}</div>
+      <div className={colapsada ? 'hidden' : ''}>{children}</div>
       {!compacta && ativa && rodape && <div className={`flex flex-wrap items-center gap-2 border-t border-white/10 ${compacta ? 'mt-1 pt-1 [&_button]:py-0.5' : 'mt-3 pt-2'}`}>{rodape}</div>}
     </section>
   )
