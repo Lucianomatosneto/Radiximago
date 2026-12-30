@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "documentacao",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "uma fonte por tema"
   ],
   "responsavel": "Rodada Radix 2026-12-30 03h",
-  "reservada_em": "2026-12-30T07:41:17+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 829,
@@ -47,6 +47,11 @@
       "quando": "2026-12-30T07:41:17+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_desenvolvimento: 1a revisao reprovou uma linha da tabela; corrigida"
+    },
+    {
+      "quando": "2026-12-30T07:41:19+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "em_testes: testes de documentacao verdes"
     }
   ]
 }
