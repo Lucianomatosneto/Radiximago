@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "cada item com teste; o segundo, no navegador"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 859,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T22:25:50+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_testes: mesmo PR da RDX-284"
+    },
+    {
+      "quando": "2026-12-30T22:25:53+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_revisao: mesmo PR da RDX-284"
     }
   ]
 }
