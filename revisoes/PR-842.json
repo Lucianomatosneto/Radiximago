@@ -71,5 +71,28 @@
       "Menor: giro de mais de 30 s pode terminar depois da desistencia"
     ],
     "quando": "2026-12-30T14:43:06+00:00"
+  },
+  {
+    "pr": 842,
+    "sha": "24a47ff5d708c46c4307c04085426b1dd252bf58",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 842)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende a tarefa; esvaziar idade, sexo, qualidade e denticao passa a valer no servidor.",
+      "arquitetura": "Fila unica para gravacoes e giro; ficha escolhida no pedido, conteudo na vez. Sem migracao.",
+      "seguranca": "Perfil, posse, estado e reserva continuam conferidos no servidor.",
+      "desempenho": "Uma gravacao por pausa de 2 s; espera do giro com teto de 30 s; sem laco nos ensaios.",
+      "qualidade": "Travas liberadas em finally; textos nos 4 idiomas; resta um aviso no lugar errado.",
+      "testes": "79 de 79; o caso de aprovar durante o giro falha com a versao anterior; tsc sem erro; servidor conferido na primeira revisao.",
+      "regressoes": "Ensaiou aprovar, segunda opiniao, enviar, guardar, salvar e ditado durante o giro, com o ControleOrientacao real e servidor simulado."
+    },
+    "achados": [
+      "Menor: sem resposta do servidor, a falha da ficha anterior aparece na ficha nova",
+      "Menor, declarado: giro de mais de 30 s",
+      "Menor, anterior: 'Desfazer' da voz depois de um giro devolve marcacoes na posicao antiga",
+      "Nao verificado: navegador, microfone e Orthanc reais, suite completa"
+    ],
+    "quando": "2026-12-30T14:46:21+00:00"
   }
 ]
