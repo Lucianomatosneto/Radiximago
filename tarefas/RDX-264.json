@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "em 320 x 568, com imagens selecionadas, sobra pelo menos metade da altura para as imagens, com teste em navegador"
@@ -22,6 +22,11 @@
       "quando": "2026-12-30T10:52:21+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T23:01:43+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: clara, com criterio"
     }
   ]
 }
