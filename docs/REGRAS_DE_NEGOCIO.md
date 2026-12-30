@@ -156,6 +156,7 @@ As telas contam coisas diferentes, de propósito, e cada uma explica o seu núme
 
 ### 1.8 Pedido de acesso de quem já tem conta (01/11/2026, M2)
 
+- Quem preenche o cadastro (de pessoa ou de instituição) com um e-mail que já tem conta, ou pedido em análise, vê a mesma resposta de sempre. A dona do e-mail recebe um aviso, com o nome do cadastro dela e sem nada do que foi escrito no formulário (RDX-252, 30/12/2026). Se o e-mail falha, a resposta também é igual para todos. "Esqueci a senha" responde antes de falar com o servidor de e-mail.
 - Um pedido feito antes de a conta existir e confirmado depois, com a conta já ativa, **não vai para a fila**: fica "rejeitado" com o motivo "Este e-mail já tem conta" (auditoria `solicitacao_duplicada_descartada`). A pessoa recebe a orientação de entrar com a conta existente ou usar "Esqueci a senha".
 - Na tela Usuários, um pedido pendente cujo e-mail já tem conta mostra "Este e-mail já tem conta (perfil)", e o botão **Aprovar** fica desligado. Aprovar criaria uma conta duplicada ou trocaria o perfil por esse caminho. Para mudar o perfil, edite a conta existente.
 

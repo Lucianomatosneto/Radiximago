@@ -208,12 +208,14 @@ def test_producao_sem_servidor_de_email_nao_diz_que_enviou(client, criar_usuario
     assert r.status_code == 503 and r.json()["detail"] == ENVIO_NAO_CONFIRMADO
 
 
+PESSOA = {"nome": "Nome Do Formulario", "senha": "Frase-Bem-Forte-2026", "perfil_solicitado": "estudante"}
+INSTITUICAO = {"nome": "Faculdade Exemplo", "tipo": "universidade_publica", "admin_nome": "Nome Do Formulario",
+               "admin_senha": "Frase-Bem-Forte-2026", "declara_representar": True, "aceita_termo_adesao": True}
+FORMULARIOS = [("/auth/request-access", "email", PESSOA), ("/instituicoes/cadastro", "admin_email", INSTITUICAO)]
+
+
 @pytest.mark.parametrize("rota, campo, corpo", [
-    ("/auth/request-access", "email", {"nome": "Pessoa Teste", "senha": "Frase-Bem-Forte-2026", "perfil_solicitado": "estudante"}),
-    ("/auth/forgot-password", "email", {}),
-    ("/instituicoes/cadastro", "admin_email", {
-        "nome": "Faculdade Exemplo", "tipo": "universidade_publica", "admin_nome": "Pessoa Teste", "admin_senha": "Frase-Bem-Forte-2026",
-        "declara_representar": True, "aceita_termo_adesao": True}),
+    *FORMULARIOS, ("/auth/forgot-password", "email", {}),
 ])
 def test_formulario_publico_sem_servidor_de_email_responde_igual_para_todos(client, criar_usuario, monkeypatch, rota, campo, corpo):
     from app.main import app
@@ -223,3 +225,80 @@ def test_formulario_publico_sem_servidor_de_email_responde_igual_para_todos(clie
     respostas = [client.post(rota, json={**corpo, campo: e}) for e in (criar_usuario().email, f"novo-{uuid.uuid4().hex[:8]}@teste.example")]
     assert [r.status_code for r in respostas] == [503, 503]
     assert respostas[0].json() == respostas[1].json()
+
+
+@pytest.mark.parametrize("falha", [False, True])
+@pytest.mark.parametrize("rota, campo, corpo", FORMULARIOS)
+def test_formulario_publico_manda_um_email_e_responde_igual_com_e_sem_conta(client, db, criar_usuario, monkeypatch, rota, campo, corpo, falha):
+    """RDX-252: antes, so quem nao tinha conta recebia e-mail, e so para ele a falha aparecia na resposta."""
+    from app.main import app
+    app.state.limiter.reset()
+    enviados = []
+
+    def enviar(para, assunto, html, **_k):
+        enviados.append((para, html))
+        if falha:
+            _falhar()
+
+    for modulo in (modulo_email, instituicoes_router):
+        monkeypatch.setattr(modulo, "enviar_email", enviar)
+    antes = db.query(AuditLog).filter(AuditLog.acao == "falha_envio_email").count()
+    com_conta, novo = criar_usuario().email, f"novo-{uuid.uuid4().hex[:8]}@teste.example"
+    respostas = [client.post(rota, json={**corpo, campo: e}) for e in (com_conta, novo)]
+    assert [r.status_code for r in respostas] == ([503, 503] if falha else [201, 201])
+    assert respostas[0].json() == respostas[1].json()
+    assert [p for p, _ in enviados] == [com_conta, novo]
+    # a dona da conta le o proprio nome, e nunca o texto de quem preencheu; e nao recebe link de confirmacao
+    assert "Nome Do Formulario" not in enviados[0][1] and "#token=" not in enviados[0][1]
+    assert db.query(AuditLog).filter(AuditLog.acao == "falha_envio_email").count() - antes == (2 if falha else 0)
+
+
+def test_pedido_ja_em_analise_tambem_recebe_email(client, db, monkeypatch):
+    from datetime import datetime, timezone
+
+    from app.main import app
+    app.state.limiter.reset()
+    email = f"analise-{uuid.uuid4().hex[:8]}@teste.example"
+    pedido = AccessRequest(nome="Pessoa Real", email=email, senha_hash="x", perfil_solicitado="professor",
+                           email_confirmado_em=datetime.now(timezone.utc))
+    db.add(pedido)
+    db.commit()
+    enviados = []
+    monkeypatch.setattr(modulo_email, "enviar_email", lambda para, assunto, html, **k: enviados.append(html))
+    try:
+        assert client.post("/auth/request-access", json={**PESSOA, "email": email}).status_code == 201
+        assert len(enviados) == 1 and "está em análise" in enviados[0] and "Pessoa Real" in enviados[0]
+    finally:
+        db.delete(pedido)
+        db.commit()
+
+
+def test_esqueci_a_senha_responde_antes_de_procurar_a_conta(client, monkeypatch):
+    """O tempo do banco e o do servidor de e-mail nao podem dizer se a conta existe."""
+    from fastapi import BackgroundTasks
+
+    def nao_pode(*_a, **_k):
+        raise AssertionError("abriu o banco antes de responder")
+
+    monkeypatch.setattr(auth, "SessionLocal", nao_pode)
+    tarefas = BackgroundTasks()
+    auth.solicitar_redefinicao_senha.__wrapped__(None, auth.SolicitarRedefinicao(email="qualquer@teste.example"), tarefas)
+    assert len(tarefas.tasks) == 1
+
+
+@pytest.mark.parametrize("texto", ["a\x00b", "a\ud800b"])
+@pytest.mark.parametrize("rota, campo, corpo, livres", [
+    (*FORMULARIOS[0], ["nome", "senha", "instituicao", "motivo"]),
+    (*FORMULARIOS[1], ["nome", "sigla", "cidade", "uf", "pais", "admin_nome", "admin_cargo", "admin_senha"]),
+])
+def test_caractere_que_o_banco_recusa_e_422_para_todos(client, criar_usuario, rota, campo, corpo, livres, texto):
+    import json
+
+    from app.main import app
+    com_conta = criar_usuario().email
+    for livre in livres:
+        valor = texto if livre != "uf" else texto[1:]
+        for email in (com_conta, f"novo-{uuid.uuid4().hex[:8]}@teste.example"):
+            app.state.limiter.reset()
+            r = client.post(rota, content=json.dumps({**corpo, campo: email, livre: valor}), headers={"Content-Type": "application/json"})
+            assert r.status_code == 422, (livre, r.status_code, r.text)

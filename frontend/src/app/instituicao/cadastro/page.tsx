@@ -44,6 +44,8 @@ function traduzirErro(detalhe: unknown, t: ReturnType<typeof useTranslations>): 
       return t('erroUf')
     case 'Não foi possível enviar o e-mail de confirmação agora. Tente de novo em alguns minutos.':
       return t('erroEmail')
+    case 'O envio de e-mails está desligado neste momento, e esta ação depende dele. Avise o administrador.':
+      return t('erroEmailDesligado')
     default:
       return t('erroGenerico')
   }

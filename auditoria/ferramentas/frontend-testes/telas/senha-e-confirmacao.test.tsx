@@ -67,8 +67,18 @@ describe('Esqueci minha senha', () => {
     expect(screen.getByRole('link', { name: 'Voltar para o login' }).getAttribute('href')).toBe('/login')
   })
 
+  it('envio de e-mails desligado: diz o motivo, e nao manda tentar de novo (RDX-252)', async () => {
+    const u = userEvent.setup()
+    servidorFalso({ 'POST /auth/forgot-password': { status: 503, corpo: { detail: 'O envio de e-mails está desligado neste momento, e esta ação depende dele. Avise o administrador.' } } })
+    montarTela(<EsqueciSenhaPage />)
+    await u.type(screen.getByRole('textbox'), 'pessoa@exemplo.test')
+    await u.click(screen.getByRole('button', { name: /Enviar/ }))
+    expect(await screen.findByText(/envio de e-mails está desligado/)).toBeTruthy()
+  })
+
   it.each([
     ['erro do servidor', { status: 500 } as Rota],
+    ['servidor em atualizacao', { status: 503, corpo: { detail: 'outro motivo' } } as Rota],
     ['sem conexao', 'SEM_CONEXAO' as Rota],
   ])('%s: avisa e o formulario continua', async (_n, rota) => {
     const usuario = userEvent.setup()

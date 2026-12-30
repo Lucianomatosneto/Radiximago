@@ -1899,6 +1899,7 @@
     "falhasEmailNenhuma": "Aucun échec d’envoi au cours des 7 derniers jours."
   },
   "EsqueciSenha": {
+    "erroEmailDesligado": "L’envoi d’e-mails est désactivé pour le moment, et cette demande en dépend. Prévenez l’administrateur.",
     "titulo": "Mot de passe oublié",
     "subtitulo": "Indiquez votre e-mail et nous vous enverrons des instructions pour réinitialiser votre mot de passe",
     "erroEmailObrigatorio": "Indiquez votre e-mail.",
@@ -1931,6 +1932,7 @@
     "voltarLogin": "Retour à la connexion"
   },
   "SolicitarAcesso": {
+    "erroEmailDesligado": "L’envoi d’e-mails est désactivé pour le moment, et cette demande en dépend. Prévenez l’administrateur.",
     "titulo": "Demander l’accès",
     "subtitulo": "Remplissez vos données. Vous recevrez un lien pour confirmer votre e-mail. L’étudiant entre dès la confirmation ; enseignant, curateur et chercheur attendent l’approbation de l’administrateur.",
     "erroCamposObrigatorios": "Renseignez nom, e-mail et mot de passe.",
@@ -4232,6 +4234,7 @@
     "cadastrar": "inscrire votre institution"
   },
   "CadastroInstituicao": {
+    "erroEmailDesligado": "L’envoi d’e-mails est désactivé pour le moment, et cette demande en dépend. Prévenez l’administrateur.",
     "titulo": "Inscrivez votre institution",
     "subtitulo": "Pour les universités, facultés et centres d’enseignement ou de recherche qui veulent utiliser Rádix Imago. L’équipe de Rádix analyse l’inscription avant de l’activer.",
     "secaoInstituicao": "Institution",

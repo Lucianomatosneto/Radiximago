@@ -97,7 +97,7 @@ Isso é comprovado por:
 
 **Exceções conhecidas e aceitas:**
 - `falha_login` com e-mail não cadastrado guarda o **e-mail digitado**, que serve para detectar ataques. É dado pessoal (N2, `DADOS_E_PRIVACIDADE.md`).
-- Em **desenvolvimento**, sem servidor de e-mail, o corpo do e-mail aparece na saída da API, para testes. Em produção, não. Em produção, sem servidor de e-mail configurado, o envio falha como qualquer outra falha de e-mail: a tela não diz que enviou (30/12/2026).
+- Em **desenvolvimento**, sem servidor de e-mail, o corpo do e-mail aparece na saída da API, para testes. Em produção, não. Em produção, sem servidor de e-mail configurado, o envio falha como qualquer outra falha de e-mail: a tela não diz que enviou (30/12/2026). Os formulários públicos recusam o pedido com a mesma resposta para todos, e isso fica só no registro técnico, sem linha na auditoria.
 
 ## 4. Proteções dos registros (grupo 2 do Nível 2, 18/10/2026)
 

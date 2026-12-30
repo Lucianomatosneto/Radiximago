@@ -15,6 +15,10 @@ aceita o dobro para o curador completar.
 import re
 from typing import Annotated, Optional
 
+from fastapi import Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import AfterValidator, EmailStr, Field
 
 # --- textos ------------------------------------------------------------
@@ -27,7 +31,24 @@ TEXTO_LONGO_MAX = 8000
 SENHA_MAX = 256         # a politica de senha (politica_senha.py) e mais estrita; isto so barra abuso
 CODIGO_MAX = 200        # codigos de link (redefinicao, confirmacao de e-mail)
 
-Nome = Annotated[str, Field(min_length=1, max_length=NOME_MAX)]
+
+def sem_caractere_invalido(valor: Optional[str]) -> Optional[str]:
+    """O banco recusa o caractere nulo, e o que nao vira UTF-8: sem isto, a pessoa via erro 500 (RDX-252)."""
+    if valor is not None and ("\x00" in valor or any("\ud800" <= c <= "\udfff" for c in valor)):
+        raise ValueError("O texto tem um caractere que não pode ser gravado.")
+    return valor
+
+
+async def responder_dados_invalidos(pedido: Request, erro: RequestValidationError) -> JSONResponse:
+    """O 422 de sempre. Ele repete o texto recebido; se nem a resposta consegue escreve-lo, vai so a mensagem."""
+    try:
+        return await request_validation_exception_handler(pedido, erro)
+    except UnicodeEncodeError:
+        return JSONResponse(status_code=422, content={"detail": "O texto tem um caractere que não pode ser gravado."})
+
+
+_Gravavel = AfterValidator(sem_caractere_invalido)
+Nome = Annotated[str, Field(min_length=1, max_length=NOME_MAX), _Gravavel]
 
 
 # B1 da auditoria do administrador (01/11/2026): a lista de usuarios tinha
@@ -50,16 +71,19 @@ def normalizar_instituicao(valor: Optional[str]) -> Optional[str]:
 
 
 Instituicao = Annotated[
-    str, Field(max_length=INSTITUICAO_MAX), AfterValidator(normalizar_instituicao)
+    str, Field(max_length=INSTITUICAO_MAX), _Gravavel, AfterValidator(normalizar_instituicao)
 ]
 # para RESPOSTAS: mostra igual mesmo os cadastros antigos (sem mudar o banco)
 InstituicaoLida = Annotated[Optional[str], AfterValidator(normalizar_instituicao)]
 Email = Annotated[EmailStr, Field(max_length=EMAIL_MAX)]
-TextoCurto = Annotated[str, Field(max_length=TEXTO_CURTO_MAX)]
-TextoMedio = Annotated[str, Field(max_length=TEXTO_MEDIO_MAX)]
-TextoLongo = Annotated[str, Field(max_length=TEXTO_LONGO_MAX)]
-Senha = Annotated[str, Field(max_length=SENHA_MAX)]
-Codigo = Annotated[str, Field(min_length=1, max_length=CODIGO_MAX)]
+TextoCurto = Annotated[str, Field(max_length=TEXTO_CURTO_MAX), _Gravavel]
+TextoMedio = Annotated[str, Field(max_length=TEXTO_MEDIO_MAX), _Gravavel]
+TextoLongo = Annotated[str, Field(max_length=TEXTO_LONGO_MAX), _Gravavel]
+Senha = Annotated[str, Field(max_length=SENHA_MAX), _Gravavel]
+Codigo = Annotated[str, Field(min_length=1, max_length=CODIGO_MAX), _Gravavel]
+
+# para campos com limite proprio: Gravavel + Field(max_length=...)
+Gravavel = Annotated[str, _Gravavel]
 
 # --- listas (quantos itens cabem numa ficha) --------------------------
 MAX_DENTES = 52          # 32 permanentes + 20 deciduos
