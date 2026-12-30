@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "o nome cabe inteiro em 320 px, com teste"
@@ -16,12 +16,17 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "encerrar com --pr 836; nao ha codigo a fazer",
   "historico": [
     {
       "quando": "2026-12-28T15:39:19+00:00",
       "quem": "Rodada Radix 2026-12-28 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T10:55:09+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "planejada: Feita: PR 836 integrado (sha 115a655c), 7 verificacoes verdes e revisao aprovada. Falta so encerrar com --pr 836"
     }
   ]
 }
