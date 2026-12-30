@@ -209,6 +209,52 @@ def test_banco_parado_por_muito_tempo_nao_impede_as_imagens(tmp_path):
         assert "Backup concluido" not in ensaio.texto()
 
 
+@pytest.mark.parametrize("interpretador", [("sh",), ("busybox", "sh")], ids=["sh", "busybox"])
+@pytest.mark.parametrize("quantas, retencao", [(14, "14"), (1, "1")])
+def test_copias_com_data_futura_nao_expulsam_a_nova(tmp_path, interpretador, quantas, retencao):
+    """Relogio que voltou para tras: a copia recem-feita parecia a mais velha e era apagada na hora."""
+    if not shutil.which(interpretador[0]):
+        pytest.skip("sem BusyBox neste ambiente")
+    ensaio = Ensaio(tmp_path, interpretador, BACKUP_RETENCAO=retencao, BACKUP_INTERVALO_S="1")
+    for n in range(quantas):
+        antiga(ensaio, f"postgres/radix-imago-20270101-0000{n:02}.dump", dias=-5)
+        antiga(ensaio, f"orthanc/orthanc-dados-20270101-0000{n:02}.tar.gz", dias=-5)
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: ensaio.texto().count("Backup concluido") >= 2), ensaio.texto()
+        assert ensaio.processo.poll() is None
+    for tipo, padrao in (("postgres", "*.dump"), ("orthanc", "*.tar.gz")):
+        nomes = [c.name for c in ensaio.copias(tipo, padrao)]
+        assert any("20270101" not in n for n in nomes) and int(retencao) <= len(nomes) <= int(retencao) + 1  # +1: parou no meio
+
+
+@pytest.mark.parametrize("interpretador", [("sh",), ("busybox", "sh")], ids=["sh", "busybox"])
+def test_sem_saber_o_tamanho_nao_apaga_nem_para(tmp_path, interpretador):
+    if not shutil.which(interpretador[0]):
+        pytest.skip("sem BusyBox neste ambiente")
+    ensaio = Ensaio(tmp_path, interpretador, BACKUP_INTERVALO_S="1")
+    velha = antiga(ensaio, "postgres/radix-imago-20261201-000000.dump")
+    programa(ensaio, "stat", "#!/bin/sh\nexit 1\n")
+    if interpretador[0] == "busybox":  # o dele e embutido: vale a funcao
+        preparo = tmp_path / "preparo.sh"
+        preparo.write_text('stat() { return 1; }\n. "$1"\n')
+        ensaio.interpretador = (*interpretador, str(preparo))
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: ensaio.texto().count("Backup concluido") >= 2), ensaio.texto()
+    assert velha.exists()
+
+
+def test_copia_guardada_a_mao_numa_subpasta_fica(tmp_path):
+    ensaio = Ensaio(tmp_path)
+    guardada = antiga(ensaio, "postgres/guardar/especial.dump")
+    vencida = antiga(ensaio, "postgres/radix-imago-20261201-000000.dump")
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+    assert guardada.exists() and not vencida.exists() and "Apagadas 1 copia(s) com mais de 13 dias" in ensaio.texto()
+
+
 def programa(ensaio: Ensaio, nome: str, texto: str) -> None:
     arquivo = Path(ensaio.env["PATH"].split(":")[0]) / nome
     arquivo.write_text(texto)
