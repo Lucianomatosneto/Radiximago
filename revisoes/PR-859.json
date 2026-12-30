@@ -21,5 +21,26 @@
       "Menor: codigo do painel flutuante ficou sem uso"
     ],
     "quando": "2026-12-30T22:38:49+00:00"
+  },
+  {
+    "pr": 859,
+    "sha": "d57510379be46488607377a7b8ee0761d2630283",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 859)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "As duas tarefas atendidas; o impedimento anterior corrigido.",
+      "arquitetura": "Um ref e dois efeitos na pagina; sem dependencia nova.",
+      "seguranca": "Nao muda acesso nem dado; a verificacao automatica acusa o js-yaml, que nao vem deste PR.",
+      "desempenho": "Sem custo relevante.",
+      "qualidade": "Pequena e comentada.",
+      "testes": "258 de tela passam; o teste novo de navegador falha no commit anterior.",
+      "regressoes": "De 768 px para cima, medidas iguais; oclusal e tomografia identicas."
+    },
+    "achados": [
+      "Menor: Fechar marcacao tambem sobe a pagina no celular",
+      "Menor: o aviso de imagem que nao abre pode ficar fora da tela no celular"
+    ],
+    "quando": "2026-12-30T22:44:30+00:00"
   }
 ]
