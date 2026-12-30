@@ -1,0 +1,27 @@
+{
+  "id": "RDX-268",
+  "titulo": "Ditado: 'Periapical' vira achado em vez de tipo, e 'dente 30 e 6' nao vira dente 36",
+  "descricao": "Teste da v219 com voz do Luciano (30/12); relatorio no Projeto: claude/auditoria/RELATORIO_teste_v219_2026-12-30.md.  Em 5 de 5 falas 'Periapical' entrou como termo em Achados, porque o vocabulario tem o termo e ele vence o tipo no empate. Em 2 de 5, 'dente 30 e 6' e 'Dente. 30. E6' viraram duvida sem o botao Dente 36 e com achados que ninguem falou (Dente incluso).",
+  "prioridade": "P1",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "as 5 transcricoes do relatorio dao tipo periapical e dente 36, ou o botao Dente 36; nenhum achado inventado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T14:11:04+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
