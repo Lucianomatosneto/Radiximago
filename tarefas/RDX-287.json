@@ -1,0 +1,27 @@
+{
+  "id": "RDX-287",
+  "titulo": "Atualizar o js-yaml (aviso de seguranca de 30/12, gravidade alta)",
+  "descricao": "A verificacao de seguranca passou a falhar em todos os PRs: js-yaml 4.3.2 nos package-lock.json de frontend e de auditoria/ferramentas/eslint.",
+  "prioridade": "P1",
+  "categoria": "seguranca",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "npm audit sem aviso alto nas pastas do projeto; verificacao de seguranca verde"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T22:44:33+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
