@@ -1,0 +1,47 @@
+# VOZ (RDX-017): monta o serviço de transcrição como na instalação e transcreve uma fala de verdade.
+#
+# Sem isto, uma atualização das bibliotecas da voz ficava verde sem nunca ter sido montada: o PR 562
+# pedia uma versão que nem existe para o Python do serviço. A fala é feita por computador. O modelo é
+# o menor (tiny), só para provar que tudo funciona junto; não mede a qualidade da transcrição.
+name: Serviço de voz de verdade
+
+on:
+  pull_request:
+    paths:
+      - "whisper/**"
+      - ".github/workflows/voz.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  voz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Montar a imagem
+        run: docker build --build-arg MODELO=tiny -t radix-voz whisper
+      - name: Testes do serviço, com as bibliotecas da imagem
+        run: |
+          docker run --rm --user root -e HOME=/tmp -v "$PWD/whisper/test_app.py:/app/test_app.py:ro" radix-voz \
+            sh -c "pip install -q pytest httpx && python -m pytest -q -p no:cacheprovider test_app.py"
+      - name: Transcrever uma fala
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q espeak-ng ffmpeg
+          espeak-ng -v pt-br -s 130 -w fala.wav "Radiografia do paciente, com boa qualidade de imagem."
+          # os formatos em que os navegadores gravam: webm (Chrome) e mp4 (Safari)
+          ffmpeg -v error -i fala.wav -c:a libopus fala.webm
+          ffmpeg -v error -i fala.wav -c:a aac fala.mp4
+          CHAVE=$(openssl rand -hex 32)
+          docker run -d --name voz -p 9000:9000 -e RADIX_WHISPER_OFFLINE=1 -e "RADIX_WHISPER_CHAVE=$CHAVE" radix-voz
+          for i in $(seq 1 30); do curl -fsS -H "X-Radix-Chave: $CHAVE" http://localhost:9000/saude && break; sleep 2; done
+          # "qualidade": palavra que até o modelo menor acerta ("imagem" ele troca por "margem")
+          for arquivo in fala.webm fala.mp4; do
+            curl -fsS -H "X-Radix-Chave: $CHAVE" -F "arquivo=@$arquivo" http://localhost:9000/transcrever | tee resposta.json
+            grep -qi "qualidade" resposta.json
+          done
+      - name: Registros, se falhar
+        if: failure()
+        run: docker logs voz || true
