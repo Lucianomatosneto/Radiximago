@@ -3,8 +3,8 @@
 Abre, de fora, a tela de entrada e a resposta de saude do servidor. Se o Radix
 estiver fora do ar em varias tentativas seguidas, abre UM aviso (issue) no
 GitHub, que manda e-mail ao responsavel. Quando volta, fecha o aviso e escreve
-nele. Assim chega um e-mail na queda e outro na volta, e nao um a cada
-conferencia.
+nele. Assim chega um e-mail na queda, outro na volta, e um no meio so se outra
+parte tambem cair, e nao um a cada conferencia.
 
 So le tres enderecos publicos, sem login. Nao mexe na producao.
 
@@ -96,13 +96,31 @@ def aviso_aberto(api: Callable = gh) -> int | None:
     return None
 
 
+def ja_avisados(aviso: int, nomes: list[str], api: Callable = gh) -> set[str]:
+    """Partes que o aviso, ou um comentario do proprio vigia nele, ja disse que estao fora do ar."""
+    textos = [api(f"issues/{aviso}").get("body") or ""]
+    pagina = 1  # todas: o aviso e publico, e comentarios de terceiros podem empurrar o do vigia para a 2a pagina
+    while comentarios := api(f"issues/{aviso}/comments?per_page=100&page={pagina}"):
+        textos += [c.get("body") or "" for c in comentarios if c["user"]["login"] == ROBO]
+        pagina += 1
+    return {nome for nome in nomes if any(f"- {nome}: {FORA}" in texto for texto in textos)}
+
+
 def agir(resultado: dict[str, tuple[str, str]], api: Callable = gh) -> str:
     estados = {estado for estado, _ in resultado.values()}
     linhas = "\n".join(f"- {nome}: {estado} ({motivo})" for nome, (estado, motivo) in resultado.items())
     aberto = aviso_aberto(api)
     if FORA in estados:
         if aberto:
-            return f"continua fora do ar; aviso {aberto} ja esta aberto"
+            fora = [nome for nome, (estado, _) in resultado.items() if estado == FORA]
+            novas = set(fora) - ja_avisados(aberto, fora, api)
+            if not novas:
+                return f"continua fora do ar; aviso {aberto} ja esta aberto"
+            # RDX-169: o aviso comecou por uma parte e outra caiu depois. O comentario manda e-mail, e
+            # passa a contar como ja avisado: uma vez so por parte
+            piora = "O problema aumentou: outra parte do Radix também parou."
+            api(f"issues/{aberto}/comments", "POST", {"body": f"{piora}\n\n{linhas}"})
+            return f"piorou ({', '.join(sorted(novas))}); comentario no aviso {aberto}"
         corpo = (
             f"O vigia tentou {TENTATIVAS} vezes, por alguns minutos, e o Radix não respondeu como devia.\n\n{linhas}\n\n"
             "Siga o roteiro \"Radix fora do ar\" nos documentos do Projeto ou diga \"o Radix caiu\" "

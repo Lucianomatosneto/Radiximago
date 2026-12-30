@@ -14,9 +14,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 from app.core.limites import responder_dados_invalidos
 from app.core.config import settings
-from app.core.database import SessionLocal
+from app.core.database import CONEXOES_MAXIMAS, SessionLocal, engine
 from app.core.ficha_ausente import responder_ficha_ausente
 from app.core.rate_limit import limite_geral, limiter, resposta_limite_excedido
+from app.core.saude_banco import conferir_banco
 from app.modules import orthanc_client
 
 logger = logging.getLogger(__name__)
@@ -247,9 +248,12 @@ def health_geral(request: Request, response: Response):
     inteiro (200) ou nao (503). QUAL parte parou fica no registro do servidor e nos paineis:
     ao visitante nao se conta (ASVS 13.4.5)."""
     try:
-        with SessionLocal() as db:
-            db.execute(text("SELECT 1"))
+        # RDX-169: prazo curto nas duas (5 s cada); o vigia espera 20 s
+        conferir_banco()
         orthanc_client.conferir_no_ar()
+        # todas as conexoes ocupadas: o banco responde, mas as pessoas nao sao atendidas
+        if engine.pool.checkedout() >= CONEXOES_MAXIMAS:
+            raise RuntimeError("todas as conexoes do banco estao ocupadas")
     except Exception:
         logger.exception("Saude geral: o banco ou o servidor de imagens nao respondeu.")
         response.status_code = 503
