@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "interface",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "ao rolar, a barra de ferramentas para embaixo da barra do topo nas tres telas, em computador, tablet e celular; teste em navegador de verdade"
@@ -15,8 +15,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 833,
-  "evidencias": [],
-  "proxima_acao": "registrar a revisao e integrar o PR 833",
+  "evidencias": [
+    "PR 833, sha 361df6a2, 7 verificacoes verdes e 2a revisao aprovada"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-25T14:41:33+00:00",
@@ -57,6 +59,11 @@
       "quando": "2026-12-30T09:28:02+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_revisao: 2a revisao pedida"
+    },
+    {
+      "quando": "2026-12-30T09:57:29+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "concluida: integrado, nao publicado; sobra na RDX-257"
     }
   ]
 }
