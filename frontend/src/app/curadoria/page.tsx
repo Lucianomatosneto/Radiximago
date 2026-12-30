@@ -193,6 +193,7 @@ export default function CuradoriaPage() {
 
   const [carregandoFila, setCarregandoFila] = useState(false)
   const [erroFila, setErroFila] = useState('')
+  const [erroAbrir, setErroAbrir] = useState('') // separado: o erro da fila aparece NO LUGAR da lista de imagens
   // Modalidade (23/11/2026, pedido do Luciano): o curador escolhe o tipo de
   // exame que vai curar. '' = todas. Com mais de uma modalidade na fila e
   // nada escolhido ainda, a tela PERGUNTA antes de abrir a 1a imagem.
@@ -942,7 +943,7 @@ export default function CuradoriaPage() {
       })
     } catch {
       // sem rede: o mesmo aviso de quando o servidor responde erro
-      setErroFila(t('ficha.erroCarregarFichaCriada'))
+      setErroAbrir(t('ficha.erroCarregarFichaCriada'))
       return false
     }
     if (resposta.status === 401) {
@@ -950,7 +951,7 @@ export default function CuradoriaPage() {
       return false
     }
     if (!resposta.ok) {
-      setErroFila(t('ficha.erroCarregarFichaCriada'))
+      setErroAbrir(t('ficha.erroCarregarFichaCriada'))
       return false
     }
     const ficha = await resposta.json()
@@ -1051,9 +1052,9 @@ export default function CuradoriaPage() {
     } finally {
       abrindoRef.current = false
       if (concluidaRef.current && fichaAtivaRef.current?.curationId === antes) {
-        // aprovou (ou descartou, ou enviou) e a proxima nao abriu: nao ha mais o que fazer nesta ficha
+        // aprovou (ou descartou, ou enviou) e a proxima nao abriu: volta a lista, com o motivo e as imagens para escolher
         finalizarFichaAtiva()
-        setErroFila(t('ficha.erroAbrirImagem'))
+        if (falhouAoAbrirRef.current) setErroAbrir(falhouAoAbrirRef.current)
       }
       falhouAoAbrirRef.current = null
       erroDeQuemSaiRef.current = null // nao abriu: a pessoa ficou, e o aviso esta na ficha
@@ -1064,7 +1065,7 @@ export default function CuradoriaPage() {
     if (!autenticado || criandoId !== null) return
     if (!(await guardarAntesDeSair())) return
     setCriandoId(imagem.orthanc_reference_id)
-    setErroFila('')
+    setErroAbrir('')
     try {
       // O endereco da imagem so precisa do orthanc_reference_id: pedido em paralelo com a ficha, para nao somar as
       // esperas. Mas numero, imagem e ficha trocam JUNTOS, quando a ficha nova chega (RDX-277): antes, a tela ja
@@ -1087,7 +1088,7 @@ export default function CuradoriaPage() {
         return
       }
       if (!respostaCriacao.ok) {
-        setErroFila(await extrairErro(respostaCriacao, t('ficha.erroAbrirImagem')))
+        setErroAbrir(await extrairErro(respostaCriacao, t('ficha.erroAbrirImagem')))
         return
       }
       const criada = await respostaCriacao.json()
@@ -1104,7 +1105,7 @@ export default function CuradoriaPage() {
         mostrarViewer(viewer)
       })
     } catch {
-      setErroFila(t('ficha.erroAbrirImagem'))
+      setErroAbrir(t('ficha.erroAbrirImagem'))
     } finally {
       setCriandoId(null)
     }
@@ -1150,8 +1151,8 @@ export default function CuradoriaPage() {
       i = indiceDisponivel(1)
     }
     if (i === null) {
-      falhouAoAbrirRef.current = null // nao ha outra imagem para abrir
       if (abrindoRef.current) return // o Anterior ja esta abrindo
+      falhouAoAbrirRef.current = null // nao ha outra imagem para abrir
       if (await guardarAntesDeSair()) finalizarFichaAtiva()
       return
     }
@@ -2013,6 +2014,7 @@ export default function CuradoriaPage() {
             {fichaAtiva && criandoId !== null && (
               <span role="status" className="whitespace-nowrap text-xs text-brand-texto">{t('barraSuperior.abrindo', { numero: numeroAbrindo })}</span>
             )}
+            {erroAbrir && <p role="alert" className="text-xs text-red-400">{erroAbrir}</p>}
             {fichaAtiva && fichaVisivel && erroFila && <p role="alert" className="text-xs text-red-400">{erroFila}</p>}
             {/* grupo CENTRO (ferramentas): voz + Como laudar + Macros.
                 BUG-28 (06/12/2026): com "flex-1" este grupo ficava com a sobra da
@@ -2141,7 +2143,8 @@ export default function CuradoriaPage() {
                 // fila so ficava protegida nessa primeira vez; a partir da 2a
                 // imagem (Proxima/Anterior/clique na fila) ela nunca mais era
                 // travada de novo.
-                permitirCarregarMiniaturas={!!fichaAtiva && imagemPrincipalPronta}
+                // sem ficha, so quando uma abertura falhou: a pessoa vai escolher pela miniatura
+                permitirCarregarMiniaturas={fichaAtiva ? imagemPrincipalPronta : !!erroAbrir}
                 onSelecionar={(imagem) => abrirImagem(imagem)}
               />
               )}

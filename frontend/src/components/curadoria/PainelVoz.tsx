@@ -338,9 +338,9 @@ export default function PainelVoz({
     try {
       const texto = await transcrever(blob, false)
       // a pessoa trocou de imagem enquanto falava ou transcrevia: a fala era da anterior (como na escuta continua)
-      if (ficha !== fichaIdRef.current) setErro(t('falaDeOutraImagem'))
+      if (texto && ficha !== fichaIdRef.current) setErro(t('falaDeOutraImagem'))
       else if (texto) processarRef.current(texto)
-      else if (texto === '') setErro(t('nadaOuvido'))
+      else if (texto === '' && ficha === fichaIdRef.current) setErro(t('nadaOuvido'))
     } finally {
       setTranscrevendo(false)
     }

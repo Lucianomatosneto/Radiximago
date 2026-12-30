@@ -423,7 +423,7 @@ describe('duvidas: fala nao reconhecida espera a confirmacao do curador', () => 
     expect([m.x, m.y, m.largura, m.altura].map((v) => v.toFixed(2))).toEqual(['0.70', '0.10', '0.10', '0.30'])
   })
 
-  it('gravacao manual entendida depois de trocar de imagem: nao preenche a outra, e a tela diz (RDX-278)', async () => {
+  it.each([['dente 36', true], ['', false]])('gravacao manual ("%s") entendida depois de trocar de imagem: nao preenche a outra, e a tela diz se havia fala (RDX-278)', async (texto, diz) => {
     let responder: (v: unknown) => void = () => {}
     servidor()
     const direto = globalThis.fetch
@@ -436,8 +436,9 @@ describe('duvidas: fala nao reconhecida espera a confirmacao do curador', () => 
     altV(); await screen.findByText(/Gravando/); altV()
     await waitFor(() => expect(vi.mocked(globalThis.fetch).mock.calls.some(([u]) => String(u).endsWith('/voz/transcrever'))).toBe(true))
     rerender(comIdioma(painel(2)))
-    await act(async () => responder({ ok: true, status: 200, json: async () => ({ texto: 'dente 36' }) }))
-    expect(await screen.findByText(/A imagem mudou antes de a fala ser entendida/)).toBeTruthy()
+    await act(async () => responder({ ok: true, status: 200, json: async () => ({ texto }) }))
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 50)) })
+    expect(screen.queryByText(/A imagem mudou antes de a fala ser entendida/) !== null).toBe(diz)
     expect(aplicar).not.toHaveBeenCalled()
   })
 

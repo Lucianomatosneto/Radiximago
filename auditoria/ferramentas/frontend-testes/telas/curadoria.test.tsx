@@ -711,6 +711,7 @@ describe('enquanto a proxima imagem abre', () => {
   })
 
   // RDX-278, das revisoes do PR 849
+  const miniaturas = (lista: HTMLElement) => Array.from(lista.querySelectorAll<HTMLButtonElement>('button[style*="height"]:not([aria-label])'))
   const SALVA = { ...DUAS, 'GET /curation/501': { corpo: ficha(501, { descricao_didatica: 'Da 501.', salvo_em: '2026-12-30T13:54:22Z' }) } } as Record<string, Rota>
   const giro = (ms: number, ok: boolean) => void filas.at(-1)!(async () => { await esperar(ms); return ok as unknown as void })
   const mudarDescricao = (texto: string) => fireEvent.change(within(ficha_()).getByRole('textbox', { name: 'Descrição didática' }), { target: { value: texto } })
@@ -756,19 +757,47 @@ describe('enquanto a proxima imagem abre', () => {
     expect(caminhos.lastIndexOf('/curation/302')).toBeGreaterThan(caminhos.indexOf('/curation/502/soltar'))
   })
 
-  it('aprovou, e a proxima nao abriu: sai da ficha aprovada e diz o motivo', async () => {
+  it.each([[{ status: 409, corpo: { detail: 'Reservada por outro curador.' } } as Rota, 'Reservada por outro curador.'], ['SEM_CONEXAO' as Rota, 'Não foi possível abrir esta imagem para curadoria.']])('aprovou, e a proxima nao abriu: volta a lista com o motivo, e da para tentar de novo', async (rota, motivo) => {
     const servidor = await abrirComFicha(rotasPadrao({
       'GET /curation/501': { corpo: ficha(501, { salvo_em: '2026-12-30T13:54:22Z', genero: 'feminino', anonimizacao_validada: true, qualidade_tecnica: 'boa' }) },
       'POST /curation/501/approve': { corpo: {} },
-      'POST /curation/302': { status: 500, corpo: {} },
+      'POST /curation/302': rota,
     }))
     fireEvent.click(botao(/aprovar/i))
     const mesmoAssim = screen.queryByRole('button', { name: 'Aprovar mesmo assim' })
     if (mesmoAssim) fireEvent.click(mesmoAssim)
     await waitFor(() => expect(screen.queryByRole('region', { name: 'ficha simplificada' })).toBeNull(), { timeout: 3000 })
-    await waitFor(() => expect(screen.getByText('Não foi possível abrir esta imagem para curadoria.')).toBeTruthy())
+    expect(await screen.findByText(motivo)).toBeTruthy()
+    const lista = await screen.findByRole('region', { name: 'Fila de curadoria' })
+    const tentativas = () => servidor.alteracoes().filter((p) => p.caminho === '/curation/302').length
+    const antes = tentativas()
+    await waitFor(() => expect(miniaturas(lista)).toHaveLength(2))
+    fireEvent.click(miniaturas(lista)[1])
+    await waitFor(() => expect(tentativas()).toBe(antes + 1))
     expect(servidor.alteracoes().some((p) => p.caminho.endsWith('/soltar'))).toBe(false)
   })
+
+  it('ultima da fila: o giro falhou com a Anterior abrindo, e Salvar nao apaga essa falha', async () => {
+    await abrir(rotasPadrao({
+      ...DUAS, 'POST /curation/301': { status: 500, corpo: {} },
+      'GET /curation/502': { corpo: ficha(502, { descricao_didatica: 'Da 502.', salvo_em: '2026-12-30T13:54:22Z' }) }, 'POST /curation/501/soltar': { status: 204 },
+    })) // a 1a nao abre: a pessoa comeca pela 2a
+    const lista = await screen.findByRole('region', { name: 'Fila de curadoria' })
+    await waitFor(() => expect(miniaturas(lista)[1]?.disabled).toBe(false))
+    fireEvent.click(miniaturas(lista)[1])
+    await waitFor(() => expect(within(ficha_()).getByText('Da 502.')).toBeTruthy())
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => {
+      if (u.endsWith('/curation/301')) { await esperar(700); return new Response(JSON.stringify({ curation_id: 501 }), { status: 201 }) }
+      return direto(u, i)
+    }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Imagem anterior' })[0])
+    await screen.findByText('Abrindo a imagem 1…')
+    giro(50, false)
+    fireEvent.click(botao('Salvar'))
+    expect((await within(ficha_()).findByRole('alert', {}, { timeout: 3000 })).textContent).toMatch(/Não foi possível girar/)
+    expect(within(ficha_()).getByText('Da 502.')).toBeTruthy()
+  }, 12_000)
 
   it('filtro trocado com uma imagem aberta: o numero e o da fila nova', async () => {
     const por_tipo = { panoramica: 1, periapical: 2 }
