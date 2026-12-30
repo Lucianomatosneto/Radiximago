@@ -20,5 +20,26 @@
       "Menor: dica ao servico de voz com Aprovar aceso; microfone pode abrir depois de o painel sair"
     ],
     "quando": "2026-12-30T21:15:23+00:00"
+  },
+  {
+    "pr": 855,
+    "sha": "d3ef7b62aafaf40d869556c99a223ed04f17118b",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 855)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Nada entra em outra ficha nos caminhos testados, e a pergunta sem resposta gera aviso.",
+      "arquitetura": "Reaproveita aindaNa e as duvidas atrasadas; a conferencia cobre aplicar, salvar, mudar de item e nada a registrar.",
+      "seguranca": "So telas; o microfone nao fica aberto se o painel saiu.",
+      "desempenho": "Sem custo relevante.",
+      "qualidade": "Mudanca pequena, comentada, com documentacao.",
+      "testes": "191 passam; os 3 novos falham no commit anterior; tsc e interpretador sem erro.",
+      "regressoes": "Nenhuma encontrada."
+    },
+    "achados": [
+      "Menor: o item de destino pode ficar errado por dentro do painel no instante da troca",
+      "Menor: falta teste permanente para os tres comandos conferindo a ficha"
+    ],
+    "quando": "2026-12-30T21:20:07+00:00"
   }
 ]
