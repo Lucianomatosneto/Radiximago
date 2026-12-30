@@ -37,7 +37,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.email import enviar_email, enviar_email_cadastro_repetido
-from app.core.limites import Codigo, Email, Nome, Senha, TextoMedio
+from app.core.limites import Codigo, Email, Gravavel, Nome, Senha, TextoMedio
 from app.core.politica_senha import problema_na_senha
 from app.core.rate_limit import limiter
 from app.core.security import gerar_hash_senha, verificar_senha
@@ -90,15 +90,15 @@ AVISO_EMAIL_DO_CADASTRO = "Não foi possível enviar o e-mail de confirmação a
 
 
 class CadastroInstituicao(BaseModel):
-    nome: str = Field(min_length=3, max_length=200)
-    sigla: Optional[str] = Field(None, max_length=30)
-    cidade: Optional[str] = Field(None, max_length=100)
-    uf: Optional[str] = Field(None, max_length=2)
-    pais: str = Field("Brasil", min_length=2, max_length=60)
+    nome: Gravavel = Field(min_length=3, max_length=200)
+    sigla: Optional[Gravavel] = Field(None, max_length=30)
+    cidade: Optional[Gravavel] = Field(None, max_length=100)
+    uf: Optional[Gravavel] = Field(None, max_length=2)
+    pais: Gravavel = Field("Brasil", min_length=2, max_length=60)
     tipo: TipoInstituicao
     admin_nome: Nome
     admin_email: Email
-    admin_cargo: Optional[str] = Field(None, max_length=150)
+    admin_cargo: Optional[Gravavel] = Field(None, max_length=150)
     admin_senha: Senha
     declara_representar: bool
     aceita_termo_adesao: bool
@@ -249,8 +249,8 @@ def listar_pedidos(
 
 
 class AprovarInstituicao(BaseModel):
-    nome: Optional[str] = Field(None, min_length=3, max_length=200)
-    sigla: Optional[str] = Field(None, max_length=30)
+    nome: Optional[Gravavel] = Field(None, min_length=3, max_length=200)
+    sigla: Optional[Gravavel] = Field(None, max_length=30)
 
 
 def _avisar(db: Session, usuario_id: int, pedido_id: int, email: str, assunto: str, corpo: str) -> bool:

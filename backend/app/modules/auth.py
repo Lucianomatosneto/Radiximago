@@ -521,55 +521,44 @@ class SolicitarRedefinicao(BaseModel):
     idioma: str | None = Field(default=None, max_length=10)
 
 
-def _enviar_redefinicao(usuario_id: int, email: str, nome: str, link: str, idioma: str) -> None:
-    """Em segundo plano, com sessao propria do banco. A falha fica na auditoria."""
+def _redefinir_se_houver_conta(email: str, idioma: str) -> None:
+    """Depois da resposta, com sessao propria do banco: nem o banco nem o servidor de e-mail podem
+    mudar o tempo da resposta conforme a conta existe (RDX-252). A falha do e-mail fica na auditoria."""
     with SessionLocal() as db:
-        tentar_email(db, lambda: enviar_email_redefinicao_senha(email, nome, link, idioma=idioma), "Redefinição de senha",
-                     usuario_id, "user", usuario_id)
+        usuario = db.query(User).filter(User.email == email, User.excluido.is_(False)).first()
+        if not usuario or not usuario.ativo or usuario.bloqueado:
+            return
+        # o codigo vai no link do e-mail; no banco fica so o RESUMO (SHA-256),
+        # como ja acontece na confirmacao de e-mail (OWASP ASVS 6.4.1): quem
+        # ler o banco nao consegue usar o link
+        codigo_reset = secrets.token_urlsafe(32)
+        usuario.reset_token = _resumo_token(codigo_reset)
+        usuario.reset_token_expira_em = datetime.now(timezone.utc) + timedelta(minutes=RESET_TOKEN_VALIDADE_MINUTOS)
+        db.add(AuditLog(
+            usuario_id=usuario.id, acao="solicitacao_redefinicao_senha", entidade="user",
+            entidade_id=usuario.id, resultado="sucesso",
+        ))
+        db.commit()
+        # codigo depois do "#": essa parte do endereco nao sai do navegador (nao
+        # chega a servidores, logs ou proxies) - OWASP ASVS 14.2.1; ver
+        # frontend/src/lib/codigoDoLink.ts
+        link = f"{settings.FRONTEND_URL}/redefinir-senha#token={codigo_reset}"
+        para, nome = usuario.email, usuario.nome
+        tentar_email(db, lambda: enviar_email_redefinicao_senha(para, nome, link, idioma=idioma), "Redefinição de senha",
+                     usuario.id, "user", usuario.id)
 
 
 @router.post("/forgot-password")
 @limiter.limit("3/minute")
-def solicitar_redefinicao_senha(
-    request: Request,
-    dados: SolicitarRedefinicao,
-    tarefas: BackgroundTasks,
-    db: Session = Depends(get_db),
-):
+def solicitar_redefinicao_senha(request: Request, dados: SolicitarRedefinicao, tarefas: BackgroundTasks):
     """
     Inicia a redefinicao de senha (usuario deslogado, sem senha atual).
     Sempre devolve a mesma mensagem generica, exista ou nao o e-mail -
     padrao de seguranca pra nao revelar quais e-mails estao cadastrados.
     """
     exigir_servidor_de_email()
-    mensagem_generica = {
-        "mensagem": "Se esse e-mail estiver cadastrado, enviamos instruções de redefinição."
-    }
-    usuario = db.query(User).filter(User.email == dados.email, User.excluido.is_(False)).first()
-    if not usuario or not usuario.ativo or usuario.bloqueado:
-        return mensagem_generica
-
-    # o codigo vai no link do e-mail; no banco fica so o RESUMO (SHA-256),
-    # como ja acontece na confirmacao de e-mail (OWASP ASVS 6.4.1): quem
-    # ler o banco nao consegue usar o link
-    codigo_reset = secrets.token_urlsafe(32)
-    usuario.reset_token = _resumo_token(codigo_reset)
-    usuario.reset_token_expira_em = datetime.now(timezone.utc) + timedelta(minutes=RESET_TOKEN_VALIDADE_MINUTOS)
-    db.add(AuditLog(
-        usuario_id=usuario.id, acao="solicitacao_redefinicao_senha", entidade="user",
-        entidade_id=usuario.id, resultado="sucesso",
-    ))
-    db.commit()
-
-    # codigo depois do "#": essa parte do endereco nao sai do navegador (nao
-    # chega a servidores, logs ou proxies) - OWASP ASVS 14.2.1; ver
-    # frontend/src/lib/codigoDoLink.ts
-    link_reset = f"{settings.FRONTEND_URL}/redefinir-senha#token={codigo_reset}"
-    idioma_email = dados.idioma if dados.idioma == "en" else "pt"
-    # depois da resposta: o tempo do servidor de e-mail nao pode dizer se a conta existe (RDX-252)
-    tarefas.add_task(_enviar_redefinicao, usuario.id, usuario.email, usuario.nome, link_reset, idioma_email)
-
-    return mensagem_generica
+    tarefas.add_task(_redefinir_se_houver_conta, dados.email, "en" if dados.idioma == "en" else "pt")
+    return {"mensagem": "Se esse e-mail estiver cadastrado, enviamos instruções de redefinição."}
 
 
 class RedefinirSenha(BaseModel):

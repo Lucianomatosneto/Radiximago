@@ -273,13 +273,32 @@ def test_pedido_ja_em_analise_tambem_recebe_email(client, db, monkeypatch):
         db.commit()
 
 
-def test_esqueci_a_senha_responde_antes_de_falar_com_o_servidor_de_email(criar_usuario, monkeypatch):
-    """O tempo do servidor de e-mail nao pode dizer se a conta existe."""
+def test_esqueci_a_senha_responde_antes_de_procurar_a_conta(client, monkeypatch):
+    """O tempo do banco e o do servidor de e-mail nao podem dizer se a conta existe."""
     from fastapi import BackgroundTasks
 
-    chamadas = []
-    monkeypatch.setattr(auth, "enviar_email_redefinicao_senha", lambda *a, **k: chamadas.append(a))
+    def nao_pode(*_a, **_k):
+        raise AssertionError("abriu o banco antes de responder")
+
+    monkeypatch.setattr(auth, "SessionLocal", nao_pode)
     tarefas = BackgroundTasks()
-    with auth.SessionLocal() as sessao:
-        auth.solicitar_redefinicao_senha.__wrapped__(None, auth.SolicitarRedefinicao(email=criar_usuario().email), tarefas, sessao)
-    assert chamadas == [] and len(tarefas.tasks) == 1
+    auth.solicitar_redefinicao_senha.__wrapped__(None, auth.SolicitarRedefinicao(email="qualquer@teste.example"), tarefas)
+    assert len(tarefas.tasks) == 1
+
+
+@pytest.mark.parametrize("texto", ["a\x00b", "a\ud800b"])
+@pytest.mark.parametrize("rota, campo, corpo, livres", [
+    (*FORMULARIOS[0], ["nome", "senha", "instituicao", "motivo"]),
+    (*FORMULARIOS[1], ["nome", "sigla", "cidade", "uf", "pais", "admin_nome", "admin_cargo", "admin_senha"]),
+])
+def test_caractere_que_o_banco_recusa_e_422_para_todos(client, criar_usuario, rota, campo, corpo, livres, texto):
+    import json
+
+    from app.main import app
+    com_conta = criar_usuario().email
+    for livre in livres:
+        valor = texto if livre != "uf" else texto[1:]
+        for email in (com_conta, f"novo-{uuid.uuid4().hex[:8]}@teste.example"):
+            app.state.limiter.reset()
+            r = client.post(rota, content=json.dumps({**corpo, campo: email, livre: valor}), headers={"Content-Type": "application/json"})
+            assert r.status_code == 422, (livre, r.status_code, r.text)
