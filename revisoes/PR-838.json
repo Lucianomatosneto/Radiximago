@@ -23,5 +23,30 @@
       "Menor: Adiografia so e ignorada sozinha no trecho."
     ],
     "quando": "2026-12-30T11:21:57+00:00"
+  },
+  {
+    "pr": 838,
+    "sha": "4c2692b0e006b4e37cecc15e25402e883c9d0d93",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 838)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "As tres frases do teste da v218 tem o tratamento pedido; frase inteira certa em 3 de 3 (curto) e 1 de 3 (tipo). Nada parecido preenchido sozinho em 15 falas e 6 situacoes.",
+      "arquitetura": "Mesmas funcoes e DICAS_ETAPA, uma condicao a mais em PainelVoz.tsx; sem dependencia nova nem migracao.",
+      "seguranca": "Nao abre acesso; audio so no servico local; a fala seguinte nao aceita mais a duvida de dente.",
+      "desempenho": "Lido, nao medido; dicas abaixo de 800 caracteres.",
+      "qualidade": "Textos medidos identicos aos do codigo, conferido por programa; tabela recalculada pelo revisor confere em todas as linhas.",
+      "testes": "vozCuradoria 122 OK; escuta-continua e painel-voz 50; test_voz 5; tsc sem erro. Com o codigo da base falham 6 do interpretador, 2 da pausa, o novo do painel-voz e o das dicas.",
+      "regressoes": "Falas curtas iguais com a dica antiga e a nova em 8 palavras e 2 vozes. Em 12 ruidos do revisor a dica tipo nova inventou Oclusal em 1 (antiga 0; reprovada 6)."
+    },
+    "achados": [
+      "Menor: a tabela vale sem item em destaque; com Dentes em destaque a dica curto erra 25 de 126 (24 antes)",
+      "Menor: repetir 'dente 36' preenche, mas a duvida continua na lista",
+      "Menor: duvida de dente com outra opcao so se escolhe pelo clique",
+      "Menor: 'Perda ossea' ainda aparece como duvida em ruido",
+      "Menor: 'Adiografia' com Idade, Sexo ou Dentes em destaque vira duvida",
+      "Nao verificado: voz de pessoa, microfone real, primeira transcricao, suites completas"
+    ],
+    "quando": "2026-12-30T12:52:23+00:00"
   }
 ]
