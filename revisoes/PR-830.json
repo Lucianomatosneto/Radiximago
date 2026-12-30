@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 830,
+    "sha": "de0f8282867cdc4bd56940ae9ed0a60e69ab14e3",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 830)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Piora gera comentario e banco travado responde 503 em 8 s, medidos; mas repete com 100 ou mais comentarios no aviso.",
+      "arquitetura": "Mesma rota e mesmo aviso, sem dependencia nova; grupo fixo de 2 fios nao repoe fio perdido.",
+      "seguranca": "Visitante recebe so ok ou erro; so contam comentarios do robo; terceiros podem provocar repeticao de e-mails com 100 comentarios.",
+      "desempenho": "Rota em cerca de 9 ms com o sistema saudavel; no maximo 2 conexoes presas.",
+      "qualidade": "Claro, mas com as 2 conferencias presas em conexoes mortas a rota fica em 503 ate reiniciar.",
+      "testes": "41 passam; 3 dos 4 novos falham sem a mudanca; faltam os casos dos dois achados.",
+      "regressoes": "Contrato 200/503 mantido para vigia, homologacao e Caddyfile; regressao comprovada com conexoes mortas em silencio."
+    },
+    "achados": [
+      "Media: duas conexoes mortas em silencio prendem a rota em 503 ate reiniciar o servidor",
+      "Baixa a media: so os 100 primeiros comentarios do aviso sao lidos",
+      "Baixa: cancel() sem teste"
+    ],
+    "quando": "2026-12-30T08:13:30+00:00"
+  }
+]
