@@ -15,7 +15,7 @@ import pytest
 from app.modules import auth, integracoes_router, orthanc_client, prancha_router, search_router, users_router
 from app.modules.access_requests import AccessRequest
 from app.modules.audit_logs import AuditLog
-from app.modules.tentar_email import NAO_ENVIADO
+from app.modules.tentar_email import ENVIO_NAO_CONFIRMADO, tentar_email
 from app.modules.users import User, UserRole
 from tests.conftest import cabecalho_auth, obter_token
 from tests.test_prancha import _png
@@ -133,13 +133,23 @@ def test_rejeitar_vale_mesmo_sem_o_aviso(client, db, criar_usuario, criar_solici
     (search_router, "enviar_email_imagens_pesquisa_lote", "/search/send-email-lote", "ids", "1 imagens para o próprio e-mail"),
     (prancha_router, "enviar_email_prancha", "/prancha/email", "ids", "Prancha com 1 imagem(ns) para o próprio e-mail"),
 ])
-def test_mandar_imagem_ou_prancha_sem_email_diz_que_nada_foi(client, db, criar_usuario, criar_ficha, monkeypatch, modulo, funcao, url, corpo, o_que):
+def test_mandar_imagem_ou_prancha_sem_email_pede_para_conferir(client, db, criar_usuario, criar_ficha, monkeypatch, modulo, funcao, url, corpo, o_que):
     usuario, ficha = criar_usuario(), criar_ficha()
     monkeypatch.setattr(modulo, funcao, _falhar)
     monkeypatch.setattr(orthanc_client, "obter_preview_instancia", lambda _i: _png())
     monkeypatch.setattr(search_router, "_instancias_do_estudo_da_ficha", lambda _f: (None, ["1"]))
     r = client.post(url.format(id=ficha.id), headers=cabecalho_auth(obter_token(client, usuario.email)),
                     json={"curation_ids": [ficha.id]} if corpo else None)
-    assert (r.status_code, r.json()["detail"]) == (503, NAO_ENVIADO)
+    assert (r.status_code, r.json()["detail"]) == (503, ENVIO_NAO_CONFIRMADO)
     _registro(db, usuario, o_que)
     assert db.query(AuditLog).filter(AuditLog.acao == "prancha_enviada_email", AuditLog.usuario_id == usuario.id).count() == 0
+
+
+def test_o_registro_tecnico_nao_guarda_o_endereco(db, criar_usuario, caplog):
+    def recusar():
+        raise smtplib.SMTPRecipientsRefused({"pessoa@exemplo.test": (550, b"nao existe")})
+
+    usuario = criar_usuario()
+    assert tentar_email(db, recusar, "Aviso de teste", usuario.id, "user", usuario.id) is False
+    assert "SMTPRecipientsRefused" in caplog.text and "pessoa@exemplo.test" not in caplog.text
+    assert "pessoa@" not in db.query(AuditLog).filter(AuditLog.acao == "falha_envio_email", AuditLog.usuario_id == usuario.id).one().detalhes
