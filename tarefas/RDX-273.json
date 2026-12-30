@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "npm audit sem aviso nas duas pastas, e o ESLint e o Lighthouse funcionando"
@@ -22,6 +22,11 @@
       "quando": "2026-12-30T16:20:43+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T16:31:20+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: clara e de nivel 1"
     }
   ]
 }
