@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "backup",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "os quatro pontos corrigidos com teste ou justificados"
@@ -15,8 +15,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 834,
-  "evidencias": [],
-  "proxima_acao": "registrar a revisao e integrar o PR 834",
+  "evidencias": [
+    "PR 834, sha b1497794, 7 verificacoes verdes e revisao aprovada"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-27T11:23:02+00:00",
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T09:57:38+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-30T10:10:55+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "concluida: integrado; vale depois de publicar e reiniciar o radix-backup; sobras na RDX-258"
     }
   ]
 }
