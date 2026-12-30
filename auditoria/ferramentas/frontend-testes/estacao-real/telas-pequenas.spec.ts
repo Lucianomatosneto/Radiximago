@@ -68,3 +68,95 @@ for (const width of [390, 320]) {
     await foto(page, `rdx-257-triagem-${width}`)
   })
 }
+
+const COM_TUDO = IMAGENS.map((x) => ({ ...x, total_segmentacoes: 128, marcacoes: Array.from({ length: 12 }, (_, i) => ({ id: `m${i}`, tipo: 'circulo', x: 0.5, y: 0.5, raio: 0.1 })) }))
+const GRADES: Array<[string, string, string, object]> = [
+  ['Minhas imagens', '**/saved-images/', '/minhas-imagens', { itens: COM_TUDO }],
+  ['Compartilhadas comigo', '**/shares/recebidas', '/compartilhadas-comigo', { itens: COM_TUDO.map((x) => ({
+    ...x, remetente_nome: 'Pessoa Teste', mensagem: null, compartilhado_em: '2026-11-01T10:00:00Z', novo: false, quantidade_anotacoes: 3 })) }],
+]
+for (const [tela, rota, endereco, corpo] of GRADES) {
+  for (const width of [1278, 800, 500]) {
+    test(`RDX-270: ${tela}, ${width} de largura: os botões de uma miniatura não invadem a vizinha`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 808 })
+      await page.route(rota, (r) => responder(r, corpo))
+      await page.goto(endereco)
+      const cartao = page.locator('[data-cartao-imagem]').first()
+      await expect(cartao).toBeVisible()
+      await cartao.getByRole('button', { name: /^12$/ }).click() // mostra as marcacoes, e com elas o holofote
+      await expect(cartao.getByRole('button', { name: /holofote/i })).toBeVisible()
+      const fora = await cartao.evaluate((el) => {
+        const c = el.getBoundingClientRect()
+        return [...el.querySelectorAll('button')].filter((b) => {
+          const r = b.getBoundingClientRect()
+          return r.left < c.left - 0.5 || r.right > c.right + 0.5 || r.top < c.top - 0.5 || r.bottom > c.bottom + 0.5
+        }).map((b) => b.getAttribute('aria-label') ?? b.textContent)
+      })
+      await foto(page, `rdx-270-${endereco.slice(1)}-${width}`)
+      expect(fora).toEqual([])
+      // nenhuma miniatura fica atras do menu nem sai da tela
+      const escondidos = await page.locator('[data-cartao-imagem]').evaluateAll((els) => {
+        const area = document.querySelector('main')!.getBoundingClientRect()
+        return els.filter((e) => { const r = e.getBoundingClientRect(); return r.left < area.left || r.right > area.right }).length
+      })
+      expect(escondidos).toBe(0)
+    })
+  }
+}
+
+for (const width of [360, 390, 640, 700]) {
+  test(`RDX-270: em ${width} de largura, o nome Rádix Imago aparece inteiro no topo`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 })
+    await page.route('**/saved-images/', (r) => responder(r, { itens: IMAGENS }))
+    await page.goto('/minhas-imagens')
+    const nome = page.locator('.barra-topo').getByText('Rádix Imago', { exact: true })
+    await expect(nome).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    await foto(page, `rdx-270-topo-${width}`)
+    const sobra = await nome.evaluate((el) => {
+      const r = document.createRange()
+      r.selectNodeContents(el)
+      const barra = el.closest('.barra-topo')!
+      const vizinho = barra.lastElementChild!.getBoundingClientRect()
+      const texto = r.getBoundingClientRect()
+      const caixa = barra.getBoundingClientRect()
+      return { cortado: el.scrollWidth - el.clientWidth, ateOsBotoes: vizinho.left - texto.right, naAltura: texto.top >= caixa.top && texto.bottom <= caixa.bottom, pagina: document.documentElement.scrollWidth }
+    })
+    expect(sobra.cortado).toBeLessThanOrEqual(0)
+    expect(sobra.ateOsBotoes).toBeGreaterThanOrEqual(0)
+    expect(sobra.naAltura).toBe(true)
+    expect(sobra.pagina).toBeLessThanOrEqual(width)
+  })
+}
+
+test('RDX-270: em 320 de largura o nome não cabe; fica só o símbolo, sem encostar nos botões', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.route('**/saved-images/', (r) => responder(r, { itens: IMAGENS }))
+  await page.goto('/minhas-imagens')
+  const marca = page.locator('.barra-topo').getByRole('link', { name: /Rádix Imago/ })
+  await expect(marca.locator('img')).toBeVisible()
+  await expect(page.locator('.barra-topo').getByText('Rádix Imago', { exact: true })).toBeHidden()
+  const [simbolo, botao] = [(await marca.locator('img').boundingBox())!, (await page.locator('.barra-topo button').first().boundingBox())!]
+  expect(botao.x).toBeGreaterThanOrEqual(simbolo.x + simbolo.width)
+  await foto(page, 'rdx-270-topo-320')
+})
+
+const PESQUISA: (typeof GRADES)[number] = ['Pesquisa', '', '/pesquisa', { total: 24, itens: COM_TUDO, resultados: COM_TUDO }]
+for (const [tela, rota, endereco, corpo] of [...GRADES, PESQUISA]) {
+  for (const [width, height, colunas] of [[1278, 808, 5], [1278, 1100, 5], [1920, 1080, 5], [800, 808, 3]]) {
+    test(`RDX-270: ${tela}, ${width} x ${height}: ${colunas} miniaturas por linha, nenhuma atrás do menu`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.route(tela === 'Pesquisa' ? /\/search\/?(\?.*)?$/ : rota, (r) => responder(r, corpo))
+      await page.goto(endereco)
+      if (tela === 'Pesquisa') await page.getByRole('button', { name: /Pesquisar$/ }).click()
+      const cartoes = page.locator('[data-cartao-imagem]')
+      await expect(cartoes).toHaveCount(24)
+      const medir = () => cartoes.evaluateAll((els) => {
+        const area = document.querySelector('main')!.getBoundingClientRect()
+        const r = els.map((e) => e.getBoundingClientRect())
+        return { colunas: r.filter((c) => Math.abs(c.top - r[0].top) < 1).length, fora: r.filter((c) => c.left < area.left || c.right > area.right).length }
+      })
+      await expect.poll(medir).toEqual({ colunas, fora: 0 })
+    })
+  }
+}
