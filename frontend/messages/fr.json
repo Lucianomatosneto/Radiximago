@@ -1067,6 +1067,8 @@
       "naoGuardado": "Modification pas encore enregistrée",
       "sairSemGuardar": "La dernière modification n’a pas été enregistrée. Pour quitter quand même, répétez l’action.",
       "mudancaPerdida": "La dernière modification de la fiche n’a pas été enregistrée. Rouvrez l’image et vérifiez.",
+      "erroDeOutraImagem": "{numero, plural, =0 {À propos de l’image précédente} other {À propos de l’image #}} : {motivo} Rouvrez cette image et vérifiez.",
+      "podeTerConcluido": "La demande a peut-être abouti malgré tout : vérifiez avant de recommencer.",
       "indice": "Sommaire de la fiche",
       "recolherFicha": "Réduire la fiche",
       "expandirFicha": "Développer la fiche"
