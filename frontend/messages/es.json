@@ -4336,6 +4336,8 @@
     "aprovarTexto": "La institución queda activa y {admin} pasa a ser su administrador, con acceso solo a las personas de la institución.",
     "aprovada": "{nome} aprobada.",
     "recusada": "Registro rechazado.",
+    "aprovadaSemAviso": "{nome} aprobada, pero el correo de aviso no se envió. Avise al administrador de la institución por otro medio.",
+    "recusadaSemAviso": "Registro rechazado, pero el correo de aviso no se envió. Avise a la persona por otro medio.",
     "instituicao": "Institución",
     "situacao": "Situación",
     "situacoes": {

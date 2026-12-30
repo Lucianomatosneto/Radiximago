@@ -4336,6 +4336,8 @@
     "aprovarTexto": "The institution becomes active and {admin} becomes its administrator, with access only to the institution's people.",
     "aprovada": "{nome} approved.",
     "recusada": "Registration rejected.",
+    "aprovadaSemAviso": "{nome} approved, but the notification e-mail could not be sent. Please let the institution’s administrator know another way.",
+    "recusadaSemAviso": "Registration rejected, but the notification e-mail could not be sent. Please let the person know another way.",
     "instituicao": "Institution",
     "situacao": "Status",
     "situacoes": {

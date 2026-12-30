@@ -229,6 +229,24 @@ describe('Instituicoes (administrador do Radix)', () => {
     ])
   })
 
+  it.each([
+    ['aprovar', /aprovada, mas o e-mail de aviso não saiu/],
+    ['recusar', /recusado, mas o e-mail de aviso não saiu/],
+  ])('%s: a decisao vale e a tela diz que o e-mail nao saiu (RDX-248)', async (acao, texto) => {
+    const u = userEvent.setup()
+    servidorFalso(rotas({ [`POST /instituicoes/pedidos/3/${acao}`]: { corpo: { aviso_enviado: false } } }))
+    montarTela(<InstituicoesPage />)
+    if (acao === 'aprovar') {
+      await u.click(await screen.findByRole('button', { name: 'Aprovar' }))
+      await u.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Aprovar' }))
+    } else {
+      await u.click(await screen.findByRole('button', { name: 'Recusar' }))
+      await u.type(screen.getByLabelText(/Motivo da recusa/), 'Dados incompletos.')
+      await u.click(screen.getByRole('button', { name: 'Confirmar recusa' }))
+    }
+    expect((await screen.findByRole('status')).textContent).toMatch(texto)
+  })
+
   it('recusa exige motivo', async () => {
     const u = userEvent.setup()
     const servidor = servidorFalso(rotas({ 'POST /instituicoes/pedidos/3/recusar': { corpo: {} } }))

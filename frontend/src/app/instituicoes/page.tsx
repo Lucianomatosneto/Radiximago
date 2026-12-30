@@ -106,6 +106,7 @@ export default function InstituicoesPage() {
   const [aba, setAba] = useState<Aba>('aguardando')
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
+  const [avisoFalhou, setAvisoFalhou] = useState(false)
   const [ocupado, setOcupado] = useState(false)
 
   const [pedidos, setPedidos] = useState<PedidoInstituicao[]>([])
@@ -159,7 +160,7 @@ export default function InstituicoesPage() {
     void carregarTudo()
   })
 
-  async function enviar(caminho: string, metodo: string, corpo: unknown, sucesso: string): Promise<boolean> {
+  async function enviar(caminho: string, metodo: string, corpo: unknown, sucesso: string, semAviso?: string): Promise<boolean> {
     if (ocupado) return false
     setErro('')
     setAviso('')
@@ -179,7 +180,10 @@ export default function InstituicoesPage() {
         setErro(await lerErro(r, t('erroSalvar')))
         return false
       }
-      setAviso(sucesso)
+      // a decisao valeu, mas o e-mail de aviso nao saiu: a tela diz, para a pessoa ser avisada por outro meio
+      const { aviso_enviado } = semAviso ? ((await r.json().catch(() => ({}))) as { aviso_enviado?: boolean }) : {}
+      setAvisoFalhou(aviso_enviado === false)
+      setAviso(semAviso && aviso_enviado === false ? semAviso : sucesso)
       await carregarTudo()
       return true
     } finally {
@@ -196,7 +200,7 @@ export default function InstituicoesPage() {
       cancelar: t('cancelar'),
     })
     if (!sim) return
-    await enviar(`/instituicoes/pedidos/${p.id}/aprovar`, 'POST', { nome: a.nome.trim(), sigla: a.sigla.trim() || null }, t('aprovada', { nome: a.nome }))
+    await enviar(`/instituicoes/pedidos/${p.id}/aprovar`, 'POST', { nome: a.nome.trim(), sigla: a.sigla.trim() || null }, t('aprovada', { nome: a.nome }), t('aprovadaSemAviso', { nome: a.nome }))
   }
 
   async function recusarPedido() {
@@ -205,7 +209,7 @@ export default function InstituicoesPage() {
       setErro(t('erroMotivo'))
       return
     }
-    if (await enviar(`/instituicoes/pedidos/${recusa.id}/recusar`, 'POST', { motivo: recusa.motivo.trim() }, t('recusada'))) setRecusa(null)
+    if (await enviar(`/instituicoes/pedidos/${recusa.id}/recusar`, 'POST', { motivo: recusa.motivo.trim() }, t('recusada'), t('recusadaSemAviso'))) setRecusa(null)
   }
 
   async function abrir(i: Instituicao) {
@@ -291,6 +295,7 @@ export default function InstituicoesPage() {
     }
     const d = await r.json().catch(() => ({}))
     setErro('')
+    setAvisoFalhou(false)
     setAviso(t('vinculadas', { n: Number(d?.vinculadas) || 0 }))
     setNomesEscolhidos([])
     await carregarTudo()
@@ -353,7 +358,7 @@ export default function InstituicoesPage() {
             </p>
           )}
           {aviso && (
-            <p className="text-sm text-emerald-600 dark:text-emerald-300" role="status">
+            <p className={`text-sm ${avisoFalhou ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-600 dark:text-emerald-300'}`} role="status">
               {aviso}
             </p>
           )}
