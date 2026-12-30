@@ -70,7 +70,7 @@ function Item({
         ativa
           ? `relative z-10 bg-base-surface shadow-[0_0_0_2px_rgba(45,212,191,.85),0_0_32px_-4px_rgba(45,212,191,.6)] ${compacta ? '' : 'zoom-[1.5]'}`
           : apagado
-            ? 'opacity-[.18] saturate-0 hover:opacity-50'
+            ? 'saturate-0'
             : ''
       }`}
     >

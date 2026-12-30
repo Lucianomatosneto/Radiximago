@@ -61,10 +61,10 @@ afterEach(() => {
 })
 
 describe('icone das marcacoes do curador', () => {
-  it('aparece mesmo quando o curador nao fez marcacoes (desligado, explicando)', () => {
+  it('aparece mesmo quando o curador nao fez marcacoes (texto que explica, e nao um botao desligado)', () => {
     montar({ marcacoes: [] })
-    const botao = screen.getByRole('button', { name: /O curador não fez marcações/ }) as HTMLButtonElement
-    expect(botao.disabled).toBe(true)
+    expect(screen.getByText(/O curador não fez marcações/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /marcações/ })).toBeNull()
   })
 
   it('com marcacoes: liga e desliga', () => {

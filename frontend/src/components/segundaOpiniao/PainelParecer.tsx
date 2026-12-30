@@ -18,11 +18,12 @@ const campo =
   'w-full rounded-lg border border-brand/40 bg-brand-50/70 px-3 py-2 text-sm text-ink outline-hidden focus:border-brand dark:bg-brand/20'
 
 // HOLOFOTE (mesmo da Curadoria): o item da vez fica aceso, com contorno na COR
-// DA MARCA (segue o tema) e letras maiores. 16/12/2026: os demais ficam mais
-// apagados, mas ainda LEGIVEIS (antes a opacidade .22 deixava quase invisivel).
+// DA MARCA (segue o tema) e letras maiores. 16/12/2026: os demais ficam
+// discretos, mas LEGIVEIS: so perdem parte da cor. Transparencia baixa o
+// contraste do texto abaixo de 4,5 para 1 (RDX-259).
 export const ACESO =
   'relative z-10 bg-base-surface shadow-[0_0_0_2px_rgb(var(--rgb-brand)/0.85),0_0_32px_-4px_rgb(var(--rgb-brand)/0.6)]'
-export const APAGADO = 'opacity-60 hover:opacity-100 cursor-pointer'
+export const APAGADO = 'saturate-50 hover:saturate-100 cursor-pointer'
 
 /** a pessoa esta digitando (nao roubar as teclas) */
 export function digitando(alvo: EventTarget | null): boolean {
@@ -321,7 +322,7 @@ function ItemRevisao({
       }}
       className={`scroll-my-6 rounded-lg border p-2.5 transition-[opacity,box-shadow,background-color] duration-200 ${
         anotando ? COR_AVALIACAO[valor.avaliacao].borda : 'border-base-border'
-      } ${aceso ? `${ACESO} p-3.5` : 'bg-base-surface2/40'} ${apagado ? (anotando ? 'opacity-50 hover:opacity-80 cursor-pointer' : APAGADO) : ''}`}
+      } ${aceso ? `${ACESO} p-3.5` : 'bg-base-surface2/40'} ${apagado ? APAGADO : ''}`}
     >
       {/* 16/12/2026 (#20): no item ATIVO, rotulo/valor em cima e os 3 botoes
           embaixo (antes o rotulo "Tipo de radiografia" quebrava em 3 linhas,

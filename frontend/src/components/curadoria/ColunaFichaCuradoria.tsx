@@ -139,7 +139,7 @@ function Secao({
             ? 'z-10 border-base-border bg-base-surface'
             : colapsada
               ? 'border-base-border bg-base-surface/70 opacity-90'
-              : 'border-base-border bg-base-surface/70 opacity-[.18] saturate-0 hover:opacity-50'
+              : 'border-base-border bg-base-surface/70 saturate-0'
       }`}
     >
       {/* brilho de "acabou de ser preenchida" - so este enfeite e recriado
@@ -453,7 +453,7 @@ export default function ColunaFichaCuradoria({
           }`}
         >
           {marcacaoAberta ? t('fecharMarcacao') : t('abrirMarcacao')}
-          <kbd className="rounded-sm border border-current/40 px-1 font-mono text-[10px] opacity-80">M</kbd>
+          <kbd className="rounded-sm border border-current/40 px-1 font-mono text-[10px]">M</kbd>
         </button>
       }
     >

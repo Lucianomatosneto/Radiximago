@@ -55,7 +55,7 @@ export function PerguntaModalidade({
   const t = useTranslations('ModalidadeFila')
   const opcoes = [...modalidadesParaEscolher(porTipo).map((m) => ({ valor: m, total: porTipo[m] ?? 0 })), { valor: '', total: totalDaFila(porTipo) }]
   return (
-    <section className="mx-auto mt-6 w-full max-w-3xl rounded-3xl border border-white/10 bg-base-surface/80 p-6 shadow-2xl shadow-black/30 backdrop-blur-md">
+    <section className="mx-auto mt-6 w-full max-w-3xl rounded-3xl border border-base-border bg-base-surface/80 p-6 shadow-2xl shadow-black/30 backdrop-blur-md">
       <div role="group" aria-labelledby="pergunta-modalidade">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-300">{t('etiqueta')}</p>
         <h2 id="pergunta-modalidade" className="mt-1 text-xl font-semibold tracking-tight text-ink">
@@ -74,9 +74,9 @@ export function PerguntaModalidade({
                 aria-describedby={vazia ? 'modalidade-vazia' : undefined}
                 className={`group flex min-h-[64px] items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 ${
                   vazia
-                    ? 'cursor-not-allowed border-white/5 bg-white/[0.02] text-ink-2/70'
+                    ? 'cursor-not-allowed border-dashed border-base-border bg-white/[0.02] text-ink-2'
                     : valor
-                      ? 'border-white/10 bg-white/[0.04] text-ink hover:-translate-y-0.5 hover:border-brand-hover/70 hover:bg-brand-hover/10 hover:shadow-lg hover:shadow-brand-hover/10'
+                      ? 'border-base-border bg-white/[0.04] text-ink hover:-translate-y-0.5 hover:border-brand-hover/70 hover:bg-brand-hover/10 hover:shadow-lg hover:shadow-brand-hover/10'
                       : 'border-brand/50 bg-gradient-to-b from-brand-300/20 to-brand/10 text-brand-texto hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand-hover/20'
                 }`}
               >
@@ -86,7 +86,7 @@ export function PerguntaModalidade({
                 </span>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs tabular-nums ${
-                    vazia ? 'bg-white/5' : 'bg-white/10 ring-1 ring-inset ring-white/15 group-hover:bg-brand-hover/20'
+                    vazia ? 'bg-white/5' : 'bg-white/10 ring-1 ring-inset ring-base-border group-hover:bg-brand-hover/20'
                   }`}
                 >
                   {total}
