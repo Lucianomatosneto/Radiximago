@@ -463,7 +463,7 @@ function casarGuia(tokens: Token[], i: number): [Guia, number] | null {
 
 const VERBO_DE_TIRAR = /^(apag(a|ar|ue)|remov(a|e|er)|(re)?tir(a|ar|e|em)|exclu(a|i|ir)|(delet|elimin)(a|ar|e))$/
 /** antes de um pedido de tirar, nao mudam o sentido dele */
-const CORTESIA = new Set(['por', 'favor', 'agora', 'pode', 'tambem', 'entao'])
+const CORTESIA = new Set(['por', 'favor', 'agora', 'pode', 'tambem', 'entao', 'quero', 'desculpa', 'desculpe', 'errei'])
 const VERBO_DE_MUDAR = /^(corrig(e|ir)|corrija|desfa(z|zer|ca))$/
 
 /** "remover (o) dente 36", "tira os dentes 36 e 37": o mesmo que "apagar"; antes, acrescentava o dente (RDX-271) */
@@ -622,9 +622,11 @@ export function interpretar(
   // item de "Dados" em destaque: a fala sem palavra-guia ganha a palavra-guia
   // do item ("35" -> "idade 35", "36 e 37" -> "dentes 36 e 37")
   const guiaEtapa = etapa ? GUIA_DA_ETAPA[etapa] : undefined
+  let guiaPosta = 0 // letras da palavra-guia que a tela acrescentou: a pessoa nao falou
   if (guiaEtapa && tokens.length && !casarGuia(tokens, 0) && !casarRemocao(tokens, 0)) {
     texto = `${guiaEtapa} ${texto}`
     tokens = tokenizar(texto)
+    guiaPosta = guiaEtapa.length
   }
   // navegacao falada (fala inteira): "próximo" / "pronto" passa ao proximo
   // item; "voltar" volta. So a fala INTEIRA - "próximo ao dente 36" numa
@@ -1009,7 +1011,8 @@ export function interpretar(
         }
       }
       // "dente 36, 25 a 30 anos": o 25 e idade
-      const seguinte = ['a', 'ate', 'e'].includes(tokens[j + usados]?.n ?? '') ? j + usados + 1 + (lerNumero(tokens, j + usados + 1)?.[1] ?? 0) : j + usados
+      const ligaFaixa = ['a', 'ate', ...(tokens[j - 1]?.n === ',' && dentes.length ? ['e'] : [])]
+      const seguinte = ligaFaixa.includes(tokens[j + usados]?.n ?? '') ? j + usados + 1 + (lerNumero(tokens, j + usados + 1)?.[1] ?? 0) : j + usados
       if (/^anos?$/.test(tokens[seguinte]?.n ?? '')) break
       if (DENTE_VALIDO(valor)) dentes.push(valor)
       else break
@@ -1037,6 +1040,19 @@ export function interpretar(
 
   // onde comeca a frase atual, para saber se ela ja falou de achado
   let verboSolto = false
+  let fraseIncerta = false // ja houve algo nao entendido na frase
+  const temNaoEntendida = (trecho: Token[]) => trecho.some((t) => !t.pontuacao && t.inicio >= guiaPosta && !ehVazia(t.n) && !CORTESIA.has(t.n))
+  // "remover o dente 36 e o dente 46": o segundo faz parte do pedido
+  const lerDentesDoPedido = (i: number): [number[], number] => {
+    let [dentes, prox] = lerDentes(i)
+    for (let g = casarGuia(tokens, prox); dentes.length && g?.[0] === 'dentes' && ['e', 'o', 'os'].includes(tokens[prox - 1].n); g = casarGuia(tokens, prox)) {
+      const [mais, fim] = lerDentes(pularPontuacaoEVazias(prox + g[1]))
+      if (!mais.length) break
+      dentes = [...dentes, ...mais]
+      prox = fim
+    }
+    return [dentes, prox]
+  }
   const temVerbo = (trecho: Token[]) => trecho.some((t) => VERBO_DE_TIRAR.test(t.n) || VERBO_DE_MUDAR.test(t.n))
   let inicioFrase = { alteracoes: 0, duvidas: 0 }
   while (i < tokens.length) {
@@ -1045,9 +1061,11 @@ export function interpretar(
 
     if (guia) {
       // "não remover dente 36", "paciente vai tirar o dente 36": nao e um pedido para mudar a ficha
-      const pedidoIncerto = pendente.some((t) => !t.pontuacao && !ehVazia(t.n) && !CORTESIA.has(t.n))
+      const pedidoIncerto: boolean = fraseIncerta || temNaoEntendida(pendente)
+        || alteracoes.slice(inicioFrase.alteracoes).some((a) => !CAMPOS_DE_DADOS.has(a.campo))
       // "remover também o dente 36", "corrigir dente 46 para 30. E6": o pedido nao foi entendido, mas nao e acrescentar
       if (temVerbo(pendente)) verboSolto = true
+      fraseIncerta = pedidoIncerto
       if (guia[0] !== 'dentes') verboSolto = false // o pedido era sobre este outro campo
       fecharPendente()
       const [g, n] = guia
@@ -1132,7 +1150,7 @@ export function interpretar(
               texto: texto.slice(tokens[i].inicio, tokens[fim - 1].fim),
               sugestoes: faixa ? [] : [{ rotulo: `Idade: ${anos} anos`, aplicar: (f) => ({ ...f, idade_min: anos, idade_max: anos }), campo: 'idade' }],
             })
-            i = fim
+            i = /^anos?$/.test(tokens[fim]?.n ?? '') ? fim + 1 : fim
             continue
           }
           const min = a[0]
@@ -1371,9 +1389,10 @@ export function interpretar(
       if (g === 'apagar') {
         const ga = casarGuia(tokens, j)
         if (ga && pedidoIncerto) {
-          const prox = ga[0] === 'dentes' ? lerDentes(pularPontuacaoEVazias(j + ga[1]))[1] : j + ga[1]
+          const prox = ga[0] === 'dentes' ? lerDentesDoPedido(pularPontuacaoEVazias(j + ga[1]))[1] : j + ga[1]
           naoReconhecidos.push({ texto: texto.slice(tokens[i].inicio, tokens[prox - 1].fim), sugestoes: [] })
           i = prox
+          verboSolto = true
           continue
         }
         const campos: Partial<Record<Guia, keyof FichaVoz>> = {
@@ -1385,7 +1404,7 @@ export function interpretar(
           anotar(campo as CampoVoz, `Apagado: ${ga[0] === 'descricao' ? 'Descrição' : ga[0] === 'achados' ? 'Achados detalhados' : 'Observações internas'}`)
           i = j + ga[1]
         } else if (ga && ga[0] === 'dentes') {
-          const [dentes, prox] = lerDentes(pularPontuacaoEVazias(j + ga[1]))
+          const [dentes, prox] = lerDentesDoPedido(pularPontuacaoEVazias(j + ga[1]))
           if (dentes.length) {
             ficha.dentes = ficha.dentes.filter((d) => !dentes.includes(d))
             anotar('dentes', `Dentes removidos: ${dentes.join(', ')}`)
@@ -1405,9 +1424,11 @@ export function interpretar(
 
     if (tok.pontuacao) {
       if (temVerbo(pendente)) verboSolto = true
+      if (temNaoEntendida(pendente)) fraseIncerta = true
       fecharPendente()
-      if (tok.n !== ',') verboSolto = false
       if (tok.n !== ',') inicioFrase = { alteracoes: alteracoes.length, duvidas: naoReconhecidos.length }
+      // "indicação: remover dente 36" ainda e a mesma frase
+      if (!/[,:]/.test(tok.n)) verboSolto = fraseIncerta = false
       i++
       continue
     }

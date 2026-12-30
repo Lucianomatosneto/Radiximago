@@ -294,7 +294,7 @@ uma frase: é um primeiro sinal, não uma medida de precisão.
 
 - Também (RDX-271): "idade 30 e 6 anos" é 36, e não de 6 a 30; com ponto no meio ou outra coisa logo depois, a tela
   pergunta. "Remover", "tirar", "excluir" e parecidos antes de "dente 36" valem como "apagar"; antes, acrescentavam o
-  dente. "Não remover" e "o paciente vai tirar" não são pedido: viram dúvida, e os dentes ficam como estão. Se o pedido de tirar ou corrigir não for
+  dente. "Não remover" e "o paciente vai tirar" não são pedido: viram dúvida, e os dentes ficam como estão. Vale para a frase inteira, até o ponto. Se o pedido de tirar ou corrigir não for
   entendido, o dente vira dúvida. Em "dente 36, 25 a 30 anos", o 25 é idade.
 
 Essas transcrições são casos de teste em `frontend/testes/vozCuradoria.teste.ts`.
