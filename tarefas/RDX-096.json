@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [
     "RDX-080"
   ],
@@ -24,6 +24,11 @@
       "quando": "2026-12-24T04:51:39+00:00",
       "quem": "Rodada Radix 2026-12-23 23h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T08:59:38+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "planejada: clara e com criterio"
     }
   ]
 }
