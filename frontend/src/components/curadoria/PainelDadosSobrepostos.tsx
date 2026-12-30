@@ -35,7 +35,7 @@ const botaoOpcao = 'rounded-full border px-3 py-1.5 text-sm transition-colors'
 export function PalavraChave({ texto, visivel }: { texto: string; visivel: boolean }) {
   if (!visivel) return null
   return (
-    <span className="rounded-full border border-amber-300/60 bg-amber-300/15 px-2 py-px font-mono text-[11px] font-semibold text-amber-100">
+    <span className="rounded-full border border-amber-300/60 bg-amber-300/15 px-2 py-px font-mono text-[11px] font-semibold text-amber-200">
       🎤 {texto}
     </span>
   )
@@ -166,7 +166,7 @@ export default function PainelDadosSobrepostos({
             onClick={() => alternarDente(d)}
             aria-pressed={marcado}
             className={`rounded py-0.5 text-[10px] font-semibold transition-colors ${i === 5 ? 'ml-1' : ''} ${
-              marcado ? 'bg-brand text-white' : 'bg-amber-200/10 text-amber-100 hover:bg-amber-200/20'
+              marcado ? 'bg-brand text-white' : 'bg-amber-200/10 text-amber-200 hover:bg-amber-200/20'
             }`}
           >
             {d}
@@ -229,7 +229,7 @@ export default function PainelDadosSobrepostos({
                 }`}
               >
                 {tOpcoes(`tipoRadiografia.${valor}`)}
-                {pk('tipo') && <span className="ml-1.5 font-mono text-[10px] opacity-70">“{ATALHO_TIPO[valor]}”</span>}
+                {pk('tipo') && <span className="ml-1.5 font-mono text-[10px]">“{ATALHO_TIPO[valor]}”</span>}
               </button>
             ))}
           </div>
@@ -281,7 +281,7 @@ export default function PainelDadosSobrepostos({
                 className={`${botaoOpcao} ${form.genero === valor ? 'border-brand bg-brand text-white' : 'border-base-border text-slate-300 hover:border-brand/50'}`}
               >
                 {tOpcoes(`genero.${valor}`)}
-                {pk('genero') && <span className="ml-1.5 font-mono text-[10px] opacity-70">“{valor === 'masculino' ? 'm' : 'f'}”</span>}
+                {pk('genero') && <span className="ml-1.5 font-mono text-[10px]">“{valor === 'masculino' ? 'm' : 'f'}”</span>}
               </button>
             ))}
           </div>
@@ -424,7 +424,7 @@ export function LinhasDeciduos({ form, onChange }: { form: FormularioFicha; onCh
             onClick={() => alternarDente(d)}
             aria-pressed={marcado}
             className={`rounded py-0.5 text-[11px] font-semibold transition-colors ${i === 5 ? 'ml-1' : ''} ${
-              marcado ? 'bg-brand text-white' : 'bg-amber-200/10 text-amber-100 hover:bg-amber-200/20'
+              marcado ? 'bg-brand text-white' : 'bg-amber-200/10 text-amber-200 hover:bg-amber-200/20'
             }`}
           >
             {d}

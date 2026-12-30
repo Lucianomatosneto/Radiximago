@@ -1498,7 +1498,7 @@ export default function CuradoriaPage() {
                 {item.motivo}
               </p>
 
-              <div className="mt-2 rounded-lg border border-purple-800/40 bg-purple-950/30 p-2 text-xs text-purple-200/80">
+              <div className="mt-2 rounded-lg border border-purple-800/40 bg-purple-950/30 p-2 text-xs text-purple-200">
                 <p className="font-semibold text-purple-300">
                   {t(item.concordancia === 'concorda' ? 'reviewsRespondidas.concorda' : 'reviewsRespondidas.discorda')}
                 </p>

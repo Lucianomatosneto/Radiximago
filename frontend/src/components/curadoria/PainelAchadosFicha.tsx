@@ -216,7 +216,7 @@ function SeletorTipo({
         placeholder={placeholder}
         aria-autocomplete="list"
         className={`w-full rounded-lg border px-2.5 py-1 text-sm outline-hidden focus:border-brand ${
-          valor ? 'border-brand/40 bg-brand/15 font-semibold text-ink' : 'border-dashed border-amber-300/60 bg-amber-300/5 text-amber-100'
+          valor ? 'border-brand/40 bg-brand/15 font-semibold text-ink' : 'border-dashed border-amber-300/60 bg-amber-300/5 text-amber-200'
         }`}
       />
       {busca !== null && (
@@ -520,7 +520,7 @@ export default function PainelAchadosFicha({
             onClick={() => onChange({ ...form, sem_alteracoes: !form.sem_alteracoes })}
             aria-pressed={form.sem_alteracoes}
             className={`w-full rounded-lg border px-3 py-2 text-sm transition ${
-              form.sem_alteracoes ? 'border-emerald-400 bg-emerald-500/15 font-semibold text-emerald-200' : 'border-dashed border-slate-500 text-slate-200 hover:border-emerald-400'
+              form.sem_alteracoes ? 'border-emerald-400 bg-emerald-500/15 font-semibold text-emerald-300' : 'border-dashed border-slate-500 text-slate-200 hover:border-emerald-400'
             }`}
           >
             {form.sem_alteracoes ? `✓ ${t('normalMarcado')}` : t('normal')}
