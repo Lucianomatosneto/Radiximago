@@ -62,6 +62,7 @@ from app.modules.search_router import _buscar_ficha_aprovada
 from app.modules.calibracao import escala_do_momento
 from app.modules.momentos_router import momentos_para_prancha
 from app.modules.orthanc_references import OrthancReference
+from app.modules.tentar_email import exigir_email
 from app.modules.users import User, perfil_texto
 from app.core.email_digitacao import sugestao_de_email
 
@@ -278,11 +279,12 @@ def enviar_prancha_por_email(
         )
     paginas, ids = _montar(db, pedido, usuario)
     pdf = em_pdf(paginas)
-    enviar_email_prancha(
+    links = _links_de_volume(db, ids)
+    exigir_email(db, lambda: enviar_email_prancha(
         destino.email, destino.nome, len(ids), len(paginas), pdf, f"radix-imago-prancha-{len(ids)}-imagens.pdf",
         remetente=None if destino is usuario else usuario.nome,
-        links_volume=_links_de_volume(db, ids),
-    )
+        links_volume=links,
+    ), f"Prancha com {len(ids)} imagem(ns) para o próprio e-mail", usuario.id)
     _auditar(db, usuario, "prancha_enviada_email", ids, pedido, len(paginas), para_id=destino.id)
     email_visivel = destino.email if destino is usuario else _mascarar(destino.email)
     return {

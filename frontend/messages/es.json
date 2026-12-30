@@ -2051,6 +2051,8 @@
     "erroAprovarSolicitacao": "No fue posible aprobar la solicitud.",
     "erroMotivoRejeicaoObrigatorio": "Informe el motivo del rechazo.",
     "erroRejeitarSolicitacao": "No fue posible rechazar la solicitud.",
+    "avisoNaoEnviadoAprovado": "{nome}: la solicitud fue aprobada, pero el correo de aviso no se envió. Avise a la persona por otro medio.",
+    "avisoNaoEnviadoRejeitado": "{nome}: la solicitud fue rechazada, pero el correo de aviso no se envió. Avise a la persona por otro medio.",
     "erroSalvarAlteracoes": "No fue posible guardar los cambios.",
     "erroSenhaCurta": "La contraseña debe tener al menos 8 caracteres.",
     "erroCriarUsuario": "No fue posible crear el usuario.",

@@ -182,6 +182,7 @@ export default function UsuariosPage() {
   const [processandoSolicitacaoId, setProcessandoSolicitacaoId] = useState<number | null>(null)
   const [rejeicao, setRejeicao] = useState<{ solicitacao: SolicitacaoAcesso; motivo: string } | null>(null)
   const [erroRejeicao, setErroRejeicao] = useState('')
+  const [avisoNaoEnviado, setAvisoNaoEnviado] = useState('')
   const [aprovacao, setAprovacao] = useState<{ solicitacao: SolicitacaoAcesso; perfil: string } | null>(null)
   const [erroAprovacao, setErroAprovacao] = useState('')
 
@@ -512,7 +513,9 @@ export default function UsuariosPage() {
         return
       }
 
-      const novoUsuario: Usuario = await response.json()
+      const { aviso_enviado, ...novoUsuario }: Usuario & { aviso_enviado?: boolean } = await response.json()
+      // a decisao valeu; so o e-mail falhou (RDX-244)
+      setAvisoNaoEnviado(aviso_enviado === false ? t('avisoNaoEnviadoAprovado', { nome: novoUsuario.nome }) : '')
       setUsuarios((prev) => [...prev, novoUsuario])
       setSolicitacoes((prev) => prev.filter((s) => s.id !== aprovacao.solicitacao.id))
       setAprovacao(null)
@@ -560,6 +563,8 @@ export default function UsuariosPage() {
         return
       }
 
+      const { aviso_enviado }: { aviso_enviado?: boolean } = await response.json()
+      setAvisoNaoEnviado(aviso_enviado === false ? t('avisoNaoEnviadoRejeitado', { nome: rejeicao.solicitacao.nome }) : '')
       setSolicitacoes((prev) => prev.filter((s) => s.id !== rejeicao.solicitacao.id))
       setRejeicao(null)
     } catch {
@@ -713,6 +718,11 @@ export default function UsuariosPage() {
             </p>
           )}
 
+          {avisoNaoEnviado && (
+            <p className="-mt-3 mb-6 text-sm text-amber-300" role="status">
+              {avisoNaoEnviado}
+            </p>
+          )}
           {erroSolicitacoes && (
             <p className="-mt-3 mb-6 text-sm text-red-400" role="alert">
               {erroSolicitacoes}

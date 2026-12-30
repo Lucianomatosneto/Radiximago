@@ -2051,6 +2051,8 @@
     "erroAprovarSolicitacao": "Não foi possível aprovar a solicitação.",
     "erroMotivoRejeicaoObrigatorio": "Informe o motivo da rejeição.",
     "erroRejeitarSolicitacao": "Não foi possível rejeitar a solicitação.",
+    "avisoNaoEnviadoAprovado": "{nome}: o pedido foi aprovado, mas o e-mail de aviso não saiu. Avise a pessoa por outro meio.",
+    "avisoNaoEnviadoRejeitado": "{nome}: o pedido foi rejeitado, mas o e-mail de aviso não saiu. Avise a pessoa por outro meio.",
     "erroSalvarAlteracoes": "Não foi possível salvar as alterações.",
     "erroSenhaCurta": "A senha deve ter ao menos 8 caracteres.",
     "erroCriarUsuario": "Não foi possível criar o usuário.",
