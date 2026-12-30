@@ -1,0 +1,29 @@
+[
+  {
+    "pr": 828,
+    "sha": "3ef4acd5ab2c6fdbb8638013543dc1c13c9c6e8d",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 828)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Entrada, cadastro e redefinicao acham a conta com qualquer grafia, e contas antigas parecidas continuam entrando. O limite por destinatario tem falhas (achados 1 e 2).",
+      "arquitetura": "Busca num so lugar (conta_por_email.py), sem migracao. Ha duas regras de minusculas: Python ao gravar e PostgreSQL ao comparar.",
+      "seguranca": "Sem tomada de conta: o e-mail vai ao endereco gravado. A recusa 429 e igual com e sem conta. Reprovado pelos achados 1 e 2.",
+      "desempenho": "lower(users.email) nao tem indice; irrelevante com poucos usuarios, por leitura.",
+      "qualidade": "Codigo curto; falta tratar endereco que cresce ao virar minusculas (erro 500).",
+      "testes": "Os 15 novos passam; de 8 partes desfeitas, 7 fizeram testes falhar; confirmar_email ficou sem prova.",
+      "regressoes": "140 testes ligados a conta e 85 de tela passaram; quem se cadastra com letra especial nao entrava com a grafia digitada."
+    },
+    "achados": [
+      "Media: Python e PostgreSQL discordam em letra especial; limite e entrada afetados",
+      "Media: contador unico dos formularios atrapalha a recuperacao de senha",
+      "Baixa: confirmar_email sem teste",
+      "Baixa: falha do servidor de e-mail gasta o limite",
+      "Baixa: aviso de instituicao vai ao endereco digitado",
+      "Baixa: comparacao antiga em manter_somente_acervo.py",
+      "Baixa: SEGURANCA.md sem o limite novo",
+      "Observacao: confirmacoes simultaneas geram uma conta so, mas com erro 500"
+    ],
+    "quando": "2026-12-30T07:08:29+00:00"
+  }
+]
