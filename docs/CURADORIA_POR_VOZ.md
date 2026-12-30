@@ -37,6 +37,7 @@ Textos livres ("Outro", achados detalhados, descrição) ──► busca por pal
 | "alteração perda óssea vertical e cálculo" | marca as alterações |
 | "marcação dois cárie" / "marcação dois outro: calcificação pulpar" | achado da marcação 2 |
 | "achado outro: reabsorção cervical" | texto vai para **Achados detalhados** (se for termo oficial, liga o termo) |
+| (na tela) o × de um termo em **Achados** | tira o termo e o mesmo nome do texto livre; dentro de uma frase, o nome fica |
 | "descrição: … fim", "achados detalhados: …", "observações internas: …", "continuar descrição: …" | texto corrido |
 | "desfazer", "salvar", "corrigir dente 36 para 46", "apagar descrição" | comandos |
 | "próxima seção", "seção anterior" | troca a seção em destaque na coluna da ficha |
