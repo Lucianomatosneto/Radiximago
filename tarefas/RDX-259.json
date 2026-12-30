@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "contraste medido na tela nos dois temas: 4,5:1 no aviso e nos itens apagados; o item aceso continua evidente"
@@ -22,6 +22,11 @@
       "quando": "2026-12-30T10:23:50+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T10:24:08+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "planejada: defeito do teste da v218"
     }
   ]
 }
