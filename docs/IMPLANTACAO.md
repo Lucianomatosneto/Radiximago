@@ -268,7 +268,9 @@ seguinte e repetido.
 - Se o computador estiver desligado ou suspenso às 3h, a cópia é feita assim que ele voltar. Reiniciar o serviço não
   repete a cópia do dia (RDX-280). Antes, ela saía a cada 24 horas do último reinício, muitas vezes no meio do
   uso. Quando o processador está disputado, o site e o ditado passam na frente da cópia (`cpu_shares`).
-- Para fazer uma cópia agora: `docker compose exec radix-backup sh /backup.sh --agora`.
+- Para fazer uma cópia agora: `docker compose exec radix-backup sh /backup.sh --agora`. Ela ocupa uma das 14 vagas das diárias.
+- Mudou `BACKUP_HORA` no `docker-compose.yml`? O `restart` não aplica; é preciso recriar: `docker compose up -d radix-backup` no servidor ou, no notebook do Luciano, o `atualizar.ps1`.
+- Cópia com data futura, de um relógio que já foi acertado, é a primeira a sair quando faltam vagas. Se uma cópia vencida não puder ser apagada, o registro mostra `AVISO`.
 - A espera entre as cópias é feita em pedaços de até 15 minutos, para uma suspensão do computador não atrasar a próxima.
 - Se o banco não responder (por exemplo, ainda ligando), o serviço espera até 5
   minutos e depois tenta copiar **só o banco** a cada 15 minutos, até conseguir.

@@ -564,3 +564,64 @@ def test_copia_pedida_na_hora_faz_uma_e_termina(tmp_path, banco, saida):
     assert r.returncode == saida, r.stdout + r.stderr
     assert len(ensaio.copias("postgres", "*.dump")) == int(banco)
     assert len(ensaio.copias("orthanc", "*.tar.gz")) == 1
+
+
+# ---------------------------------------------------------------- sobras das revisoes dos PRs 847 e 857 (RDX-276)
+AMBOS = pytest.mark.parametrize("interpretador", ["sh", "busybox"])
+
+
+@AMBOS
+def test_vencida_que_nao_sai_nao_e_contada_como_apagada(tmp_path, interpretador):
+    ensaio = com_relogio_falso(tmp_path, interpretador, BACKUP_INTERVALO_S="60")
+    presa = antiga(ensaio, "postgres/radix-imago-20261201-000000.dump")
+    antiga(ensaio, "postgres/radix-imago-20261202-000000.dump")
+    programa(ensaio, "rm", '#!/bin/sh\ncase "$*" in *20261201*) exit 1 ;; esac\nexec /bin/rm "$@"\n')
+    if interpretador == "busybox":  # o find dele chama o rm embutido
+        programa(ensaio, "find", '#!/bin/sh\nexec /usr/bin/find "$@"\n')
+        preparo = tmp_path / "preparo.sh"
+        preparo.write_text(f'find() {{ "{tmp_path}/programas/find" "$@"; }}\n' + preparo.read_text())
+    with ensaio:
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+    assert presa.exists() and "Apagadas 1 copia(s)" in ensaio.texto()
+    assert "AVISO: 1 copia(s) com mais de 13 dias nao puderam ser apagadas" in ensaio.texto()
+
+
+@AMBOS
+def test_copias_com_data_futura_saem_antes_das_de_verdade(tmp_path, interpretador):
+    ensaio = com_relogio_falso(tmp_path, interpretador, BACKUP_INTERVALO_S="60", BACKUP_RETENCAO="3", BACKUP_RETENCAO_PUBLICACAO="3")
+    for n in range(4):
+        antiga(ensaio, f"postgres/radix-imago-2027010{n}-000000.dump", dias=-5 - n)
+        antiga(ensaio, f"postgres/radix-imago-2027010{n}-000000-antes-da-producao{n}.dump", dias=-5 - n)
+        antiga(ensaio, f"orthanc/orthanc-dados-2027010{n}-000000.tar.gz", dias=-5 - n)
+    antiga(ensaio, "postgres/radix-imago-20261229-000000.dump", dias=1)
+    antiga(ensaio, "postgres/radix-imago-20261230-000000-antes-da-producao9.dump", dias=0)
+    antiga(ensaio, "orthanc/orthanc-dados-20261229-000000.tar.gz", dias=1)
+    with ensaio:
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+    bancos = [c.name for c in ensaio.copias("postgres", "*.dump")]
+    diarias = [n for n in bancos if "antes-da" not in n]
+    assert "radix-imago-20261229-000000.dump" in diarias and len(diarias) == 3 and sum("202701" in n for n in diarias) == 1
+    publicacoes = [n for n in bancos if "antes-da" in n]
+    assert "radix-imago-20261230-000000-antes-da-producao9.dump" in publicacoes and len(publicacoes) == 3
+    imagens = [c.name for c in ensaio.copias("orthanc", "*.tar.gz")]
+    assert "orthanc-dados-20261229-000000.tar.gz" in imagens and len(imagens) == 3
+
+
+@pytest.mark.parametrize("fuso, aviso", [("abc", True), ("-08", True), ("-3.5", True), (" ", True), ("-3", False), ("2", False)])
+def test_fuso_errado_nao_deixa_sem_copia(tmp_path, fuso, aviso):
+    ensaio = Ensaio(tmp_path, BACKUP_FUSO_H=fuso)
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+    assert ("AVISO: BACKUP_FUSO_H" in ensaio.texto()) == aviso
+
+
+def test_copia_pedida_no_mesmo_segundo_da_diaria_nao_estraga_nenhuma(tmp_path):
+    ensaio = Ensaio(tmp_path)
+    ensaio.ligar_banco()
+    programa(ensaio, "date", '#!/bin/sh\ncase "$1" in +%Y%m%d-*) echo 20261230-030000 ;; *) exec /bin/date "$@" ;; esac\n')
+    programa(ensaio, "pg_restore", "#!/bin/sh\nsleep 1\n")
+    pedidos = [subprocess.Popen(["sh", str(SCRIPT), "--agora"], env=ensaio.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for _ in range(2)]
+    saidas = [p.communicate(timeout=30)[0] for p in pedidos]
+    assert [p.returncode for p in pedidos] == [0, 0], saidas
+    assert [c.name for c in (ensaio.backups / "postgres").iterdir()] == ["radix-imago-20261230-030000.dump"]
