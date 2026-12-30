@@ -1,0 +1,27 @@
+{
+  "id": "RDX-286",
+  "titulo": "Painel de voz: trazer a ajuda e o aviso do audio para o painel do titulo e tirar o modo flutuante",
+  "descricao": "Da revisao do PR 859. O modo flutuante de PainelVoz.tsx ficou sem uso: sairam da tela a lista Preenchido pela voz, a ajuda Como falar e a frase de que o audio nao e guardado. Junto: professor so com teclado nao alcanca Enviar ao curador nem Salvar no ultimo passo; no celular, o primeiro Tab nao leva ao item.",
+  "prioridade": "P4",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "ajuda e aviso a vista a partir do painel do titulo, sem codigo morto; cada item com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T22:38:51+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
