@@ -15,7 +15,7 @@ import { useState as useEstado } from 'react'
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { obterSessaoAtual } from '../../../../frontend/src/lib/sessao'
+import { avisarTermosAceitos, esquecerSessao, obterSessaoAtual } from '../../../../frontend/src/lib/sessao'
 import { useSessaoAtual, useVerificarSessao } from '../../../../frontend/src/lib/useVerificarSessao'
 import AvisoSemConexao from '../../../../frontend/src/components/AvisoSemConexao'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
@@ -205,6 +205,62 @@ describe('useVerificarSessao (telas)', () => {
     montarTela(<TelaProtegida />)
     expect(await screen.findByRole('heading', { name: 'conteúdo restrito de Pessoa Teste' })).toBeTruthy()
     expect(pedidosDeSessao(servidor)).toBe(2)
+  })
+
+  describe('RDX-096: aceite do termo e falta de conexao juntos', () => {
+    const SEM_TERMO = { ...SESSAO, termo_ciencia_pendente: true }
+    const aceitar = () => act(() => avisarTermosAceitos())
+
+    it('um pedido antigo falha depois de a janela do termo abrir: o aceite ainda abre a tela', async () => {
+      let rota: Rota = { corpo: SESSAO }
+      const servidor = servidorFalso({ 'GET /auth/me': () => rota })
+      const avisos: Array<() => void> = []
+      function Tela() {
+        const [nome, setNome] = useEstado('')
+        const { semConexao } = useVerificarSessao((sessao, ajuda) => {
+          avisos.push(ajuda.semConexao)
+          setNome(sessao.nome)
+        })
+        return semConexao ? <p role="alert">sem conexão</p> : <h1>{nome}</h1>
+      }
+      montarTela(<Tela />)
+      await screen.findByRole('heading', { name: 'Pessoa Teste' })
+      act(() => avisos[0]()) // os dados da tela nao chegaram
+      rota = { corpo: SEM_TERMO }
+      esquecerSessao() // a resposta guardada venceu
+      ficarOnline()
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+      act(() => avisos[0]()) // outro pedido da mesma leva falha so agora
+      expect(screen.getByRole('alert')).toBeTruthy()
+      rota = { corpo: SESSAO }
+      aceitar()
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+      expect(avisos).toHaveLength(2) // a tela recebeu a sessao de novo
+      expect(pedidosDeSessao(servidor)).toBe(3)
+    })
+
+    it('a internet volta durante a conferencia feita depois do aceite: confere outra vez', async () => {
+      let falhar: (e: Error) => void = () => {}
+      let vezes = 0
+      vi.stubGlobal('fetch', vi.fn(() => {
+        vezes += 1
+        if (vezes === 1) return Promise.resolve(Response.json(SEM_TERMO))
+        return vezes === 2 ? new Promise<Response>((_ok, erro) => { falhar = erro }) : Promise.resolve(Response.json(SESSAO))
+      }))
+      try {
+        montarTela(<TelaProtegida />)
+        await waitFor(() => expect(vezes).toBe(1))
+        await act(async () => { await new Promise((r) => setTimeout(r, 10)) })
+        aceitar()
+        await waitFor(() => expect(vezes).toBe(2))
+        ficarOnline()
+        falhar(new TypeError('Failed to fetch'))
+        expect(await screen.findByRole('heading', { name: 'conteúdo restrito de Pessoa Teste' })).toBeTruthy()
+        expect(vezes).toBe(3)
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
   })
 
   it('com a sessao confirmada, o "online" nao refaz nada (nao recarrega a tela a toa)', async () => {

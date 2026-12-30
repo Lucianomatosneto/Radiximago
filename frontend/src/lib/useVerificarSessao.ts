@@ -102,8 +102,10 @@ export function useVerificarSessao(
   useEffect(() => {
     const aoAvisar = (motivo: 'conexao' | 'termo') => () => {
       if (!emAndamento.current) {
-        if (falta.current === motivo) void verificar()
-      } else if (motivo === 'termo' || falta.current === 'resposta') {
+        // aceite com "Sem conexao" na tela: um pedido antigo pode ter falhado depois de a janela do
+        // termo abrir, e o aceite prova que o servidor respondeu (RDX-096)
+        if (falta.current === motivo || (motivo === 'termo' && falta.current === 'conexao')) void verificar()
+      } else if (motivo === 'termo' || falta.current !== 'conexao') {
         // com "Sem conexao" na tela, a conferencia no ar ja e a da volta: uma pergunta basta
         repetirDepois.current = true
       }
