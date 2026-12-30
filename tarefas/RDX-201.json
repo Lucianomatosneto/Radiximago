@@ -5,14 +5,14 @@
   "prioridade": "P4",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "em 600 x 360 todas as opcoes do menu ficam ao alcance, com teste"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-30 12h",
+  "reservada_em": "2026-12-30T15:41:33+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T10:55:16+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "planejada: Falta so encerrar com --pr 836: a ferramenta nao deixa pegar enquanto a RDX-260 esta em uso"
+    },
+    {
+      "quando": "2026-12-30T15:41:33+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
