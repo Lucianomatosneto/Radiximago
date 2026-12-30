@@ -21,5 +21,28 @@
       "Menor: no pagehide o giro ainda nao enviado se perde, depois da pergunta do navegador"
     ],
     "quando": "2026-12-30T16:38:34+00:00"
+  },
+  {
+    "pr": 845,
+    "sha": "181aa84fe03155a18ecf63aa65a0256bf4bf9bca",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 845)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os tres itens atendidos e com teste; o erro de giro ja nao passa para a ficha seguinte.",
+      "arquitetura": "concluindoRef segue o padrao de refs da tela; limpeza do erro nos dois pontos em que a ficha troca.",
+      "seguranca": "So telas, testes e documento; nenhuma rota ou permissao nova.",
+      "desempenho": "Sem giro pendente, sem espera; tres cliques geram um giro so.",
+      "qualidade": "Trava solta no finally: os botoes voltam depois de falha, recusa e sucesso.",
+      "testes": "129 de 129; com a base falham 13 dos 15 novos, e os 3 da correcao falham no codigo anterior.",
+      "regressoes": "Provas com os componentes reais: nenhuma marcacao errada, giro duplicado, ficha trocada ou botao preso."
+    },
+    "achados": [
+      "Ja existia: aprovacao da 501 recusada com a 502 aberta mostra o motivo na 502",
+      "Menor, aceito: giro ainda nao enviado se perde ao fechar a pagina, depois da pergunta",
+      "Menor: a trava do professor nao tem teste",
+      "Nao verificado: navegador real, servidor real, suite completa"
+    ],
+    "quando": "2026-12-30T16:45:33+00:00"
   }
 ]
