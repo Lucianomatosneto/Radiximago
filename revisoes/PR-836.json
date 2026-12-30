@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 836,
+    "sha": "115a655c9515a45e02463636d6db12b5de7604da",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 836)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Menu inteiro em 5 tamanhos; nome do login inteiro de 300 a 1280 px em 4 idiomas e 2 temas; Triagem sem nada fora da tela de 320 a 1920 px. A altura da barra da Triagem piorou em 320 px.",
+      "arquitetura": "Correcao no componente comum, sem mudar o uso; login e Triagem so mudam estilo.",
+      "seguranca": "So posicao e tamanho na tela.",
+      "desempenho": "Sem laco de medicao: estabiliza em 1 a 3 passos.",
+      "qualidade": "Trata menu mais alto que a tela, giro, letra a 200%, tela cheia e conteudo que cresce.",
+      "testes": "10 passam; com a base, 6 falham e 4 protegem o que ja estava certo.",
+      "regressoes": "Visualizador e grade conferidos; Esc e clique fora certos; 177 testes de tela e o tsc passam."
+    },
+    "achados": [
+      "Media: barra presa da Triagem mais alta em celular (sobram 132 px em 320x568; antes 281)",
+      "Baixa: em tela baixa o menu cobre o proprio botao",
+      "Baixa: ajuste de posicao em cerca de um quadro",
+      "Baixa: menu encosta na borda se o botao sair da tela",
+      "Fora do PR: sugestoes de CompartilharImagem quase invisiveis no tema claro; janela da prancha passa do topo em 740x320"
+    ],
+    "quando": "2026-12-30T10:52:19+00:00"
+  }
+]
