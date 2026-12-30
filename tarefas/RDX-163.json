@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "telas",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Texto com 4,5 e icone com 3 nesses pontos, nos temas claro e escuro, medido na tela"
@@ -22,6 +22,11 @@
       "quando": "2026-12-26T06:31:43+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T02:00:43+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "planejada: Ordem da Curadoria"
     }
   ]
 }
