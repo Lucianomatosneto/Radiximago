@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 2,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "as tres rotas tratam as duas grafias como a mesma conta; teste em cada uma; nenhuma conta existente fica sem entrar"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": 828,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "registrar a 2a revisao e integrar se aprovada",
   "historico": [
     {
       "quando": "2026-12-30T05:41:02+00:00",
@@ -52,6 +52,11 @@
       "quando": "2026-12-30T07:09:57+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_testes: testes locais verdes"
+    },
+    {
+      "quando": "2026-12-30T07:09:59+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "em_revisao: 2a revisao pedida"
     }
   ]
 }
