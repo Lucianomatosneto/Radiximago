@@ -1,5 +1,7 @@
 # Inventário e validação da Central de Auditoria (Etapa 10)
 
+> **Documento histórico, de novembro de 2026.** Mostra como cada ferramenta foi validada na instalação; versões, contagens e pendências são daquela data. A situação de hoje está em [`README.md`](README.md).
+
 Data: 11/11/2026 · Base: commit `8112dd5` + branch `auditoria/central`
 
 Legenda de **Resultado**: ✅ funcionou e foi testado aqui · 🟡 configurado, mas só poderá ser validado no GitHub ou depende de você · ⛔ não implantado.

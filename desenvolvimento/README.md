@@ -6,7 +6,7 @@ Como as tarefas do Radix são distribuídas, revisadas e integradas. Nada desta 
 
 | Peça | Onde fica |
 |---|---|
-| Regras | Diretriz de Desenvolvimento Autônomo v1.0, nas instruções do Projeto, e `CLAUDE.md` |
+| Regras | Instruções do Projeto no Claude (a versão em vigor é a que está lá; substituíram a Diretriz de Desenvolvimento Autônomo v1.0) e `CLAUDE.md` |
 | Fila de tarefas | Ramo `coordenacao/fila`, um arquivo por tarefa |
 | Revisões registradas | Mesmo ramo, um arquivo por PR |
 | Ferramenta | `desenvolvimento/fila.py` |

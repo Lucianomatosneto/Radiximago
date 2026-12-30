@@ -117,3 +117,28 @@ def test_sbom_lista_todas_as_dependencias_diretas():
     pacote = json.loads((RAIZ / "frontend" / "package.json").read_text(encoding="utf-8"))
     for nome in {**pacote.get("dependencies", {}), **pacote.get("devDependencies", {})}:
         assert ("frontend", nome.lower()) in nomes, f"{nome} (frontend) fora do SBOM"
+
+
+def test_cabecalho_traz_a_ultima_versao_da_tabela():
+    """RDX-018: o alto do documento dizia uma versao e o historico, outra."""
+    for nome in ("REGRAS_DE_NEGOCIO", "SEGURANCA", "DADOS_E_PRIVACIDADE", "COMUNICACOES", "CRIPTOGRAFIA", "REGISTROS"):
+        texto = _doc(f"{nome}.md")
+        ultima = max((int(a), int(b), data) for a, b, data in re.findall(r"^\| (\d+)\.(\d+) \| (\d\d/\d\d/\d{4}) \|", texto, re.M))
+        assert f"| Versão do documento | {ultima[0]}.{ultima[1]} — {ultima[2]} |" in texto, nome
+
+
+def test_todo_documento_tem_um_lugar_no_indice():
+    """RDX-018: uma fonte por assunto. O README da raiz diz qual e, e todo caminho citado existe."""
+    indice = (RAIZ / "README.md").read_text(encoding="utf-8")
+    caminhos = re.findall(r"\]\(([^)]+\.md)\)", indice)
+    assert len(caminhos) == len(set(caminhos)), "documento em dois assuntos"
+    for caminho in caminhos:
+        assert (RAIZ / caminho).is_file(), caminho
+    for documento in DOCS.glob("*.md"):
+        assert f"docs/{documento.name}" in caminhos, f"{documento.name} fora do indice do README.md"
+
+
+def test_toda_verificacao_do_github_esta_na_tabela_da_auditoria():
+    """RDX-018: a tabela falava em 9 arquivos quando ja eram 15."""
+    tabela = set(re.findall(r"^\| `([\w-]+\.yml)` \|", (RAIZ / "auditoria" / "README.md").read_text(encoding="utf-8"), re.M))
+    assert tabela == {p.name for p in (RAIZ / ".github" / "workflows").glob("*.yml")}

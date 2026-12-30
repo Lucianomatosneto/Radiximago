@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 1.29 — 04/12/2026 |
+| Versão do documento | 1.31 — 30/12/2026 |
 | Responsável | Luciano de Matos Neto (PPGINFOS/UFSC) |
 | Referência | OWASP Application Security Verification Standard (ASVS) 5.0.0 — alvo: **Nível 2** |
 | Atende diretamente | ASVS 2.1.1, 5.1.1, 6.1.1, 6.3.1 (com o código), 7.1.1, 7.1.2, 8.1.1, 15.1.1 |
@@ -401,6 +401,7 @@ Tabela `audit_logs`: usuário, ação, entidade, resultado, detalhes e horário 
 | 1.28 | 04/12/2026 | Panorâmica na Estação: na pasta pessoal (qualquer perfil que abre a tomografia) ou publicada no estudo pela série (só curador e administrador, a mesma regra da Curadoria); `test_panoramica_estacao.py` |
 | 1.29 | 04/12/2026 | Revisão dos PRs do Dependabot: aplicadas as seguras; recusadas as de versão principal arriscada (seção 7) |
 | 1.30 | 05/12/2026 | Desempenho: memória de 30 s da portaria das imagens e compressão das listas DICOMweb no proxy do Orthanc (risco aceito na seção 9) |
+| 1.31 | 30/12/2026 | Limite de formulários públicos por endereço de e-mail (seção 3.1; RDX-253) |
 | 1.23 | 18/11/2026 | Anonimização (6.1): UIDs calculados com chave secreta (`ANONIMIZACAO_CHAVE_UID`) no lugar do sorteio — cortes de tomografia no mesmo exame, arquivo repetido reconhecido sem tocar na imagem do acervo; paciente fictício por estudo |
 | 1.22 | 12/11/2026 | "Redefinir 2 etapas" exige dois meios de conferência de identidade (lista fechada) e registra quais na auditoria (3.4.1, ASVS 6.4.4) |
 | 1.21 | 12/11/2026 | Procedimento de conferência de identidade quando o segundo fator é perdido (3.4.1, ASVS 6.4.4) e lacuna do registro na auditoria |
