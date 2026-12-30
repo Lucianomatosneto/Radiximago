@@ -1946,15 +1946,15 @@ export default function CuradoriaPage() {
       giroDaImagem={giroDaImagem}
       onAplicar={(novo) => aplicarVoz(novo, fichaAtiva.curationId)}
       onFalasPerdidas={(n) => setFalasPerdidas((antes) => antes + n)}
-      onSalvar={() => salvarRascunho({ origemVoz: true })}
+      onSalvar={() => { if (aindaNa(fichaAtiva.curationId)) void salvarRascunho({ origemVoz: true }) }}
       etapaAtiva={etapaAtiva}
-      onEtapa={setEtapaAtiva}
+      onEtapa={(etapa) => { if (aindaNa(fichaAtiva.curationId)) setEtapaAtiva(etapa) }}
       onDestacar={destacarCampos}
       macros={macros}
       frasesAprendidas={frasesAprendidas}
       onAprendeu={carregarRecursosLaudo}
       onDuvidas={setDuvidasVoz}
-      onNadaRegistrar={(secao) => nadaARegistrar(secao ?? secaoAtiva, true)}
+      onNadaRegistrar={(secao) => { if (aindaNa(fichaAtiva.curationId)) nadaARegistrar(secao ?? secaoAtiva, true) }}
       continuo
       aoLado={
         <>
@@ -2467,7 +2467,7 @@ export default function CuradoriaPage() {
           giroDaImagem={giroDaImagem}
           onAplicar={(novo) => aplicarVoz(novo, fichaAtiva.curationId)}
           onFalasPerdidas={(n) => setFalasPerdidas((antes) => antes + n)}
-          onSalvar={() => salvarRascunho({ origemVoz: true })}
+          onSalvar={() => { if (aindaNa(fichaAtiva.curationId)) void salvarRascunho({ origemVoz: true }) }}
           macros={macros}
           frasesAprendidas={frasesAprendidas}
           onAprendeu={carregarRecursosLaudo}

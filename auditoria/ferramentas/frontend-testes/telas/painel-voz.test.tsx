@@ -687,6 +687,42 @@ describe('escuta continua (coluna da ficha)', () => {
     expect(aplicar).toHaveBeenCalledTimes(1)
   })
 
+  it.each([['a imagem muda', false], ['o painel sai da tela', true]])('pergunta "Usar esta fala" sem resposta, e %s: a tela avisa (RDX-281)', async (_nome, sai) => {
+    const perdidas = vi.fn(), aplicar = vi.fn()
+    servidor({ corpo: { texto: 'dois cárie' } })
+    const painel = (fichaId: number, etapaAtiva: 'dentes' | 'aprovar') => (
+      <PainelVoz embutido continuo fichaId={fichaId} form={FORM} onAplicar={aplicar} onSalvar={vi.fn()} onEtapa={vi.fn()} etapaAtiva={etapaAtiva} onFalasPerdidas={perdidas} />
+    )
+    const tela = montarTela(painel(1, 'dentes'))
+    await espacoQuandoPronto()
+    await waitFor(() => expect(microfoneBotao().getAttribute('aria-pressed')).toBe('true'))
+    const presos = segurarTranscricao()
+    await falar('a')
+    tela.rerender(comIdioma(painel(1, 'aprovar')))
+    await act(async () => presos[0]())
+    await screen.findByRole('button', { name: 'Usar esta fala' })
+    if (sai) tela.unmount()
+    else tela.rerender(comIdioma(painel(2, 'dentes')))
+    expect(perdidas.mock.calls).toEqual([[1]])
+    expect(screen.queryByRole('button', { name: 'Usar esta fala' })).toBeNull()
+    expect(aplicar).not.toHaveBeenCalled()
+  })
+
+  it('o painel sai enquanto o navegador pede permissao: o microfone nao fica aberto (RDX-281)', async () => {
+    let permitir = (_: unknown) => {}
+    microfone.getUserMedia.mockImplementationOnce(() => new Promise((ok) => { permitir = ok as typeof permitir }))
+    const s = servidor()
+    const tela = montarTela(<PainelVoz fichaId={1} form={FORM} onAplicar={vi.fn()} onSalvar={vi.fn()} />)
+    await waitFor(() => expect(s.pedidos.some((p) => p.caminho === '/voz/saude')).toBe(true))
+    await act(async () => {})
+    GravadorFalso.ultimo = null
+    altV()
+    tela.unmount()
+    await act(async () => { permitir({ getTracks: () => [faixa] }) })
+    expect(faixa.stop).toHaveBeenCalled()
+    expect(GravadorFalso.ultimo).toBeNull()
+  })
+
   it('o painel sai da tela no meio de uma gravacao: nada e aplicado, e a tela sabe que 1 fala se perdeu (RDX-281)', async () => {
     const perdidas = vi.fn(), aplicar = vi.fn()
     const s = servidor()

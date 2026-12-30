@@ -183,9 +183,30 @@ export default function PainelVoz({
     onDuvidas?.(duvidas.length)
   }, [duvidas.length, onDuvidas])
 
+  // RDX-281: as falas ainda por entender quando o painel sai da tela. O painel desmontado guarda a ficha de
+  // quando saiu, e aplicar dali gravava essa ficha inteira na que estivesse aberta
+  const desmontadoRef = useRef(false)
+  const pendentesRef = useRef(0)
+  const onFalasPerdidasRef = useRef(onFalasPerdidas)
+  onFalasPerdidasRef.current = onFalasPerdidas
+  const falasSemResposta = () => duvidasRef.current.filter((d) => d.atrasada).length
+  useEffect(() => {
+    desmontadoRef.current = false
+    return () => {
+      desmontadoRef.current = true
+      const gravando = gravadorRef.current && gravadorRef.current.state !== 'inactive' ? 1 : 0
+      const perdidas = pendentesRef.current + gravando + falasSemResposta()
+      if (perdidas) onFalasPerdidasRef.current?.(perdidas)
+    }
+  }, [])
+
   // outra ficha: recomeca
   useEffect(() => {
     setPreenchidos([])
+    // pergunta sem resposta sobre uma fala da imagem que saiu: avisa, em vez de so sumir (RDX-281)
+    const semResposta = falasSemResposta()
+    if (semResposta) onFalasPerdidasRef.current?.(semResposta)
+    duvidasRef.current = []
     setDuvidas([])
     historicoRef.current = []
     setPodeDesfazer(false)
@@ -349,22 +370,6 @@ export default function PainelVoz({
     }
   }
 
-  // RDX-281: as falas ainda por entender quando o painel sai da tela. O painel desmontado guarda a ficha de
-  // quando saiu, e aplicar dali gravava essa ficha inteira na que estivesse aberta
-  const desmontadoRef = useRef(false)
-  const pendentesRef = useRef(0)
-  const onFalasPerdidasRef = useRef(onFalasPerdidas)
-  onFalasPerdidasRef.current = onFalasPerdidas
-  useEffect(() => {
-    desmontadoRef.current = false
-    return () => {
-      desmontadoRef.current = true
-      const gravando = gravadorRef.current && gravadorRef.current.state !== 'inactive' ? 1 : 0
-      const perdidas = pendentesRef.current + gravando
-      if (perdidas) onFalasPerdidasRef.current?.(perdidas)
-    }
-  }, [])
-
   const esperaDesdeRef = useRef(0) // quando comecou a transcricao de agora
   async function enviar(blob: Blob, ficha: number) {
     if (desmontadoRef.current) return // gravada ate o painel sair: ja contada no aviso
@@ -422,7 +427,7 @@ export default function PainelVoz({
         if (ficha !== fichaIdRef.current) return setPerdida(textoOutraImagemRef.current)
         esperaDesdeRef.current = Date.now()
         // dica para o Whisper: o item em destaque, certo porque as falas anteriores ja foram aplicadas
-        const t = await transcreverRef.current(audio, true, etapaRef.current)
+        const t = await transcreverRef.current(audio, true, etapaRef.current === 'aprovar' ? etapa : etapaRef.current)
         if (desmontadoRef.current) return
         // imagem trocada enquanto transcrevia: a fala era da imagem anterior
         if (t && ficha !== fichaIdRef.current) setPerdida(textoOutraImagemRef.current)
@@ -457,6 +462,7 @@ export default function PainelVoz({
     const escuta = new EscutaContinua({ onTrecho: aoTrecho, onFalando: setFalando })
     escutaRef.current = escuta
     const falha = await escuta.iniciar()
+    if (desmontadoRef.current) return escuta.parar() // o painel saiu durante o pedido de permissao: o microfone nao fica aberto
     if (falha) {
       setErro(t(falha))
       escutaRef.current = null
@@ -527,6 +533,7 @@ export default function PainelVoz({
       const fluxo = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
       })
+      if (desmontadoRef.current) return fluxo.getTracks().forEach((faixa) => faixa.stop())
       const tipo = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m)) ?? ''
       const ficha = fichaIdRef.current
       const gravador = new MediaRecorder(fluxo, tipo ? { mimeType: tipo } : undefined)

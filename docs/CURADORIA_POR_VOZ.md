@@ -147,7 +147,8 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
   com o ruído de fundo da sala. Cada fala separada por uma pausa curta
   (~0,55 s) vira um trecho, transcrito pelo Whisper local em **modo rápido**
   (busca gulosa, beam 1). Trechos só com ruído são descartados no navegador.
-- Se o painel de voz sai da tela (ficha apagada, tela ampliada, volta à lista)
+- Se o painel de voz sai da tela (ficha apagada, volta à lista, fim do modo
+  ampliado) ou a imagem muda com uma pergunta "Usar esta fala" sem resposta, ou
   com falas por entender, elas não entram em ficha nenhuma, e a tela diz
   quantas eram (RDX-281). Antes, a fala atrasada levava a ficha inteira da
   imagem anterior para a que estivesse aberta.
