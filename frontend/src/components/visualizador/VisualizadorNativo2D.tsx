@@ -377,11 +377,12 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       <div ref={areaRef} className="h-full w-full" />
 
       {/* BARRA DE ROLAGEM dos cortes (tomografia/ressonancia): slider vertical na
-          borda direita, centralizado, abaixo da barra de ferramentas. So aparece
+          borda direita, no espaco abaixo da barra de ferramentas: em quadro baixo ele
+          encolhe, para nao cobrir os botoes (RDX-266). So aparece
           quando ha mais de um corte. A roda do mouse continua passando os cortes
           e a barra acompanha (assinarCorte). */}
       {totalCortes > 1 && !erro && (
-        <div className="pointer-events-none absolute right-2 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-1">
+        <div className="pointer-events-none absolute bottom-2 right-2 top-[4.75rem] z-10 flex flex-col items-center justify-center gap-1">
           <span className="rounded bg-black/70 px-1 py-0.5 text-[10px] tabular-nums text-white/85">{corteAtual + 1}/{totalCortes}</span>
           <input
             type="range"
@@ -391,7 +392,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
             onChange={(e) => { const i = Number(e.target.value); setCorteAtual(i); visorRef.current?.irParaCorte(i) }}
             aria-label={t('cortesBarra', { atual: corteAtual + 1, total: totalCortes })}
             title={t('cortes')}
-            className="pointer-events-auto h-44 cursor-pointer accent-sky-500"
+            className="pointer-events-auto h-44 min-h-0 shrink cursor-pointer accent-sky-500"
             style={{ writingMode: 'vertical-lr', direction: 'rtl' }}
           />
         </div>

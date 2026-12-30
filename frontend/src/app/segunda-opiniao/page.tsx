@@ -367,9 +367,10 @@ export default function SegundaOpiniaoPage() {
   const etapaEnviar = modoRevisar && !propria && itens.length > 0 && etapa === itens.length + 1
 
   return (
-    // em tela baixa a pagina rola: presa na altura da janela, a ficha ficava sem espaco (RDX-266)
-    <div className="flex h-screen min-h-[800px] flex-col bg-base lg:min-h-0">
-      <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+    // em tela pequena a pagina rola, com altura minima para a imagem e para a ficha: presa na
+    // altura da janela, a ficha ficava sem espaco (RDX-266)
+    <div className="flex min-h-screen flex-col bg-base lg:h-screen">
+      <main className="flex flex-1 lg:min-h-0 flex-col gap-3 p-4">
         {/* cabecalho compacto (mesmo padrao da Curadoria) */}
         <div className="flex shrink-0 flex-wrap items-center gap-3">
           <Logo variante="icone" />
@@ -427,7 +428,7 @@ export default function SegundaOpiniaoPage() {
 
         {/* area de trabalho: fila | OHIF | painel */}
         <div
-          className={`grid min-h-0 flex-1 gap-3 max-lg:grid-rows-[auto_minmax(0,3fr)_minmax(0,2fr)] ${
+          className={`grid min-h-0 flex-1 gap-3 max-lg:grid-rows-[auto_max(22rem,45vh)_max(18rem,34vh)] ${
             // o painel da ficha cede largura ao visualizador abaixo de 1280 px (BUG-21)
             filaAberta
               ? 'lg:grid-cols-[220px_minmax(0,1fr)_minmax(320px,380px)] xl:grid-cols-[280px_minmax(0,1fr)_minmax(380px,460px)]'

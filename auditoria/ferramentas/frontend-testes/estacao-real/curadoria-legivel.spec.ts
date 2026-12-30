@@ -93,7 +93,7 @@ for (const tema of ['light', 'dark'] as const) {
   })
 }
 
-async function abrirSegundaOpiniao(page: Page, tema: 'light' | 'dark', anotacoes: object[] = []) {
+async function abrirSegundaOpiniao(page: Page, tema: 'light' | 'dark', anotacoes: object[] = [], estudo = '1.1') {
   await page.emulateMedia({ colorScheme: tema, reducedMotion: 'reduce' })
   await page.route('**/auth/me', (r) => responder(r, { id: 3, nome: 'Curadora Teste', email: 'curadora@exemplo.test', perfil: 'curador', foto_perfil_url: null }))
   const PEDIDO = { id: 31, motivo: 'Dúvida no tipo.', primeiro_parecer: null, criado_em: '2026-11-10T10:00:00Z', solicitante: { id: 7, nome: 'Curador Um' }, curation: { id: 501, achado_principal: null, tipo_radiografia: 'panoramica' }, orthanc_reference: { id: 301, orthanc_id: 'sintetico-301' } }
@@ -101,7 +101,7 @@ async function abrirSegundaOpiniao(page: Page, tema: 'light' | 'dark', anotacoes
   await page.route('**/curation/reviews/answered', (r) => responder(r, { itens: anotacoes.length ? [PEDIDO] : [] }))
   await page.route('**/curation/reviews/31/detalhe', (r) => responder(r, { ...PEDIDO, curation_id: 501, orthanc_reference_id: 301, status: 'solicitada', status_ficha: 'segunda_opiniao', respondido_em: null, curador_da_ficha: PEDIDO.solicitante, revisor: null, classificacao: null, concordancia: null, parecer_revisor: null, anotacoes, pode_responder: true, pode_incorporar: anotacoes.length > 0 }))
   await page.route('**/curation/501', (r) => responder(r, { ...FICHA, erros_tecnicos: [] }))
-  await page.route('**/curation/*/viewer-url', (r) => responder(r, { abrivel: true, viewer_url: 'http://127.0.0.1:3790/viewer?StudyInstanceUIDs=1.1' }))
+  await page.route('**/curation/*/viewer-url', (r) => responder(r, { abrivel: true, viewer_url: `http://127.0.0.1:3790/viewer?StudyInstanceUIDs=${estudo}` }))
   await page.goto('/segunda-opiniao')
 }
 
@@ -162,33 +162,42 @@ async function sugerirMarcacao(page: Page, noMeio?: (janela: Locator) => Promise
 
 // RDX-266: o botao OHIF ficava por cima do fim da barra de ferramentas da imagem
 const TAMANHOS = [[1400, 900], [1024, 700], [390, 844], [320, 568]] as const
-for (const [width, height] of TAMANHOS) {
-  test(`RDX-266: em ${width} x ${height}, nada cobre a barra de ferramentas da Segunda opinião`, async ({ page }) => {
+const SUGERIDA = [{ id: 1, item: 'marcacoes', tipo_item: 'marcacoes', avaliacao: 'ajustar', nota: 'Falta uma.', situacao: 'pendente', valor_sugerido: [{ id: 's1', tipo: 'oval', x: 0.3, y: 0.3, largura: 0.2, altura: 0.2 }] }]
+// com imagem que nao abre (aviso e dois botoes a mais) e com tomografia (barra de cortes a mais)
+for (const [caso, estudo] of [['sem imagem', '1.1'], ['tomografia', '1.2.826.0.1.3680043.10.1338.1']]) for (const [width, height] of TAMANHOS) {
+  test(`RDX-266: em ${width} x ${height}, ${caso}, nada cobre os botões da imagem na Segunda opinião`, async ({ page }) => {
     await page.setViewportSize({ width, height })
-    await abrirSegundaOpiniao(page, 'dark', [{ id: 1, item: 'marcacoes', tipo_item: 'marcacoes', avaliacao: 'ajustar', nota: 'Falta uma.', situacao: 'pendente', valor_sugerido: [{ id: 's1', tipo: 'oval', x: 0.3, y: 0.3, largura: 0.2, altura: 0.2 }] }])
-    await page.getByRole('tab', { name: /Devolvidas para mim/ }).click()
-    await expect(page.getByText('Tracejado rosa: sugestões do revisor (1)')).toBeVisible()
+    await abrirSegundaOpiniao(page, 'dark', SUGERIDA, estudo)
     const visor = page.getByTestId('visor-nativo-2d')
-    await visor.scrollIntoViewIfNeeded()
-    await foto(page, `rdx-266-barra-${width}x${height}`)
-    const botoes = visor.locator('xpath=..').getByRole('button')
-    expect(await botoes.count()).toBeGreaterThan(7) // recolher, 5 ferramentas, inverter e o OHIF
-    for (const botao of await botoes.all()) {
-      const nome = (await botao.getAttribute('aria-label')) ?? (await botao.innerText())
-      await botao.scrollIntoViewIfNeeded()
-      // os quatro cantos e o meio: nada na frente de nenhum pedaco
-      expect.soft(await botao.evaluate((e) => {
-        const r = e.getBoundingClientRect()
-        return [[0.15, 0.3], [0.85, 0.3], [0.15, 0.7], [0.85, 0.7], [0.5, 0.5]].every(([x, y]) => {
-          const f = document.elementFromPoint(r.x + r.width * x, r.y + r.height * y)
-          return !!f && (f === e || e.contains(f))
-        })
-      }), nome).toBe(true)
+    const cobertos = async (momento: string) => {
+      await (caso === 'tomografia' ? visor.getByRole('slider') : visor.getByRole('button', { name: 'Tentar de novo' })).waitFor({ timeout: 90_000 })
+      const controles = visor.locator('xpath=../..').locator('button, input[type="range"]')
+      expect(await controles.count()).toBeGreaterThan(8) // recolher, 5 ferramentas, inverter, o OHIF e os do caso
+      for (const c of await controles.all()) {
+        const nome = (await c.getAttribute('aria-label')) ?? (await c.innerText())
+        await c.scrollIntoViewIfNeeded()
+        // os quatro cantos e o meio: nada na frente de nenhum pedaco
+        expect.soft(await c.evaluate((e) => {
+          const r = e.getBoundingClientRect()
+          return r.height > 0 && [[0.15, 0.3], [0.85, 0.3], [0.15, 0.7], [0.85, 0.7], [0.5, 0.5]].every(([x, y]) => {
+            const f = document.elementFromPoint(r.x + r.width * x, r.y + r.height * y)
+            return !!f && (f === e || e.contains(f))
+          })
+        }), `${momento}: ${nome}`).toBe(true)
+      }
+      if (caso === 'tomografia') expect((await visor.getByRole('slider').boundingBox())!.height, 'barra de cortes que da para usar').toBeGreaterThan(60)
     }
+    await cobertos('para revisar')
+    await page.getByRole('button', { name: /(Abrir|Recolher) a fila/ }).click()
+    await cobertos('fila trocada')
+    await page.getByRole('tab', { name: /Devolvidas para mim/ }).click()
+    const legenda = page.getByText('Tracejado rosa: sugestões do revisor (1)')
+    await expect(legenda).toBeVisible()
+    await cobertos('devolvidas')
+    await foto(page, `rdx-266-${caso === 'tomografia' ? 'tomografia' : 'barra'}-${width}x${height}`)
     // a legenda das sugestoes tambem fica fora da barra
-    const legenda = (await page.getByText('Tracejado rosa: sugestões do revisor (1)').boundingBox())!
     const regua = (await visor.getByRole('button', { name: 'Régua' }).boundingBox())!
-    expect(legenda.y).toBeGreaterThan(regua.y + regua.height)
+    expect((await legenda.boundingBox())!.y).toBeGreaterThan(regua.y + regua.height)
   })
 }
 
@@ -227,8 +236,7 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
     await page.keyboard.press('ArrowDown')
     await page.waitForTimeout(800)
     expect(await page.evaluate(() => window.scrollY)).toBe(posicao)
-    await expect(page.getByTestId('visor-nativo-2d')).toBeInViewport({ ratio: 0.5 })
-    if (height > 800) await expect(page.getByRole('button', { name: 'Enviar parecer' })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('visor-nativo-2d')).toBeInViewport({ ratio: height > 800 ? 0.9 : 0.4 }) // em 568 nao cabe tudo
     await foto(page, `rdx-266-celular-${width}`)
     await sugerirMarcacao(page)
     await expect(page.getByText('1 marcação sugerida')).toBeVisible()
