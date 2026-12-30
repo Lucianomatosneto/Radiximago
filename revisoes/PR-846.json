@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 846,
+    "sha": "3d66a0b28a12fd97c07416ee04462f3b3f536f01",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 846)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "npm audit: antes 1 e 2 avisos, depois 0 nas duas pastas.",
+      "arquitetura": "So os dois locks; mesma lista de pacotes, 4 versoes mudam.",
+      "seguranca": "Versoes, integrity e origem conferidos no npm, sem script de instalacao; leitura parcial das diferencas sem nada suspeito.",
+      "desempenho": "Nao afeta o sistema publicado.",
+      "qualidade": "npm ci e npm ls sem erro nas duas pastas.",
+      "testes": "ESLint identico em 334 arquivos; Lighthouse com as mesmas notas numa pagina local.",
+      "regressoes": "Usado so por qualidade.yml e desempenho.yml."
+    },
+    "achados": [
+      "Observacao: minimatch 11.0.31 e nonrecursive-glob-match 1.1.14 tem 1 e 2 dias",
+      "Observacao: eslint 9 sem suporte, segundo o npm",
+      "Nao verificado: assinatura criptografica, tela de login no Lighthouse"
+    ],
+    "quando": "2026-12-30T16:38:32+00:00"
+  }
+]
