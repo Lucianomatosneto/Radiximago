@@ -25,6 +25,14 @@ function estudoDe(url: string | null): string | null {
   }
 }
 
+const AVISO = 'absolute bottom-3 left-3 z-10 flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur-sm'
+const Alfinete = () => (
+  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" />
+    <circle cx="12" cy="11" r="2" />
+  </svg>
+)
+
 // O OHIF com TODAS as ferramentas dele (medir, zoom, janela, girar...),
 // sem a coluna "Studies" (radixRecolherEstudos=1 - ver
 // ohif/app-config.template.js). As marcacoes do curador sao desenhadas DENTRO
@@ -102,7 +110,8 @@ export default function VisualizadorRevisao({
   }, [origem])
 
   return (
-    <div className="relative h-full min-h-[320px] w-full overflow-hidden rounded-xl border border-base-border bg-black">
+    // tela-estacao: o quadro e preto nos dois temas; no claro, os textos saiam escuros sobre ele (RDX-259)
+    <div className="tela-estacao relative h-full min-h-[320px] w-full overflow-hidden rounded-xl border border-base-border bg-black">
       {carregando ? (
         <div className="flex h-full items-center justify-center text-sm text-slate-400">{t('carregando')}</div>
       ) : nativo && podeNativo ? (
@@ -143,27 +152,25 @@ export default function VisualizadorRevisao({
           {t('legendaSugeridas', { total: marcacoesSugeridas.length })}
         </p>
       )}
-      {urlOhif && (
+      {urlOhif && marcacoes.length === 0 && (
+        <p className={`${AVISO} border-white/30 bg-black/60 text-slate-200`}>
+          <Alfinete />
+          {t('semMarcacoesCurador')}
+        </p>
+      )}
+      {urlOhif && marcacoes.length > 0 && (
         <button
           type="button"
           onClick={onAlternarMarcacoes}
-          disabled={marcacoes.length === 0}
-          aria-pressed={marcacoes.length > 0 && mostrarMarcacoes}
-          className={`absolute bottom-3 left-3 z-10 flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur-sm transition disabled:cursor-not-allowed disabled:opacity-60 ${
-            marcacoes.length > 0 && mostrarMarcacoes
+          aria-pressed={mostrarMarcacoes}
+          className={`${AVISO} transition ${
+            mostrarMarcacoes
               ? 'border-amber-300 bg-amber-300/20 text-amber-100'
               : 'border-white/30 bg-black/60 text-slate-200 hover:border-amber-300/70'
           }`}
         >
-          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" />
-            <circle cx="12" cy="11" r="2" />
-          </svg>
-          {marcacoes.length === 0
-            ? t('semMarcacoesCurador')
-            : mostrarMarcacoes
-              ? t('esconderMarcacoes', { total: marcacoes.length })
-              : t('mostrarMarcacoes', { total: marcacoes.length })}
+          <Alfinete />
+          {t(mostrarMarcacoes ? 'esconderMarcacoes' : 'mostrarMarcacoes', { total: marcacoes.length })}
         </button>
       )}
     </div>

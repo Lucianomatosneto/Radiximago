@@ -112,8 +112,9 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
 - O holofote **só muda** quando o curador aperta **Tab** ou **↓** (próximo) ou
   **Shift+Tab** ou **↑** (anterior). Falar, clicar num valor ou "Nada a
   registrar" **não** mudam o item sozinhos — o curador fala, confere e passa.
-- Só o item aceso aparece nítido; os outros ficam quase apagados. Clicar num
-  item apagado apenas o acende (o primeiro clique não altera valores).
+- O item aceso tem contorno e cor (e, na coluna larga, letras maiores); os outros ficam em cinza, mas
+  sempre legíveis (contraste mínimo de 4,5 para 1). Clicar num item em cinza
+  apenas o acende (o primeiro clique não altera valores).
 - Com o item aceso basta falar o **valor**: "ok"/"anonimizada"/"sim"
   (anonimização), "pan"/"panorâmica" (tipo), "35" (idade), "m"/"feminino"
   (gênero), "36 e 37" (dentes), "boa" (qualidade). As palavras-guia

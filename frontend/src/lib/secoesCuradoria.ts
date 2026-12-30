@@ -70,7 +70,7 @@ export function secaoVizinha(atual: SecaoFicha, passo: 1 | -1): SecaoFicha {
 //   item tambem passa adiante (PainelVoz);
 // - diz a voz onde a fala entra: com "Idade" em destaque, falar "35"
 //   preenche a idade (ver `etapa` em vozCuradoria.ts).
-// Os demais itens ficam quase apagados, para o curador nao se confundir.
+// Os demais itens ficam em cinza, legiveis, para o curador nao se confundir.
 export type EtapaFicha =
   | 'anonimizacao'
   | 'tipo'
