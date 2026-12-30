@@ -260,11 +260,15 @@ seguinte e repetido.
 
 ## Cópias de segurança (backup)
 
-- O serviço `radix-backup` grava, uma vez por dia, uma cópia do banco e das
+- O serviço `radix-backup` grava, uma vez por dia, às 3h de Brasília (`BACKUP_HORA` no `docker-compose.yml`), uma cópia do banco e das
   imagens em `~/radiximago/backups` (mantém as 14 mais recentes, por até 14 dias).
 - As cópias com mais de 13 dias só são apagadas depois que uma cópia nova dá certo. Se a nova tiver menos da
   metade do tamanho de uma das guardadas, as antigas ficam até sair pela quantidade, e o registro mostra `AVISO`:
   algo pode ter sumido do sistema. Depois de uma limpeza grande de propósito, esse aviso é esperado (RDX-258).
+- Se o computador estiver desligado ou suspenso às 3h, a cópia é feita assim que ele voltar. Reiniciar o serviço não
+  repete a cópia do dia (RDX-280). Antes, ela saía a cada 24 horas do último reinício, muitas vezes no meio do
+  uso. Quando o processador está disputado, o site e o ditado passam na frente da cópia (`cpu_shares`).
+- Para fazer uma cópia agora: `docker compose exec radix-backup sh /backup.sh --agora`.
 - A espera entre as cópias é feita em pedaços de até 15 minutos, para uma suspensão do computador não atrasar a próxima.
 - Se o banco não responder (por exemplo, ainda ligando), o serviço espera até 5
   minutos e depois tenta copiar **só o banco** a cada 15 minutos, até conseguir.
@@ -273,7 +277,7 @@ seguinte e repetido.
   `docker logs radix-backup --tail 30`.
 - O `atualizar.ps1` reinicia o serviço quando os scripts dele mudam (RDX-258). Se você mudar o `scripts/backup.sh`
   de outro jeito, reinicie para ele usar o
-  arquivo novo (isso também faz uma cópia na hora): `docker compose restart radix-backup`.
+  arquivo novo: `docker compose restart radix-backup`.
 - Essa cópia fica **no mesmo servidor**. Ative também o **backup semanal da
   Hostinger** (hPanel → VPS → Backups) e, de vez em quando, baixe uma cópia
   para o seu computador:

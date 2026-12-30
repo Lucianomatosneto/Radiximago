@@ -466,3 +466,101 @@ def test_computador_suspenso_na_espera_atrasa_no_maximo_um_pedaco(tmp_path, inte
         time.sleep(0.5)
         (ensaio.estado / "acerto").write_text("86400")
         assert ensaio.esperar(lambda: ensaio.texto().count("Iniciando backup") == 2, 8), ensaio.texto()
+
+
+# ---------------------------------------------------------------- hora marcada (RDX-280)
+def hora_de(horas_atras: int) -> str:
+    """a hora cheia de Brasilia que passou ha `horas_atras` horas (e mais alguns minutos)"""
+    return str(time.gmtime(time.time() - (horas_atras + 3) * 3600).tm_hour)
+
+
+def ate_a_hora_cheia() -> int:
+    return 3600 - int(time.time()) % 3600
+
+
+def guardar(ensaio: Ensaio, horas: float, nomes=("postgres/radix-imago-20260101-030000.dump", "orthanc/orthanc-dados-20260101-030000.tar.gz")) -> None:
+    for nome in nomes:
+        arquivo = ensaio.backups / nome
+        arquivo.parent.mkdir(parents=True, exist_ok=True)
+        arquivo.write_text("copia do banco")
+        quando = time.time() - horas * 3600
+        os.utime(arquivo, (quando, quando))
+
+
+@pytest.mark.parametrize("interpretador", ["sh", "busybox"])
+def test_reiniciar_nao_repete_a_copia_do_dia(tmp_path, interpretador):
+    """a rodada contava 24 h do reinicio: reiniciado as 15h18, copiava todo dia nessa hora, com o ditado lento"""
+    ensaio = com_relogio_falso(tmp_path, interpretador, BACKUP_HORA=hora_de(2))
+    with ensaio:
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+    with ensaio:
+        assert ensaio.esperar(lambda: "A copia do dia ja foi feita" in ensaio.texto()), ensaio.texto()
+        time.sleep(1)
+        assert "Iniciando backup" not in ensaio.texto()
+    assert len(ensaio.copias("orthanc", "*.tar.gz")) == 1
+
+
+@pytest.mark.parametrize("interpretador", ["sh", "busybox"])
+@pytest.mark.parametrize(
+    "preparo",
+    [
+        pytest.param(lambda e: guardar(e, 5), id="a ultima e de antes da hora"),
+        pytest.param(lambda e: guardar(e, -500), id="copias com data futura"),
+        pytest.param(lambda e: guardar(e, 0.1, ("postgres/radix-imago-x-antes-da-producao1.dump", "orthanc/orthanc-dados-x.tar.gz")), id="so a de antes de publicar"),
+        pytest.param(lambda e: guardar(e, 0.1, ("postgres/radix-imago-x.dump",)), id="faltam as imagens"),
+    ],
+)
+def test_ligado_depois_da_hora_sem_a_copia_do_dia_copia_ja(tmp_path, interpretador, preparo):
+    ensaio = com_relogio_falso(tmp_path, interpretador, BACKUP_HORA=hora_de(2))
+    preparo(ensaio)
+    with ensaio:
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+
+
+@pytest.mark.parametrize("interpretador", ["sh", "busybox"])
+def test_a_copia_comeca_na_hora_marcada_e_uma_vez_so(tmp_path, interpretador):
+    ensaio = com_relogio_falso(tmp_path, interpretador, BACKUP_HORA=hora_de(-1), BACKUP_SONO_MAXIMO_S="1")
+    guardar(ensaio, 1)
+    with ensaio:
+        assert ensaio.esperar(lambda: "A copia do dia ja foi feita" in ensaio.texto()), ensaio.texto()
+        (ensaio.estado / "acerto").write_text(str(ate_a_hora_cheia() - 4))  # 4 s antes da hora
+        time.sleep(1.5)
+        assert "Iniciando backup" not in ensaio.texto()
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto(), 10), ensaio.texto()
+        time.sleep(2)
+        assert ensaio.texto().count("Iniciando backup") == 1
+        # e no dia seguinte, de novo na hora
+        (ensaio.estado / "acerto").write_text(str(ate_a_hora_cheia() + 86400))
+        assert ensaio.esperar(lambda: ensaio.texto().count("Iniciando backup") == 2, 8), ensaio.texto()
+
+
+@pytest.mark.parametrize("interpretador", ["sh", "busybox"])
+def test_acordar_segundos_antes_da_hora_nao_copia_duas_vezes(tmp_path, interpretador):
+    ensaio = com_relogio_falso(tmp_path, interpretador, BACKUP_HORA=hora_de(-1), BACKUP_SONO_MAXIMO_S="1")
+    (ensaio.estado / "acerto").write_text(str(ate_a_hora_cheia() - 30))
+    with ensaio:
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+        (ensaio.estado / "acerto").write_text(str(ate_a_hora_cheia() + 60))
+        time.sleep(3)
+        assert ensaio.texto().count("Iniciando backup") == 1
+
+
+@pytest.mark.parametrize("hora,usada", [("08", "8"), ("0", "0"), ("00", "0"), ("24", "3"), ("tres", "3")])
+def test_hora_escrita_de_varios_jeitos(tmp_path, hora, usada):
+    ensaio = Ensaio(tmp_path, BACKUP_HORA=hora)
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+        assert f"Copia diaria as {usada}h" in ensaio.texto()
+        assert ("AVISO: BACKUP_HORA" in ensaio.texto()) == (hora in ("24", "tres"))
+
+
+@pytest.mark.parametrize("banco,saida", [(True, 0), (False, 1)])
+def test_copia_pedida_na_hora_faz_uma_e_termina(tmp_path, banco, saida):
+    ensaio = Ensaio(tmp_path, BACKUP_ESPERA_BANCO_S="0")
+    if banco:
+        ensaio.ligar_banco()
+    r = subprocess.run(["sh", str(SCRIPT), "--agora"], env=ensaio.env, capture_output=True, text=True, timeout=30)
+    assert r.returncode == saida, r.stdout + r.stderr
+    assert len(ensaio.copias("postgres", "*.dump")) == int(banco)
+    assert len(ensaio.copias("orthanc", "*.tar.gz")) == 1

@@ -1,7 +1,10 @@
 #!/bin/sh
 # Backup automatico local do Postgres (pg_dump) e dos dados do Orthanc
 # (volume orthanc_data, arquivos DICOM anonimizados). Roda em loop dentro
-# do container radix-backup (ver docker-compose.yml), uma vez por dia.
+# do container radix-backup (ver docker-compose.yml), uma vez por dia, na
+# hora de BACKUP_HORA. Com o computador desligado ou suspenso nessa hora, copia
+# assim que ele voltar. Reiniciar o container nao repete a copia do dia (RDX-280).
+# Para copiar na hora: docker compose exec radix-backup sh /backup.sh --agora
 #
 # Se o banco nao puder ser copiado (22/12/2026): espera o PostgreSQL ficar
 # pronto e, se ainda assim falhar, tenta SO o banco de novo a cada 15 minutos.
@@ -20,7 +23,17 @@ RAIZ_ORTHANC="${BACKUP_RAIZ_ORTHANC:-/}"
 RETENCAO="${BACKUP_RETENCAO:-14}"
 RETENCAO_PUBLICACAO="${BACKUP_RETENCAO_PUBLICACAO:-10}" # copias do atualizar.ps1, feitas antes de cada publicacao
 PRAZO_DIAS=13 # com a rodada diaria, saem antes de completar 14 dias
-INTERVALO="${BACKUP_INTERVALO_S:-86400}"            # entre uma rodada e outra
+INTERVALO_FIXO="${BACKUP_INTERVALO_S:-}"            # de tantos em tantos segundos, sem hora marcada (testes)
+HORA="${BACKUP_HORA:-3}"                            # hora cheia, de 0 a 23
+FUSO="${BACKUP_FUSO_H:--3}"                         # o relogio do container e UTC; Brasilia nao tem horario de verao
+case "$HORA" in
+  [0-9] | 1[0-9] | 2[0-3]) ;;
+  0[0-9]) HORA="${HORA#0}" ;; # "08" seria lido como numero em base 8
+  *)
+    echo "AVISO: BACKUP_HORA=$HORA nao e uma hora de 0 a 23. Usando 3" >&2
+    HORA=3
+    ;;
+esac
 ESPERA_BANCO="${BACKUP_ESPERA_BANCO_S:-300}"        # quanto esperar o banco ligar
 NOVA_TENTATIVA="${BACKUP_NOVA_TENTATIVA_S:-900}"    # entre tentativas depois de falhar
 PASSO="${BACKUP_PASSO_S:-5}"
@@ -226,11 +239,54 @@ corrido_da_rodada() {
   if [ "$a" -gt "$b" ]; then echo "$a"; else echo "$b"; fi
 }
 
+# segundos passados, no instante $1, desde a ultima vez que o relogio marcou a hora da copia
+desde_a_hora() {
+  echo $((($1 + (FUSO - HORA) * 3600 + 172800) % 86400))
+}
+
+# ja ha copia (em $2, com o nome $3) feita desde o instante $1? Com data futura, de um relogio que foi
+# acertado, nao vale: um computador que desliga toda noite ficaria sem copia nenhuma
+copiado_desde() {
+  for arquivo in "$2"/$3; do
+    case "$arquivo" in *-antes-da-*) continue ;; esac
+    [ -s "$arquivo" ] || continue
+    feita=$(stat -c %Y "$arquivo" 2>/dev/null) || continue
+    if [ "$feita" -ge "$1" ] && [ "$feita" -le $(($(date +%s) + 60)) ]; then return 0; fi
+  done
+  return 1
+}
+
 mkdir -p "$PASTA/postgres" "$PASTA/orthanc"
+
+if [ "${1:-}" = --agora ]; then
+  registrar "Copia pedida agora"
+  falhou=0
+  copiar_banco || falhou=1
+  copiar_imagens || falhou=1
+  exit "$falhou"
+fi
+
+if [ -z "$INTERVALO_FIXO" ]; then
+  registrar "Copia diaria as ${HORA}h"
+  agora=$(date +%s)
+  passou=$(desde_a_hora "$agora")
+  if copiado_desde $((agora - passou)) "$PASTA/postgres" 'radix-imago-*.dump' \
+     && copiado_desde $((agora - passou)) "$PASTA/orthanc" 'orthanc-dados-*.tar.gz'; then
+    registrar "A copia do dia ja foi feita. Proxima em $(((86400 - passou) / 60)) min"
+    dormir $((86400 - passou))
+  fi
+fi
 
 while true; do
   inicio=$(date +%s)
   inicio_contador=$(desde_que_ligou)
+  # ate a proxima hora marcada. Se faltar menos de 1 hora, e a mesma vez: a espera pode acabar uns
+  # segundos antes da hora, e a copia sairia duas vezes
+  INTERVALO="$INTERVALO_FIXO"
+  if [ -z "$INTERVALO" ]; then
+    INTERVALO=$((86400 - $(desde_a_hora "$inicio")))
+    [ "$INTERVALO" -ge 3600 ] || INTERVALO=$((INTERVALO + 86400))
+  fi
   registrar "Iniciando backup"
   find "$PASTA/postgres" "$PASTA/orthanc" -name '*.parcial' -mmin +120 -exec rm -f {} \; 2>/dev/null || true
 
@@ -255,7 +311,7 @@ while true; do
 
   if [ "$banco_ok" = 1 ]; then ensaiar_restauracao; fi
 
-  # a proxima rodada continua contando do inicio desta
+  # a espera continua contando do inicio desta rodada
   falta=$((INTERVALO - $(corrido_da_rodada)))
   if [ "$falta" -gt 0 ]; then dormir "$falta"; fi
 done
