@@ -72,5 +72,28 @@
       "outros sinais tambem encerram a frase"
     ],
     "quando": "2026-12-30T15:03:10+00:00"
+  },
+  {
+    "pr": 843,
+    "sha": "99260e8b1bc72bf30bc5263f26a75215280ac167",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 843)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Falas da RDX-271 e achados 1 a 3 anteriores corrigidos; 4 e 5 nos limites.",
+      "arquitetura": "Concentrada em vozCuradoria.ts; os dois marcadores de frase reiniciam juntos.",
+      "seguranca": "So regras de texto no navegador.",
+      "desempenho": "Por leitura, nao medido.",
+      "qualidade": "Na duvida, pergunta; reconhecer 'Apagado' pelo texto e fragil.",
+      "testes": "273 OK; 61 falham contra a base; tsc sem erro.",
+      "regressoes": "Varredura de 42 comecos x 3 separadores x 4 pedidos, sem destaque e com 4 itens em destaque: nenhum dente tirado com negacao, narrativa ou achado."
+    },
+    "achados": [
+      "Sem bloqueio: 'idade 30 e 6 periapical' vira termo em vez de tipo",
+      "Sem bloqueio: 'exame: periapical', 'raio x: periapical' viram termo",
+      "Sem bloqueio: 'dentes 46, 47 e 30 anos' guarda so o 46",
+      "Nao verificado: tela, voz real, suite completa"
+    ],
+    "quando": "2026-12-30T15:04:44+00:00"
   }
 ]
