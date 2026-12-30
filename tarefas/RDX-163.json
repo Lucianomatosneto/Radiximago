@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "telas",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Texto com 4,5 e icone com 3 nesses pontos, nos temas claro e escuro, medido na tela"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 813,
-  "evidencias": [],
+  "evidencias": [
+    "PR 813, sha f81d54fc, 7 verificacoes verdes e revisao aprovada"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T02:08:45+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_revisao: Revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-30T03:07:06+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "concluida: PR 813 integrado; a parte estacao-1 passou no GitHub, como a revisao exigia"
     }
   ]
 }
