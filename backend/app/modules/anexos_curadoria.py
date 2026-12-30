@@ -176,15 +176,25 @@ async def acrescentar_anexo(request: Request, curation_id: int, arquivo: UploadF
         raise HTTPException(status_code=413, detail="Arquivo maior que 10 MB.")
     dados, mime, ext, largura, altura = _regravar(conteudo)
     nome_disco = f"{uuid.uuid4().hex}.{ext}"
-    (pasta_anexos() / nome_disco).write_bytes(dados)
-    a = AnexoCuradoria(curation_id=ficha.id, nome_original=_nome_limpo(arquivo.filename), arquivo=nome_disco,
-                       tipo_mime=mime, tamanho=len(dados), largura=largura, altura=altura, criado_por_id=usuario.id)
-    db.add(a)
-    db.flush()
-    db.add(AuditLog(usuario_id=usuario.id, acao="anexo_curadoria_adicionado", entidade="curation",
-                    entidade_id=ficha.id, resultado="sucesso",
-                    detalhes=f"Anexo {a.id} ({mime}, {largura}x{altura}) acrescentado à ficha."))
-    db.commit()
+    caminho = pasta_anexos() / nome_disco
+    caminho.write_bytes(dados)
+    try:
+        a = AnexoCuradoria(curation_id=ficha.id, nome_original=_nome_limpo(arquivo.filename), arquivo=nome_disco,
+                           tipo_mime=mime, tamanho=len(dados), largura=largura, altura=altura, criado_por_id=usuario.id)
+        db.add(a)
+        db.flush()
+        db.add(AuditLog(usuario_id=usuario.id, acao="anexo_curadoria_adicionado", entidade="curation",
+                        entidade_id=ficha.id, resultado="sucesso",
+                        detalhes=f"Anexo {a.id} ({mime}, {largura}x{altura}) acrescentado à ficha."))
+        db.commit()
+    except Exception:
+        # sem o registro ninguem mais acha o arquivo, e ele pode ter dado de paciente (RDX-247)
+        db.rollback()
+        try:
+            caminho.unlink(missing_ok=True)
+        except OSError:
+            logger.warning("Anexo %s: a gravacao falhou, e o arquivo nao pode ser apagado do disco.", nome_disco)
+        raise
     return _saida(a)
 
 

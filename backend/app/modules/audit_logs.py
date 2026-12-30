@@ -94,8 +94,8 @@ def _segurar_auditoria(sessao, _contexto, _objetos):
 
 @event.listens_for(Session, "before_commit")
 def _gravar_auditoria_por_ultimo(sessao):
-    if sessao.in_nested_transaction():
-        return
+    # vale tambem ao confirmar um savepoint: quem confirma a transacao de fora com um savepoint
+    # aberto passa por aqui uma vez so, e o registro a espera sumiria sem erro (RDX-246)
     sessao.flush()  # tudo o que nao e auditoria
     registros = sessao.info.pop(_A_ESPERA, None)
     if not registros:
