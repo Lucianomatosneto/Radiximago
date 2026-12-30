@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 824,
+    "sha": "a7e788c09e43eb28da3c98234655e95420ce0616",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 824)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "11 imagens verificadas e contadas, mas criticas e altas podem sair menores que o real.",
+      "arquitetura": "Workflow e script proprios, sem repetir o que existe.",
+      "seguranca": "Registro inteiro lido: nenhum nome de falha; 0 artefatos; permissoes minimas; sem injecao de comando.",
+      "desempenho": "Cerca de 8 minutos por semana; sistema nao afetado.",
+      "qualidade": "Erro de logica na gravidade; falha do Grype depois do JSON passa em verde.",
+      "testes": "5 passaram; nenhum cobria gravidades diferentes.",
+      "regressoes": "So acrescenta arquivos e um paragrafo."
+    },
+    "achados": [
+      "IMPEDE: contar() usa a gravidade da ultima ocorrencia, e nao a maior.",
+      "Menor: falha do Grype depois do JSON fica verde.",
+      "Menor: falha no docker save interrompe o laco.",
+      "Menor: documento diz todos os compose, mas sao 3.",
+      "Menor: ids distintos contam em dobro."
+    ],
+    "quando": "2026-12-30T04:27:55+00:00"
+  }
+]
