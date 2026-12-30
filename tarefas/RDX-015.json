@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "coordenacao",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-002",
     "RDX-006"
@@ -14,7 +14,7 @@
     "ensaio completo com registro"
   ],
   "responsavel": "Conversa viva 2026-12-29",
-  "reservada_em": "2026-12-30T04:09:21+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -35,6 +35,11 @@
       "quando": "2026-12-30T04:09:21+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T04:09:41+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_testes: sem codigo: conferida a evidencia"
     }
   ]
 }
