@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 841,
+    "sha": "0f6bedd8de01a935e8689f6c798fdc942b20651e",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 841)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "As falas do relatorio dao o pedido, mas a regra nova preenche dentes que ninguem falou em outras frases.",
+      "arquitetura": "Fica em interpretar(); o caminho novo nao passa pela protecao de sugerirDentes.",
+      "seguranca": "So interpretador, teste e documento.",
+      "desempenho": "Sem custo relevante pela leitura; nao medido.",
+      "qualidade": "Premissa do comentario falsa quando a dezena foi mal ouvida.",
+      "testes": "137 OK no sha; contra a base, 9 falhas. Faltam casos de 'dente 30 e uma'.",
+      "regressoes": "75 falas comparadas com a base; pioraram as dos achados 1 e 2; painel-voz e menu-macros 40 de 40."
+    },
+    "achados": [
+      "Bloqueia: 'dente 30 e uma carie em dentina' preenche o dente 31 sozinho",
+      "Bloqueia: botao Dente 36 aparece em corrigir e tirar",
+      "'cisto periapical' troca o tipo",
+      "Frase ensinada perde para o tipo",
+      "Anterior ao PR: 'idade 30 e 6' vira 6 a 30; 'remover dente 36' acrescenta o 36; 'corrigir dente 46 para 30. E6' acrescenta o 46"
+    ],
+    "quando": "2026-12-30T14:16:13+00:00"
+  }
+]
