@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 809,
+    "sha": "daec4dda3bf0c5d9053d9a0606b6a383eec155c9",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 809)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Giro com triagem e giro com salvar origem: 500 na base, 200 nos dois no PR, com as auditorias gravadas.",
+      "arquitetura": "Ponto único ao lado do ouvinte que já existia, com eventos públicos da Session; código da versão 2.1.10 lido.",
+      "seguranca": "Nenhuma perda, duplicação ou registro de ação desfeita nos caminhos em uso; corrente do lacre íntegra com 6 sessões simultâneas (216 de 216).",
+      "desempenho": "No máximo um flush a mais por commit; a trava do lacre fica presa por menos tempo. Tempos não medidos.",
+      "qualidade": "Curto e comentado; o comentário sobre savepoint promete mais do que o código garante.",
+      "testes": "Contra a base falham 3 testes, pelo motivo certo; no PR, 10 aprovados em 3 rodadas.",
+      "regressoes": "Suíte do servidor: 2080 passaram, 23 puladas, 9 fora da seleção, nenhuma falha. Nenhum uso de AuditLog antes do commit no código."
+    },
+    "achados": [
+      "Menor, sem uso hoje: commit pela transação raiz com savepoint aberto perde o registro sem erro.",
+      "Menor: falta no PR o teste de giro com salvar origem.",
+      "Menor: ordem dos registros guardados antes de um savepoint."
+    ],
+    "quando": "2026-12-30T00:58:39+00:00"
+  }
+]
