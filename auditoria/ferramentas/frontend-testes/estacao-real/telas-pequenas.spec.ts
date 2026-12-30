@@ -104,7 +104,7 @@ for (const [tela, rota, endereco, corpo] of GRADES) {
   }
 }
 
-for (const width of [390, 360]) {
+for (const width of [360, 390, 640, 700]) {
   test(`RDX-270: em ${width} de largura, o nome Rádix Imago aparece inteiro no topo`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 })
     await page.route('**/saved-images/', (r) => responder(r, { itens: IMAGENS }))
@@ -140,3 +140,23 @@ test('RDX-270: em 320 de largura o nome não cabe; fica só o símbolo, sem enco
   expect(botao.x).toBeGreaterThanOrEqual(simbolo.x + simbolo.width)
   await foto(page, 'rdx-270-topo-320')
 })
+
+const PESQUISA: (typeof GRADES)[number] = ['Pesquisa', '', '/pesquisa', { total: 24, itens: COM_TUDO, resultados: COM_TUDO }]
+for (const [tela, rota, endereco, corpo] of [...GRADES, PESQUISA]) {
+  for (const [width, height, colunas] of [[1278, 808, 5], [1278, 1100, 5], [1920, 1080, 5], [800, 808, 3]]) {
+    test(`RDX-270: ${tela}, ${width} x ${height}: ${colunas} miniaturas por linha, nenhuma atrás do menu`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.route(tela === 'Pesquisa' ? /\/search\/?(\?.*)?$/ : rota, (r) => responder(r, corpo))
+      await page.goto(endereco)
+      if (tela === 'Pesquisa') await page.getByRole('button', { name: /Pesquisar$/ }).click()
+      const cartoes = page.locator('[data-cartao-imagem]')
+      await expect(cartoes).toHaveCount(24)
+      const medir = () => cartoes.evaluateAll((els) => {
+        const area = document.querySelector('main')!.getBoundingClientRect()
+        const r = els.map((e) => e.getBoundingClientRect())
+        return { colunas: r.filter((c) => Math.abs(c.top - r[0].top) < 1).length, fora: r.filter((c) => c.left < area.left || c.right > area.right).length }
+      })
+      await expect.poll(medir).toEqual({ colunas, fora: 0 })
+    })
+  }
+}

@@ -20,16 +20,37 @@ describe('tirar um termo dos Achados', () => {
   })
 
   it.each([
+    // o que a voz escreve (juntarTexto)
     ['Cisto radicular', ''],
-    ['cisto radicular.', ''],
     ['Cisto radicular; Raiz curta', 'Raiz curta'],
     ['Raiz curta. Cisto radicular', 'Raiz curta.'],
+    ['Raiz curta, Cisto radicular', 'Raiz curta,'],
     ['Raiz curta; Cisto radicular; Outra', 'Raiz curta; Outra'],
-    // escrito dentro de uma frase, e da pessoa: fica
+    ['Linha um.\n\nLinha dois.\n- item a;\n- item b; Cisto radicular', 'Linha um.\n\nLinha dois.\n- item a;\n- item b'],
+    // o que e da pessoa fica, letra por letra
     ['Imagem sugestiva de cisto radicular no 36.', 'Imagem sugestiva de cisto radicular no 36.'],
-    ['Cárie, cisto radicular, raiz curta;', 'Cárie, cisto radicular, raiz curta;'],
+    ['Cisto radicular? Avaliar com TC.', 'Cisto radicular? Avaliar com TC.'],
+    ['Hipótese de dx. Cisto radicular. Rever', 'Hipótese de dx. Cisto radicular. Rever'],
+    ['Não há: granuloma; cisto radicular; abscesso.', 'Não há: granuloma; cisto radicular; abscesso.'],
+    ['Cisto radicular no 36; Cisto radicular', 'Cisto radicular no 36'],
     ['  Raiz curta \n Outra ', '  Raiz curta \n Outra '],
   ])('%j vira %j', (texto, resultado) => {
-    expect(tirarNomeDoTexto(texto, 'Cisto Radicular')).toBe(resultado)
+    expect(tirarNomeDoTexto(texto, 'Cisto radicular')).toBe(resultado)
+  })
+
+  it.each([
+    ['Raiz curta; Lesão cl. II (grau 1); Outra', 'Lesão cl. II (grau 1)', 'Raiz curta; Outra'],
+    ['Displasia sp. Outra', 'Displasia sp.', 'Outra'],
+    ['Raiz curta; Displasia sp.', 'Displasia sp.', 'Raiz curta'],
+  ])('nome com pontuacao: %j sem %j', (texto, nome, resultado) => {
+    expect(tirarNomeDoTexto(texto, nome)).toBe(resultado)
+  })
+
+  it('termo que a tela ainda nao conhece (#id): sai so o termo, e o texto fica', async () => {
+    servidorFalso({ 'GET /vocabulario?com_nomes=true': { corpo: { termos: [] } } })
+    const mudou = vi.fn()
+    montarTela(<PainelAchadosFicha form={{ ...FORM_VAZIO, termos: [7], achados_detalhe: 'Cisto radicular' }} onChange={mudou} />)
+    fireEvent.click(await screen.findByRole('button', { name: /#7/ }))
+    expect(mudou.mock.calls[0][0]).toMatchObject({ termos: [], achados_detalhe: 'Cisto radicular' })
   })
 })

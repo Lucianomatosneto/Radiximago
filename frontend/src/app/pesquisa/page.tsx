@@ -1402,8 +1402,8 @@ function PesquisaConteudo() {
                     acompanham o canto e mantem o tamanho (escala inversa). */}
                 <div
                   ref={gradeRef}
-                  className="grid grid-cols-1 justify-center gap-3 pb-2 min-[480px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-5"
-                  // ate 5 por linha; com o menu aberto num tablet cabem menos, e a primeira coluna ficava atras dele
+                  className="grid grid-cols-1 justify-center gap-[12px] pb-2 min-[480px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-5"
+                  // 5 por linha (gap de 12 px exatos: a conta do lado depende dele); com o menu aberto num tablet cabem menos, e a primeira coluna ficava atras dele
                   style={ladoCartao ? { gridTemplateColumns: `repeat(auto-fill, ${ladoCartao}px)`, maxWidth: 5 * ladoCartao + 48, marginInline: 'auto' } : undefined}
                 >
                   {resultados.map((imagem, indice) => {
