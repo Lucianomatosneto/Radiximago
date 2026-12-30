@@ -22,5 +22,29 @@
       "Menor: 'dente 36 x' descarta o x"
     ],
     "quando": "2026-12-30T15:53:03+00:00"
+  },
+  {
+    "pr": 844,
+    "sha": "edf8b911c52697381bf4bb12d9a7f12726d8bda3",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 844)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Painel com o interpretador real: repetir o dente fecha a duvida, 'exame periapical' vira tipo, 'dentes 46, 47 e 30 anos' guarda os dois; limites no documento.",
+      "arquitetura": "Regra em vozCuradoria.ts e lista em PainelVoz.tsx; so um campo opcional novo.",
+      "seguranca": "Nenhuma rota, permissao, segredo ou dado pessoal.",
+      "desempenho": "Uma consulta a lista de tipos por trecho e um filtro; lido, nao medido.",
+      "qualidade": "tsc sem erro; a condicao corresponde ao comentario.",
+      "testes": "308 OK e 113 de 113; com a base falham 20 e 1; com a versao anterior do PR, 5 e 1.",
+      "regressoes": "Cerca de 100 frases em 3 modos e 40 mil sorteadas contra a base: so mudou o que a tarefa pede."
+    },
+    "achados": [
+      "Menor: 'dente 36. gente 36' numa fala so nao mostra a duvida",
+      "Menor: 'dente 46, 35 e 30 anos' grava o 35",
+      "Menor: 'gente 46, 47 e 30 anos' deixa duas duvidas",
+      "Mantido: desfazer nao devolve a duvida",
+      "Nao verificado: voz real, navegador real, numeros da medicao"
+    ],
+    "quando": "2026-12-30T15:56:58+00:00"
   }
 ]
