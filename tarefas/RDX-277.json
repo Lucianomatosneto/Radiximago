@@ -1,0 +1,27 @@
+{
+  "id": "RDX-277",
+  "titulo": "Curadoria: enquanto a proxima imagem abre, Descartar e Aprovar valem para a anterior",
+  "descricao": "Da terceira revisao do PR 848, anterior a ele: com GET /curation/502 lento, o cabecalho e o visualizador ja mostram a imagem 2, mas a ficha ativa e a 501; Descartar, Aprovar ou preencher nesse intervalo vale para a 501. Junto: se a abertura falha, a tela fica com a imagem nova e a ficha antiga (que pode ter sido solta); recusa que chega durante a busca da pagina seguinte da fila some; segunda opiniao cancelada com rascunho recusado nao diz que o pedido nao saiu.",
+  "prioridade": "P1",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "com a abertura lenta, nenhuma acao, tecla ou fala vale para a ficha anterior; se a abertura falha, imagem, numero e ficha voltam a ser da mesma imagem; cada caso com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T17:44:05+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
