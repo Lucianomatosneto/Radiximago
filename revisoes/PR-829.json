@@ -23,5 +23,27 @@
       "Baixa: vigia agendado a cada 15 min roda na pratica com horas de intervalo"
     ],
     "quando": "2026-12-30T07:40:59+00:00"
+  },
+  {
+    "pr": 829,
+    "sha": "8bed099372b7c6e80bab0becedd1140f853532a8",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 829)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Um documento por assunto no README; historicos marcados; tabela de visualizadores conferida linha por linha no codigo.",
+      "arquitetura": "Aproveita documentos e arquivo de teste existentes, sem documento novo.",
+      "seguranca": "PR lido inteiro: sem senha, dado pessoal, DeCS ou falha aberta.",
+      "desempenho": "Sem efeito no sistema.",
+      "qualidade": "Nomes de botoes, passo 5 do SonarCloud e linha do vigia corrigidos.",
+      "testes": "10 passam neste sha; com os documentos da base, exatamente os 3 novos falham. A tabela de visualizadores nao tem teste automatico.",
+      "regressoes": "Nenhum codigo do sistema muda; documento fora do indice, workflow fora da tabela ou cabecalho atrasado passam a reprovar o pytest."
+    },
+    "achados": [
+      "Baixa: falta na tabela a lista de imagens para analisar em Compartilhadas comigo, cujo link abre o OHIF",
+      "Baixa: na grade, uma imagem sem DICOM deixa a pagina inteira em figuras paradas",
+      "Nao executado: telas no navegador e suites completas"
+    ],
+    "quando": "2026-12-30T07:42:25+00:00"
   }
 ]
