@@ -167,6 +167,7 @@ export default function CuradoriaPage() {
   const router = useRouter()
   const t = useTranslations('Curadoria')
   const tSegmentacao = useTranslations('Segmentacao')
+  const tVoz = useTranslations('Voz')
   const tComum = useTranslations('Comum')
   const tOpcoes = useTranslations('Pesquisa.opcoes')
   const tModalidade = useTranslations('ModalidadeFila')
@@ -435,6 +436,7 @@ export default function CuradoriaPage() {
   const ehProfessorRef = useRef(false)
   const [enviandoSugestao, setEnviandoSugestao] = useState(false)
   const [avisoSugestao, setAvisoSugestao] = useState('')
+  const [falasPerdidas, setFalasPerdidas] = useState(0)
   const [erroReviewsRespondidas, setErroReviewsRespondidas] = useState('')
   const [painelReviewsAberto, setPainelReviewsAberto] = useState(false)
   // BUG-13: Esc fecha o painel "Aguardando sua decisão"
@@ -1702,7 +1704,8 @@ export default function CuradoriaPage() {
   }
 
   // voz: aplica o que foi entendido e salva como rascunho (origem: voz)
-  function aplicarVoz(novo: FormularioFicha) {
+  function aplicarVoz(novo: FormularioFicha, curationId: number) {
+    if (!aindaNa(curationId)) return setFalasPerdidas((n) => n + 1) // a fala era de outra ficha (RDX-281)
     formRef.current = novo
     setForm(novo)
     void salvarRascunho({ silencioso: true, origemVoz: true })
@@ -1941,7 +1944,8 @@ export default function CuradoriaPage() {
       fichaId={fichaAtiva.curationId}
       form={form}
       giroDaImagem={giroDaImagem}
-      onAplicar={aplicarVoz}
+      onAplicar={(novo) => aplicarVoz(novo, fichaAtiva.curationId)}
+      onFalasPerdidas={(n) => setFalasPerdidas((antes) => antes + n)}
       onSalvar={() => salvarRascunho({ origemVoz: true })}
       etapaAtiva={etapaAtiva}
       onEtapa={setEtapaAtiva}
@@ -2042,6 +2046,12 @@ export default function CuradoriaPage() {
       {avisoSugestao && (
         <p role="status" className="fixed bottom-4 right-4 z-50 max-w-sm rounded-lg bg-emerald-600 px-4 py-3 text-sm text-white shadow-lg">
           {avisoSugestao}
+        </p>
+      )}
+      {falasPerdidas > 0 && (
+        <p role="alert" className="fixed bottom-4 left-4 z-50 flex max-w-sm items-start gap-3 rounded-lg bg-red-700 px-4 py-3 text-sm text-white shadow-lg">
+          <span>{tVoz('falasPerdidas', { n: falasPerdidas })}</span>
+          <button type="button" onClick={() => setFalasPerdidas(0)} className="shrink-0 font-semibold underline">{tVoz('entendi')}</button>
         </p>
       )}
       {ehProfessor && (
@@ -2455,7 +2465,8 @@ export default function CuradoriaPage() {
           fichaId={fichaAtiva.curationId}
           form={form}
           giroDaImagem={giroDaImagem}
-          onAplicar={aplicarVoz}
+          onAplicar={(novo) => aplicarVoz(novo, fichaAtiva.curationId)}
+          onFalasPerdidas={(n) => setFalasPerdidas((antes) => antes + n)}
           onSalvar={() => salvarRascunho({ origemVoz: true })}
           macros={macros}
           frasesAprendidas={frasesAprendidas}

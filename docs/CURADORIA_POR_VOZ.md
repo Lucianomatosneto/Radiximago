@@ -146,13 +146,18 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
   com o ruído de fundo da sala. Cada fala separada por uma pausa curta
   (~0,55 s) vira um trecho, transcrito pelo Whisper local em **modo rápido**
   (busca gulosa, beam 1). Trechos só com ruído são descartados no navegador.
+- Se o painel de voz sai da tela (ficha apagada, tela ampliada, volta à lista)
+  com falas por entender, elas não entram em ficha nenhuma, e a tela diz
+  quantas eram (RDX-281). Antes, a fala atrasada levava a ficha inteira da
+  imagem anterior para a que estivesse aberta.
 - Os trechos são transcritos **um de cada vez**, na ordem em que foram
   falados (RDX-279: o serviço de voz já atende um por vez, e mandar todos
   juntos só fazia os pedidos esperarem até a internet cortar). A tela conta os
   segundos, diz quantas falas faltam e avisa a partir de 15 s; aos 90 s
   desiste daquela fala e diz que ela não foi usada. Fala de antes de o
   microfone ser fechado, entendida mais de 10 s depois e com ele já reaberto,
-  vira pergunta ("Usar esta fala") em vez de entrar sozinha. Ela
+  vira pergunta ("Usar esta fala") em vez de entrar sozinha. A fala entendida
+  só com "Aprovar" aceso também vira pergunta (RDX-281); antes, sumia sem aviso. Ela
   vale para o item que estava aceso quando foi dita. O aviso de fala não usada
   fica na tela até a pessoa clicar em "Entendi". O holofote é atualizado na hora, então a fala seguinte já
   vai para o item certo, mesmo com o curador falando rápido.

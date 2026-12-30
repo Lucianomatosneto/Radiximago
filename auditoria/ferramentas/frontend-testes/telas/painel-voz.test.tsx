@@ -665,6 +665,51 @@ describe('escuta continua (coluna da ficha)', () => {
     }
   })
 
+  it('fala entendida so com Aprovar aceso: vira pergunta, com o item de quando foi dita (RDX-281)', async () => {
+    voz.respostas['dois cárie'] = { alteracoes: [{ campo: 'dentes', descricao: 'Dente 36' }] }
+    const aplicar = vi.fn()
+    servidor({ corpo: { texto: 'dois cárie' } })
+    const painel = (etapaAtiva: 'dentes' | 'aprovar') => <PainelVoz embutido continuo fichaId={1} form={FORM} onAplicar={aplicar} onSalvar={vi.fn()} onEtapa={vi.fn()} etapaAtiva={etapaAtiva} />
+    const tela = montarTela(painel('dentes'))
+    await espacoQuandoPronto()
+    await waitFor(() => expect(microfoneBotao().getAttribute('aria-pressed')).toBe('true'))
+    const presos = segurarTranscricao()
+    await falar('a')
+    tela.rerender(comIdioma(painel('aprovar')))
+    await falar('b') // o fim da fala, cortado quando o microfone fechou
+    await act(async () => presos[0]())
+    await waitFor(() => expect(presos).toHaveLength(2))
+    await act(async () => presos[1]())
+    const usar = await screen.findAllByRole('button', { name: 'Usar esta fala' })
+    expect(usar.map((b) => /Dentes/.test(b.parentElement!.textContent!))).toEqual([true, true])
+    expect(aplicar).not.toHaveBeenCalled()
+    fireEvent.click(usar[0])
+    expect(aplicar).toHaveBeenCalledTimes(1)
+  })
+
+  it('o painel sai da tela no meio de uma gravacao: nada e aplicado, e a tela sabe que 1 fala se perdeu (RDX-281)', async () => {
+    const perdidas = vi.fn(), aplicar = vi.fn()
+    const s = servidor()
+    const tela = montarTela(<PainelVoz fichaId={1} form={FORM} onAplicar={aplicar} onSalvar={vi.fn()} onFalasPerdidas={perdidas} />)
+    await waitFor(() => expect(s.pedidos.some((p) => p.caminho === '/voz/saude')).toBe(true))
+    await act(async () => {})
+    altV()
+    await waitFor(() => expect(GravadorFalso.ultimo?.state).toBe('recording'))
+    tela.unmount()
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 30)) })
+    expect(perdidas.mock.calls).toEqual([[1]])
+    expect(aplicar).not.toHaveBeenCalled()
+    expect(s.pedidos.some((p) => p.caminho === '/voz/transcrever')).toBe(false)
+  })
+
+  it('o painel sai da tela sem fala pendente: nenhum aviso', async () => {
+    const perdidas = vi.fn()
+    const { tela } = montar({ onFalasPerdidas: perdidas })
+    await espacoQuandoPronto()
+    tela.unmount()
+    expect(perdidas).not.toHaveBeenCalled()
+  })
+
   it.each([
     ['microfone fechado e reaberto, resposta depois de 10 s: pergunta', true, 60_000, true],
     ['microfone fechado e reaberto, resposta rapida: entra', true, 2_000, false],

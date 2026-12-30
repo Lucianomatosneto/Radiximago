@@ -74,12 +74,15 @@ export default function PainelVoz({
   aoLado,
   semVoz = false,
   giroDaImagem = 0,
+  onFalasPerdidas,
 }: {
   fichaId: number
   /** soma dos giros gravados nesta tela: "Desfazer" leva as marcacoes antigas para a posicao atual (RDX-272) */
   giroDaImagem?: number
   /** professor (etapa C-2): o ditado por voz e so da curadoria; nao consulta o servico */
   semVoz?: boolean
+  /** o painel saiu da tela com falas por entender: elas nao entram em ficha nenhuma, e a tela avisa quantas eram (RDX-281) */
+  onFalasPerdidas?: (quantas: number) => void
   form: FormularioFicha
   /** aplica o novo formulario e salva como rascunho (origem: voz) */
   onAplicar: (novo: FormularioFicha) => void
@@ -225,8 +228,10 @@ export default function PainelVoz({
   // HORA quando o holofote anda (sem esperar a tela redesenhar): com o
   // curador falando rapido, a fala seguinte ja vai para o item certo.
   const etapaRef = useRef<EtapaFicha | undefined>(etapaAtiva)
+  const ultimoItemRef = useRef<EtapaFicha | undefined>(undefined)
   useEffect(() => {
     etapaRef.current = etapaAtiva
+    if (etapaAtiva !== 'aprovar') ultimoItemRef.current = etapaAtiva
   }, [etapaAtiva])
   function irPara(etapa: EtapaFicha) {
     etapaRef.current = etapa
@@ -241,7 +246,7 @@ export default function PainelVoz({
     setAvisoVazio(false)
     const o = opcoesRef.current
     const etapa = etapaDaFala ?? etapaRef.current
-    // no passo "Aprovar" o microfone esta fechado: sobra de fala e ignorada
+    // no passo "Aprovar" o microfone esta fechado: a sobra de fala vira pergunta em aoTrecho (RDX-281)
     if (etapa === 'aprovar') return
     // havia uma duvida com opcoes na tela (ex.: "cárie" -> esmalte? dentina?):
     // a fala pode ESCOLHER a opcao ("dentina", "dois") sem clicar
@@ -344,18 +349,38 @@ export default function PainelVoz({
     }
   }
 
+  // RDX-281: as falas ainda por entender quando o painel sai da tela. O painel desmontado guarda a ficha de
+  // quando saiu, e aplicar dali gravava essa ficha inteira na que estivesse aberta
+  const desmontadoRef = useRef(false)
+  const pendentesRef = useRef(0)
+  const onFalasPerdidasRef = useRef(onFalasPerdidas)
+  onFalasPerdidasRef.current = onFalasPerdidas
+  useEffect(() => {
+    desmontadoRef.current = false
+    return () => {
+      desmontadoRef.current = true
+      const gravando = gravadorRef.current && gravadorRef.current.state !== 'inactive' ? 1 : 0
+      const perdidas = pendentesRef.current + gravando
+      if (perdidas) onFalasPerdidasRef.current?.(perdidas)
+    }
+  }, [])
+
   const esperaDesdeRef = useRef(0) // quando comecou a transcricao de agora
   async function enviar(blob: Blob, ficha: number) {
+    if (desmontadoRef.current) return // gravada ate o painel sair: ja contada no aviso
+    pendentesRef.current += 1
     esperaDesdeRef.current = Date.now()
     setTranscrevendo(true)
     setErro('')
     try {
       const texto = await transcrever(blob, false)
       // a pessoa trocou de imagem enquanto falava ou transcrevia: a fala era da anterior (como na escuta continua)
+      if (desmontadoRef.current) return
       if (texto && ficha !== fichaIdRef.current) setPerdida(t('falaDeOutraImagem'))
       else if (texto) processarRef.current(texto)
       else if (texto === '' && ficha === fichaIdRef.current) setErro(t('nadaOuvido'))
     } finally {
+      pendentesRef.current -= 1
       setTranscrevendo(false)
     }
   }
@@ -385,24 +410,31 @@ export default function PainelVoz({
     const ficha = fichaIdRef.current
     const abertura = aberturasRef.current
     const falada = Date.now()
-    const etapa = etapaRef.current
+    if (desmontadoRef.current) return
+    // "Aprovar" nao recebe fala: vale o item de antes dele
+    const etapa = etapaRef.current === 'aprovar' ? ultimoItemRef.current : etapaRef.current
+    pendentesRef.current += 1
     setNaFila((n) => n + 1)
     filaRef.current = filaRef.current.then(async () => {
       try {
+        if (desmontadoRef.current) return
         // a pessoa ja esta em outra imagem: nem ocupa o servico de voz
         if (ficha !== fichaIdRef.current) return setPerdida(textoOutraImagemRef.current)
         esperaDesdeRef.current = Date.now()
         // dica para o Whisper: o item em destaque, certo porque as falas anteriores ja foram aplicadas
         const t = await transcreverRef.current(audio, true, etapaRef.current)
+        if (desmontadoRef.current) return
         // imagem trocada enquanto transcrevia: a fala era da imagem anterior
         if (t && ficha !== fichaIdRef.current) setPerdida(textoOutraImagemRef.current)
-        else if (t && abertura !== aberturasRef.current && Date.now() - falada > FALA_ATRASADA_MS) {
+        // atrasada, ou entendida so com "Aprovar" aceso: antes de usar, pergunta
+        else if (t && (etapaRef.current === 'aprovar' || (abertura !== aberturasRef.current && Date.now() - falada > FALA_ATRASADA_MS))) {
           const nova: Duvida = { texto: t, sugestoes: [], id: ++contadorRef.current, lembrar: false, atrasada: true, etapa }
           duvidasRef.current = [...duvidasRef.current, nova]
           setDuvidas((d) => [...d, nova])
         } else if (t) processarRef.current(t)
         else if (t === '' && ficha === fichaIdRef.current) setAvisoVazio(true)
       } finally {
+        pendentesRef.current -= 1
         setNaFila((n) => n - 1)
       }
     })
