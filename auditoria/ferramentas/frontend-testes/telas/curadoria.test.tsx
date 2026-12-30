@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CuradoriaPage from '../../../../frontend/src/app/curadoria/page'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
+const giros = vi.hoisted(() => [] as ((graus: number, naTela: boolean) => void)[])
 const roteador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/curadoria' }))
 vi.mock('../../../../frontend/src/components/curadoria/PainelVisualizador', () => ({
@@ -37,7 +38,7 @@ vi.mock('../../../../frontend/src/components/estacao/EstacaoTrabalho', () => ({
 }))
 vi.mock('../../../../frontend/src/components/segmentacao/PintorSegmentacao', () => ({ default: () => null }))
 vi.mock('../../../../frontend/src/components/curadoria/ControleOrientacao', () => ({
-  default: ({ onGirou }: { onGirou: (graus: number, naTela: boolean) => void }) => <button type="button" onClick={() => onGirou(90, true)}>girou 90</button>,
+  default: ({ onGirou }: { onGirou: (graus: number, naTela: boolean) => void }) => { giros.push(onGirou); return <button type="button" onClick={() => onGirou(90, true)}>girou 90</button> },
 }))
 vi.mock('../../../../frontend/src/components/curadoria/PainelVoz', () => ({
   // so a fileira de botoes que a TELA poe ao lado da voz
@@ -874,6 +875,32 @@ describe('mudanca feita a mao num rascunho ja guardado', () => {
     await waitFor(() => expect(patches(servidor)).toHaveLength(1), { timeout: 4000 })
     const m = (patches(servidor)[0].corpo as { marcacoes: typeof marcacoes }).marcacoes[0]
     expect([m.largura, m.altura].map((v) => v.toFixed(3))).toEqual(['0.100', '0.300'])
+  }, 10_000)
+
+  it('Próxima e logo Salvar, com a gravacao lenta: o que e da 502 nao vai para a 501', async () => {
+    const servidor = await abrirComFicha(rotas({ 'GET /curation/502': { corpo: ficha(502, { ...GUARDADA, descricao_didatica: 'Da 502.' }) } }))
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (i?.method === 'PATCH') await esperar(600); return direto(u, i) }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    fireEvent.click(botao('Salvar'))
+    await waitFor(() => expect(within(ficha_()).getByText('Da 502.')).toBeTruthy())
+    fireEvent.change(within(ficha_()).getByRole('textbox', { name: 'Descrição didática' }), { target: { value: 'Editado na 502.' } })
+    const da502 = () => servidor.alteracoes().filter((p) => p.metodo === 'PATCH' && p.caminho === '/curation/502')
+    await waitFor(() => expect(da502()).toHaveLength(1), { timeout: 5000 })
+    expect(da502()[0].corpo).toMatchObject({ descricao_didatica: 'Editado na 502.' })
+    for (const p of patches(servidor)) expect(p.corpo).toMatchObject({ descricao_didatica: 'Do ditado.' })
+    expect(screen.getByText('Imagem 2 de 2')).toBeTruthy()
+  }, 12_000)
+
+  it('giro da 501 que so responde com a 502 aberta nao mexe nas marcacoes da 502', async () => {
+    const marcacoes = [{ id: 'a', tipo: 'oval', x: 0.1, y: 0.2, largura: 0.3, altura: 0.1 }]
+    const servidor = await abrirComFicha(rotas({ 'GET /curation/502': { corpo: ficha(502, { ...GUARDADA, marcacoes }) } }))
+    const da501 = giros.at(-1)!
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    da501(90, true)
+    await esperar(2500)
+    expect(servidor.alteracoes().filter((p) => p.metodo === 'PATCH')).toHaveLength(0)
   }, 10_000)
 
   it('sair por um link do Radix: envia, e avisa se o servidor recusar', async () => {
