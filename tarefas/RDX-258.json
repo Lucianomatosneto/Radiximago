@@ -1,0 +1,27 @@
+{
+  "id": "RDX-258",
+  "titulo": "Copia diaria: sobras da revisao do PR 834, e espera com o notebook suspenso",
+  "descricao": "(1) A espera ate a proxima copia e um sleep unico: com o notebook suspenso, o tempo parado pode nao contar e a copia atrasa; dormir em pedacos de ate 15 minutos (deducao pela leitura, nao medido). (2) Testes: variante busybox do relogio atrasado, relogio atrasado durante a rodada e dois ensaios de verdade ao mesmo tempo. (3) Ensaio aprovado sem comparar com o banco do sistema aparece como aprovado comum na tela Integracoes. (4) atualizar.ps1 nao reinicia o radix-backup quando os scripts dele mudam.",
+  "prioridade": "P3",
+  "categoria": "backup",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "os quatro pontos corrigidos com teste ou justificados"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T09:58:11+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
