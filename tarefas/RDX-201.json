@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "em 600 x 360 todas as opcoes do menu ficam ao alcance, com teste"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "encerrar com --pr 836; nao ha codigo a fazer",
   "historico": [
     {
       "quando": "2026-12-28T14:20:45+00:00",
@@ -32,6 +32,11 @@
       "quando": "2026-12-30T10:55:13+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "backlog: Feita: PR 836 integrado (sha 115a655c)"
+    },
+    {
+      "quando": "2026-12-30T10:55:16+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "planejada: Falta so encerrar com --pr 836: a ferramenta nao deixa pegar enquanto a RDX-260 esta em uso"
     }
   ]
 }
