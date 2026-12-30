@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "em 390 e 320 nada sai da tela, com teste em navegador de verdade"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 836,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T15:41:56+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_testes: trabalho ja feito e integrado no PR 836"
+    },
+    {
+      "quando": "2026-12-30T15:41:58+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_revisao: revisao ja registrada, aprovada no sha 115a655c"
     }
   ]
 }
