@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "as 5 transcricoes do relatorio dao tipo periapical e dente 36, ou o botao Dente 36; nenhum achado inventado"
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T14:12:52+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_testes: PR 841; proxima acao: revisao separada"
+    },
+    {
+      "quando": "2026-12-30T14:12:55+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_revisao: pedida revisao do sha 0f6bedd8"
     }
   ]
 }
