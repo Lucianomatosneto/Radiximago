@@ -45,6 +45,7 @@ case "$*" in
     [ ! -e "$ESTADO/copia_falha" ] || exit 1
     [ ! -e "$ESTADO/copia_some" ] || exit 0
     cd backups/postgres && nome=$(echo "$*" | sed 's/.*--file=\\([^ ]*\\)\\.parcial .*/\\1/') && echo copia > "$nome";;
+  *restart*) [ ! -e "$ESTADO/reinicio_falha" ];;
   *"alembic upgrade"*) [ ! -e "$ESTADO/alembic_falha" ];;
 esac
 """
@@ -271,3 +272,48 @@ def test_git_que_nao_consegue_procurar_nao_vira_nao_muda_o_banco(ensaio):
     r = ensaio.rodar()
     assert r.returncode == 1 and "Nao consegui conferir se a producao101 muda a estrutura" in r.stdout
     assert ensaio.nada_mudou()
+
+
+def com_script_de_copia_novo(ensaio, versao: str = "producao101") -> None:
+    de_antes = ensaio.ramo
+    ensaio.git("checkout", "-q", versao)
+    (ensaio.pasta / "scripts" / "backup.sh").write_text("novo")
+    ensaio.git("add", "-A")
+    ensaio.git("commit", "-q", "-m", "script de copia novo")
+    ensaio.git("push", "-q", "origin", versao)
+    ensaio.git("checkout", "-q", de_antes)
+
+
+def reinicios(ensaio) -> list[int]:
+    return [i for i, c in enumerate(ensaio.chamadas) if c == "docker restart radix-backup"]
+
+
+def test_scripts_da_copia_mudaram_reinicia_o_servico_no_fim(ensaio):
+    """RDX-258: o radix-backup seguia com o script antigo ate alguem reiniciar a mao."""
+    com_script_de_copia_novo(ensaio)
+    r = ensaio.rodar()
+    assert r.returncode == 0, r.stdout + r.stderr
+    [reinicio] = reinicios(ensaio)
+    assert reinicio > next(i for i, c in enumerate(ensaio.chamadas) if "alembic upgrade" in c)  # a copia nao segura a migracao
+    # de novo, sem mudanca: cada reinicio faz uma copia completa
+    assert ensaio.rodar().returncode == 0 and len(reinicios(ensaio)) == 1
+
+
+def test_scripts_da_copia_iguais_nao_reinicia(ensaio):
+    assert ensaio.rodar().returncode == 0
+    assert not reinicios(ensaio)
+
+
+@pytest.mark.parametrize("falha", ["tunel_falha", "alembic_falha"])
+def test_publicacao_que_falha_depois_da_troca_tambem_reinicia(ensaio, falha):
+    com_script_de_copia_novo(ensaio)
+    (ensaio.estado / falha).touch()
+    assert ensaio.rodar().returncode == 1
+    assert len(reinicios(ensaio)) == 1
+
+
+def test_reinicio_que_falha_so_avisa(ensaio):
+    com_script_de_copia_novo(ensaio)
+    (ensaio.estado / "reinicio_falha").touch()
+    r = ensaio.rodar()
+    assert r.returncode == 0 and "Rode depois:  docker restart radix-backup" in r.stdout and ensaio.livro.strip().endswith("publicada")

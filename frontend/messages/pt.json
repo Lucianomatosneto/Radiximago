@@ -1817,6 +1817,7 @@
     "backupBanco": "do banco",
     "backupImagens": "das imagens",
     "linhaEnsaio": "Restauração testada em {data}: a cópia do banco abriu e os dados voltaram.",
+    "linhaEnsaioSemComparar": "Restauração testada em {data}: a cópia do banco abriu, mas não foi possível comparar os dados com os do sistema. O teste se repete sozinho em uma semana.",
     "alertas": {
       "backup_banco_ausente": "Nenhum backup do banco de dados encontrado.",
       "backup_banco_vazio": "O último backup do banco de dados está VAZIO (0 bytes).",

@@ -42,7 +42,7 @@ registrar_resultado() {
   mkdir -p "$PASTA/ensaio" || return 1
   quando=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   arquivo=$(basename "${ARQ:-nenhum}")
-  printf '{"data": "%s", "aprovado": %s, "problemas": %s, "arquivo": "%s"}\n' "$quando" "$1" "$2" "$arquivo" >"$PASTA/ensaio/ultimo.json.parcial.$$" \
+  printf '{"data": "%s", "aprovado": %s, "problemas": %s, "arquivo": "%s", "sem_comparar": %s}\n' "$quando" "$1" "$2" "$arquivo" "$SEM_COMPARAR" >"$PASTA/ensaio/ultimo.json.parcial.$$" \
     && mv "$PASTA/ensaio/ultimo.json.parcial.$$" "$PASTA/ensaio/ultimo.json"
   gravou=$?
   echo "$quando aprovado=$1 problemas=$2 arquivo=$arquivo${3:+ $3}" >>"$PASTA/ensaio/historico.txt"
