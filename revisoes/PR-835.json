@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 835,
+    "sha": "da73560dc477cfb4b355362d2c26b12f8af2b111",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 835)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os quatro itens estao no codigo e foram exercitados; o quarto, sem limite de idade, contraria o prazo da Politica de Privacidade.",
+      "arquitetura": "Reaproveita manter_recentes e Anotar; sem dependencia nova.",
+      "seguranca": "Efeito de LGPD: copia de antes de publicar ficaria por tempo indefinido, e a politica promete ate 14 dias.",
+      "desempenho": "So disco: ate 24 copias do banco.",
+      "qualidade": "Curto; a mensagem de que o banco nao muda afirma mais do que o script sabe.",
+      "testes": "42 passam; com os scripts de antes, os 4 novos falham.",
+      "regressoes": "Livro antigo, checkout que falha, versao sem migracoes e retencao em dash e BusyBox conferidos; a regressao e a do prazo."
+    },
+    "achados": [
+      "Alta, impede: copias de publicacao sem limite de idade descumprem os 14 dias da politica",
+      "Media: versao intermediaria com o banco mudo entra sem migrar e sem aviso claro",
+      "Baixa: na primeira rodada saem copias de publicacao alem da 10a",
+      "Baixa: volta interrompida antes da troca apaga o aviso de tentativa nao terminada"
+    ],
+    "quando": "2026-12-30T10:11:38+00:00"
+  }
+]
