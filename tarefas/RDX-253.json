@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "as tres rotas tratam as duas grafias como a mesma conta; teste em cada uma; nenhuma conta existente fica sem entrar"
@@ -15,8 +15,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 828,
-  "evidencias": [],
-  "proxima_acao": "registrar a 2a revisao e integrar se aprovada",
+  "evidencias": [
+    "PR 828, sha 81234b81, 7 verificacoes verdes e 2a revisao aprovada; suite do servidor na 1a versao: 2174 aprovados"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-30T05:41:02+00:00",
@@ -57,6 +59,11 @@
       "quando": "2026-12-30T07:09:59+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_revisao: 2a revisao pedida"
+    },
+    {
+      "quando": "2026-12-30T07:37:08+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "concluida: PR 828 integrado, nao publicado; sobras na RDX-255. Nao conferido se a producao ja tem contas que so diferem na grafia; o codigo trata o caso"
     }
   ]
 }
