@@ -22,5 +22,29 @@
       "Anterior ao PR: 'idade 30 e 6' vira 6 a 30; 'remover dente 36' acrescenta o 36; 'corrigir dente 46 para 30. E6' acrescenta o 46"
     ],
     "quando": "2026-12-30T14:16:13+00:00"
+  },
+  {
+    "pr": 841,
+    "sha": "7e42367175a270c96360a9dedb70c99338ffca0f",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado 2, PR 841)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os dois motivos da reprovacao anterior foram corrigidos; a regra do termo depois de achado falha com palavra-guia.",
+      "arquitetura": "fimDoAchado so e atualizado nos valores soltos.",
+      "seguranca": "So regras de texto no navegador.",
+      "desempenho": "Por leitura, nao medido.",
+      "qualidade": "tirandoOuCorrigindo protege so o botao.",
+      "testes": "150 OK na ponta; 11 falham contra a base; faltam casos com palavra-guia.",
+      "regressoes": "55 falas comparadas; pioraram as dos achados 1 a 3."
+    },
+    "achados": [
+      "Bloqueia: 'achado cisto periapical' e 'marcacao um cisto periapical' trocam o tipo",
+      "'cisto no periapical' troca o tipo",
+      "'remover dente 30 e 6' acrescenta o 36",
+      "'dentes 36, 40 e 2 dentes inclusos' preenche 42",
+      "'dentes 30 e 1, 2 marcacoes' preenche 31"
+    ],
+    "quando": "2026-12-30T14:18:41+00:00"
   }
 ]
