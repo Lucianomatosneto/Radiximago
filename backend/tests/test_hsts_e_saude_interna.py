@@ -14,8 +14,6 @@ Dados inventados.
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
 
 from app.core.config import settings
 from app.modules.users import UserRole
@@ -62,42 +60,76 @@ def test_saude_geral_diz_so_se_esta_inteiro(producao, monkeypatch, parado):
     import app.main as main
     monkeypatch.setattr(main.orthanc_client, "conferir_no_ar", _parado if parado == "imagens" else lambda: None)
     if parado == "banco":
-        # uma sessao de verdade, para um banco que nao existe: ela so se conecta na 1a consulta
-        monkeypatch.setattr(main, "SessionLocal", sessionmaker(bind=create_engine("postgresql+psycopg2://u:x@127.0.0.1:1/radix_test")))
+        from app.core import saude_banco
+        monkeypatch.setattr(saude_banco.settings, "DATABASE_URL", "postgresql+psycopg2://u:x@127.0.0.1:1/radix_test")
     r = _cliente("200.100.50.25").get("/health/geral")
     # o visitante nao fica sabendo qual parte parou, nem onde ela roda
     assert (r.status_code, r.json()) == ((503, {"status": "erro"}) if parado else (200, {"status": "ok"}))
 
 
-def test_banco_travado_responde_503_dentro_do_limite(producao, monkeypatch):
-    """RDX-169: o banco aceita a conexao e nunca responde. Nem com as duas conferencias presas a resposta demora."""
-    import concurrent.futures
-    import threading
+def test_banco_travado_responde_503_no_prazo_e_volta_sozinho(producao, monkeypatch):
+    """RDX-169: o banco aceita a conexao e nunca responde. Nada fica preso: quando ele volta, a rota volta."""
+    import socket
     import time
 
     import app.main as main
+    from app.core import saude_banco
 
-    soltar = threading.Event()
-    fios = concurrent.futures.ThreadPoolExecutor(max_workers=2)
-    monkeypatch.setattr(main, "_conferencias_de_saude", fios)
-    monkeypatch.setattr(main, "SAUDE_GERAL_LIMITE_S", 0.2)
     monkeypatch.setattr(main.orthanc_client, "conferir_no_ar", lambda: None)
-    monkeypatch.setattr(main, "SessionLocal", lambda: soltar.wait(30))
+    monkeypatch.setattr(main, "conferir_banco", lambda: saude_banco.conferir_banco(0.3))
+    certo = saude_banco.settings.DATABASE_URL
     cliente = _cliente("200.100.50.25")
-    try:
+    with socket.create_server(("127.0.0.1", 0)) as mudo:
+        monkeypatch.setattr(saude_banco.settings, "DATABASE_URL", f"postgresql+psycopg2://u:x@127.0.0.1:{mudo.getsockname()[1]}/radix_test")
         for _ in range(4):
             inicio = time.monotonic()
             r = cliente.get("/health/geral")
             assert (r.status_code, r.json()) == (503, {"status": "erro"})
-            assert time.monotonic() - inicio < 5
-    finally:
-        soltar.set()
-    monkeypatch.undo()
-    # o banco voltou: os mesmos fios servem de novo
-    monkeypatch.setattr(main, "_conferencias_de_saude", fios)
+            assert time.monotonic() - inicio < 3
+        monkeypatch.setattr(saude_banco.settings, "DATABASE_URL", certo)
+        assert cliente.get("/health/geral").status_code == 200
+
+
+def test_consulta_sem_resposta_tambem_tem_prazo(monkeypatch):
+    """O banco trava depois de aceitar a entrada."""
+    from app.core import saude_banco
+
+    class Conexao:
+        fechada, respostas = False, [saude_banco.extensions.POLL_OK]
+        lado = __import__("socket").socketpair()
+
+        def poll(self):
+            return self.respostas.pop() if self.respostas else saude_banco.extensions.POLL_READ
+
+        def fileno(self):
+            return self.lado[0].fileno()
+
+        def cursor(self):
+            import contextlib
+            return contextlib.nullcontext(type("Cursor", (), {"execute": lambda *_a: None})())
+
+        def close(self):
+            self.fechada = True
+
+    conexao = Conexao()
+    monkeypatch.setattr(saude_banco.psycopg2, "connect", lambda *_a, **_k: conexao)
+    with pytest.raises(TimeoutError):
+        saude_banco.conferir_banco(0.1)
+    assert conexao.fechada
+    for lado in conexao.lado:
+        lado.close()
+
+
+def test_todas_as_conexoes_ocupadas_conta_como_parado(producao, monkeypatch):
+    import app.main as main
     monkeypatch.setattr(main.orthanc_client, "conferir_no_ar", lambda: None)
+    abertas = [main.engine.connect() for _ in range(main.CONEXOES_MAXIMAS - main.engine.pool.checkedout())]
+    try:
+        assert _cliente("200.100.50.25").get("/health/geral").status_code == 503
+    finally:
+        for conexao in abertas:
+            conexao.close()
     assert _cliente("200.100.50.25").get("/health/geral").status_code == 200
-    fios.shutdown()
 
 
 def test_saude_geral_tem_limite_de_pedidos(producao, monkeypatch):

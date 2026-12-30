@@ -57,7 +57,8 @@ class GitHubFalso:
         if metodo == "GET":
             numero, *resto = caminho.split("?")[0].removeprefix("issues/").split("/")
             aviso = next(i for i in self.issues if i["number"] == int(numero))
-            return self.comentarios.setdefault(int(numero), []) if resto else aviso
+            pagina = int(caminho.split("page=")[-1]) if resto else 0
+            return self.comentarios.setdefault(int(numero), [])[100 * (pagina - 1):100 * pagina] if resto else aviso
         self.feito.append((metodo, caminho, dados))
         if caminho == "issues":
             novo = {"number": 900 + len(self.issues), "state": "open", "user": {"login": vigia.ROBO}, **dados}
@@ -209,3 +210,11 @@ def test_comentario_de_outra_pessoa_nao_cala_a_piora():
     github.comentarios[github.issues[0]["number"]] = [
         {"user": {"login": "visitante"}, "body": "- tela de entrada: fora do ar\n- servidor: fora do ar"}]
     assert "piorou" in _vigiar(github, geral=erro_http(530), resto=erro_http(530))
+
+
+def test_muitos_comentarios_de_terceiros_nao_fazem_o_vigia_repetir_o_email():
+    github = GitHubFalso()
+    _vigiar(github, geral=erro_http(503), resto=None)
+    github.comentarios[github.issues[0]["number"]] = [{"user": {"login": "visitante"}, "body": "x"} for _ in range(250)]
+    respostas = [_vigiar(github, geral=erro_http(530), resto=erro_http(530)) for _ in range(3)]
+    assert ["piorou" in r for r in respostas] == [True, False, False]

@@ -99,7 +99,10 @@ def aviso_aberto(api: Callable = gh) -> int | None:
 def ja_avisados(aviso: int, nomes: list[str], api: Callable = gh) -> set[str]:
     """Partes que o aviso, ou um comentario do proprio vigia nele, ja disse que estao fora do ar."""
     textos = [api(f"issues/{aviso}").get("body") or ""]
-    textos += [c.get("body") or "" for c in api(f"issues/{aviso}/comments?per_page=100") if c["user"]["login"] == ROBO]
+    pagina = 1  # todas: o aviso e publico, e comentarios de terceiros podem empurrar o do vigia para a 2a pagina
+    while comentarios := api(f"issues/{aviso}/comments?per_page=100&page={pagina}"):
+        textos += [c.get("body") or "" for c in comentarios if c["user"]["login"] == ROBO]
+        pagina += 1
     return {nome for nome in nomes if any(f"- {nome}: {FORA}" in texto for texto in textos)}
 
 
