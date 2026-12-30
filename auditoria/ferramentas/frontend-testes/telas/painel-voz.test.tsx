@@ -681,10 +681,45 @@ describe('escuta continua (coluna da ficha)', () => {
     await waitFor(() => expect(presos).toHaveLength(2))
     await act(async () => presos[1]())
     const usar = await screen.findAllByRole('button', { name: 'Usar esta fala' })
-    expect(usar.map((b) => /Dentes/.test(b.parentElement!.textContent!))).toEqual([true, true])
+    // a segunda foi dita com outra na fila: a tela nao sabe o item, e pede para acender um antes (RDX-283)
+    expect(usar.map((b) => b.parentElement!.textContent)).toEqual([expect.stringMatching(/A fala vai para: Dentes\./), expect.stringMatching(/Clique antes no item a que ela se refere\./)])
+    expect((usar[1] as HTMLButtonElement).disabled).toBe(true)
     expect(aplicar).not.toHaveBeenCalled()
     fireEvent.click(usar[0])
     expect(aplicar).toHaveBeenCalledTimes(1)
+    tela.rerender(comIdioma(painel('dentes')))
+    voz.chamadas.length = 0
+    fireEvent.click(screen.getByRole('button', { name: 'Usar esta fala' }))
+    expect(aplicar).toHaveBeenCalledTimes(2)
+    expect((voz.chamadas[0].opcoes as { etapa: string }).etapa).toBe('dentes')
+  })
+
+  it('varias falas perdidas pelo mesmo motivo: um aviso so, com quantas foram (RDX-283)', async () => {
+    montar({}, { status: 500, corpo: {} })
+    await espacoQuandoPronto()
+    await waitFor(() => expect(microfoneBotao().getAttribute('aria-pressed')).toBe('true'))
+    await falar('a')
+    await waitFor(() => expect(screen.getByRole('alert').textContent).not.toMatch(/falas\)/))
+    await falar('b')
+    await falar('c')
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/\(3 falas\)/))
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+  })
+
+  it('a tela recusou o "proximo campo" no instante da troca: a fala seguinte vai para o item aceso (RDX-283)', async () => {
+    voz.respostas['dois cárie'] = { alteracoes: [{ campo: 'dentes', descricao: 'Dente 36' }] }
+    const s = servidor({ corpo: { texto: 'dois cárie' } })
+    const painel = (fichaId: number) => <PainelVoz embutido continuo fichaId={fichaId} form={FORM} onAplicar={vi.fn()} onSalvar={vi.fn()} onEtapa={vi.fn()} etapaAtiva="tipo" />
+    const tela = montarTela(painel(1))
+    await espacoQuandoPronto()
+    await waitFor(() => expect(microfoneBotao().getAttribute('aria-pressed')).toBe('true'))
+    await falar('a') // o painel pede para passar a idade, e a tela nao aceita
+    await waitFor(() => expect(voz.chamadas).toHaveLength(1))
+    tela.rerender(comIdioma(painel(2)))
+    await falar('b')
+    await waitFor(() => expect(voz.chamadas).toHaveLength(2))
+    expect(voz.chamadas.map((c) => (c.opcoes as { etapa: string }).etapa)).toEqual(['tipo', 'tipo'])
+    expect(s.pedidos.filter((p) => p.caminho === '/voz/transcrever')).toHaveLength(2)
   })
 
   it.each([['a imagem muda', false], ['o painel sai da tela', true]])('pergunta "Usar esta fala" sem resposta, e %s: a tela avisa (RDX-281)', async (_nome, sai) => {

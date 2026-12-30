@@ -117,6 +117,8 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
   sempre legíveis (contraste mínimo de 4,5 para 1). Um clique só numa
   opção de item em cinza já escolhe a opção e acende o item (RDX-279, pedido
   do Luciano em 30/12/2026; antes o primeiro clique só acendia).
+  Se o clique muda o destaque, um segundo clique no mesmo lugar em menos de 0,4 s
+  não vale: os itens mudam de tamanho, e ele cairia em outro item (RDX-283).
 - Com o item aceso basta falar o **valor**: "ok"/"anonimizada"/"sim"
   (anonimização), "pan"/"panorâmica" (tipo), "35" (idade), "m"/"feminino"
   (gênero), "36 e 37" (dentes), "boa" (qualidade). As palavras-guia
@@ -159,7 +161,9 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
   desiste daquela fala e diz que ela não foi usada. Fala de antes de o
   microfone ser fechado, entendida mais de 10 s depois e com ele já reaberto,
   vira pergunta ("Usar esta fala") em vez de entrar sozinha. A fala entendida
-  só com "Aprovar" aceso também vira pergunta (RDX-281); antes, sumia sem aviso. Ela
+  só com "Aprovar" aceso também vira pergunta (RDX-281); antes, sumia sem aviso. Se
+  havia outra fala na fila quando ela foi dita, a tela não supõe o item: vale o
+  que estiver aceso no clique (RDX-283). Ela
   vale para o item que estava aceso quando foi dita. O aviso de fala não usada
   fica na tela até a pessoa clicar em "Entendi". O holofote é atualizado na hora, então a fala seguinte já
   vai para o item certo, mesmo com o curador falando rápido.

@@ -21,6 +21,7 @@ type Giro = (graus: number, naTela: boolean) => void
 type Fila = (tarefa: () => Promise<void>) => Promise<void>
 const giros = vi.hoisted(() => [] as Giro[])
 const filas = vi.hoisted(() => [] as Fila[])
+const voz = vi.hoisted(() => [] as { fichaId: number; onSalvar: () => void; onEtapa: (e: string) => void; onNadaRegistrar: (s?: string) => void; etapaAtiva: string }[])
 const acoesDoGiro = vi.hoisted(() => ({ ref: null as null | { current: unknown } }))
 const roteador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/curadoria' }))
@@ -55,7 +56,7 @@ vi.mock('../../../../frontend/src/components/curadoria/ControleOrientacao', () =
 }))
 vi.mock('../../../../frontend/src/components/curadoria/PainelVoz', () => ({
   // so a fileira de botoes que a TELA poe ao lado da voz
-  default: ({ aoLado }: { aoLado?: React.ReactNode }) => <div aria-label="barra da voz">{aoLado}</div>,
+  default: (p: (typeof voz)[number] & { aoLado?: React.ReactNode }) => { voz.push(p); return <div aria-label="barra da voz">{p.aoLado}</div> },
 }))
 type Form = Record<string, unknown> & { anonimizacao_validada: boolean; genero: string; qualidade_tecnica: string; descricao_didatica: string; tipo_radiografia: string }
 vi.mock('../../../../frontend/src/components/curadoria/ColunaFichaCuradoria', async (original) => ({
@@ -1078,6 +1079,21 @@ describe('rascunho: dizer que e, e desistir dele', () => {
     await waitFor(() => expect(screen.queryByText('Reservada.')).toBeNull())
     window.history.replaceState(null, '', '/curadoria')
   })
+})
+
+it('voz: "salvar", "proximo campo" e "nada a registrar" ditos para a imagem anterior nao agem na que abriu (RDX-283)', async () => {
+  voz.length = 0
+  const servidor = await abrirComFicha(rotasPadrao())
+  fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+  await waitFor(() => expect(voz.at(-1)?.fichaId).toBe(502))
+  const antes = voz.filter((p) => p.fichaId === 501).at(-1)!
+  const aceso = voz.at(-1)!.etapaAtiva
+  antes.onSalvar()
+  antes.onEtapa('qualidade')
+  antes.onNadaRegistrar('achados')
+  await new Promise((ok) => setTimeout(ok, 100))
+  expect(servidor.alteracoes().filter((p) => p.caminho === '/curation/502')).toEqual([])
+  expect(voz.at(-1)!.etapaAtiva).toBe(aceso)
 })
 
 describe('segundas opinioes "Aguardando sua decisao"', () => {

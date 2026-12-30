@@ -229,6 +229,24 @@ describe('cliques', () => {
     expect(aceso()).toBe('tipo')
   })
 
+  it('clique duplo no item ja aceso: o destaque passa adiante, e o segundo clique nao marca nada no seguinte (RDX-283)', async () => {
+    abrir()
+    fireEvent.click(item('tipo'))
+    expect(aceso()).toBe('tipo')
+    await new Promise((ok) => setTimeout(ok, 450))
+    const opcao = within(item('tipo')).getByRole('button', { name: /Interproximal/ })
+    fireEvent.click(opcao, { detail: 1 })
+    expect(aceso()).toBe('idade')
+    const erro = document.querySelector('[data-secao="erro_tecnico"]')!
+    fireEvent.click(within(erro as HTMLElement).getByRole('button', { name: /Distorção/ }), { detail: 2 })
+    expect(estado.form.erros_tecnicos).toEqual([])
+    expect(aceso()).toBe('idade')
+    // passado o tempo, dois cliques seguidos em lugares da pessoa voltam a valer
+    await new Promise((ok) => setTimeout(ok, 450))
+    fireEvent.click(within(erro as HTMLElement).getByRole('button', { name: /Distorção/ }), { detail: 2 })
+    expect(estado.form.erros_tecnicos).toEqual(['distorcao'])
+  })
+
   it('um clique num campo de Achados apagado acende a secao e o campo continua com o foco (RDX-279)', async () => {
     const usuario = userEvent.setup()
     abrir({ marcacoes: MARCACOES.slice(0, 1), achados: [{ tipo: 'lesao_periapical', dentes: [], regiao: '', marcacoes: ['m1'] }] })
