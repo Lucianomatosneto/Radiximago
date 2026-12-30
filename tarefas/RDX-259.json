@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "contraste medido na tela nos dois temas: 4,5:1 no aviso e nos itens apagados; o item aceso continua evidente"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 839,
-  "evidencias": [],
+  "evidencias": [
+    "PR 839 integrado: 7 verificacoes verdes; contraste medido nos dois temas; revisao separada aprovada no sha 132a13fb"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T11:55:42+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_revisao: pedida revisao separada do sha 74066665"
+    },
+    {
+      "quando": "2026-12-30T12:45:35+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "concluida: Integrado, ainda nao publicado"
     }
   ]
 }
