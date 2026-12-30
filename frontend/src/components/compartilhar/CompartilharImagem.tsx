@@ -174,7 +174,7 @@ export default function CompartilharImagem({
     <div
       role="group"
       aria-label={t('titulo')}
-      className={emBotao ? '' : 'mt-3 border-t border-white/10 pt-2'}
+      className={emBotao ? '' : 'mt-3 border-t border-base-border pt-2'}
       onKeyDown={(e) => {
         e.stopPropagation()
         if (e.key === 'Escape') {
@@ -184,14 +184,14 @@ export default function CompartilharImagem({
       }}
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-300">{t('titulo')}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-texto">{t('titulo')}</p>
         {(emBotao || embutido) && (
           <button
             type="button"
             onClick={() => (embutido ? embutido() : setPainel(false))}
             aria-label={t('fechar')}
             title={t('fechar')}
-            className="ml-auto rounded-md px-1.5 text-sm leading-none text-slate-400 hover:bg-white/10 hover:text-ink"
+            className="ml-auto rounded-md px-1.5 text-sm leading-none text-ink-2 hover:bg-brand/15 hover:text-ink"
           >
             ×
           </button>
@@ -242,7 +242,7 @@ export default function CompartilharImagem({
               aria-label={t('placeholderEmail')}
               autoComplete="off"
               maxLength={150}
-              className="w-full rounded-md border border-brand/40 bg-black/40 px-2 py-1.5 text-xs text-ink outline-hidden placeholder:text-slate-500 focus:border-brand-300"
+              className="w-full rounded-md border border-brand/40 bg-base-surface2 px-2 py-1.5 text-xs text-ink outline-hidden placeholder:text-ink-2 focus:border-brand"
               autoFocus
             />
             {sugestoes.length > 0 && (
@@ -250,7 +250,7 @@ export default function CompartilharImagem({
                 id={`compartilhar-sugestoes-${curationId}`}
                 role="listbox"
                 aria-label={t('sugestoes')}
-                className="absolute left-0 right-0 z-20 mt-1 max-h-40 overflow-auto rounded-md border border-brand/40 bg-slate-950 py-1 shadow-lg"
+                className="absolute left-0 right-0 z-20 mt-1 max-h-40 overflow-auto rounded-md border border-brand/40 bg-base-surface py-1 shadow-lg"
               >
                 {sugestoes.map((p) => (
                   <li
@@ -273,9 +273,9 @@ export default function CompartilharImagem({
                         setErro('')
                       }
                     }}
-                    className="cursor-pointer px-2 py-1 text-xs text-ink hover:bg-brand-hover/10 focus:bg-brand-300/10 focus:outline-hidden"
+                    className="cursor-pointer px-2 py-1 text-xs text-ink hover:bg-brand/15 focus:bg-brand/15 focus:outline-hidden"
                   >
-                    {p.nome} <span className="text-slate-500">({p.email})</span>
+                    {p.nome} <span className="text-ink-2">({p.email})</span>
                   </li>
                 ))}
               </ul>
@@ -288,38 +288,38 @@ export default function CompartilharImagem({
             aria-label={t('placeholderMensagem')}
             maxLength={500}
             rows={2}
-            className="w-full resize-y rounded-md border border-brand/40 bg-black/40 px-2 py-1.5 text-xs text-ink outline-hidden placeholder:text-slate-500 focus:border-brand-300"
+            className="w-full resize-y rounded-md border border-brand/40 bg-base-surface2 px-2 py-1.5 text-xs text-ink outline-hidden placeholder:text-ink-2 focus:border-brand"
           />
           <label className="flex items-center gap-1.5 text-xs text-ink">
             <input type="checkbox" checked={permiteResposta} onChange={(e) => setPermiteResposta(e.target.checked)} className="accent-brand" />
             {t('permitirResposta')}
           </label>
-          <p className="text-[10px] leading-snug text-slate-500">{t('explicacao')}</p>
+          <p className="text-[10px] leading-snug text-ink-2">{t('explicacao')}</p>
           <div className="flex justify-end gap-1.5">
-            <button type="button" onClick={() => (embutido ? embutido() : setAberto(false))} className="rounded-md px-2 py-0.5 text-xs text-slate-300 hover:bg-white/10">
+            <button type="button" onClick={() => (embutido ? embutido() : setAberto(false))} className="rounded-md px-2 py-0.5 text-xs text-ink-2 hover:bg-brand/15">
               {t('cancelar')}
             </button>
             <button
               type="button"
               onClick={enviar}
               disabled={enviando}
-              className="rounded-md bg-brand/80 px-2 py-0.5 text-xs font-semibold text-black hover:bg-brand-hover disabled:opacity-50"
+              className="rounded-md bg-brand px-2 py-0.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
             >
               {enviando ? t('enviando') : t('enviar')}
             </button>
           </div>
         </div>
       )}
-      {aviso && <p className="mt-1.5 text-xs text-emerald-300">{aviso}</p>}
+      {aviso && <p className="mt-1.5 text-xs text-emerald-700 dark:text-emerald-300">{aviso}</p>}
       {convite && (
-        <div className="mt-1.5 rounded-md border border-amber-300/30 bg-amber-300/5 p-2">
-          <p className="text-[11px] leading-snug text-amber-100/90">{convite.texto}</p>
+        <div className="mt-1.5 rounded-md border border-amber-500/50 bg-amber-300/5 p-2">
+          <p className="text-[11px] leading-snug text-amber-800 dark:text-amber-100">{convite.texto}</p>
           <div className="mt-1 flex items-center gap-1.5">
             <a
               href={convite.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-w-0 flex-1 truncate text-[11px] text-brand-300 underline hover:text-brand-hover"
+              className="min-w-0 flex-1 truncate text-[11px] text-brand-texto underline hover:no-underline"
             >
               {convite.link}
             </a>
@@ -340,23 +340,23 @@ export default function CompartilharImagem({
           </div>
         </div>
       )}
-      {erro && <p className="mt-1.5 text-xs text-red-400">{erro}</p>}
+      {erro && <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">{erro}</p>}
 
       {enviados.length > 0 && (
         <div className="mt-2">
-          <p className="text-[10px] text-slate-500">{t('jaCompartilhada')}</p>
+          <p className="text-[10px] text-ink-2">{t('jaCompartilhada')}</p>
           <ul className="mt-0.5 space-y-0.5">
             {enviados.map((e) => (
               <li key={e.id} className="group flex items-center gap-1.5 text-xs text-ink">
                 <span className="min-w-0 flex-1 truncate" title={e.destinatario_email}>
-                  {e.destinatario_nome} <span className="text-slate-500">({e.destinatario_email})</span>
+                  {e.destinatario_nome} <span className="text-ink-2">({e.destinatario_email})</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => desfazer(e.id)}
                   title={t('desfazer')}
                   aria-label={t('desfazer')}
-                  className="shrink-0 text-[11px] text-slate-500 hover:text-red-400"
+                  className="shrink-0 text-[11px] text-ink-2 hover:text-red-600 dark:hover:text-red-400"
                 >
                   {t('desfazerCurto')}
                 </button>
@@ -389,7 +389,7 @@ export default function CompartilharImagem({
         <div
           role="dialog"
           aria-label={t('titulo')}
-          className="absolute bottom-full right-0 z-50 mb-2 w-80 max-w-[90vw] rounded-lg border border-brand/30 bg-slate-950/95 p-3 text-left shadow-2xl backdrop-blur-md"
+          className="absolute bottom-full right-0 z-50 mb-2 w-80 max-w-[90vw] rounded-lg border border-brand/30 bg-base-surface p-3 text-left shadow-2xl"
         >
           {conteudo}
         </div>
