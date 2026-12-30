@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.core.cabecalhos import disposicao_de_arquivo
 from app.core.database import get_db
+from app.core.dia_no_brasil import agora_no_brasil
 from app.modules import dados_paciente as dp
 from app.modules.audit_logs import AuditLog
 from app.modules.auth import obter_usuario_atual
@@ -79,7 +80,7 @@ def informar_dados(
         raise HTTPException(status_code=404, detail=NAO_ENCONTRADO)
     if ref.destino not in (DestinoImagem.PESSOAL.value, DestinoImagem.ANALISE.value):
         raise HTTPException(status_code=409, detail="A imagem ja foi para a curadoria: os dados do paciente nao sao mais aceitos.")
-    hoje = dp.agora().date()
+    hoje = agora_no_brasil().date()
     if nascimento > hoje or nascimento.year < 1900:
         raise HTTPException(status_code=422, detail="Data de nascimento invalida.")
     conteudo = termo.file.read(dp.TERMO_MAX_BYTES + 1)

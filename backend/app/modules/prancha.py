@@ -30,11 +30,11 @@ import io
 import os
 import zipfile
 from dataclasses import dataclass, field
-from datetime import datetime
 from typing import Literal
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from app.core.dia_no_brasil import agora_no_brasil
 from app.modules.marcacoes_imagem import cor_marcacao
 
 # ---------------------------------------------------------------------------
@@ -322,7 +322,7 @@ def montar_paginas(
     if colunas not in (1, 2, 3):
         raise ValueError("colunas deve ser 1, 2 ou 3")
     em_grade = colunas > 1  # a grade nao usa o painel de informacoes
-    data = data or datetime.now().strftime("%d/%m/%Y")
+    data = data or agora_no_brasil().strftime("%d/%m/%Y")
     por_pagina = por_folha * colunas
     grupos = [itens[i:i + por_pagina] for i in range(0, len(itens), por_pagina)] or [[]]
     paginas: list[Image.Image] = []

@@ -10,6 +10,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ShieldCheck } from 'lucide-react'
+import { diaLocal } from '../../lib/diaLocal'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 
@@ -66,7 +67,7 @@ const campo = 'min-h-11 w-full rounded-lg border border-base-border bg-base-surf
 export function FormularioDadosPaciente({ valor, onMudar }: { valor: DadosPacienteFormulario; onMudar: (v: DadosPacienteFormulario) => void }) {
   const t = useTranslations('DadosPaciente')
   const mudar = (parte: Partial<DadosPacienteFormulario>) => onMudar({ ...valor, ...parte })
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = diaLocal()
   return (
     <fieldset className="space-y-3 rounded-xl border border-base-border p-3" data-teste="dados-paciente">
       <label className="flex cursor-pointer items-start gap-2 text-sm text-ink">

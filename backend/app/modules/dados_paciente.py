@@ -41,6 +41,7 @@ from sqlalchemy import DateTime, ForeignKey, Integer, LargeBinary, String, Text,
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.core.config import settings
+from app.core.dia_no_brasil import agora_no_brasil
 from app.core.database import Base
 
 DIAS_GUARDAR_IDENTIFICACAO = 30
@@ -129,7 +130,7 @@ def tipo_do_termo(conteudo: bytes) -> str:
 
 def faixa_etaria(nascimento: date, referencia: date | None = None) -> tuple[int, int]:
     """Idade em anos completos -> faixa de 5 anos (ex.: 32 -> 30-34)."""
-    hoje = referencia or agora().date()
+    hoje = referencia or agora_no_brasil().date()
     idade = hoje.year - nascimento.year - ((hoje.month, hoje.day) < (nascimento.month, nascimento.day))
     idade = max(0, min(idade, 120))
     inicio = (idade // LARGURA_FAIXA_ETARIA) * LARGURA_FAIXA_ETARIA

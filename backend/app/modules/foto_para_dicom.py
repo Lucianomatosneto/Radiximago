@@ -26,6 +26,8 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.uid import UID, ExplicitVRLittleEndian, generate_uid
 
+from app.core.dia_no_brasil import agora_no_brasil
+
 SECONDARY_CAPTURE = "1.2.840.10008.5.1.4.1.1.7"
 FORMATOS_ACEITOS = {"JPEG", "PNG", "WEBP"}
 # radiografia fotografada: mais que 40 megapixels e desnecessario e pesa
@@ -62,7 +64,7 @@ def converter(conteudo: bytes, agora: datetime | None = None, negatoscopio: bool
         raise FotoInvalida("Arquivo de imagem corrompido ou nao reconhecido.") from erro
     imagem.thumbnail((MAX_LADO_GUARDADO, MAX_LADO_GUARDADO))
 
-    agora = agora or datetime.now()
+    agora = agora or agora_no_brasil()
     meta = FileMetaDataset()
     meta.MediaStorageSOPClassUID = UID(SECONDARY_CAPTURE)
     meta.MediaStorageSOPInstanceUID = generate_uid()

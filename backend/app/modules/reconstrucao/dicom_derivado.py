@@ -20,12 +20,13 @@ Grava a panoramica reconstruida e os cortes transversais como DICOM
 from __future__ import annotations
 
 import io
-from datetime import datetime
 
 import numpy as np
 from pydicom.dataset import Dataset, FileDataset, FileMetaDataset
 from pydicom.sequence import Sequence
 from pydicom.uid import ExplicitVRLittleEndian, SecondaryCaptureImageStorage, generate_uid
+
+from app.core.dia_no_brasil import agora_no_brasil
 
 # dados do paciente e do estudo copiados do corte de origem (ja anonimizado)
 CAMPOS_DO_ESTUDO = (
@@ -57,7 +58,7 @@ def gerar_instancia(
 ) -> bytes:
     """Um arquivo DICOM (bytes) com a imagem 2D derivada. Com `estudo_uid`,
     vai para o estudo PRIVADO da pasta pessoal (01/12/2026)."""
-    agora = datetime.now()
+    agora = agora_no_brasil()
     meta = FileMetaDataset()
     meta.MediaStorageSOPClassUID = SecondaryCaptureImageStorage
     meta.MediaStorageSOPInstanceUID = generate_uid()
@@ -148,7 +149,7 @@ def gerar_instancia_reformatada(
     vez do estudo da tomografia."""
     from pydicom.uid import CTImageStorage
 
-    agora = datetime.now()
+    agora = agora_no_brasil()
     meta = FileMetaDataset()
     meta.MediaStorageSOPClassUID = CTImageStorage
     meta.MediaStorageSOPInstanceUID = generate_uid()
@@ -226,7 +227,7 @@ def gerar_instancia_colorida(
     estudo_uid: str,
 ) -> bytes:
     """Uma imagem COLORIDA (foto do 3D) como DICOM Secondary Capture RGB, na pasta."""
-    agora = datetime.now()
+    agora = agora_no_brasil()
     meta = FileMetaDataset()
     meta.MediaStorageSOPClassUID = SecondaryCaptureImageStorage
     meta.MediaStorageSOPInstanceUID = generate_uid()

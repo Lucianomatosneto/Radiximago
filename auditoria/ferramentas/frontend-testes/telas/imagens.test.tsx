@@ -151,6 +151,23 @@ describe('filtros e busca', () => {
     expect(numeros()).toEqual(['7'])
   })
 
+  it('a data de entrada do filtro e a mesma da coluna, tambem depois das 21h (RDX-090)', async () => {
+    const fuso = process.env.TZ
+    process.env.TZ = 'America/Sao_Paulo'
+    try {
+      // 22h30 de 29/12 em Brasilia; o servidor manda o instante em UTC, ja no dia 30
+      await abrir(rotasPadrao({ 'GET /images/': { corpo: [imagem(9, { criado_em: '2026-12-30T01:30:00+00:00' })] } }))
+      const entrada = screen.getByLabelText('Entrada em')
+      fireEvent.change(entrada, { target: { value: '2026-12-29' } })
+      expect(numeros()).toEqual(['9'])
+      fireEvent.change(entrada, { target: { value: '2026-12-30' } })
+      expect(numeros()).toEqual([])
+    } finally {
+      if (fuso === undefined) delete process.env.TZ
+      else process.env.TZ = fuso
+    }
+  })
+
   it('paginas de 50: "Próxima" e "Anterior"', async () => {
     const usuario = userEvent.setup()
     const muitas = Array.from({ length: 60 }, (_, i) => imagem(i + 1))

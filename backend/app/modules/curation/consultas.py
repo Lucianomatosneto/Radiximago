@@ -5,7 +5,6 @@ ainda sem ficha, ficha completa e historico de segundas opinioes de uma
 ficha.
 """
 
-from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException, Query, Response
 from sqlalchemy import and_, func, not_, or_
@@ -14,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.cabecalhos import disposicao_de_arquivo
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.dia_no_brasil import agora_no_brasil
 from app.modules.auth import exigir_perfis, PERFIS_CURADORIA, PERFIS_FICHA_LEITURA
 from app.modules.users import User, perfil_texto
 from app.modules.orthanc_references import (
@@ -536,8 +536,8 @@ def obter_minhas_estatisticas(
     outro curador - pra dar uma nocao de classificacao sem expor
     desempenho individual de colegas.
     """
-    agora = datetime.now(timezone.utc)
-    inicio_mes = datetime(agora.year, agora.month, 1, tzinfo=timezone.utc)
+    # o mes vira a meia-noite de Brasilia, e nao as 21h do ultimo dia (RDX-090)
+    inicio_mes = agora_no_brasil().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
     # CurationHistory (nao Curation.status) porque guarda o momento exato
     # de CADA aprovacao (status_novo == aprovada), inclusive as vindas de

@@ -12,7 +12,6 @@ curadoria ou DISPENSAR - tudo registrado no historico e na auditoria.
 
 import re
 from enum import Enum
-from datetime import datetime
 
 from fastapi import Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
@@ -20,6 +19,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
 
 from app.core.database import get_db
+from app.core.dia_no_brasil import agora_no_brasil
 from app.core.ficha_ausente import falta_a_ficha
 from app.core.limites import MAX_ACHADOS, MAX_MARCACOES, TEXTO_LONGO_MAX
 from app.modules.auth import exigir_perfis, PERFIS_CURADORIA, PERFIS_CURADORIA_ESCRITA
@@ -533,7 +533,7 @@ def incorporar_anotacao(
 ):
     review, nota, ficha = _carregar_para_resolver(db, review_id, nota_id, usuario)
     rotulo, tipo, _ = definicao_item(nota.item) or (nota.item, "nota", None)
-    data = datetime.now().strftime("%d/%m/%Y")
+    data = agora_no_brasil().strftime("%d/%m/%Y")
 
     if tipo in ("valor", "dentes") and nota.valor_sugerido is not None:
         anterior = getattr(ficha, nota.item)

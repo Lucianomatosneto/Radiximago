@@ -20,12 +20,13 @@ from __future__ import annotations
 
 import io
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 
 import numpy as np
 import pydicom
 from PIL import Image, ImageDraw
 
+from app.core.dia_no_brasil import agora_no_brasil
 from app.modules.prancha import COR_BORDA, COR_MOLDURA, COR_SUAVE, COR_TEXTO, DPI, MARGEM, _fonte, em_pdf
 
 LARGURA_A4, ALTURA_A4 = 1240, 1754  # px a 150 dpi
@@ -113,7 +114,7 @@ def montar_grade(cortes: list[CortePrancha], titulo: str, colunas: int, linhas: 
     if len(cortes) > MAX_CORTES_PRANCHA:
         raise ValueError(f"Cortes demais para a prancha (máximo {MAX_CORTES_PRANCHA}).")
     por_folha = colunas * linhas
-    data_texto = (data or datetime.now(timezone.utc)).strftime("%d/%m/%Y")
+    data_texto = (data or agora_no_brasil()).strftime("%d/%m/%Y")
     topo, rodape, vao = 130, 90, 14
     largura_celula = (LARGURA_A4 - 2 * MARGEM - (colunas - 1) * vao) // colunas
     altura_celula = (ALTURA_A4 - topo - rodape - (linhas - 1) * vao) // linhas
