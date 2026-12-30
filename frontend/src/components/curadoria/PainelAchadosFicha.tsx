@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { FormularioFicha } from './FichaCuradoriaForm'
-import { REGIOES, TIPOS_ACHADO_FICHA, comAchados, regiaoDoAchado, termosDosAchados, type AchadoFicha } from '../../lib/achadosFicha'
+import { REGIOES, TIPOS_ACHADO_FICHA, comAchados, regiaoDoAchado, termosDosAchados, tirarNomeDoTexto, type AchadoFicha } from '../../lib/achadosFicha'
 import type { TermoVocabularioApi } from '../../lib/catalogoTermos'
 import { normalizar } from '../../lib/vozCuradoria'
 import { corMarcacao } from '../../lib/marcacoes'
@@ -595,7 +595,7 @@ export default function PainelAchadosFicha({
               return (
                 <span key={id} className="inline-flex items-center gap-1 rounded-full border border-base-border bg-white/5 px-2 py-0.5 text-xs text-ink">
                   {nome}
-                  <button type="button" onClick={() => onChange({ ...form, termos: form.termos.filter((x) => x !== id) })}
+                  <button type="button" onClick={() => onChange({ ...form, termos: form.termos.filter((x) => x !== id), achados_detalhe: v ? tirarNomeDoTexto(form.achados_detalhe, v.termo) : form.achados_detalhe })}
                           aria-label={t('removerTermo', { nome })} className="text-slate-400 hover:text-red-300">×</button>
                 </span>
               )
