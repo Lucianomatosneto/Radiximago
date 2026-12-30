@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "as 5 transcricoes do relatorio dao tipo periapical e dente 36, ou o botao Dente 36; nenhum achado inventado"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Conversa viva 2026-12-29",
+  "reservada_em": "2026-12-30T14:11:46+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-30T14:11:41+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "planejada: defeito do teste da v219"
+    },
+    {
+      "quando": "2026-12-30T14:11:46+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
