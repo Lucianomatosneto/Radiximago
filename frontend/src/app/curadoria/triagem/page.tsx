@@ -172,14 +172,14 @@ export default function TriagemPage() {
             </Link>
           </div>
 
-          {/* barra de acoes presa no topo ao rolar */}
-          <div data-barra-grade className="barra-presa flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur">
+          {/* barra de acoes presa no topo ao rolar; no celular, baixa: os botoes ficam numa linha que corre para o lado (RDX-264) */}
+          <div data-barra-grade className="barra-presa flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:p-2">
             <label className="flex min-w-0 max-w-full items-center gap-2 text-sm text-ink-2">
-              {t('mostrar')}
+              <span className="max-sm:sr-only">{t('mostrar')}</span>
               <select
                 value={grupo}
                 onChange={(e) => trocarGrupo(e.target.value)}
-                className="min-w-0 rounded-lg border border-base-border bg-base-surface2 px-2 py-1 text-sm text-ink"
+                className="min-w-0 rounded-lg border border-base-border bg-base-surface2 px-2 py-1 text-sm text-ink max-sm:max-w-32"
               >
                 {grupos.map((m) => (
                   <option key={m} value={m}>
@@ -188,7 +188,7 @@ export default function TriagemPage() {
                 ))}
               </select>
             </label>
-            <button type="button" onClick={() => setSelecionadas(itens.map((i) => i.orthanc_reference_id))} className="text-sm text-brand-300 hover:underline">
+            <button type="button" onClick={() => setSelecionadas(itens.map((i) => i.orthanc_reference_id))} className={`text-sm text-brand-300 hover:underline ${selecionadas.length ? 'max-sm:hidden' : ''}`}>
               {t('selecionarTodas')}
             </button>
             {selecionadas.length > 0 && (
@@ -199,8 +199,8 @@ export default function TriagemPage() {
                 </button>
               </>
             )}
-            <div role="group" aria-label={t('marcarComo')} className="ml-auto flex flex-wrap items-center gap-2">
-              <span aria-hidden="true" className="text-xs text-ink-2">
+            <div role="group" aria-label={t('marcarComo')} className="ml-auto flex flex-wrap items-center gap-2 max-sm:ml-0 max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1">
+              <span aria-hidden="true" className="shrink-0 text-xs text-ink-2 max-sm:hidden">
                 {grupoEModalidade ? t('moverPara') : t('marcarComoCurto')}
               </span>
               {/* abrindo uma modalidade (ex.: Interproximal), as imagens que nao
@@ -211,7 +211,7 @@ export default function TriagemPage() {
                   type="button"
                   disabled={!selecionadas.length || marcando}
                   onClick={() => void marcar(tipo)}
-                  className="rounded-lg border border-brand/50 bg-brand/10 px-3 py-1.5 text-sm font-medium text-brand-texto hover:bg-brand-hover/20 disabled:opacity-40"
+                  className="shrink-0 rounded-lg border border-brand/50 bg-brand/10 px-3 py-1.5 text-sm font-medium text-brand-texto hover:bg-brand-hover/20 disabled:opacity-40"
                 >
                   {tm(tipo)}
                 </button>
