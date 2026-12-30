@@ -74,6 +74,11 @@ updates:
       interval: weekly
     open-pull-requests-limit: 3
     labels: [dependencias, auditoria]
+    ignore:
+      # 30/12/2026 (RDX-017): do av 19 em diante so existe para o Python 3.12 ou mais novo, e a voz
+      # usa o 3.11. Subir junto com a troca do Python da imagem
+      - dependency-name: av
+        versions: [">=19"]
 
   # Imagens usadas pelo docker-compose (Orthanc fixado por digest, Postgres, OHIF, nginx)
   - package-ecosystem: docker-compose
