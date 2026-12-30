@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "em 600 x 360 todas as opcoes do menu ficam ao alcance, com teste"
@@ -22,6 +22,11 @@
       "quando": "2026-12-28T14:20:45+00:00",
       "quem": "Rodada Radix 2026-12-28 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T10:54:55+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "planejada: Feita no PR 836, junto com RDX-204 e RDX-257"
     }
   ]
 }
