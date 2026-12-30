@@ -24,5 +24,27 @@
       "Borda da modalidade discreta (1,3:1)"
     ],
     "quando": "2026-12-30T12:15:11+00:00"
+  },
+  {
+    "pr": 839,
+    "sha": "132a13fbdc2ba79bb94e218b23a9a3e0a66425a4",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 839)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendidos. Medido neste sha nos dois temas: aviso, itens da ficha periapical e painel do parecer sem texto abaixo de 4,5:1; asterisco obrigatorio passa no escuro. Bordas da modalidade conferidas so no codigo.",
+      "arquitetura": "OBRIGATORIO e constante unica; tela-estacao reutilizada; medicao num so lugar (legivel.ts). Sem dependencia nova.",
+      "seguranca": "So estilo, um elemento de tela, testes e documentacao; dados sinteticos.",
+      "desempenho": "Troca opacity por filter: saturate; avaliado por leitura, nao medido.",
+      "qualidade": "Codigo claro; comentarios e documentacao corrigidos e de acordo com a tela.",
+      "testes": "Executou curadoria-legivel.spec.ts 8 de 8 e Vitest 58 de 58; com a classe antiga do asterisco a medicao acusa 3,2:1. No sha anterior, sem a correcao os 4 casos novos falharam.",
+      "regressoes": "legivel.ts e usado por outros 4 arquivos da bancada, nao rodados pelo revisor: conferir no GitHub antes de integrar."
+    },
+    "achados": [
+      "Menor, anterior ao PR: etiqueta 'sugerida' com 4,2:1 no claro quando a avaliacao geral esta acesa; somar a RDX-266",
+      "Borda da modalidade discreta (1,3:1)",
+      "Nao verificado: modalidade na tela, panoramica neste sha, mouse em cima, imagem real, bateria completa"
+    ],
+    "quando": "2026-12-30T12:18:51+00:00"
   }
 ]
