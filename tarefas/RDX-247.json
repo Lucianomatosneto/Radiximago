@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "as duas rotas respondem 404 com o motivo; nenhum arquivo orfao; testes que falham sem a correcao"
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T01:33:07+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_testes: Mesmo PR da RDX-246"
+    },
+    {
+      "quando": "2026-12-30T01:33:10+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_revisao: Revisao separada pedida"
     }
   ]
 }
