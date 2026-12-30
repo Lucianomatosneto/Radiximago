@@ -1,0 +1,27 @@
+{
+  "id": "RDX-250",
+  "titulo": "Regua do dente: medir contra tomografias publicas com dentes ja desenhados por especialistas",
+  "descricao": "Os testes do Dente rapido usam exames artificiais, e o acerto alto neles nao se repete no exame real. Proposta: conjunto publico e anonimizado de tomografia odontologica com dentes marcados por especialistas, usado so para medir, fora do repositorio e do sistema. Depende de o Luciano escolher e de conferir licenca e anonimizacao na fonte.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 3,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "licenca conferida e autorizada pelo Luciano; numero de coincidencia por tipo de dente, antes e depois de cada mudanca"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T03:45:11+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
