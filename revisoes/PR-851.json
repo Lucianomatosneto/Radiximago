@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 851,
+    "sha": "6907c7fc9ea171ac36eff1beae10a788b12d53f4",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 851)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Apaga o rascunho e devolve a imagem a fila; recusa os demais casos, menos o termo ligado por outra pessoa.",
+      "arquitetura": "Rota junto da ficha; reaproveita a conferencia de trabalho ligado.",
+      "seguranca": "Permissao conferida no servidor; auditoria sem o conteudo.",
+      "desempenho": "Sem custo relevante.",
+      "qualidade": "Mensagem errada quando ha so copia recuperavel; botao aparece onde seria recusado.",
+      "testes": "55 no servidor e 140 na tela passam; faltavam os casos apontados.",
+      "regressoes": "Teclas agem por tras da pergunta; deadlock com o Salvar simultaneo."
+    },
+    "achados": [
+      "IMPEDE: desistir apagava a ligacao de termo feita por outra pessoa na tela Vocabulario",
+      "Com a pergunta aberta, as teclas espaco, R e M agiam na tela de tras",
+      "Salvar no mesmo instante podia travar os dois pedidos (erro 500)",
+      "Mensagem errada quando so havia uma estrutura apagada recuperavel; quem so abriu a imagem impedia desistir; botao aparecia em ficha reaberta; recusa com mudanca pendente nao guardava a mudanca"
+    ],
+    "quando": "2026-12-30T19:07:59+00:00"
+  }
+]
