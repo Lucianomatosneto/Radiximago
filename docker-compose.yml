@@ -44,6 +44,9 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: ${POSTGRES_DB}
       BACKUP_RETENCAO: 14
+      BACKUP_HORA: 3 # hora de Brasilia; com o computador desligado, copia ao ligar (RDX-280)
+    # com o processador disputado, o site e o ditado passam na frente da copia (o normal e 1024)
+    cpu_shares: 128
     entrypoint: ['sh', '/backup.sh']
     volumes:
       - ./scripts/backup.sh:/backup.sh:ro
