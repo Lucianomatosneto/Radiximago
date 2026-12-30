@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 856,
+    "sha": "43de259fb57113bf9028c13b90ea3c231d78008a",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 856)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os 4 itens atendidos, mais os achados 1 e 3 da revisao do 855.",
+      "arquitetura": "Protecao unica na coluna, no lugar da por item.",
+      "seguranca": "So telas.",
+      "desempenho": "Custo desprezivel.",
+      "qualidade": "Claro e comentado; uma frase da documentacao ambigua.",
+      "testes": "248 passam; 4 falham sem a correcao.",
+      "regressoes": "Nenhuma encontrada."
+    },
+    "achados": [
+      "Menor: frase ambigua na documentacao",
+      "Menor: Nada a registrar com clique duplo marca e desmarca (ja era assim)"
+    ],
+    "quando": "2026-12-30T21:28:52+00:00"
+  }
+]
