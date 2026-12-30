@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "pedido confirmado fica como estava ao ser confirmado; teste nas duas rotas"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-30 12h",
+  "reservada_em": "2026-12-30T23:57:17+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-30T23:57:15+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: clara e com criterio"
+    },
+    {
+      "quando": "2026-12-30T23:57:17+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
