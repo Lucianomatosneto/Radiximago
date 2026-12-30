@@ -19,5 +19,26 @@
       "Baixa, anterior: useSessaoComEstado perde a volta da internet com a pergunta no ar"
     ],
     "quando": "2026-12-30T08:44:19+00:00"
+  },
+  {
+    "pr": 832,
+    "sha": "7b798ff8f39cb93b308d6edfd7b40b2d6c923384",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 832)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "As duas bordas e a combinacao delas se recuperam sozinhas, cada uma com teste; o gancho irmao recebeu a mesma correcao.",
+      "arquitetura": "Tudo em useVerificarSessao.ts, sem dependencia nova.",
+      "seguranca": "Com termo pendente, 401 ou falha, o gancho nunca devolveu a sessao nas sondas; resposta atrasada nao muda a mais nova.",
+      "desempenho": "Sem laco: no maximo uma pergunta por volta da internet; varias pecas dividem um pedido.",
+      "qualidade": "O numero da vez substitui o cancelamento anterior, com comentarios.",
+      "testes": "4 partes desfeitas derrubam o teste correspondente; duas protecoes sem teste proprio.",
+      "regressoes": "401 testes de 6 arquivos e o tsc passam; juncao simulada sem conflito."
+    },
+    "achados": [
+      "Baixa: sem teste para a peca fechada com a internet voltando no meio",
+      "Baixa: sem teste para nao repetir em 401"
+    ],
+    "quando": "2026-12-30T08:46:58+00:00"
   }
 ]
