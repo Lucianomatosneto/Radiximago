@@ -228,6 +228,16 @@ caso('nao no meio da descricao e texto', 'não há lesão visível', r => r.coma
   chk('"dentes 20 e 1, 36 e 40 e5"', ler('dentes 20 e 1, 36 e 40 e5').ficha.dentes.join() === '21,36,45')
   chk('"30 e 6" com Dentes em destaque', ler('30 e 6', 'dentes').ficha.dentes.join() === '36')
   chk('"dente 30" sozinho: duvida, sem inventar achado', ler('dente 30').naoReconhecidos.length === 1 && rotulos(ler('dente 30')) === '')
+  // so o numero saiu errado: o que vem depois do "e" ja e outra coisa
+  for (const fala of ['dente 30 e uma cárie em dentina', 'cárie em dentina no dente 30 e uma restauração', 'dentes 30 e 3 6', 'dente 40 e 2 marcações'])
+    chk(`"${fala}" nao inventa dente`, !ler(fala).ficha.dentes.length && !rotulos(ler(fala)).includes('Dente 3') && !(ler(fala).ficha.achados ?? []).some((a) => a.dentes.length))
+  chk('"dente 36, 40 e 2 marcações" fica so com o 36', ler('dente 36, 40 e 2 marcações').ficha.dentes.join() === '36')
+  chk('"dente 30 e 6 periapical": pergunta', !ler('dente 30 e 6 periapical').ficha.dentes.length && rotulos(ler('dente 30 e 6 periapical')).includes('Dente 36'))
+  for (const fala of ['corrigir dente 30. E6 para 46', 'tira o dente 30. E6', 'remover dente 30. E6'])
+    chk(`"${fala}" nao oferece acrescentar o 36`, !rotulos(ler(fala)).includes('Dente 36'))
+  for (const fala of ['cisto periapical', 'região periapical', 'abscesso periapical'])
+    chk(`"${fala}" nao troca o tipo`, ler(fala).ficha.tipo_radiografia === '')
+  chk('"masculino, periapical" preenche os dois', ler('masculino periapical').ficha.tipo_radiografia === 'periapical' && ler('masculino periapical').ficha.genero === 'masculino')
   chk('"dente. 30 e 6 anos" nao vira dente', !ler('dente. 30 e 6 anos').ficha.dentes.length && !rotulos(ler('dente. 30 e 6 anos')).includes('Dente 36'))
 }
 process.exit(falhas ? 1 : 0)
