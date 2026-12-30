@@ -29,6 +29,7 @@ GIT_FALSO = """#!/bin/sh
 echo "git $*" >> "$ESTADO/chamadas"
 case "$1" in
   ls-remote) echo "fatal: Could not resolve host: github.com" >&2; exit 128;;
+  grep) [ ! -e "$ESTADO/grep_falha" ] || { echo "fatal: bad object" >&2; exit 128; };;
   fetch)
     n=$(cat "$ESTADO/falhas" 2>/dev/null || echo 0)
     if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$ESTADO/falhas"; echo "fatal: Could not resolve host: github.com" >&2; exit 128; fi;;
@@ -48,6 +49,7 @@ case "$*" in
 esac
 """
 TUNEL_FALSO = """Add-Content "$env:ESTADO/chamadas" "tunel-ligar em $(git rev-parse --abbrev-ref HEAD)"
+if (Test-Path "$env:ESTADO/desliga") { Stop-Process -Id $PID -Force }
 if (Test-Path "$env:ESTADO/tunel_falha") { exit 1 }
 docker compose ps
 """
@@ -227,3 +229,36 @@ def test_codigo_editado_a_mao_continua_protegido(ensaio):
     (ensaio.pasta / "scripts" / "tunel-ligar.ps1").write_text("editado")
     r = ensaio.rodar()
     assert r.returncode == 1 and "nao salva" in r.stdout and ensaio.nada_mudou()
+
+
+def test_versao_de_antes_sem_resposta_do_banco_nao_tenta_mudar_a_estrutura(ensaio):
+    """RDX-165: sem saber o ponto do banco, a versao antiga rodava a migracao, que podia falhar no meio."""
+    (ensaio.estado / "banco_fora").touch()
+    (ensaio.estado / "copia_falha").touch()
+    r = ensaio.rodar("-Versao", "producao99", "-SemCopia")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "nao e a versao mais nova" in r.stdout and ensaio.ramo == "producao99"
+    assert not any("alembic upgrade" in c for c in ensaio.chamadas)
+    # a mais nova conhece todos os pontos: segue mudando a estrutura
+    assert ensaio.rodar("-SemCopia").returncode == 0
+    assert any("alembic upgrade" in c for c in ensaio.chamadas)
+
+
+def test_computador_que_desliga_no_meio_fica_no_livro(ensaio):
+    """RDX-165: sem a linha do comeco, a rodada seguinte achava que a versao nova era a de antes."""
+    (ensaio.estado / "desliga").touch()
+    assert ensaio.rodar().returncode != 0
+    assert ensaio.ramo == "producao101" and ensaio.livro.strip().endswith("comecou")
+    (ensaio.estado / "desliga").unlink()
+    r = ensaio.rodar()
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "a ultima tentativa, da producao101, nao terminou" in r.stdout and "-Versao producao100" in r.stdout
+    assert [linha.split(" | ")[-1] for linha in ensaio.livro.splitlines()] == ["comecou", "comecou", "publicada"]
+
+
+def test_git_que_nao_consegue_procurar_nao_vira_nao_muda_o_banco(ensaio):
+    """RDX-165: qualquer erro do git era lido como "o banco nao muda", e a publicacao seguia sem a migracao."""
+    (ensaio.estado / "grep_falha").touch()
+    r = ensaio.rodar()
+    assert r.returncode == 1 and "Nao consegui conferir se a producao101 muda a estrutura" in r.stdout
+    assert ensaio.nada_mudou()

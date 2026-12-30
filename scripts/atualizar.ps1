@@ -58,6 +58,7 @@ if ($Versao) {
 } else {
     $maisNova = $ramos | Sort-Object { [int]($_ -replace "producao", "") } | Select-Object -Last 1
 }
+$aMaior = $maisNova -eq ($ramos | Sort-Object { [int]($_ -replace "producao", "") } | Select-Object -Last 1)
 
 # 3. Seguranca: PARA so se houver mudanca em CODIGO RASTREADO nao salvo (um
 #    arquivo do projeto editado a mao). Arquivos SOLTOS que voce guardou na
@@ -82,7 +83,7 @@ $atual = "$(git rev-parse --abbrev-ref HEAD)"
 $tentativa = ""
 if (Test-Path $livro) {
     $ultima = "$(Get-Content $livro -Tail 1)"
-    if ($ultima -match "\| (\S+) -> (\S+) \|.*\| FALHOU" -and $Matches[2] -eq $atual) {
+    if ($ultima -match "\| (\S+) -> (\S+) \|.*\| (FALHOU|comecou)" -and $Matches[2] -eq $atual) {
         $tentativa = $atual
         $atual = $Matches[1]
     }
@@ -97,23 +98,33 @@ if ($LASTEXITCODE -ne 0 -or $ponto -notmatch "^\w+$") {
     if (-not $SemCopia) { Parar "Nao consegui falar com o banco, entao parei.", $nadaMudou, "Confira se o Docker esta aberto e rode de novo. Se repetir, mande um print desta tela." }
     $ponto = ""
 }
-$conhece = $true
+# Sem resposta do banco (-SemCopia), so a versao mais nova pode mudar a estrutura: uma de
+# antes pode nao conhecer o ponto em que ele esta, e a mudanca falharia no meio (RDX-165).
+$conhece = $aMaior
 $falta = $true
+function ProcurarNasMigracoes([string]$Campo) {
+    # o git responde 0 (achou), 1 (nao achou) ou outro numero (nao conseguiu procurar)
+    $global:LASTEXITCODE = 2
+    git grep -q -E "^$Campo.*\b$ponto\b" "origin/$maisNova" -- backend/alembic/versions
+    if ($LASTEXITCODE -gt 1 -or $LASTEXITCODE -lt 0) {
+        Parar "Nao consegui conferir se a $maisNova muda a estrutura do banco (git grep, codigo $LASTEXITCODE).", $nadaMudou, "Mande um print desta tela."
+    }
+    return $LASTEXITCODE -eq 0
+}
 if ($ponto) {
-    git grep -q -E "^revision.*\b$ponto\b" "origin/$maisNova" -- backend/alembic/versions
-    $conhece = $LASTEXITCODE -eq 0
-    git grep -q -E "^down_revision.*\b$ponto\b" "origin/$maisNova" -- backend/alembic/versions
-    $falta = $LASTEXITCODE -eq 0
+    $conhece = ProcurarNasMigracoes "revision"
+    $falta = ProcurarNasMigracoes "down_revision"
 }
 
 Write-Host ""
 Write-Host "Versao de agora:         $atual"
 if ($tentativa) { Write-Host "(a ultima tentativa, da $tentativa, nao terminou)" -ForegroundColor Yellow }
 Write-Host "Versao que vai entrar:   $maisNova ($(git log -1 --format=%h "origin/$maisNova"))" -ForegroundColor Cyan
-if ($maisNova -ne ($ramos | Sort-Object { [int]($_ -replace "producao", "") } | Select-Object -Last 1)) {
+if (-not $aMaior) {
     Write-Host "Ha versao mais nova. Para ficar nesta, nao rode depois o atualizar.ps1 sem -Versao." -ForegroundColor Yellow
 }
-if (-not $ponto) { Write-Host "Muda a estrutura do banco: nao consegui conferir" -ForegroundColor Yellow }
+if (-not $ponto -and $conhece) { Write-Host "Muda a estrutura do banco: nao consegui conferir" -ForegroundColor Yellow }
+elseif (-not $ponto) { Write-Host "Muda a estrutura do banco: nao. Nao consegui conferir em que ponto ele esta, e esta nao e a versao mais nova" -ForegroundColor Yellow }
 elseif (-not $conhece) { Write-Host "Muda a estrutura do banco: nao. O banco ja tem mudancas mais novas que esta versao, e fica como esta." }
 elseif ($falta) { Write-Host "Muda a estrutura do banco: sim" }
 else { Write-Host "Muda a estrutura do banco: nao" }
@@ -136,8 +147,8 @@ foreach ($site in $Sites) {
     }
 }
 
-# 6. Copia o banco ANTES de mexer. Fica junto das copias diarias e sai com elas,
-#    depois das 14 mais recentes. So conta se o arquivo abre (pg_restore --list).
+# 6. Copia o banco ANTES de mexer. Fica na pasta das copias diarias, mas com conta
+#    propria: ficam as 10 ultimas feitas antes de publicar (backup.sh). So conta se o arquivo abre (pg_restore --list).
 $copia = "radix-imago-$(Get-Date -Format yyyyMMdd-HHmmss)-antes-da-$maisNova.dump"
 Write-Host ""
 Write-Host "Copiando o banco..." -ForegroundColor Cyan
@@ -166,6 +177,7 @@ function EnsinarAVoltar {
 # 7. Troca o git para a versao escolhida (ajusta a branch local ao GitHub).
 Write-Host ""
 Write-Host "Atualizando para a $maisNova ..." -ForegroundColor Cyan
+Anotar "comecou" # se o computador desligar no meio, o livro mostra que esta nao terminou
 git checkout -B $maisNova "origin/$maisNova"
 if ($LASTEXITCODE -ne 0) {
     Anotar "FALHOU ao trocar o codigo"

@@ -18,6 +18,7 @@ set -eu
 PASTA="${BACKUP_PASTA:-/backups}"
 RAIZ_ORTHANC="${BACKUP_RAIZ_ORTHANC:-/}"
 RETENCAO="${BACKUP_RETENCAO:-14}"
+RETENCAO_PUBLICACAO="${BACKUP_RETENCAO_PUBLICACAO:-10}" # copias do atualizar.ps1, feitas antes de cada publicacao
 INTERVALO="${BACKUP_INTERVALO_S:-86400}"            # entre uma rodada e outra
 ESPERA_BANCO="${BACKUP_ESPERA_BANCO_S:-300}"        # quanto esperar o banco ligar
 NOVA_TENTATIVA="${BACKUP_NOVA_TENTATIVA_S:-900}"    # entre tentativas depois de falhar
@@ -56,8 +57,9 @@ manter_recentes() {
   diretorio="$1"
   padrao="$2"
   quantidade="$3"
+  fora="${4:-}" # texto no nome que tira o arquivo desta conta
   # shellcheck disable=SC2086
-  arquivos_antigos=$(ls -1t "$diretorio"/$padrao 2>/dev/null | tail -n "+$((quantidade + 1))")
+  arquivos_antigos=$(ls -1t "$diretorio"/$padrao 2>/dev/null | { if [ -n "$fora" ]; then grep -vF -- "$fora"; else cat; fi; } | tail -n "+$((quantidade + 1))")
   if [ -n "$arquivos_antigos" ]; then
     echo "$arquivos_antigos" | xargs rm -f
   fi
@@ -90,7 +92,10 @@ copiar_banco() {
     # backups vazios (de interrupcoes antigas) nao servem para nada e nao podem
     # ocupar a cota de retencao
     find "$PASTA/postgres" -name '*.dump' -size 0 -delete 2>/dev/null || true
-    manter_recentes "$PASTA/postgres" '*.dump' "$RETENCAO"
+    # contas separadas (RDX-165): varias publicacoes num dia empurravam para fora as copias
+    # diarias, e os dias seguintes, a copia de antes da publicacao
+    manter_recentes "$PASTA/postgres" '*.dump' "$RETENCAO" '-antes-da-'
+    manter_recentes "$PASTA/postgres" '*-antes-da-*.dump' "$RETENCAO_PUBLICACAO"
     return 0
   fi
   rm -f "$provisorio"
