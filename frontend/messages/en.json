@@ -2428,6 +2428,7 @@
     "erroMuitos": "Too many clips in a row. Wait a minute.",
     "nadaOuvido": "No speech detected. Try again closer to the microphone.",
     "falaDeOutraImagem": "The image changed before your speech was understood, so nothing was filled in. If it still applies, say it again.",
+    "falasPerdidas": "{n, plural, one {1 spoken phrase was not used} other {# spoken phrases were not used}}: the screen changed before the dictation was understood. If it still applies, say it again.",
     "nadaEntendido": "Nothing was recognized in this clip.",
     "ajudaTitulo": "How to speak (Portuguese)",
     "ajuda1": "Data: “ok”, “pe/in/o/pan”, “age 35”, “sex m/f”, “teeth 36 and 37”, “quality good”.",

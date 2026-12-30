@@ -2428,6 +2428,7 @@
     "erroMuitos": "Demasiados fragmentos seguidos. Espere un minuto.",
     "nadaOuvido": "No se detectó ningún habla. Intente de nuevo, más cerca del micrófono.",
     "falaDeOutraImagem": "La imagen cambió antes de que se entendiera lo que dijiste y no se rellenó nada. Si aún vale, dilo de nuevo.",
+    "falasPerdidas": "{n, plural, one {1 frase no se usó} other {# frases no se usaron}}: la pantalla cambió antes de que se entendiera el dictado. Si aún vale, dilo de nuevo.",
     "nadaEntendido": "No se reconoció nada en ese fragmento.",
     "ajudaTitulo": "Cómo hablar (comandos en portugués)",
     "ajuda1": "Datos: “ok” (anonimización), “pe/in/o/pan” (tipo), “idade 35”, “sexo m/f”, “dentes 36 e 37”, “qualidade boa”.",

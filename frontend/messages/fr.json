@@ -2428,6 +2428,7 @@
     "erroMuitos": "Trop de fragments d’affilée. Attendez une minute.",
     "nadaOuvido": "Aucune parole détectée. Réessayez, plus près du micro.",
     "falaDeOutraImagem": "L’image a changé avant que vos paroles soient comprises : rien n’a été rempli. Si c’est toujours valable, répétez.",
+    "falasPerdidas": "{n, plural, one {1 phrase n’a pas été utilisée} other {# phrases n’ont pas été utilisées}} : l’écran a changé avant que la dictée soit comprise. Si c’est toujours valable, répétez.",
     "nadaEntendido": "Rien n’a été reconnu dans ce fragment.",
     "ajudaTitulo": "Comment parler (commandes en portugais)",
     "ajuda1": "Données : “ok” (anonymisation), “pe/in/o/pan” (type), “idade 35”, “sexo m/f”, “dentes 36 e 37”, “qualidade boa”.",
