@@ -21,6 +21,8 @@
 | Serviço de voz | saída de `radix-whisper` | carga do modelo, tempo, tipo do erro. **Não registra o que foi falado** | quem administra o servidor | idem |
 | Backup | saída de `radix-backup` | início, fim e falhas da cópia diária | quem administra o servidor | idem |
 
+O lacre prende a auditoria numa fila única até o fim da gravação. Por isso o Radix grava os registros sempre **por último** (`backend/app/modules/audit_logs.py`, RDX-185): antes, duas pessoas gravando no mesmo instante podiam travar uma à outra, e uma recebia erro 500. Se a auditoria falhar, a ação inteira é desfeita.
+
 ## 2. Eventos registrados na auditoria
 
 | Grupo | Ações (`acao`) |

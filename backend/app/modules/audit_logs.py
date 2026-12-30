@@ -57,6 +57,7 @@ class AuditLog(Base):
 # Preenche ip/rota de todo registro novo com os dados do pedido em andamento,
 # sem precisar mexer nos mais de 50 lugares que gravam auditoria.
 from sqlalchemy import event  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
 
 from app.core.contexto_pedido import pedido_atual  # noqa: E402
 
@@ -69,3 +70,45 @@ def _origem_do_pedido(mapper, conexao, registro):  # noqa: ARG001
             registro.ip = dados.get("ip")
         if registro.rota is None:
             registro.rota = dados.get("rota")
+
+
+# A AUDITORIA E SEMPRE A ULTIMA GRAVACAO (RDX-185, 30/12/2026).
+# O lacre encadeado faz dela uma fila unica: quem grava um registro prende a fila ate o commit.
+# O SQLAlchemy escolhe a ordem das gravacoes, e punha a auditoria ANTES em quase todas as rotas:
+# uma segurava a fila e esperava a ficha; outra segurava a ficha e esperava a fila. O banco
+# derruba uma das duas (erro 500). Aqui os registros esperam o resto e entram juntos, no commit.
+# Consequencia: antes do commit, um registro novo ainda nao tem id nem aparece em consulta.
+_A_ESPERA = "auditoria_a_espera"
+_GRAVANDO = "auditoria_gravando"
+
+
+@event.listens_for(Session, "before_flush")
+def _segurar_auditoria(sessao, _contexto, _objetos):
+    # dentro de um savepoint o registro vale ou cai com ele: segue a ordem comum (hoje ninguem usa)
+    if sessao.info.get(_GRAVANDO) or sessao.in_nested_transaction():
+        return
+    for registro in [o for o in sessao.new if isinstance(o, AuditLog)]:
+        sessao.expunge(registro)
+        sessao.info.setdefault(_A_ESPERA, []).append(registro)
+
+
+@event.listens_for(Session, "before_commit")
+def _gravar_auditoria_por_ultimo(sessao):
+    if sessao.in_nested_transaction():
+        return
+    sessao.flush()  # tudo o que nao e auditoria
+    registros = sessao.info.pop(_A_ESPERA, None)
+    if not registros:
+        return
+    sessao.info[_GRAVANDO] = True
+    try:
+        sessao.add_all(registros)
+        sessao.flush()  # se falhar, a gravacao inteira falha: nada fica sem auditoria
+    finally:
+        del sessao.info[_GRAVANDO]
+
+
+@event.listens_for(Session, "after_transaction_end")
+def _esquecer_auditoria_desfeita(sessao, transacao):
+    if transacao.parent is None:
+        sessao.info.pop(_A_ESPERA, None)  # rollback: a acao nao aconteceu
