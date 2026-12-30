@@ -11,7 +11,7 @@ import { useFichaCompacta } from './FichaCompacta'
 
 // DADOS DA IMAGEM (secao 1 da ficha), um ITEM por vez no holofote: so o
 // item em destaque (`etapa`) aparece aceso, com a sua PALAVRA-CHAVE de voz
-// (🎤); os outros ficam quase apagados. Com o item em destaque basta falar
+// (🎤); os outros ficam em cinza, legiveis. Com o item em destaque basta falar
 // o valor ("35" na Idade); a palavra-guia continua valendo em qualquer item:
 //   anonimização: "ok" / "anonimizada"   tipo: "pan", "in", "pe", "o", "tomografia"
 //   idade: "idade 35"                     gênero: "m" / "f" (ou masculino/feminino)
@@ -41,7 +41,10 @@ export function PalavraChave({ texto, visivel }: { texto: string; visivel: boole
   )
 }
 
-/** Um item da secao "Dados": aceso quando esta no holofote, quase apagado
+/** o vermelho escuro, sem a cor (item que nao e a vez), viraria um cinza de 3,2:1 no tema escuro (RDX-259) */
+const OBRIGATORIO = 'text-status-danger dark:text-rose-300'
+
+/** Um item da secao "Dados": aceso quando esta no holofote, em cinza
  * quando nao. Clicar nele leva o holofote para ele. */
 function Item({
   etapa,
@@ -70,7 +73,7 @@ function Item({
         ativa
           ? `relative z-10 bg-base-surface shadow-[0_0_0_2px_rgba(45,212,191,.85),0_0_32px_-4px_rgba(45,212,191,.6)] ${compacta ? '' : 'zoom-[1.5]'}`
           : apagado
-            ? 'opacity-[.18] saturate-0 hover:opacity-50'
+            ? 'saturate-0'
             : ''
       }`}
     >
@@ -196,7 +199,7 @@ export default function PainelDadosSobrepostos({
             }}
             className="h-5 w-5 rounded-sm border-base-border bg-base-surface2 text-brand"
           />
-          {t('anonimizacaoValidada')} <span className="text-status-danger">*</span>
+          {t('anonimizacaoValidada')} <span className={OBRIGATORIO}>*</span>
           <PalavraChave texto={t('chaveAnonimizacao')} visivel={pk('anonimizacao')} />
         </label>
       )}
@@ -205,7 +208,7 @@ export default function PainelDadosSobrepostos({
         'tipo',
         <>
           <p className={`${campoLabel} mb-1.5`}>
-            {t('tipoRadiografia')} <span className="text-status-danger">*</span>
+            {t('tipoRadiografia')} <span className={OBRIGATORIO}>*</span>
             <PalavraChave texto={t('chaveTipo')} visivel={pk('tipo')} />
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -266,7 +269,7 @@ export default function PainelDadosSobrepostos({
         'genero',
         <>
           <p className={`${campoLabel} mb-1.5`}>
-            {t('sexo')} <span className="text-status-danger">*</span>
+            {t('sexo')} <span className={OBRIGATORIO}>*</span>
             <PalavraChave texto={t('chaveSexo')} visivel={pk('genero')} />
           </p>
           <div className="flex flex-wrap gap-1.5">

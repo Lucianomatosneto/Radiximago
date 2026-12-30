@@ -28,7 +28,7 @@ import { errosParaTipo } from '../../lib/errosTecnicos'
 // - O holofote SO muda com Tab ou ↓ (proximo) e Shift+Tab ou ↑ (anterior);
 //   falar ou clicar num valor nao muda o item sozinho - o curador fala,
 //   confere e passa adiante. Clicar num item apagado tambem o acende.
-// - So o item em destaque fica aceso; os outros ficam quase apagados, para
+// - So o item em destaque fica aceso; os outros ficam em cinza, legiveis, para
 //   o curador nao se perder (principio de foco/visibilidade do estado do
 //   sistema, Nielsen). A voz sem palavra-guia vai para o item aceso.
 // O painel de voz fica fixo no topo da coluna (`topo`), fora da rolagem.
@@ -139,7 +139,7 @@ function Secao({
             ? 'z-10 border-base-border bg-base-surface'
             : colapsada
               ? 'border-base-border bg-base-surface/70 opacity-90'
-              : 'border-base-border bg-base-surface/70 opacity-[.18] saturate-0 hover:opacity-50'
+              : 'border-base-border bg-base-surface/70 saturate-0'
       }`}
     >
       {/* brilho de "acabou de ser preenchida" - so este enfeite e recriado
@@ -453,7 +453,7 @@ export default function ColunaFichaCuradoria({
           }`}
         >
           {marcacaoAberta ? t('fecharMarcacao') : t('abrirMarcacao')}
-          <kbd className="rounded-sm border border-current/40 px-1 font-mono text-[10px] opacity-80">M</kbd>
+          <kbd className="rounded-sm border border-current/40 px-1 font-mono text-[10px]">M</kbd>
         </button>
       }
     >
