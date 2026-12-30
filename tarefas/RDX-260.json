@@ -1,0 +1,27 @@
+{
+  "id": "RDX-260",
+  "titulo": "Ditado: inicio da fala cortado, dente com nome parecido sem sugestao e 'radiografia' virando tomografia",
+  "descricao": "Teste da v218 (30/12); relatorio no Projeto: claude/auditoria/RELATORIO_teste_v218_2026-12-30.md. 'radiografia periapical do dente 36' saiu 'Adiografia' e 'Dentino 36'. (1) Guardar um pouco do audio de antes de a fala comecar. (2) Palavra parecida com 'dente' antes de um numero valido: duvida com o botao 'Dente 36'. (3) Palavra parecida com 'radiografia' nao sugere tomografia. (4) Mostrar que esta transcrevendo.",
+  "prioridade": "P2",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "as tres frases do teste viram o esperado; teste em cada uma; nada parecido e preenchido sozinho"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T10:23:52+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
