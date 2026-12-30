@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "cada caso com teste; o aviso diz de qual imagem e"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 848,
-  "evidencias": [],
+  "evidencias": [
+    "PR 848 integrado: 7 verificacoes verdes; revisao separada aprovada no sha 9d36f504, na terceira versao"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T17:16:52+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: pedida revisao separada"
+    },
+    {
+      "quando": "2026-12-30T18:01:04+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: Integrado, ainda nao publicado"
     }
   ]
 }
