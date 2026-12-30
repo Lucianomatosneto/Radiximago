@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "telas",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Texto com 4,5 e icone com 3 nesses pontos, nos temas claro e escuro, medido na tela"
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T02:08:42+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_testes: PR aberto"
+    },
+    {
+      "quando": "2026-12-30T02:08:45+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_revisao: Revisao separada pedida"
     }
   ]
 }
