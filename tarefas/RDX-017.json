@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "dependencias",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "cada um integrado ou recusado com motivo"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 815,
-  "evidencias": [],
+  "evidencias": [
+    "PR 815, sha 44081025, todas as verificacoes verdes, voz.yml e homologacao.yml inclusive, revisao aprovada"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T03:07:45+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_revisao: pedida revisao separada"
+    },
+    {
+      "quando": "2026-12-30T03:58:26+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "concluida: PR 815 integrado. Recusado: av 19 (PR 562), exige Python 3.12. Adiado: cloudflared 2026.12.2 (PR 698), regra das 2 semanas"
     }
   ]
 }
