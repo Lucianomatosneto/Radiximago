@@ -22,5 +22,30 @@
       "Ja existia, grave: Desfazer do marcador na 502 grava as marcacoes da 501 na 502"
     ],
     "quando": "2026-12-30T18:01:06+00:00"
+  },
+  {
+    "pr": 849,
+    "sha": "61a2ee9da82d99511d006df89f8fa3a252d672bd",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 849)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Com a abertura lenta, numero, imagem e ficha seguem os da 501; se a abertura, um Salvar ou um giro falha, tudo continua na 501 com o motivo.",
+      "arquitetura": "anteriorGuardada e giroNaFila reaproveitam a fila e guardarAntesDeSair; key por ficha no marcador e no visor.",
+      "seguranca": "Nenhuma rota ou permissao muda; so solta a ficha que ia abrir se nunca foi salva, e o servidor confere.",
+      "desempenho": "Endereco em paralelo; abertura com limite de 30 s; o laco termina na sonda.",
+      "qualidade": "Falhas anotadas e mostradas; saidaAvisadaRef marca texto que nem sempre foi enviado.",
+      "testes": "166 passam em 4 arquivos; 12 falham com a tela do ramo principal.",
+      "regressoes": "Defeitos anteriores e o Desfazer entre imagens nao se repetem com os componentes reais."
+    },
+    "achados": [
+      "Recomenda corrigir: mudanca nunca enviada e descartada se a pessoa repetir em menos de 2 s",
+      "Menor: giro refeito com sucesso ainda segura a troca",
+      "Menor: repetir com o soltar da 502 em andamento",
+      "Menor: falha anotada na busca da pagina pode sobrar",
+      "Menor: Anterior e Salvar juntos na ultima imagem",
+      "Nao verificado: navegador real, motor de imagem, servidor real"
+    ],
+    "quando": "2026-12-30T18:12:35+00:00"
   }
 ]
