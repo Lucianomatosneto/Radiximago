@@ -235,8 +235,15 @@ caso('nao no meio da descricao e texto', 'não há lesão visível', r => r.coma
   chk('"dente 30 e 6 periapical": pergunta', !ler('dente 30 e 6 periapical').ficha.dentes.length && rotulos(ler('dente 30 e 6 periapical')).includes('Dente 36'))
   for (const fala of ['corrigir dente 30. E6 para 46', 'tira o dente 30. E6', 'remover dente 30. E6'])
     chk(`"${fala}" nao oferece acrescentar o 36`, !rotulos(ler(fala)).includes('Dente 36'))
-  for (const fala of ['cisto periapical', 'região periapical', 'abscesso periapical'])
+  for (const fala of ['remover dente 30 e 6', 'tirar o dente 30 e 6'])
+    chk(`"${fala}" nao acrescenta o 36`, !ler(fala).ficha.dentes.length)
+  chk('"apagar" e "corrigir" entendem "30 e 6"', interpretar('apagar dente 30 e 6', { ...base, dentes: [36] }, comTermo, {}).ficha.dentes.length === 0
+    && interpretar('corrigir dente 46 para 30 e 6', { ...base, dentes: [46] }, comTermo, {}).ficha.dentes.join() === '36')
+  chk('"dentes 36, 40 e 2 dentes inclusos" fica so com o 36', ler('dentes 36, 40 e 2 dentes inclusos').ficha.dentes.join() === '36')
+  for (const fala of ['cisto periapical', 'região periapical', 'abscesso periapical', 'achado cisto periapical', 'marcação um cisto periapical', 'achado cisto no dente 36 periapical',
+    'marcação um cisto no dente 36 periapical', 'reabsorsão radicular externa periapical', 'cisto no periapical', 'cisto e periapical', 'lesão no dente 36, periapical'])
     chk(`"${fala}" nao troca o tipo`, ler(fala).ficha.tipo_radiografia === '')
+  chk('"idade 35 dente 36 periapical" e "cisto. periapical": o tipo', ler('idade 35 dente 36 periapical').ficha.tipo_radiografia === 'periapical' && ler('cisto. periapical').ficha.tipo_radiografia === 'periapical')
   chk('"masculino, periapical" preenche os dois', ler('masculino periapical').ficha.tipo_radiografia === 'periapical' && ler('masculino periapical').ficha.genero === 'masculino')
   chk('"dente. 30 e 6 anos" nao vira dente', !ler('dente. 30 e 6 anos').ficha.dentes.length && !rotulos(ler('dente. 30 e 6 anos')).includes('Dente 36'))
 }

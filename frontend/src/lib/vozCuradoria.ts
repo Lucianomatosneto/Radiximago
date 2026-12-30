@@ -237,6 +237,9 @@ const PALAVRAS_VAZIAS = new Set([
 const ehVazia = (n: string) =>
   PALAVRAS_VAZIAS.has(n) || (semelhanca(n, 'radiografia') >= 0.8 && semelhanca(n, 'radiografia') > semelhanca(n, 'tomografia'))
 
+/** campos da secao Dados: a frase que so preencheu estes ainda nao falou de achado */
+const CAMPOS_DE_DADOS = new Set<CampoVoz>(['anonimizacao', 'tipo_radiografia', 'idade', 'genero', 'dentes', 'qualidade_tecnica'])
+
 // ------------------------------------------------------------ numeros
 const UNIDADES: Record<string, number> = {
   zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9,
@@ -963,11 +966,11 @@ export function interpretar(
     if (!unidade) return null
     const depois = tokens[k + 1]
     if (depois && (lerNumero(tokens, k + 1) || /^(anos?|marcac)/.test(depois.n))) return null
-    const segue = !depois || depois.pontuacao || (depois.n === 'e' && /^\d+$/.test(tokens[k + 2]?.n ?? '')) || casarGuia(tokens, k + 1)
+    const segue = !depois || depois.pontuacao || (depois.n === 'e' && /^\d+$/.test(tokens[k + 2]?.n ?? '')) || (!/^dente/.test(depois.n) && casarGuia(tokens, k + 1))
     return segue || perguntar ? [dezena[0] + Number(unidade), k + 1 - i] : null
   }
 
-  const lerDentes = (i: number): [number[], number] => {
+  const lerDentes = (i: number, juntar = true): [number[], number] => {
     const dentes: number[] = []
     let j = i
     while (j < tokens.length) {
@@ -977,7 +980,7 @@ export function interpretar(
         j++
         continue
       }
-      const num = lerDezenaSeparada(j) ?? lerNumero(tokens, j)
+      const num = (juntar ? lerDezenaSeparada(j) : null) ?? lerNumero(tokens, j)
       if (!num) break
       let [valor, usados] = num
       // "tres seis" (digito a digito) -> 36
@@ -1012,7 +1015,8 @@ export function interpretar(
     i = prox
   }
 
-  let fimDoAchado = -1
+  // onde comeca a frase atual, para saber se ela ja falou de achado
+  let inicioFrase = { alteracoes: 0, duvidas: 0 }
   while (i < tokens.length) {
     const tok = tokens[i]
     const guia = casarGuia(tokens, i)
@@ -1036,7 +1040,8 @@ export function interpretar(
       }
 
       if (g === 'dentes') {
-        const [dentes, prox] = lerDentes(j)
+        // "remover dente 30 e 6" (que nao e comando) nao pode acrescentar o 36
+        const [dentes, prox] = lerDentes(j, !tirandoOuCorrigindo())
         if (dentes.length) {
           ficha.dentes = Array.from(new Set([...ficha.dentes, ...dentes])).sort((a, b) => a - b)
           anotar('dentes', `Dentes: ${dentes.join(', ')}`)
@@ -1347,6 +1352,7 @@ export function interpretar(
 
     if (tok.pontuacao) {
       fecharPendente()
+      if (tok.n !== ',') inicioFrase = { alteracoes: alteracoes.length, duvidas: naoReconhecidos.length }
       i++
       continue
     }
@@ -1377,11 +1383,14 @@ export function interpretar(
     const ctp = casarOpcao(tokens, i, TIPOS)
     const cg = casarOpcao(tokens, i, GENEROS)
     // no empate vale a ordem: "periapical" e o tipo, mesmo havendo um termo com esse nome no vocabulario; com
-    // Achados em destaque, ou logo depois de um achado ("cisto periapical"), e o termo (RDX-268: na v219, 5 de 5 falas
-    // do tipo viraram achado)
+    // Achados em destaque, ou se a frase ja tem um achado ou algo nao entendido ("achado cisto periapical"), e o termo
+    // (RDX-268: na v219, 5 de 5 falas do tipo viraram achado)
     const daFicha = [ctp && { k: 'p', n: ctp.n }, cg && { k: 'g', n: cg.n }]
     const deAchados = [ct && { k: 't', n: ct.n }, ca && { k: 'a', n: ca.n }]
-    const emAchado = opcoes.secaoAtiva === 'achados' || fimDoAchado === i || pendente.some((t) => !t.pontuacao && !ehVazia(t.n))
+    const emAchado = opcoes.secaoAtiva === 'achados'
+      || alteracoes.slice(inicioFrase.alteracoes).some((a) => !CAMPOS_DE_DADOS.has(a.campo))
+      || naoReconhecidos.slice(inicioFrase.duvidas).some((d) => d.sugestoes[0]?.campo !== 'dentes')
+      || pendente.some((t) => !t.pontuacao && !ehVazia(t.n) && !/^(\d+|anos?)$/.test(t.n))
     const maior = (emAchado ? [...deAchados, ...daFicha] : [...daFicha, ...deAchados])
       .filter(Boolean)
       .sort((x, y) => y!.n - x!.n)[0]
@@ -1397,7 +1406,6 @@ export function interpretar(
         anotar('genero', `Sexo: ${cg!.op.rotulo}`)
       }
       i += maior.n
-      if (maior.k === 't' || maior.k === 'a') fimDoAchado = i
       continue
     }
 
