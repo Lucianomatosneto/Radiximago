@@ -538,7 +538,7 @@ export function DialogoPrancha({
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-prancha"
-        className="w-full max-w-lg rounded-2xl border border-base-border bg-base-surface p-5 text-slate-200 shadow-2xl"
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-base-border bg-base-surface p-5 text-slate-200 shadow-2xl"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
