@@ -47,5 +47,29 @@
       "Menor: duas recusas na mesma abertura viram uma janela"
     ],
     "quando": "2026-12-30T17:32:14+00:00"
+  },
+  {
+    "pr": 848,
+    "sha": "9d36f5045bfdf7b1755c76ab0c7c59ec288c5697",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 848)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Aprovar, enviar sugestao, trocar modo, descartar e segunda opiniao avisam com o numero da imagem; cada caso com teste.",
+      "arquitetura": "fecharJanelasDaFicha num so lugar; o erro do motivo reaproveita avisarErroDaFicha.",
+      "seguranca": "O motivo escrito para a 501 nao pode mais ser confirmado sobre a 502.",
+      "desempenho": "Sem pedido novo nem espera extra.",
+      "qualidade": "Condicoes claras; resta um caso menor de erro atras da janela.",
+      "testes": "105 de 105; 17 falham com a base; de 10 mutacoes, 6 derrubam teste.",
+      "regressoes": "tsc sem erro, nenhum caso antigo quebrou; 16 combinacoes de descarte e segunda opiniao conferidas."
+    },
+    "achados": [
+      "Ja existia, serio: enquanto a ficha 502 carrega, a tela mostra a imagem 2 e as acoes valem para a 501",
+      "Menor: erro atras da janela se a abertura falhar",
+      "Menor: quatro protecoes sem teste proprio",
+      "Menor, ja existia: segunda opiniao com rascunho recusado depois de Cancelar",
+      "Ja existia: recusa durante a busca da pagina seguinte some"
+    ],
+    "quando": "2026-12-30T17:44:03+00:00"
   }
 ]
