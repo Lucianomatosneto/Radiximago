@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 2,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "as tres rotas tratam as duas grafias como a mesma conta; teste em cada uma; nenhuma conta existente fica sem entrar"
   ],
   "responsavel": "Rodada Radix 2026-12-30 03h",
-  "reservada_em": "2026-12-30T07:09:55+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 828,
@@ -47,6 +47,11 @@
       "quando": "2026-12-30T07:09:55+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_desenvolvimento: 1a revisao reprovou (letra especial e contador unico); corrigido e enviado"
+    },
+    {
+      "quando": "2026-12-30T07:09:57+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "em_testes: testes locais verdes"
     }
   ]
 }
