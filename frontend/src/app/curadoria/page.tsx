@@ -150,6 +150,7 @@ const retrato = (form: FormularioFicha) => JSON.stringify(construirPayloadEdicao
 /** espera a pessoa parar de mexer antes de guardar sozinho; sem resposta do servidor, tenta de novo mais tarde */
 const ESPERA_GUARDAR_MS = 2000
 const ESPERA_REPETIR_MS = 15000
+const LIMITE_GRAVAR_MS = 30000
 
 export default function CuradoriaPage() {
   const router = useRouter()
@@ -218,8 +219,12 @@ export default function CuradoriaPage() {
   const guardadoRef = useRef<string | null>(null)
   const recusadoRef = useRef<{ retrato: string; definitivo: boolean } | null>(null)
   const saidaAvisadaRef = useRef<string | null>(null)
+  const saindoRef = useRef(false)
+  const abrindoRef = useRef(false)
   const filaDeGravacaoRef = useRef<Promise<unknown>>(Promise.resolve())
   const editavelRef = useRef(true) // em segunda opiniao, o servidor recusa edicao
+  const perdidaRef = useRef('')
+  perdidaRef.current = t('ficha.mudancaPerdida')
   const faltaGuardar = () => !!fichaAtivaRef.current && fichaSalvaRef.current && editavelRef.current && guardadoRef.current !== retrato(formRef.current)
   // item 5: soltar a ficha nao salva quando o curador fecha a aba/recarrega
   // (pagehide -> sendBeacon; nao no beforeunload, porque o aviso de pintura
@@ -232,17 +237,17 @@ export default function CuradoriaPage() {
       if (atual && !fichaSalvaRef.current) {
         navigator.sendBeacon?.(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}/soltar`)
       }
-      guardarAoSair()
+      void guardarAoSair()
     }
     // a mudanca dos ultimos segundos ainda vai para o servidor, mesmo com a pagina fechando
-    const guardarAoSair = () => {
+    const guardarAoSair = (): Promise<boolean> => {
       const atual = fichaAtivaRef.current
-      if (!atual || !faltaGuardar()) return
+      if (!atual || !faltaGuardar()) return Promise.resolve(true)
       const corpo = retrato(formRef.current)
       guardadoRef.current = corpo
-      fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}`, {
+      return fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, credentials: 'include', keepalive: true, body: corpo,
-      }).catch(() => { guardadoRef.current = null })
+      }).then((r) => r.ok, () => false)
     }
     const aoTentarSair = (e: BeforeUnloadEvent) => { if (faltaGuardar()) e.preventDefault() }
     window.addEventListener('beforeunload', aoTentarSair)
@@ -250,7 +255,10 @@ export default function CuradoriaPage() {
     return () => {
       window.removeEventListener('beforeunload', aoTentarSair)
       window.removeEventListener('pagehide', aoFechar)
-      guardarAoSair()
+      // saiu por um link do proprio Radix: a pessoa ainda esta aqui para saber se nao deu certo
+      if (faltaGuardar()) {
+        void filaDeGravacaoRef.current.then(guardarAoSair).then((ok) => { if (!ok) window.alert(perdidaRef.current) })
+      }
       const atual = fichaAtivaRef.current
       if (atual && !fichaSalvaRef.current) {
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}/soltar`, {
@@ -699,12 +707,9 @@ export default function CuradoriaPage() {
   // giram com a mesma conta do servidor; o OHIF ja mostra a imagem girada.
   function aoGirarImagem(graus: Giro, mostradoNaTela: boolean) {
     if (!fichaAtiva) return
-    // o servidor ja girou o que estava guardado: girar aqui nao e mudanca a guardar
-    const estavaGuardado = !faltaGuardar()
-    const girado = { ...formRef.current, marcacoes: girarMarcacoes(formRef.current.marcacoes, graus) }
-    formRef.current = girado
-    if (estavaGuardado) guardadoRef.current = retrato(girado)
-    setForm(girado)
+    // com marcacoes, isto conta como mudanca e e gravado de novo: uma gravacao com a posicao antiga pode ter chegado
+    // ao servidor depois do giro (RDX-269)
+    setForm((atual) => ({ ...atual, marcacoes: girarMarcacoes(atual.marcacoes, graus) }))
     setMarcadorPronto(false)
     setVersaoMarcador((v) => v + 1)
     if (!mostradoNaTela) {
@@ -911,6 +916,8 @@ export default function CuradoriaPage() {
       return
     }
     const ficha = await resposta.json()
+    // o que foi mexido na ficha anterior enquanto esta carregava
+    if (faltaGuardar() && saidaAvisadaRef.current !== retrato(formRef.current)) await salvarRascunho({ silencioso: true, formulario: formRef.current })
     setFichaAtiva({ curationId: ficha.id, orthancReferenceId })
     // item 5: ficha ja salva antes (rascunho) fica reservada; ficha recem-aberta
     // (salvo_em vazio) e solta se o curador sair sem salvar. Escrevo os refs de
@@ -984,7 +991,18 @@ export default function CuradoriaPage() {
     }
   }
 
+  // uma de cada vez: duas ao mesmo tempo podiam mostrar a imagem de uma com a ficha da outra
   async function abrirImagem(imagem: ImagemPendente, indiceNavegacao?: number) {
+    if (abrindoRef.current) return
+    abrindoRef.current = true
+    try {
+      await abrirUmaImagem(imagem, indiceNavegacao)
+    } finally {
+      abrindoRef.current = false
+    }
+  }
+
+  async function abrirUmaImagem(imagem: ImagemPendente, indiceNavegacao?: number) {
     if (!autenticado || criandoId !== null) return
     // trocar de imagem sem ter salvo a atual: solta a ficha anterior para ela
     // voltar a fila antes de abrir a proxima
@@ -1130,14 +1148,21 @@ export default function CuradoriaPage() {
 
   /** guarda o que falta antes de trocar de ficha. Se o servidor recusar, fica na ficha e avisa; um segundo pedido sai */
   async function guardarAntesDeSair(): Promise<boolean> {
-    await filaDeGravacaoRef.current
-    if (!faltaGuardar()) return true
-    const agora = retrato(formRef.current)
-    if (saidaAvisadaRef.current === agora) return true
-    if (await salvarRascunho({ silencioso: true, formulario: formRef.current })) return true
-    saidaAvisadaRef.current = agora
-    setErroFormulario((motivo) => `${motivo} ${t('ficha.sairSemGuardar')}`)
-    return false
+    // o segundo clique dado enquanto o primeiro ainda grava nao e resposta a um aviso que nem apareceu
+    if (saindoRef.current) return false
+    saindoRef.current = true
+    try {
+      await filaDeGravacaoRef.current
+      if (!faltaGuardar()) return true
+      const agora = retrato(formRef.current)
+      if (saidaAvisadaRef.current === agora) return true
+      if (await salvarRascunho({ silencioso: true, formulario: formRef.current })) return true
+      saidaAvisadaRef.current = agora
+      setErroFormulario((motivo) => `${motivo} ${t('ficha.sairSemGuardar')}`)
+      return false
+    } finally {
+      saindoRef.current = false
+    }
   }
 
   // uma gravacao de cada vez: a da voz e a sozinha nao podem chegar fora de ordem
@@ -1171,6 +1196,7 @@ export default function CuradoriaPage() {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
+          signal: AbortSignal.timeout?.(LIMITE_GRAVAR_MS), // servidor que nao responde: avisa, em vez de prender na ficha
           body: JSON.stringify({
             ...corpo,
             ...(opcoes?.origemVoz ? { origem_voz: true } : {}),
@@ -1247,6 +1273,7 @@ export default function CuradoriaPage() {
         setErroFormulario(await extrairErro(resposta, t('ficha.erroSugestao')))
         return
       }
+      editavelRef.current = false // enviada: nao ha mais o que guardar nela
       setAvisoSugestao(t(acao === 'enviar-sugestao' ? 'ficha.sugestaoEnviada' : 'ficha.sugestaoGuardada'))
       setTimeout(() => setAvisoSugestao(''), 5000)
       await irParaProxima()
@@ -1282,6 +1309,7 @@ export default function CuradoriaPage() {
         setErroFormulario(await extrairErro(resposta, t('ficha.erroAprovar')))
         return
       }
+      editavelRef.current = false
       await irParaProxima()
     } catch {
       setErroFormulario(t('ficha.erroAprovar'))
@@ -1331,7 +1359,7 @@ export default function CuradoriaPage() {
       // item 5: ficha processada (descarte/acao) - nao deve ser "solta" ao
       // avancar para a proxima
       fichaSalvaRef.current = true
-      guardadoRef.current = retrato(formRef.current)
+      editavelRef.current = false
       await irParaProxima()
     } catch {
       setErroMotivo(t('modalMotivo.erroConcluirAcao'))

@@ -1066,6 +1066,7 @@
       "salvoHaMinutos": "Salvo há {min} min",
       "naoGuardado": "Mudança ainda não guardada",
       "sairSemGuardar": "A última mudança não foi guardada. Para sair assim mesmo, repita o comando.",
+      "mudancaPerdida": "A última mudança na ficha não foi guardada. Abra a imagem de novo e confira.",
       "indice": "Índice da ficha",
       "recolherFicha": "Recolher ficha",
       "expandirFicha": "Expandir ficha"

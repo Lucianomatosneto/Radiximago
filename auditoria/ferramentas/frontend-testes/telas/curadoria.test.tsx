@@ -36,7 +36,9 @@ vi.mock('../../../../frontend/src/components/estacao/EstacaoTrabalho', () => ({
   ),
 }))
 vi.mock('../../../../frontend/src/components/segmentacao/PintorSegmentacao', () => ({ default: () => null }))
-vi.mock('../../../../frontend/src/components/curadoria/ControleOrientacao', () => ({ default: () => null }))
+vi.mock('../../../../frontend/src/components/curadoria/ControleOrientacao', () => ({
+  default: ({ onGirou }: { onGirou: (graus: number, naTela: boolean) => void }) => <button type="button" onClick={() => onGirou(90, true)}>girou 90</button>,
+}))
 vi.mock('../../../../frontend/src/components/curadoria/PainelVoz', () => ({
   // so a fileira de botoes que a TELA poe ao lado da voz
   default: ({ aoLado }: { aoLado?: React.ReactNode }) => <div aria-label="barra da voz">{aoLado}</div>,
@@ -850,6 +852,40 @@ describe('mudanca feita a mao num rascunho ja guardado', () => {
     await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
   })
 
+  it('dois cliques seguidos em Próxima, com a gravacao lenta e falhando: nao sai sem mostrar o aviso', async () => {
+    const servidor = await abrirComFicha(rotas({ 'PATCH /curation/501': 'SEM_CONEXAO' }))
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (i?.method === 'PATCH') await esperar(300); return direto(u, i) }))
+    tirarSexo()
+    const proxima = () => fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    proxima()
+    await esperar(100)
+    proxima()
+    expect((await within(ficha_()).findByRole('alert')).textContent).toMatch(/A última mudança não foi guardada/)
+    await esperar(500)
+    expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+    expect(servidor.alteracoes().some((p) => p.caminho === '/curation/302')).toBe(false)
+  })
+
+  it('girar grava as marcacoes de novo, na posicao girada', async () => {
+    const marcacoes = [{ id: 'a', tipo: 'oval', x: 0.1, y: 0.2, largura: 0.3, altura: 0.1 }]
+    const servidor = await abrirComFicha(rotas({ 'GET /curation/501': { corpo: ficha(501, { ...GUARDADA, marcacoes }) } }))
+    fireEvent.click(screen.getByRole('button', { name: 'girou 90' }))
+    await waitFor(() => expect(patches(servidor)).toHaveLength(1), { timeout: 4000 })
+    const m = (patches(servidor)[0].corpo as { marcacoes: typeof marcacoes }).marcacoes[0]
+    expect([m.largura, m.altura].map((v) => v.toFixed(3))).toEqual(['0.100', '0.300'])
+  }, 10_000)
+
+  it('sair por um link do Radix: envia, e avisa se o servidor recusar', async () => {
+    const avisar = vi.fn()
+    vi.stubGlobal('alert', avisar)
+    const servidor = await abrirComFicha(rotas({ 'PATCH /curation/501': { status: 409, corpo: {} } }))
+    tirarSexo()
+    cleanup()
+    await waitFor(() => expect(avisar).toHaveBeenCalledWith('A última mudança na ficha não foi guardada. Abra a imagem de novo e confira.'))
+    expect(patches(servidor)).toHaveLength(1)
+  })
+
   it('recusada pelo servidor (422): avisa e nao fica repetindo', async () => {
     const servidor = await abrirComFicha(rotas({ 'PATCH /curation/501': { status: 422, corpo: { detail: 'recusado' } } }))
     tirarSexo()
@@ -877,10 +913,12 @@ describe('mudanca feita a mao num rascunho ja guardado', () => {
     const usuario = userEvent.setup()
     const servidor = await abrirComFicha(rotasPadrao({ 'POST /curation/501/request-review': { corpo: {} } }))
     fireEvent.change(within(ficha_()).getByRole('combobox', { name: 'Gênero' }), { target: { value: 'feminino' } })
+    fireEvent.click(screen.getByRole('button', { name: 'girou 90' })) // girar nao pode dar a mudanca por guardada
+    expect(screen.getByText(/Mudança ainda não guardada/)).toBeTruthy()
     await usuario.click(botao(/segunda opinião/i))
     const janela = await screen.findByRole('dialog')
     await usuario.type(within(janela).getByRole('textbox'), 'Dúvida.')
-    await usuario.click(within(janela).getAllByRole('button').at(-1)!)
+    await usuario.click(within(janela).getByRole('button', { name: 'Confirmar' }))
     await waitFor(() => expect(servidor.alteracoes().some((p) => p.caminho === '/curation/501/request-review')).toBe(true))
     const ordem = servidor.alteracoes().map((p) => `${p.metodo} ${p.caminho}`)
     expect(ordem.indexOf('PATCH /curation/501')).toBeGreaterThan(-1)
