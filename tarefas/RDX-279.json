@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "cada uma das 6 falhas com teste que falha sem a correcao"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 852,
-  "evidencias": [],
+  "evidencias": [
+    "PR 852 integrado no sha d79245fc; revisao separada aprovada; verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T20:15:05+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_revisao: Revisao separada aprovou d79245fc. Proxima acao: integrar quando as verificacoes terminarem."
+    },
+    {
+      "quando": "2026-12-30T20:26:49+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "concluida: Integrado, nao publicado. Falta a Parte B do teste com microfone real."
     }
   ]
 }
