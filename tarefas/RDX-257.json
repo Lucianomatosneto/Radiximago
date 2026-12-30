@@ -1,0 +1,27 @@
+{
+  "id": "RDX-257",
+  "titulo": "Triagem em celular: conteudo mais largo que a tela",
+  "descricao": "Achado da revisao do PR 833, de antes dele: em 390 e 320 de largura o conteudo tem 453 px, corta o fim da barra e das imagens e exige rolar para o lado. Causa provavel, nao testada: falta min-w-0 na coluna em volta do main. Junto: em tela pequena, a barra que agora prende ocupa muita altura com imagens selecionadas (sobram 281 px de 568).",
+  "prioridade": "P4",
+  "categoria": "frontend",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "em 390 e 320 nada sai da tela, com teste em navegador de verdade"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T09:37:01+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
