@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "contraste de 4,5 ou mais na lista, nos dois temas, medido no navegador; a janela cabe na tela em 740 x 320"
@@ -22,6 +22,11 @@
       "quando": "2026-12-30T10:52:24+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T20:33:38+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: clara, com criterio"
     }
   ]
 }
