@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 853,
+    "sha": "eeb34db73214f43411fe866cba303b755a37a1c4",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 853)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os tres itens atendidos, mas a mudanca extra da grade piora a tela grande.",
+      "arquitetura": "Segue a organizacao atual; a conta da grade continua repetida em tres paginas.",
+      "seguranca": "So telas, documento e testes; dados sinteticos.",
+      "desempenho": "Sem laco entre ResizeObserver e tamanho.",
+      "qualidade": "Conta do vao errada e perda de quebras de linha.",
+      "testes": "9 de navegador e 9 de tela passam e falham sem a correcao, mas nao pegam os achados.",
+      "regressoes": "4 imagens por linha em vez de 5 nas tres telas."
+    },
+    "achados": [
+      "IMPEDE: 4 imagens por linha em vez de 5 em tela grande",
+      "IMPEDE: falta teste do numero de colunas",
+      "IMPEDE: tirar o termo apaga quebras de linha do texto da pessoa",
+      "Menor: nome cortado em 640 px; interrogacao e abreviacao tratadas como fim do nome"
+    ],
+    "quando": "2026-12-30T20:24:42+00:00"
+  }
+]
