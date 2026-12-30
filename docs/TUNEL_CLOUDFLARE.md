@@ -148,7 +148,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\tunel-ligar.ps1
 1. Traz do GitHub a lista de versões. Se a internet falhar, tenta 4 vezes antes de desistir.
 2. Mostra a versão de agora, a que vai entrar e se ela muda a estrutura do banco, e pergunta. Só `S` publica; qualquer outra resposta cancela.
 3. Confere se a internet encontra o endereço dos sites de onde a reconstrução baixa programas.
-4. Copia o banco para `backups\postgres`, com o nome da versão no arquivo. Sem a cópia, não publica. Essa cópia conta entre as 14 mais recentes e sai com o tempo.
+4. Copia o banco para `backups\postgres`, com o nome da versão no arquivo. Sem a cópia, não publica. Ficam as 10 últimas cópias feitas antes de publicar, por até 14 dias, numa conta separada das 14 diárias.
 5. Troca o código, reconstrói o site e atualiza o banco.
 6. Anota em `backups\publicacoes.log` a data, a versão de antes, a nova, a cópia e o resultado.
 

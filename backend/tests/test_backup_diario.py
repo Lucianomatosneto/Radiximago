@@ -136,6 +136,40 @@ def test_falhas_nao_apagam_as_copias_boas(tmp_path):
         assert len(ensaio.copias("postgres", "*.dump")) == 2
 
 
+def test_copias_de_antes_de_publicar_tem_conta_propria(tmp_path):
+    """RDX-165: elas dividiam as mesmas vagas das diarias, e uma empurrava a outra para fora."""
+    ensaio = Ensaio(tmp_path, BACKUP_RETENCAO="2", BACKUP_RETENCAO_PUBLICACAO="3")
+    pasta = ensaio.backups / "postgres"
+    pasta.mkdir(parents=True)
+    agora = time.time()
+    diarias = [f"radix-imago-2026120{n}-000000.dump" for n in (1, 2, 3)]
+    publicacoes = [f"radix-imago-2026121{n}-000000-antes-da-producao{200 + n}.dump" for n in range(5)]
+    for i, nome in enumerate(diarias + publicacoes):  # todas as de publicacao sao mais novas que as diarias
+        (pasta / nome).write_text("copia boa")
+        os.utime(pasta / nome, (agora - 1000 + i,) * 2)
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+    ficaram = {p.name for p in ensaio.copias("postgres", "*.dump")}
+    assert {n for n in ficaram if "antes-da" in n} == set(publicacoes[2:])
+    novas = {n for n in ficaram if "antes-da" not in n}
+    assert len(novas) == 2 and diarias[2] in novas  # a de hoje e a mais nova das antigas
+
+
+@pytest.mark.parametrize("dias, fica", [(12.5, True), (13.5, False), (60, False)])
+def test_copia_de_antes_de_publicar_respeita_o_prazo_da_politica(tmp_path, dias, fica):
+    """A Politica de Privacidade promete que dado apagado some das copias em ate 14 dias."""
+    ensaio = Ensaio(tmp_path)
+    copia = ensaio.backups / "postgres" / "radix-imago-20261201-000000-antes-da-producao200.dump"
+    copia.parent.mkdir(parents=True)
+    copia.write_text("copia boa")
+    os.utime(copia, (time.time() - dias * 86400,) * 2)
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+    assert copia.exists() is fica
+
+
 def test_banco_parado_por_muito_tempo_nao_impede_as_imagens(tmp_path):
     with Ensaio(tmp_path, BACKUP_INTERVALO_S="4") as ensaio:
         assert ensaio.esperar(lambda: len(ensaio.copias("orthanc", "*.tar.gz")) >= 2, 25), ensaio.texto()
