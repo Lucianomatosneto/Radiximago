@@ -21,5 +21,28 @@
       "Baixa: margem do observador lida uma vez"
     ],
     "quando": "2026-12-30T09:27:55+00:00"
+  },
+  {
+    "pr": 833,
+    "sha": "361df6a272bae6b24d9c0c47625c0731c6ff9a6d",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 833)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Nas tres telas e tres larguras a barra para embaixo da do topo, com Ajuda e menu do usuario clicaveis; a Triagem passou a prender.",
+      "arquitetura": "Altura do topo num lugar so e uma classe unica, entre o cartao ampliado (30) e a barra do topo (40).",
+      "seguranca": "So CSS, classes, margem do observador e testes sinteticos.",
+      "desempenho": "Uma leitura de estilo ao criar o observador.",
+      "qualidade": "Pequena, com a ordem das camadas explicada; tsc passou.",
+      "testes": "13 casos passam; com z-index 30 e com o overflow antigo, os casos correspondentes falham.",
+      "regressoes": "3 testes da trilha, Triagem em 6 tamanhos, imagem ampliada e 993 testes de tela; junta sem conflito."
+    },
+    "achados": [
+      "Baixa, anterior: Triagem em celular mais larga que a tela",
+      "Baixa: em tela pequena a barra da Triagem ocupa bastante altura",
+      "Baixa: margem do observador lida uma vez",
+      "Nao executado: Vitest inteiro, outros idiomas, tema novo"
+    ],
+    "quando": "2026-12-30T09:36:58+00:00"
   }
 ]
