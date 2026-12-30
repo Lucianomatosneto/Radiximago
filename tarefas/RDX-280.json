@@ -1,0 +1,27 @@
+{
+  "id": "RDX-280",
+  "titulo": "Copia de seguranca: rodar de madrugada ou com pouca prioridade, para nao deixar o sistema lento",
+  "descricao": "A rodada diaria conta 24 h a partir do inicio do container: reiniciado as 15h18 de 30/12, passa a copiar todo dia nesse horario, por uns 20 minutos. O ditado ficou lento (ate 125 s) exatamente nesse intervalo; relacao provavel, nao provada. Muda script ou Docker: a versao que levar pede o pode criar do Luciano.",
+  "prioridade": "P2",
+  "categoria": "operacao",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "a copia comeca em hora fixa escolhida, ou logo que o computador ligar se a hora passou; ensaio com relogio simulado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T19:35:14+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
