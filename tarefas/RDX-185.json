@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Giro e salvar origem ou triagem ao mesmo tempo terminam os dois sem erro; teste automatico que falha sem a correcao"
@@ -22,6 +22,11 @@
       "quando": "2026-12-27T22:13:02+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T00:15:54+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "planejada: Clara; ordem da Curadoria aceita pelo Luciano"
     }
   ]
 }
