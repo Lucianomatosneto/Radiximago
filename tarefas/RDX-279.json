@@ -5,16 +5,16 @@
   "prioridade": "P1",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "cada uma das 6 falhas com teste que falha sem a correcao"
   ],
   "responsavel": "Conversa viva 2026-12-29",
-  "reservada_em": "2026-12-30T19:35:25+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 852,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -32,6 +32,11 @@
       "quando": "2026-12-30T19:35:25+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T19:44:19+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_testes: Pacote da v220 no PR 852, 4 commits. Proxima acao: revisao separada do sha 87912628 e verificacoes do GitHub."
     }
   ]
 }
