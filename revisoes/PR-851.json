@@ -43,5 +43,27 @@
       "Menor: sem o botao, a tela nao diz por que"
     ],
     "quando": "2026-12-30T19:27:33+00:00"
+  },
+  {
+    "pr": 851,
+    "sha": "e34463eb2aaed615e6fc6a084da3c48b26118b28",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 851)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Texto de rascunho, confirmacao, apaga so o que e inteiro da propria pessoa e devolve a imagem a fila; a Triagem voltou a responder.",
+      "arquitetura": "Regra em rascunho.py, sem rotas; lista de rotas identica a da base, com uma linha a mais.",
+      "seguranca": "401, 403, 404 e 409 cobertos; auditoria sem conteudo.",
+      "desempenho": "4 consultas a mais ao abrir a ficha, so para o dono.",
+      "qualidade": "O cabecalho de rascunho.py explica por que nao pode ter rotas.",
+      "testes": "Suite completa do servidor: 2273 passaram, 5 pulados. O teste de rotas falha no commit anterior. Telas nao rodadas de novo (sem diferenca).",
+      "regressoes": "Triagem, desistir e soltar passam; 120 corridas sem erro 500 e sem anotacao perdida."
+    },
+    "achados": [
+      "Menor: pode_desistir so e calculado ao abrir a ficha",
+      "Menor: sem o botao, a tela nao diz por que",
+      "Menor: termo antigo sem autor conta como de outra pessoa"
+    ],
+    "quando": "2026-12-30T19:47:33+00:00"
   }
 ]
