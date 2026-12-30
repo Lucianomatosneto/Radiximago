@@ -22,5 +22,26 @@
       "Menor: /prancha/enviar não diz na mensagem que avisos falharam."
     ],
     "quando": "2026-12-30T02:51:31+00:00"
+  },
+  {
+    "pr": 814,
+    "sha": "5a6c5afe58c9948630badce3f00bdc0fe72bdff1",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 814)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Continua atendido nos cinco chamadores. O 503 diz que nao foi possivel confirmar o envio, verdadeiro tambem quando a mensagem saiu e a falha veio depois.",
+      "arquitetura": "Mesma estrutura ja revisada; nenhum uso restante do nome ou do texto antigo da constante.",
+      "seguranca": "O registro tecnico guarda so a acao e o tipo do erro; auditoria e resposta seguem sem endereco. Nada mudou em permissoes.",
+      "desempenho": "Sem efeito, avaliado por leitura, sem medicao.",
+      "qualidade": "Comentario e cabecalho explicam as escolhas. Perde-se o rastro completo no log, mas o tipo do erro fica.",
+      "testes": "32 passaram em banco descartavel; com logger.exception de volta so o teste novo falha. Nao repetiu testes de tela, tsc nem a suite inteira; sem SMTP real.",
+      "regressoes": "Nenhuma tela compara o texto do 503; contrato de aviso_enviado e auditoria iguais."
+    },
+    "achados": [
+      "Menor, aceito: o aviso da tela de Usuarios afirma que o e-mail nao saiu, embora em caso raro possa ter sido aceito antes da falha.",
+      "Integracao depende das verificacoes do GitHub."
+    ],
+    "quando": "2026-12-30T02:53:20+00:00"
   }
 ]
