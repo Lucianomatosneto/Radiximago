@@ -1,0 +1,27 @@
+{
+  "id": "RDX-259",
+  "titulo": "Curadoria legivel: aviso da segunda opiniao no tema claro e itens apagados da ficha",
+  "descricao": "Teste da v218 (30/12); relatorio no Projeto: claude/auditoria/RELATORIO_teste_v218_2026-12-30.md. (1) VisualizadorRevisao.tsx: o aviso 'O curador nao fez marcacoes' sai escuro sobre preto no tema claro (abaixo de 1,5:1). (2) Itens fora do holofote com opacidade de 18% nos dois temas (ColunaFichaCuradoria, PainelDadosSobrepostos): nao da para ler. (3) Botoes de modalidade sem borda no tema claro.",
+  "prioridade": "P2",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "contraste medido na tela nos dois temas: 4,5:1 no aviso e nos itens apagados; o item aceso continua evidente"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T10:23:50+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
