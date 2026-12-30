@@ -17,7 +17,7 @@ const FICHA = {
   achados_detalhe: null, alteracoes_observadas: [], qualidade_tecnica: null, descricao_didatica: null, observacoes_internas: null,
   anonimizacao_validada: false, texto_na_imagem: 'sem_texto', giro_graus: 90,
 }
-async function abrirCuradoria(page: Page, tema: 'light' | 'dark', status = 'em_analise') {
+async function abrirCuradoria(page: Page, tema: 'light' | 'dark', status = 'em_analise', comFicha = true) {
   await page.emulateMedia({ colorScheme: tema, reducedMotion: 'reduce' })
   await page.addInitScript(() => localStorage.setItem('radix-guia-laudo-visto', '1'))
   await page.route('**/auth/me', (r) => responder(r, { id: 7, nome: 'Curador Teste', email: 'curador@exemplo.test', perfil: 'curador', foto_perfil_url: null }))
@@ -27,7 +27,7 @@ async function abrirCuradoria(page: Page, tema: 'light' | 'dark', status = 'em_a
   await page.route('**/macros', (r) => responder(r, { macros: [] }))
   await page.route('**/voz/**', (r) => responder(r, { frases: [], disponivel: true, termos: [] }))
   await page.route('**/curation/301', (r) => responder(r, { curation_id: 501 }))
-  await page.route('**/curation/501', (r) => responder(r, { ...FICHA, status }))
+  if (comFicha) await page.route('**/curation/501', (r) => responder(r, { ...FICHA, status }))
   await page.route('**/curation/*/viewer-url', (r) => responder(r, { abrivel: true, viewer_url: 'http://127.0.0.1:3790/viewer?StudyInstanceUIDs=1.1' }))
   await page.goto('/curadoria')
   await expect(page.getByRole('group', { name: 'Girar a imagem' })).toBeVisible({ timeout: 60_000 })
@@ -132,3 +132,24 @@ for (const tema of ['light', 'dark'] as const) {
     expect(await ilegiveis(page, '[data-ensaio]')).toEqual([])
   })
 }
+
+// RDX-279, teste da v220: o primeiro clique num item apagado so o acendia; agora ja vale, com o item crescendo
+test('ficha: um clique só escolhe a opção de um item apagado, e o campo clicado em Achados fica pronto para escrever', async ({ page }) => {
+  await page.route('**/curation/501', (r) => responder(r, { ...FICHA,
+    marcacoes: [{ id: 'm1', tipo: 'retangulo', x: 0.3, y: 0.3, largura: 0.2, altura: 0.2 }], achados: [{ tipo: 'lesao_periapical', dentes: [], regiao: '', marcacoes: ['m1'] }] }))
+  await abrirCuradoria(page, 'dark', 'em_analise', false)
+  const item = (nome: string) => page.locator(`[data-etapa="${nome}"]`).first()
+  const tipo = item('tipo').getByRole('button', { name: 'Interproximal' })
+  await expect(item('tipo')).not.toHaveAttribute('aria-current', 'step')
+  await tipo.click()
+  await expect(tipo).toHaveClass(/bg-brand /)
+  await expect(item('tipo')).toHaveAttribute('aria-current', 'step')
+  const feminino = item('genero').getByRole('button', { name: 'Feminino' })
+  await feminino.dblclick()
+  await expect(feminino).toHaveClass(/bg-brand /)
+  const campo = item('achados').locator('input:not([type=checkbox]):visible, select:visible').last()
+  await campo.click()
+  await expect(item('achados')).toHaveAttribute('aria-current', 'step')
+  await expect(campo).toBeFocused()
+  await foto(page, 'rdx-279-um-clique')
+})

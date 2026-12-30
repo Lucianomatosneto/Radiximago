@@ -238,11 +238,12 @@ const PALAVRAS_VAZIAS = new Set([
 ])
 
 /** "adiografia", "hagiografia": o reconhecimento errou "radiografia", que sozinha nao preenche nada (RDX-260) */
-const ehVazia = (n: string) =>
-  PALAVRAS_VAZIAS.has(n) || (semelhanca(n, 'radiografia') >= 0.8 && semelhanca(n, 'radiografia') > semelhanca(n, 'tomografia'))
+const pareceRadiografia = (n: string) => semelhanca(n, 'radiografia') >= 0.8 && semelhanca(n, 'radiografia') > semelhanca(n, 'tomografia')
+const ehVazia = (n: string) => PALAVRAS_VAZIAS.has(n) || pareceRadiografia(n)
 
 /** "exame periapical", "raio x periapical", "radiografia digital periapical": so dizem que e um exame (RDX-267) */
 const PALAVRAS_DE_EXAME = new Set(['exame', 'raio', 'raios', 'x', 'rx', 'incidencia', 'digital'])
+const ehExame = (n: string) => PALAVRAS_DE_EXAME.has(n) || pareceRadiografia(n)
 
 /** campos da secao Dados: a frase que so preencheu estes ainda nao falou de achado */
 const CAMPOS_DE_DADOS = new Set<CampoVoz>(['anonimizacao', 'tipo_radiografia', 'idade', 'genero', 'dentes', 'qualidade_tecnica'])
@@ -887,12 +888,29 @@ export function interpretar(
         if (cabe) candidatos.push({ s: 0.9, sug: sugestaoAlteracao(op) })
       }
     }
+    // a sugestao do item em destaque vem primeiro: com o Tipo aceso, "Ocluso" e Oclusal antes de Dente incluso (RDX-279)
+    const doItem = etapa && CAMPO_DA_ETAPA[etapa]
     const vistos = new Set<string>()
     return candidatos
-      .sort((a, b) => b.s - a.s)
+      .sort((a, b) => Number(b.sug.campo === doItem) - Number(a.sug.campo === doItem) || b.s - a.s)
       .filter((c) => !vistos.has(c.sug.rotulo) && vistos.add(c.sug.rotulo))
       .slice(0, 4)
       .map((c) => c.sug)
+  }
+  // "radiografia periapical" e o tipo, mesmo que essa frase inteira seja sinonimo de um termo do vocabulario: "Lembrar"
+  // grava a fala ouvida como sinonimo, e o termo vencia por ser mais longo (RDX-279, v220). Vale tambem com Achados em
+  // destaque, porque quem diz "radiografia" ou "exame" esta falando do tipo; depois de um achado na frase, nao vale.
+  const tipoExplicito = (i: number, emAchado: boolean, maisLongo: number): { op: Opcao; n: number } | null => {
+    if (emAchado && fraseJaTemAchado()) return null
+    let k = i
+    let exame = pendenteEhExame()
+    while (tokens[k] && !tokens[k].pontuacao && (ehVazia(tokens[k].n) || ehExame(tokens[k].n))) exame = ehExame(tokens[k++].n) || exame
+    const c = casarOpcao(tokens, k, TIPOS)
+    if (!c || !exame) return null
+    const n = k - i + c.n
+    // a frase mais longa so ganha se disser mais alguma coisa: "radiografia periapical do dente" nao diz
+    const sobra = tokens.slice(i + n, i + maisLongo)
+    return sobra.every((t) => ehVazia(t.n) || /^(dentes?|\d+)$/.test(t.n)) ? { op: c.op, n } : null
   }
   const sugestaoAlteracao = (op: Opcao): Sugestao => ({
     rotulo: `Achado: ${op.rotulo}`,
@@ -1068,6 +1086,15 @@ export function interpretar(
     return [dentes, prox]
   }
   const temVerbo = (trecho: Token[]) => trecho.some((t) => VERBO_DE_TIRAR.test(t.n) || VERBO_DE_MUDAR.test(t.n))
+  // o que ficou para tras na frase foi so "radiografia" (o reconhecimento as vezes parte: "radio grafia")
+  const pendenteEhExame = () => {
+    const ditas = pendente.filter((t) => !t.pontuacao && t.inicio >= guiaPosta).map((t) => t.n)
+    return (ditas.some(ehExame) && ditas.every((n) => ehExame(n) || ehVazia(n))) || ditas.filter((n) => !ehVazia(n)).join('') === 'radiografia'
+  }
+  const fraseJaTemAchado = () =>
+    alteracoes.slice(inicioFrase.alteracoes).some((a) => !CAMPOS_DE_DADOS.has(a.campo))
+    || naoReconhecidos.slice(inicioFrase.duvidas).some((d) => !['dentes', 'idade'].includes(d.sugestoes[0]?.campo ?? ''))
+    || !pendenteEhExame() && pendente.some((t) => !t.pontuacao && t.inicio >= guiaPosta && !ehVazia(t.n) && !PALAVRAS_DE_EXAME.has(t.n) && !/^(\d+|anos?)$/.test(t.n))
   let inicioFrase = { alteracoes: 0, duvidas: 0 }
   while (i < tokens.length) {
     const tok = tokens[i]
@@ -1483,10 +1510,16 @@ export function interpretar(
     // (RDX-268: na v219, 5 de 5 falas do tipo viraram achado)
     const daFicha = [ctp && { k: 'p', n: ctp.n }, cg && { k: 'g', n: cg.n }]
     const deAchados = [ct && { k: 't', n: ct.n }, ca && { k: 'a', n: ca.n }]
-    const emAchado = opcoes.secaoAtiva === 'achados'
-      || alteracoes.slice(inicioFrase.alteracoes).some((a) => !CAMPOS_DE_DADOS.has(a.campo))
-      || naoReconhecidos.slice(inicioFrase.duvidas).some((d) => !['dentes', 'idade'].includes(d.sugestoes[0]?.campo ?? ''))
-      || pendente.some((t) => !t.pontuacao && !ehVazia(t.n) && !PALAVRAS_DE_EXAME.has(t.n) && !/^(\d+|anos?)$/.test(t.n))
+    const emAchado = opcoes.secaoAtiva === 'achados' || fraseJaTemAchado()
+    const explicito = tipoExplicito(i, emAchado, Math.max(ct?.n ?? 0, ca?.n ?? 0))
+    if (explicito) {
+      if (pendenteEhExame()) pendente = []
+      fecharPendente()
+      ficha.tipo_radiografia = explicito.op.valor
+      anotar('tipo_radiografia', `Tipo: ${explicito.op.rotulo}`)
+      i += explicito.n
+      continue
+    }
     const maior = (emAchado ? [...deAchados, ...daFicha] : [...daFicha, ...deAchados])
       .filter(Boolean)
       .sort((x, y) => y!.n - x!.n)[0]

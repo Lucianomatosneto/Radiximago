@@ -2402,7 +2402,7 @@
     "falar": "Falar (Alt+V)",
     "parar": "Parar e preencher (Alt+V)",
     "gravando": "Gravando…",
-    "transcrevendo": "Transcrevendo no servidor local…",
+    "transcrevendo": "Transcrevendo… {s} s",
     "instrucao": "Clique no microfone, fale e clique de novo.",
     "privacidade": "O áudio é transcrito no próprio Rádix Imago e não é guardado.",
     "ouvido": "Ouvido",
@@ -2453,7 +2453,13 @@
     "pausadoAprovar": "Microfone fechado — aperte Enter para aprovar",
     "naoEntendi": "Não entendi: “{texto}”. Fale de novo a opção.",
     "espacoAudioDica": "Pressione espaço para curar com áudio (ferramenta em teste)",
-    "microfoneLigado": "Microfone ligado"
+    "microfoneLigado": "Microfone ligado",
+    "maisFalas": "(mais {n} na fila)",
+    "transcricaoLenta": "Está demorando mais que o normal.",
+    "demorouDemais": "O serviço de voz demorou demais, e essa fala não foi usada. Fale de novo.",
+    "falaAtrasada": "Você disse isto antes de fechar o microfone. Ainda vale?",
+    "usarFala": "Usar esta fala",
+    "entendi": "Entendi"
   },
   "Macros": {
     "tituloPrefixo": "Macros da",

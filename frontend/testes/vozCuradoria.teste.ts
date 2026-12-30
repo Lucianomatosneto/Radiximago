@@ -325,4 +325,24 @@ caso('nao no meio da descricao e texto', 'não há lesão visível', r => r.coma
   for (const [fala, dentes] of [['dentino 36', '36'], ['gente trinta e seis', '36'], ['do dentino 36 e 37', '36,37'], ['dente 30. E6', '36'], ['fratura dentino 36', undefined], ['dentino 36 fraturado', undefined], ['imagem estranha', undefined]] as const)
     chk(`duvida "${fala}": ${dentes ? `so sobre ${dentes}` : 'tem mais que o dente'}`, ler(fala).naoReconhecidos.length === 1 && ler(fala).naoReconhecidos[0].dentes?.join() === dentes)
 }
+// RDX-279, teste da v220: a frase inteira do tipo era sinonimo de um termo (aprendida com "Lembrar") e virava achado
+{
+  const chk = (nome: string, v: boolean) => { if (!v) falhas++; console.log(v ? 'OK  ' : 'FALHA', nome) }
+  for (const sinonimos of [[], ['Radiografia periapical'], ['Radiografia periapical do dente']]) {
+    const comTermo = [...vocab, { id: 9, termo: 'Periapical', sinonimos: sinonimos.map((sinonimo) => ({ sinonimo })) }, { id: 10, termo: 'Oclusal', sinonimos: [] }]
+    const ler = (fala: string, etapa?: OpcoesInterpretar['etapa']) => interpretar(fala, { ...vazia, tipo_radiografia: 'oclusal' }, comTermo, { etapa })
+    const nome = sinonimos[0] ?? 'sem sinonimo'
+    for (const etapa of [undefined, 'tipo', 'dentes', 'achados'] as const)
+      for (const fala of ['Radiografia periapical do dente. 30 e 6.', 'Rádio grafia periapical do dente 36']) {
+        const r = ler(fala, etapa)
+        chk(`[${nome}] "${fala}" (${etapa ?? 'sem destaque'}): tipo e dente`, r.ficha.tipo_radiografia === 'periapical' && r.ficha.dentes.join() === '36' && !r.ficha.termos.length && !r.naoReconhecidos.length)
+      }
+    chk(`[${nome}] com Achados em destaque, "periapical" sozinho e o termo`, ler('periapical', 'achados').ficha.termos.join() === '9' && ler('periapical', 'achados').ficha.tipo_radiografia === 'oclusal')
+    chk(`[${nome}] "radiografia com cisto periapical" nao troca o tipo`, ler('radiografia com cisto periapical', 'tipo').ficha.tipo_radiografia === 'oclusal')
+  }
+  const rotulos = (etapa?: OpcoesInterpretar['etapa']) =>
+    interpretar('Ocluso', { ...vazia, tipo_radiografia: '' }, vocab, { etapa }).naoReconhecidos[0]?.sugestoes.map((s) => s.rotulo) ?? []
+  chk('com o Tipo em destaque, "Ocluso" sugere primeiro Oclusal', rotulos('tipo')[0] === 'Tipo: Oclusal')
+  chk('com Achados em destaque, "Ocluso" sugere primeiro o dente incluso', /incluso/i.test(rotulos('achados')[0]))
+}
 process.exit(falhas ? 1 : 0)

@@ -383,6 +383,51 @@ describe('salvar e aprovar', () => {
     await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
     expect((screen.getByRole('button', { name: 'Próxima imagem' }) as HTMLButtonElement).disabled).toBe(true)
   })
+
+  it('"Imagem anterior" volta para a imagem aberta antes, e nao para uma ja aprovada (RDX-279)', async () => {
+    const usuario = userEvent.setup()
+    await abrirComFicha(rotasPadrao({ 'POST /curation/501/approve': { corpo: {} } }))
+    const anterior = () => screen.getByRole('button', { name: 'Imagem anterior' }) as HTMLButtonElement
+    await usuario.click(screen.getByRole('button', { name: 'Próxima imagem' }))
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    expect(anterior().disabled).toBe(false)
+    await usuario.click(anterior())
+    await waitFor(() => expect(screen.getByText('Imagem 1 de 2')).toBeTruthy())
+    await preencherObrigatorios(usuario)
+    await usuario.click(botao('✓ Aprovar'))
+    await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Aprovar mesmo assim' }))
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    expect(anterior().disabled).toBe(true)
+  })
+
+  it('voltar logo para uma imagem nunca salva espera o servidor solta-la, para nao perder a ficha reaberta (RDX-279)', async () => {
+    const usuario = userEvent.setup()
+    await abrirComFicha(rotasPadrao({ 'POST /curation/501/soltar': { status: 204 } }))
+    const ordem: string[] = []
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => {
+      if (String(u).endsWith('/501/soltar')) { await new Promise((r) => setTimeout(r, 400)); ordem.push('soltou') }
+      if (String(u).endsWith('/curation/301')) ordem.push('reabriu')
+      return direto(u, i)
+    }))
+    await usuario.click(screen.getByRole('button', { name: 'Próxima imagem' }))
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    await usuario.click(screen.getByRole('button', { name: 'Imagem anterior' }))
+    await waitFor(() => expect(screen.getByText('Imagem 1 de 2')).toBeTruthy(), { timeout: 3000 })
+    expect(ordem.slice(0, 2)).toEqual(['soltou', 'reabriu'])
+  })
+
+  it('imagem que o servidor recusa (409) sai do alcance das setas (RDX-279)', async () => {
+    const usuario = userEvent.setup()
+    const rotas = rotasPadrao({ 'POST /curation/501/soltar': { status: 204 } })
+    await abrirComFicha(rotas)
+    await usuario.click(screen.getByRole('button', { name: 'Próxima imagem' }))
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    rotas['POST /curation/301'] = { status: 409, corpo: { detail: 'Reservada por outro curador.' } }
+    await usuario.click(screen.getByRole('button', { name: 'Imagem anterior' }))
+    expect(await screen.findByText('Reservada por outro curador.')).toBeTruthy()
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Imagem anterior' }) as HTMLButtonElement).disabled).toBe(true))
+  })
 })
 
 // desde 23/11/2026 "Descartar" fica na linha do titulo (fora da ficha)
