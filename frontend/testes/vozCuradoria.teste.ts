@@ -269,7 +269,7 @@ caso('nao no meio da descricao e texto', 'não há lesão visível', r => r.coma
   chk('"idade 30 e 6 dente 46" ainda poe o dente', com('idade 30 e 6 dente 46').ficha.dentes.join() === '46')
   // negacao e narrativa nao sao pedido
   for (const fala of ['não remover dente 36', 'não tirar o dente 36', 'paciente vai tirar o dente 36', 'indicação de remover o dente 36', 'não apagar dente 36', 'não corrigir dente 36 para 46',
-    'indicação: remover dente 36', 'conduta: extração, remover dente 36', 'paciente vai fazer cirurgia, tirar o dente 36', 'cisto no dente 11, remover dente 36', 'não remover o dente 36 e o dente 46'])
+    'indicação: remover dente 36', 'conduta: extração, remover dente 36', 'paciente vai fazer cirurgia, tirar o dente 36', 'cisto no dente 11, remover dente 36', 'cisto no dente 11: remover dente 36', 'reabsorsão radicular externa no dente 11, remover dente 36', 'não remover o dente 36 e o dente 46'])
     for (const etapa of [undefined, 'idade', 'dentes'] as const) {
       const r = com(fala, [11, 36], etapa)
       chk(`"${fala}" nao mexe nos dentes (${etapa ?? 'sem destaque'})`, r.ficha.dentes.join() === '11,36' && r.naoReconhecidos.length > 0)
@@ -279,6 +279,11 @@ caso('nao no meio da descricao e texto', 'não há lesão visível', r => r.coma
     chk(`pedido com cortesia (${etapa ?? 'sem destaque'})`, ['por favor corrigir dente 36 para 46', 'errei, corrigir dente 36 para 46', 'desculpa corrigir dente 36 para 46'].every((f) => com(f, [36], etapa).ficha.dentes.join() === '46')
       && ['agora apagar dente 36', 'pode tirar o dente 36', 'quero apagar dente 36'].every((f) => !com(f, [36], etapa).ficha.dentes.length))
   }
+  for (const fala of ['remover dente 50 e dente 46', 'remover dente 30 e 6 e dente 46'])
+    chk(`"${fala}" nao acrescenta o 46`, com(fala, [11]).ficha.dentes.join() === '11' && com(fala, [11]).naoReconhecidos.length > 0)
+  const doisTextos = interpretar('apagar descrição e apagar observações, apagar dente 36', { ...vazia, dentes: [36], descricao_didatica: 'Um.', observacoes_internas: 'Dois.' }, vocab, {}).ficha
+  chk('pedidos de apagar em sequencia valem todos', !doisTextos.descricao_didatica && !doisTextos.observacoes_internas && !doisTextos.dentes.length)
+  chk('"cisto: periapical" e a mesma frase: nao troca o tipo', interpretar('cisto: periapical', { ...vazia, tipo_radiografia: 'panoramica' }, [{ id: 9, termo: 'Periapical', sinonimos: [] }], {}).ficha.tipo_radiografia === 'panoramica')
   chk('frase nova: "indicação de cirurgia. remover dente 36" tira', !com('indicação de cirurgia. remover dente 36', [36]).ficha.dentes.length)
   chk('"dente 46 e 25 anos" guarda o 46', com('dente 46 e 25 anos').ficha.dentes.join() === '46' && com('dentes 46 e 47 e 30 anos').ficha.dentes.join() === '46,47')
   chk('"idade 30 e seis anos": uma duvida so', com('idade 30 e seis anos').naoReconhecidos.length === 1)

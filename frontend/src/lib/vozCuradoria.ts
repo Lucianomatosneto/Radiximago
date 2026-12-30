@@ -1062,7 +1062,8 @@ export function interpretar(
     if (guia) {
       // "não remover dente 36", "paciente vai tirar o dente 36": nao e um pedido para mudar a ficha
       const pedidoIncerto: boolean = fraseIncerta || temNaoEntendida(pendente)
-        || alteracoes.slice(inicioFrase.alteracoes).some((a) => !CAMPOS_DE_DADOS.has(a.campo))
+        || alteracoes.slice(inicioFrase.alteracoes).some((a) => !CAMPOS_DE_DADOS.has(a.campo) && !a.descricao.startsWith('Apagado'))
+        || naoReconhecidos.slice(inicioFrase.duvidas).some((d) => d.parecido)
       // "remover também o dente 36", "corrigir dente 46 para 30. E6": o pedido nao foi entendido, mas nao e acrescentar
       if (temVerbo(pendente)) verboSolto = true
       fraseIncerta = pedidoIncerto
@@ -1409,7 +1410,10 @@ export function interpretar(
             ficha.dentes = ficha.dentes.filter((d) => !dentes.includes(d))
             anotar('dentes', `Dentes removidos: ${dentes.join(', ')}`)
             i = prox
-          } else i = j + ga[1]
+          } else {
+            i = j + ga[1]
+            verboSolto = true // "remover dente 50 e dente 46": o 46 nao e para acrescentar
+          }
         } else {
           pendente.push(tokens[i])
           i += n
@@ -1426,9 +1430,11 @@ export function interpretar(
       if (temVerbo(pendente)) verboSolto = true
       if (temNaoEntendida(pendente)) fraseIncerta = true
       fecharPendente()
-      if (tok.n !== ',') inicioFrase = { alteracoes: alteracoes.length, duvidas: naoReconhecidos.length }
       // "indicação: remover dente 36" ainda e a mesma frase
-      if (!/[,:]/.test(tok.n)) verboSolto = fraseIncerta = false
+      if (!/[,:]/.test(tok.n)) {
+        inicioFrase = { alteracoes: alteracoes.length, duvidas: naoReconhecidos.length }
+        verboSolto = fraseIncerta = false
+      }
       i++
       continue
     }
