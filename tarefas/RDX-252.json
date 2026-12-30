@@ -5,16 +5,16 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "mesma resposta e mesmo caminho para todos; teste em cada formulario"
   ],
   "responsavel": "Conversa viva 2026-12-29",
-  "reservada_em": "2026-12-30T05:02:21+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 827,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -32,6 +32,11 @@
       "quando": "2026-12-30T05:02:21+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T05:15:04+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_testes: PR aberto; so integrar depois do 826"
     }
   ]
 }
