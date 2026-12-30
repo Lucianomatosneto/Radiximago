@@ -170,7 +170,8 @@ html[data-fundo] header.bg-base{
 html:is([data-fundo="leitura"],[data-fundo="discreto"]) main{--halo:rgb(var(--rgb-base));text-shadow:0 0 1px var(--halo),0 0 3px var(--halo),0 0 5px var(--halo),0 0 8px var(--halo),0 0 12px var(--halo)}
 html:is([data-fundo="leitura"],[data-fundo="discreto"]) main .titulo-pagina,html:is([data-fundo="leitura"],[data-fundo="discreto"]) main .titulo-pagina *{text-shadow:none}
 html:is([data-fundo="leitura"],[data-fundo="discreto"]) main :is(button,a,input,select,textarea)[class*="bg-"]{text-shadow:none}
-/* a Estacao, a Pintura e a barra de girar sao escuras nos dois temas: no claro, o halo claro borrava as letras (RDX-163) */
+/* .tela-estacao e escura nos dois temas: dentro do main da pagina, no claro, o halo claro borrava as letras dela
+   (RDX-163). Os quadros da Estacao tem um main proprio, que refaz o halo na cor escura */
 html:is([data-fundo="leitura"],[data-fundo="discreto"]) main .tela-estacao{text-shadow:none}
 
 /* 3. Paineis de conteudo (cartoes, tabelas, formularios): vidro QUASE
