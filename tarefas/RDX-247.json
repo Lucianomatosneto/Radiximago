@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "as duas rotas respondem 404 com o motivo; nenhum arquivo orfao; testes que falham sem a correcao"
@@ -22,6 +22,11 @@
       "quando": "2026-12-30T01:23:36+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T01:32:51+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "planejada: Feita no mesmo PR 811 da RDX-246"
     }
   ]
 }
