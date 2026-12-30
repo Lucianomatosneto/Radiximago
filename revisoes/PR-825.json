@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 825,
+    "sha": "725f305891d37cb3f887f1ee9d6cb73c6d42e2e3",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 825)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "So troca o Node 20 pelo 22 nas 3 linhas; datas conferidas em endoflife.date.",
+      "arquitetura": "Dockerfiles e etapas iguais; regra do dependabot continua valida.",
+      "seguranca": "Tira as telas de um Node sem correcoes desde abril de 2026; USER node mantido.",
+      "desempenho": "Sem mudanca de codigo; tempo e memoria nao medidos.",
+      "qualidade": "Mudanca minima; a volta descrita no PR estava incompleta.",
+      "testes": "Teste passa na ponta e falha em 4 divergencias. duas-instalacoes passou com Node 22.24.0 na montagem, 200 em /login e 16 testes de tela.",
+      "regressoes": "npm ci, build e next start com Node 22 conferidos; sharp e Next com binarios de alpine. Dockerfile de desenvolvimento nao montado."
+    },
+    "achados": [
+      "Menor: a volta e reverter o PR inteiro.",
+      "Menor: o teste nao le aspas simples nem etiqueta sem numero.",
+      "Informativo: codec-libjxl pede Node 24 e so avisa.",
+      "Nao verificado: Docker Desktop no Windows."
+    ],
+    "quando": "2026-12-30T04:52:33+00:00"
+  }
+]
