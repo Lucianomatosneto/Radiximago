@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 832,
+    "sha": "3d3b9ad6a8e654227ff0e63632654606fa29c901",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 832)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Borda 1 resolvida; borda 2 so quando a conferencia parte sem o aviso de sem conexao na tela.",
+      "arquitetura": "Muda so duas condicoes do ouvinte que ja existia.",
+      "seguranca": "A tela nao recebe a sessao com termo pendente nem com 401, conferido com sondas.",
+      "desempenho": "Sem laco: no maximo uma repeticao.",
+      "qualidade": "Curto, mas o aceite conferia deixando o estado em conexao.",
+      "testes": "Cada metade desfeita derruba o teste novo correspondente; falta o caso das duas juntas.",
+      "regressoes": "312 testes e o tsc passam; numa sequencia a base se recuperava sozinha e o PR nao."
+    },
+    "achados": [
+      "Media, impede: aceite com sem conexao na tela e internet que volta com a conferencia no ar",
+      "Baixa, anterior: useSessaoComEstado perde a volta da internet com a pergunta no ar"
+    ],
+    "quando": "2026-12-30T08:44:19+00:00"
+  }
+]
