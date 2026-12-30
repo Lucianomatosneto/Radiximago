@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "operacao",
   "nivel": 2,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "a copia comeca em hora fixa escolhida, ou logo que o computador ligar se a hora passou; ensaio com relogio simulado"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-30 12h",
+  "reservada_em": "2026-12-30T21:28:58+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-30T21:28:56+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: clara, com criterio"
+    },
+    {
+      "quando": "2026-12-30T21:28:58+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
