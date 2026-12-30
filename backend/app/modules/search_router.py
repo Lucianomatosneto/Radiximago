@@ -35,6 +35,7 @@ from app.core.rate_limit import (
 from app.modules.audit_logs import AuditLog
 from app.modules.auth import PERFIS_CURADORIA_ESCRITA, exigir_perfis, obter_usuario_atual
 from app.modules.planos import registrar_download, verificar_cota_download
+from app.modules.tentar_email import exigir_email
 from app.modules.users import User, perfil_texto
 from app.modules.orthanc_references import OrthancReference, OrigemImagem, contar_cortes
 from app.modules import orthanc_client
@@ -210,7 +211,8 @@ def enviar_por_email_lote(
         descricao = ficha.descricao_didatica or f"Imagem #{ficha.id} ({ficha.tipo_radiografia or 'radiografia'})"
         itens.append((descricao, conteudo, f"radix-imago-{ficha.id}.png"))
 
-    enviar_email_imagens_pesquisa_lote(usuario.email, usuario.nome, itens)
+    exigir_email(db, lambda: enviar_email_imagens_pesquisa_lote(usuario.email, usuario.nome, itens),
+                 f"{len(itens)} imagens para o próprio e-mail", usuario.id)
     return {"mensagem": f"{len(itens)} imagens enviadas para {usuario.email}."}
 
 
@@ -934,9 +936,9 @@ def enviar_por_email(
     if com_marcacao:
         conteudo = desenhar_marcacoes_na_imagem(conteudo, ficha.marcacoes)
     descricao = ficha.descricao_didatica or f"Imagem #{ficha.id} ({ficha.tipo_radiografia or 'radiografia'})"
-    enviar_email_imagem_pesquisa(
+    exigir_email(db, lambda: enviar_email_imagem_pesquisa(
         usuario.email, usuario.nome, descricao, conteudo, f"radix-imago-{ficha.id}.png",
-    )
+    ), "Imagem para o próprio e-mail", usuario.id, ficha.id)
     return {"mensagem": f"Imagem enviada para {usuario.email}."}
 
 

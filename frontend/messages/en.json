@@ -2051,6 +2051,7 @@
     "erroAprovarSolicitacao": "Couldn't approve the request.",
     "erroMotivoRejeicaoObrigatorio": "Enter the rejection reason.",
     "erroRejeitarSolicitacao": "Couldn't reject the request.",
+    "avisoNaoEnviado": "{nome}: the request was {decisao, select, aprovado {approved} other {rejected}}, but the notification e-mail could not be sent. Please let the person know another way.",
     "erroSalvarAlteracoes": "Couldn't save the changes.",
     "erroSenhaCurta": "The password must be at least 8 characters long.",
     "erroCriarUsuario": "Couldn't create the user.",

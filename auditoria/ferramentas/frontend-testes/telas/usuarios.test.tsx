@@ -262,6 +262,36 @@ describe('pedidos de acesso', () => {
     expect(screen.getByText('Solicitações de acesso pendentes (1)')).toBeTruthy()
   })
 
+  it('RDX-244: a decisao valeu e so o e-mail falhou: o pedido sai da lista e a tela avisa', async () => {
+    const usuario = userEvent.setup()
+    const novo = { id: 60, nome: 'Pessoa Delta', email: 'delta@exemplo.test', perfil: 'professor', instituicao: null, ativo: true, bloqueado: false }
+    await abrir(rotasPadrao({
+      'POST /users/access-requests/50/approve': { corpo: { ...novo, aviso_enviado: false } },
+      'POST /users/access-requests/51/reject': { corpo: { mensagem: 'ok', aviso_enviado: true } },
+    }))
+    await usuario.click(screen.getAllByRole('button', { name: 'Aprovar' })[0])
+    await usuario.click(screen.getByRole('button', { name: 'Aprovar solicitação' }))
+    const aviso = 'Pessoa Delta: o pedido foi aprovado, mas o e-mail de aviso não saiu. Avise a pessoa por outro meio.'
+    expect((await screen.findByText(aviso)).getAttribute('role')).toBe('status')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(nomesNaTabela()).toContain('Pessoa Delta')
+    // a decisao seguinte deu certo: o aviso da anterior nao fica
+    await usuario.click(screen.getAllByRole('button', { name: 'Rejeitar' })[0])
+    await usuario.type(screen.getByPlaceholderText('Explique por que o pedido está sendo rejeitado'), 'Fora do escopo.')
+    await usuario.click(screen.getByRole('button', { name: 'Rejeitar solicitação' }))
+    await waitFor(() => expect(screen.queryByText(aviso)).toBeNull())
+  })
+
+  it('RDX-244: rejeitar com o e-mail fora do ar avisa que a pessoa nao recebeu', async () => {
+    const usuario = userEvent.setup()
+    await abrir(rotasPadrao({ 'POST /users/access-requests/50/reject': { corpo: { mensagem: 'ok', aviso_enviado: false } } }))
+    await usuario.click(screen.getAllByRole('button', { name: 'Rejeitar' })[0])
+    await usuario.type(screen.getByPlaceholderText('Explique por que o pedido está sendo rejeitado'), 'Fora do escopo.')
+    await usuario.click(screen.getByRole('button', { name: 'Rejeitar solicitação' }))
+    expect(await screen.findByText(/o pedido foi rejeitado, mas o e-mail de aviso não saiu/)).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('rejeitar: recusa do servidor aparece na janela; Esc fecha sem enviar de novo', async () => {
     const usuario = userEvent.setup()
     const servidor = await abrir(rotasPadrao({ 'POST /users/access-requests/50/reject': { status: 400, corpo: {} } }))

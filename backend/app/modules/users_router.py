@@ -13,6 +13,7 @@ from app.core.security import gerar_hash_senha
 from app.core.politica_senha import problema_na_senha
 from app.core.limites import Email, Instituicao, InstituicaoLida, Nome, Senha, TextoCurto, TextoMedio
 from app.core.email import enviar_email_acesso_aprovado, enviar_email_acesso_rejeitado
+from app.modules.tentar_email import tentar_email
 from app.modules.users import User, UserRole, perfil_texto
 from app.modules.auth import exigir_perfis, obter_usuario_atual, PERFIS_ADMIN
 from app.modules.access_requests import AccessRequest, StatusSolicitacaoAcesso
@@ -91,6 +92,11 @@ class UsuarioResposta(BaseModel):
 
     class Config:
         from_attributes = True
+
+class UsuarioAprovadoResposta(UsuarioResposta):
+    # falso: a conta foi criada, mas o e-mail que avisa a pessoa nao saiu (RDX-244)
+    aviso_enviado: bool = True
+
 
 class UsuarioAtualizar(BaseModel):
     nome: Optional[Nome] = None
@@ -272,7 +278,7 @@ def listar_solicitacoes_acesso(
     return saida
 
 
-@router.post("/access-requests/{request_id}/approve", response_model=UsuarioResposta)
+@router.post("/access-requests/{request_id}/approve", response_model=UsuarioAprovadoResposta)
 def aprovar_solicitacao_acesso(
     request_id: int,
     dados: AprovarSolicitacao,
@@ -327,8 +333,12 @@ def aprovar_solicitacao_acesso(
     db.commit()
     db.refresh(novo)
 
-    enviar_email_acesso_aprovado(novo.email, novo.nome)
-    return novo
+    resposta = UsuarioAprovadoResposta.model_validate(novo)
+    # o endereco e o nome sao lidos antes: se o envio falhar, a sessao grava a falha
+    resposta.aviso_enviado = tentar_email(
+        db, lambda: enviar_email_acesso_aprovado(resposta.email, resposta.nome), "Aviso de acesso aprovado",
+        usuario_atual.id, "user", novo.id)
+    return resposta
 
 
 @router.post("/access-requests/{request_id}/reject")
@@ -357,8 +367,10 @@ def rejeitar_solicitacao_acesso(
     ))
     db.commit()
 
-    enviar_email_acesso_rejeitado(pedido.email, pedido.nome, dados.motivo)
-    return {"mensagem": "Solicitação rejeitada."}
+    aviso_enviado = tentar_email(
+        db, lambda: enviar_email_acesso_rejeitado(pedido.email, pedido.nome, dados.motivo), "Aviso de solicitação rejeitada",
+        usuario_atual.id, "access_request", pedido.id)
+    return {"mensagem": "Solicitação rejeitada.", "aviso_enviado": aviso_enviado}
 
 
 @router.get("/", response_model=list[UsuarioResposta])

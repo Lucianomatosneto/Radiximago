@@ -10,11 +10,15 @@ so dizia "tente mais tarde". Agora:
 import smtplib
 import uuid
 
-from app.modules import auth, integracoes_router
+import pytest
+
+from app.modules import auth, integracoes_router, orthanc_client, prancha_router, search_router, users_router
 from app.modules.access_requests import AccessRequest
 from app.modules.audit_logs import AuditLog
-from app.modules.users import UserRole
+from app.modules.tentar_email import NAO_ENVIADO
+from app.modules.users import User, UserRole
 from tests.conftest import cabecalho_auth, obter_token
+from tests.test_prancha import _png
 
 
 def _falhar(*_a, **_k):
@@ -86,3 +90,56 @@ def test_teste_do_smtp_mostra_a_etapa(client, criar_usuario, monkeypatch):
     assert r.json()["status"] == "erro" and r.json()["etapa"] == "login" and r.json()["erro"] == "senha_recusada"
     estudante = cabecalho_auth(obter_token(client, criar_usuario(perfil=UserRole.estudante).email))
     assert client.get("/integracoes/email", headers=estudante).status_code == 403
+
+
+# --- RDX-244: a decisao ou o envio com o e-mail fora do ar ---------------------------
+
+def _registro(db, usuario, o_que):
+    linhas = db.query(AuditLog).filter(AuditLog.acao == "falha_envio_email", AuditLog.usuario_id == usuario.id).all()
+    assert [linha.detalhes for linha in linhas] == [f"{o_que}: e-mail não enviado (SMTPAuthenticationError)."]
+
+
+@pytest.mark.parametrize("falha", [True, False])
+def test_aprovar_vale_mesmo_sem_o_aviso(client, db, criar_usuario, criar_solicitacao_acesso, monkeypatch, falha):
+    admin, pedido = criar_usuario(perfil=UserRole.administrador), criar_solicitacao_acesso()
+    monkeypatch.setattr(users_router, "enviar_email_acesso_aprovado", _falhar if falha else lambda *_: None)
+    cab = cabecalho_auth(obter_token(client, admin.email))
+    r = client.post(f"/users/access-requests/{pedido.id}/approve", headers=cab, json={"perfil_concedido": "estudante"})
+    assert r.status_code == 200, r.text
+    assert r.json()["email"] == pedido.email and r.json()["aviso_enviado"] is not falha
+    assert db.query(User).filter(User.email == pedido.email, User.ativo.is_(True)).count() == 1
+    if falha:
+        _registro(db, admin, "Aviso de acesso aprovado")
+    db.query(User).filter(User.email == pedido.email).delete()
+    db.commit()
+
+
+@pytest.mark.parametrize("falha", [True, False])
+def test_rejeitar_vale_mesmo_sem_o_aviso(client, db, criar_usuario, criar_solicitacao_acesso, monkeypatch, falha):
+    admin, pedido = criar_usuario(perfil=UserRole.administrador), criar_solicitacao_acesso()
+    monkeypatch.setattr(users_router, "enviar_email_acesso_rejeitado", _falhar if falha else lambda *_: None)
+    cab = cabecalho_auth(obter_token(client, admin.email))
+    r = client.post(f"/users/access-requests/{pedido.id}/reject", headers=cab, json={"motivo": "Fora do escopo."})
+    assert r.status_code == 200, r.text
+    assert r.json()["aviso_enviado"] is not falha
+    db.expire_all()
+    assert db.get(AccessRequest, pedido.id).status == "rejeitada"
+    if falha:
+        _registro(db, admin, "Aviso de solicitação rejeitada")
+
+
+@pytest.mark.parametrize("modulo, funcao, url, corpo, o_que", [
+    (search_router, "enviar_email_imagem_pesquisa", "/search/{id}/send-email", None, "Imagem para o próprio e-mail"),
+    (search_router, "enviar_email_imagens_pesquisa_lote", "/search/send-email-lote", "ids", "1 imagens para o próprio e-mail"),
+    (prancha_router, "enviar_email_prancha", "/prancha/email", "ids", "Prancha com 1 imagem(ns) para o próprio e-mail"),
+])
+def test_mandar_imagem_ou_prancha_sem_email_diz_que_nada_foi(client, db, criar_usuario, criar_ficha, monkeypatch, modulo, funcao, url, corpo, o_que):
+    usuario, ficha = criar_usuario(), criar_ficha()
+    monkeypatch.setattr(modulo, funcao, _falhar)
+    monkeypatch.setattr(orthanc_client, "obter_preview_instancia", lambda _i: _png())
+    monkeypatch.setattr(search_router, "_instancias_do_estudo_da_ficha", lambda _f: (None, ["1"]))
+    r = client.post(url.format(id=ficha.id), headers=cabecalho_auth(obter_token(client, usuario.email)),
+                    json={"curation_ids": [ficha.id]} if corpo else None)
+    assert (r.status_code, r.json()["detail"]) == (503, NAO_ENVIADO)
+    _registro(db, usuario, o_que)
+    assert db.query(AuditLog).filter(AuditLog.acao == "prancha_enviada_email", AuditLog.usuario_id == usuario.id).count() == 0
