@@ -1,0 +1,27 @@
+{
+  "id": "RDX-272",
+  "titulo": "Curadoria: restos da gravacao automatica e do giro (aviso na ficha errada, Desfazer da voz, giro rapido)",
+  "descricao": "Da revisao do PR 842: (1) no catch de gravarRascunho, sem resposta do servidor, o erro da ficha anterior aparece na nova; (2) 'Desfazer' da voz depois de um giro devolve as marcacoes na posicao antiga; (3) girar e trocar de imagem em menos de 0,6 s perde o giro sem aviso.",
+  "prioridade": "P2",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "cada item com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T14:46:24+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
