@@ -6,6 +6,6 @@ tokenizers==0.23.3
 onnxruntime==1.32.0
 av==18.1.1
 numpy==1.26.4
-fastapi==0.168.4
+fastapi==0.168.5
 uvicorn[standard]==0.58.0
 python-multipart==0.0.37
