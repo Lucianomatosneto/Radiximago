@@ -116,12 +116,10 @@ def test_aquecer_voz_so_curadoria_e_tolera_servico_fora(client, criar_usuario, m
     assert client.post("/voz/aquecer", headers=cabecalho_auth(t_cur)).json() == {"disponivel": False}
 
 
-def test_dicas_tem_as_palavras_faladas_e_nenhum_dente_em_algarismo():
-    """RDX-260: sem "radiografia" e "dente" na dica, elas saiam trocadas; e o numero de exemplo puxava o falado."""
-    import re
-
+def test_dicas_tem_as_palavras_faladas():
+    """RDX-260: sem "radiografia" e "dente" na dica, elas saiam trocadas ("Adiografia", "Dentino 36")."""
     from app.modules.voz_router import DICAS_ETAPA
     for etapa in ("tipo", "curto"):
-        assert "Radiografia periapical do dente" in DICAS_ETAPA[etapa]
+        assert "radiografia" in DICAS_ETAPA[etapa].lower()
+        assert "dente" in DICAS_ETAPA[etapa].lower()
         assert len(DICAS_ETAPA[etapa]) <= 800
-        assert not re.search(r"[Dd]entes? \d", DICAS_ETAPA[etapa])

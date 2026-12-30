@@ -226,7 +226,9 @@ export default function PainelVoz({
     // havia uma duvida com opcoes na tela (ex.: "cárie" -> esmalte? dentina?):
     // a fala pode ESCOLHER a opcao ("dentina", "dois") sem clicar
     const pendente = duvidasRef.current[duvidasRef.current.length - 1]
-    if (pendente?.sugestoes.length) {
+    // menos na duvida de dente: "36" ou "um" pode ser a idade ou outro item, e o dente entraria errado (RDX-260).
+    // Ali vale o botao, ou falar de novo "dente 36"
+    if (pendente?.sugestoes.length && pendente.sugestoes[0].campo !== 'dentes') {
       const escolha = escolherSugestaoPorVoz(texto, pendente.sugestoes.map((s) => s.rotulo))
       if (escolha !== null) {
         void aceitarSugestao(pendente, pendente.sugestoes[escolha])

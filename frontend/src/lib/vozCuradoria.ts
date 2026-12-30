@@ -794,11 +794,13 @@ export function interpretar(
   // "dentino 36", "gente 36": palavra parecida com "dente" antes de um numero de dente.
   // Vira duvida com o botao "Dente 36"; nunca preenche sozinha (RDX-260)
   const sugerirDentes = (trecho: Token[]): Sugestao[] => {
+    // "apaga o dentino 36": o botao acrescentaria justamente o que a pessoa quer tirar
+    if (tokens.some((t) => /^(apag|remov|tir|exclu|corrig|desfa)/.test(t.n))) return []
     for (let k = 0; k < trecho.length - 1; k++) {
       if (!trecho[k].n.startsWith('dent') && semelhanca(trecho[k].n, 'dente') < 0.6) continue
       const inicio = tokens.indexOf(trecho[k + 1])
-      const [novos] = lerDentes(inicio)
-      if (novos.length)
+      const [novos, depois] = lerDentes(inicio)
+      if (novos.length && !/^anos?$/.test(tokens[depois]?.n ?? ''))
         return [{
           rotulo: `${novos.length > 1 ? 'Dentes' : 'Dente'} ${novos.join(', ')}`,
           aplicar: (f) => ({ ...f, dentes: Array.from(new Set([...f.dentes, ...novos])).sort((a, b) => a - b) }),

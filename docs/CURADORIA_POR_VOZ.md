@@ -243,22 +243,37 @@ Cada fala curta vai ao Whisper com uma "dica": as palavras esperadas naquele ite
 `backend/app/modules/voz_router.py`). No teste da versão 218, "radiografia periapical do dente trinta e seis" saiu
 "Adiografia" e "Periapical. Dentino 36". A causa principal era a dica, que não tinha as palavras "radiografia" nem "dente".
 
-Medido com o modelo da instalação (small) e **voz sintética** (espeak-ng, três vozes), dica `curto`:
+Medido com o modelo da instalação (small) e **voz sintética** (espeak-ng, três vozes). Cada transcrição passou pelo
+interpretador do sistema (`interpretar()`), e o que conta é **o que a ficha receberia sozinha**, com o número falado em
+algarismos ou por extenso:
 
-| Dica | Frase do teste certa | Palavras certas em 17 outras frases | Dente errado em 24 falas de número |
-|---|---|---|---|
-| Antes | 0 de 6 | 41 de 90 | 1 |
-| Com "Radiografia periapical do dente 36" | 6 de 6 | 54 de 90 | não medido |
-| Com a frase sem número e "Dentes 36 e 37" | não medido | 54 de 90 | 3 |
-| Com dentes variados em algarismos | não medido | não medido | 8 |
-| **Em uso:** a frase sem número e os dentes por extenso | 5 de 6 | 52 de 90 | 0 |
+- **Frase do teste:** "radiografia periapical do dente trinta e seis", 3 falas; certa = tipo e dente certos.
+- **Tipo:** 27 falas que dizem o tipo do exame.
+- **Dente:** 30 falas variadas e mais 96 ("dente onze" a "dente quarenta e oito", os 32 permanentes).
+- **Ruído:** 9 trechos sem fala; conta se algo foi preenchido ou se a tela mudou de item.
 
-Na dica `tipo`: a frase do teste foi de 0 para 5 de 6, e as outras, de 31 para 46 de 90. A escolha troca dois pontos de
-acerto por não puxar o número do exemplo: dente errado preenchido é pior que uma dúvida.
+| Dica | Frase do teste | Tipo certo | Dente certo | Dente errado | Ruído virou algo |
+|---|---|---|---|---|---|
+| `curto`, antes | 0 de 3 | 16 de 27 | 3 de 126 | 1 de 126 | 0 de 9 |
+| `curto`, dentes por extenso ("Dente quarenta e oito") | 3 de 3 | 23 de 27 | 10 de 30 | **5 de 30** | 2 de 9 |
+| `curto`, só as palavras soltas "Radiografia", "Dente" e "Dentes" | 0 de 3 | 18 de 27 | 3 de 126 | 0 de 126 | 0 de 9 |
+| **`curto`, em uso** | 3 de 3 | 24 de 27 | 12 de 126 | 2 de 126 | 0 de 9 |
+| `tipo`, antes | 0 de 3 | 22 de 27 | 0 de 126 | 0 de 126 | 0 de 9 |
+| `tipo`, com "Radiografia periapical do dente" | 3 de 3 | 25 de 27 | 8 de 30 | 0 de 30 | **8 de 9** |
+| **`tipo`, em uso** | 1 de 3 | 23 de 27 | 12 de 126 | 0 de 126 | 0 de 9 |
 
-**Limites:** voz sintética erra muito mais que a de uma pessoa, sobretudo nos números, e os totais não valem como
-precisão do sistema; servem só para comparar as dicas entre si. Falta medir com vozes reais.
+As duas opções com mais acertos em 30 falas foram recusadas: uma preenchia dente errado, e a outra inventava "Oclusal"
+quando ninguém falava. Outras cinco variações foram medidas só nas falas variadas e não superaram as escolhidas. Na dica
+`tipo` anterior, uma das 96 falas de dente também virou "Interproximal"; na nova, nenhuma.
 
-Regras que acompanham: palavra parecida com "dente" antes de um número de dente vira dúvida com o botão "Dente 36";
-palavra parecida com "radiografia" é ignorada, em vez de sugerir tomografia. Nada parecido é preenchido sozinho.
-Ao despausar, o que foi dito durante a pausa é descartado.
+**Limites:** com voz sintética quase nenhum número de dente é reconhecido, com qualquer dica. Os totais não valem como
+precisão do sistema, e a diferença entre 1 e 2 dentes errados em 126 não permite dizer qual dica é mais segura nesse ponto.
+A dica `curto` ainda pode errar o dente: a pessoa precisa conferir a ficha. Falta medir com vozes reais.
+
+Regras que acompanham:
+
+- palavra parecida com "dente" antes de um número de dente vira dúvida com o botão "Dente 36"; nada é preenchido sozinho;
+- essa dúvida se responde pelo botão ou repetindo "dente 36". Falar só "36" ou "um" não a aceita: pode ser a idade;
+- o botão não aparece em frase de apagar ou corrigir, nem quando o número é de anos;
+- palavra parecida com "radiografia", quando é tudo o que sobrou da fala, é ignorada, em vez de sugerir tomografia;
+- ao despausar, o que foi dito durante a pausa é descartado.

@@ -75,12 +75,12 @@ def _prompt(db: Session) -> str:
 # devolver nada). Por isso o trecho curto leva como dica so as palavras
 # ESPERADAS naquele item - o reconhecimento fica bem mais certeiro.
 #
-# "Radiografia periapical do dente": sem essas palavras na dica, "radiografia" saia "adiografia" e "dente",
-# "dentino" (RDX-260). Os dentes de exemplo vao por extenso: em algarismos, o reconhecimento trocava as vezes
-# o numero falado pelo do exemplo. Medidas em docs/CURADORIA_POR_VOZ.md; medir de novo antes de mudar.
+# "Radiografia" e "dente": sem essas palavras na dica, saiam "adiografia" e "dentino" (RDX-260). A dica tambem
+# puxa a resposta: um dente so de exemplo ("Dente quarenta e oito") trocou numeros falados, e a frase inteira na
+# dica "tipo" inventou "Oclusal" em ruido. Medidas em docs/CURADORIA_POR_VOZ.md; medir de novo antes de mudar.
 DICAS_ETAPA = {
     "anonimizacao": "Ok. Anonimizada. Sim. Validada.",
-    "tipo": "Radiografia periapical do dente. Periapical. Panorâmica. Interproximal. Oclusal. Tomografia.",
+    "tipo": "Radiografia. Periapical. Panorâmica. Interproximal. Oclusal. Tomografia. Dente.",
     "idade": "Idade: 8 anos. 35 anos. Sessenta anos. De 30 a 40 anos.",
     "genero": "Masculino. Feminino.",
     "dentes": "Dente 11. Dentes 36 e 37. 46, 47 e 48. Trinta e seis.",
@@ -98,8 +98,8 @@ DICAS_ETAPA = {
     # antes de a fala anterior ser processada): palavras curtas de todos os itens
     "curto": (
         "Ok. Anonimizada. Radiografia periapical do dente. Periapical. Panorâmica. Interproximal. Oclusal. 35 anos. Masculino. Feminino. "
-        "Dentes onze e doze. Dente quarenta e oito. Ótima. Boa. Regular. Insatisfatória. Cárie. Dentina. Perda óssea horizontal. "
-        "Não. Sem erro técnico. Próximo."
+        "Dentes 36 e 37. Ótima. Boa. Regular. Insatisfatória. Cárie. Dentina. Perda óssea horizontal. "
+        "Não. Próximo. Sem erro técnico."
     ),
 }
 

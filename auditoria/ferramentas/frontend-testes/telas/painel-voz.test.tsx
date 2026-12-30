@@ -351,6 +351,26 @@ describe('duvidas: fala nao reconhecida espera a confirmacao do curador', () => 
     expect(screen.getByText('Cárie')).toBeTruthy() // entra em "Preenchido pela voz"
   })
 
+  it('duvida de dente: a fala seguinte nao aceita o botao (o "36" pode ser a idade); o clique aceita', async () => {
+    const usuario = userEvent.setup()
+    servidor({ corpo: { texto: 'dentino 36' } })
+    voz.respostas['dentino 36'] = { naoReconhecidos: [{ texto: 'dentino 36', sugestoes: [{ rotulo: 'Dente 36', aplicar: () => ({ dentes: [36] }), campo: 'dentes' as const }] }] }
+    const aplicar = vi.fn()
+    montarTela(<PainelVoz fichaId={1} form={FORM} onAplicar={aplicar} onSalvar={vi.fn()} />)
+    await screen.findByRole('button', { name: 'Curadoria por voz' })
+    const falar = async () => { altV(); await screen.findByText(/Gravando/); altV() }
+    await falar()
+    const botao = await screen.findByRole('button', { name: /Dente 36/ })
+    // a dublagem de escolherSugestaoPorVoz escolhe quando a fala e igual ao rotulo
+    servidor({ corpo: { texto: 'Dente 36' } })
+    const antes = voz.chamadas.length
+    await falar()
+    await waitFor(() => expect(voz.chamadas.length).toBeGreaterThan(antes)) // seguiu o caminho normal
+    expect(aplicar).not.toHaveBeenCalled()
+    await usuario.click(botao)
+    expect(aplicar).toHaveBeenLastCalledWith({ ...FORM, dentes: [36] })
+  })
+
   it('desmarcar "Lembrar" aceita sem ensinar; sugestao que nao ensina tambem nao manda nada', async () => {
     const usuario = userEvent.setup()
     const { s, aplicar } = await falarDuvida()
