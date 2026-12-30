@@ -1,9 +1,26 @@
-# Visualizador de imagens (OHIF) — recursos do Rádix
+# Visualizadores de imagem do Rádix
 
-O Rádix Imago usa o **OHIF Viewer v3.9** (motor gráfico cornerstone3D) para
-mostrar as imagens DICOM. Os ajustes próprios do Rádix ficam em
-`ohif/app-config.template.js`, que é carregado pelo OHIF. Nenhum desses ajustes
-muda o arquivo DICOM: eles só mudam a forma de ver a imagem na tela.
+## Qual visualizador abre hoje (conferido no código em 30/12/2026)
+
+| Onde | O que abre |
+|---|---|
+| Imagem única: Pesquisa, Minhas imagens, Compartilhadas comigo, tela da imagem aprovada, segunda opinião e radiografia na Curadoria | O **visualizador nativo** do Rádix (`VisualizadorNativo2D`, motor Cornerstone3D). Um botão troca para o OHIF, que fica de reserva |
+| Tomografia na Curadoria | A **Estação de trabalho**, embutida na tela |
+| Tomografia no visualizador em sequência (Pesquisa, Minhas imagens, Compartilhadas comigo) | O visualizador nativo, que passa os cortes; o botão "Estação de trabalho" abre a Estação |
+| Tomografia na tela da imagem aprovada e na segunda opinião | O visualizador nativo, sem botão da Estação |
+| Imagens enviadas ou recebidas (grade de envios) | Radiografia: o nativo. Tomografia: um aviso e um botão que abre o OHIF em outra aba |
+| Várias imagens lado a lado, no visualizador em sequência | O nativo, em grades de até 4 quadros com o exame DICOM disponível; nas maiores, o OHIF; imagem sem exame DICOM aparece como figura parada |
+| Tela "Imagens selecionadas" | O nativo na imagem em foco; as outras aparecem como figura parada |
+
+**Decisão em vigor:** o nativo está substituindo o OHIF. Não criar dependência nova do OHIF, nem removê-lo sem tarefa própria.
+
+As seções abaixo são o registro de cada mudança, com data. As anteriores a 15/12/2026 que dizem "o OHIF continua sendo o visualizador das radiografias" ou que a Estação abre sozinha por cima do visualizador descrevem aquela época: **vale a tabela acima**.
+
+## O OHIF, visualizador de reserva
+
+Os ajustes do Rádix no **OHIF Viewer v3.9** ficam em `ohif/app-config.template.js`,
+que é carregado por ele. Nenhum ajuste de visualização, no nativo ou no OHIF, muda o
+arquivo DICOM: só muda a forma de ver a imagem na tela.
 
 ## Mouse prático (todos os visualizadores, 23/11/2026)
 

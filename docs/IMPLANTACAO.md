@@ -1,5 +1,7 @@
 # Colocar o Radix Imago na internet (radiximago.com.br)
 
+> **Preparado, mas sem uso.** Hoje o site sai do computador do Luciano pelo túnel: ver [`TUNEL_CLOUDFLARE.md`](TUNEL_CLOUDFLARE.md). Este guia é para quando houver um servidor próprio.
+
 Guia passo a passo para quem não é da área de TI. Tempo estimado: 1 a 2 horas
 na primeira vez.
 
