@@ -22,5 +22,28 @@
       "Nao executado: suite inteira do vitest, OHIF real, aparelho de verdade, leitor de tela"
     ],
     "quando": "2026-12-30T14:24:07+00:00"
+  },
+  {
+    "pr": 840,
+    "sha": "b8db4ddc8e4d876678c7f803b820d3088ca866fa",
+    "autor": "Rodada Radix 2026-12-30 10h",
+    "revisor": "Agente revisor separado PR 840",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os 2 motivos anteriores foram resolvidos, mas em 320 e 390 px, com tomografia, a barra de cortes cobre 'Inverter cores'.",
+      "arquitetura": "lib/rolarNoPainel.ts pequena e usada pelos dois paineis; inert e createPortal sem dependencia nova.",
+      "seguranca": "So telas e testes, com dados sinteticos.",
+      "desempenho": "Sem consulta nova; tempo nao medido.",
+      "qualidade": "tsc sem erros; a grade no celular nao garantia altura minima para a imagem.",
+      "testes": "17 de 17 no navegador; os 3 novos falham na versao anterior; 86 do vitest. O teste da barra usava serie que nao abre, sem barra de cortes.",
+      "regressoes": "No celular o quadro encolheu e a barra de cortes, de altura fixa, subiu sobre as ferramentas. No computador, sem regressao vista."
+    },
+    "achados": [
+      "Reprovacao: barra de cortes sobre as ferramentas em 320 e 390 px",
+      "Menor: painel do parecer com 90 px em 320 x 568 e 159 px em 390 x 844",
+      "Menor: com imagem que nao abre em 320 px e fila aberta, a barra cobre metade de Ver no OHIF",
+      "Nao executado: suite inteira do vitest, OHIF real, aparelho de verdade, leitor de tela"
+    ],
+    "quando": "2026-12-30T14:40:49+00:00"
   }
 ]
