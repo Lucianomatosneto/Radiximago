@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "com a abertura lenta, nenhuma acao, tecla ou fala vale para a ficha anterior; se a abertura falha, imagem, numero e ficha voltam a ser da mesma imagem; cada caso com teste"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 849,
-  "evidencias": [],
+  "evidencias": [
+    "PR 849 integrado: 7 verificacoes verdes; revisao separada aprovada no sha 61a2ee9d; 14 casos falham sem a mudanca"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T17:49:40+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: pedida revisao separada"
+    },
+    {
+      "quando": "2026-12-30T18:29:51+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: Integrado, ainda nao publicado"
     }
   ]
 }
