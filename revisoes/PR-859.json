@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 859,
+    "sha": "575be7b03e66caf15c8849316188af77f210cd24",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 859)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-284 e o Enter do professor atendidos; no celular falha a troca de imagem.",
+      "arquitetura": "So classes de largura e a retirada de um componente repetido.",
+      "seguranca": "Nao muda acesso; mas favorecia validar a anonimizacao sem ver a imagem.",
+      "desempenho": "Um painel a menos.",
+      "qualidade": "Faltou tratar a posicao da pagina, que agora rola.",
+      "testes": "258 passam; os novos falham no codigo antigo; faltava a troca de imagem.",
+      "regressoes": "De 768 px para cima, medidas iguais; no celular, a imagem seguinte abria fora da tela."
+    },
+    "achados": [
+      "IMPEDE: no celular, a imagem seguinte abre fora da tela",
+      "Menor: Abrir marcacao no celular parece nao fazer nada",
+      "Menor: cartoes da oclusal com Qualidade em duas colunas",
+      "Menor: codigo do painel flutuante ficou sem uso"
+    ],
+    "quando": "2026-12-30T22:38:49+00:00"
+  }
+]
