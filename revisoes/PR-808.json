@@ -21,5 +21,29 @@
       "Não verificado: PowerShell 5.1, Docker Desktop e o notebook."
     ],
     "quando": "2026-12-29T23:53:38+00:00"
+  },
+  {
+    "pr": 808,
+    "sha": "f1fa36900265509ef3d3507ac127a86114300ee5",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 808)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Neste commit a homologação não ligou na prova com Docker de verdade (trabalho 162901708453); os passos seguintes foram pulados.",
+      "arquitetura": "git init, fetch e checkout substituem o clone e podem ser repetidos; identificadores fixos aproveitam o reconhecimento de arquivo repetido.",
+      "seguranca": "Reprova: no PowerShell 7.5 a função Compose deixa variáveis vazias no terminal, e a produção as usaria se atualizada na mesma janela. O git da produção ficou intacto nos casos testados.",
+      "desempenho": "Ligar de novo reenvia os 80 cortes para reconhecê-los; aceitável em exame pequeno. Tempo e memória não medidos.",
+      "qualidade": "A troca de variáveis depende de como cada versão trata valor nulo; apagar pode deixar um .env vazio que ligar aceita.",
+      "testes": "28 passaram no PowerShell 7.4.6; de 16 quebras, 15 pegas. O teste das variáveis não separa vazia de ausente e passa no 7.5.0 com o defeito. Envio interrompido: 48 quedas simuladas se completaram.",
+      "regressoes": "Nenhum arquivo em uso foi alterado; o risco para a produção é o das variáveis vazias."
+    },
+    "achados": [
+      "IMPEDE: variáveis vazias no terminal com PowerShell 7.5.",
+      "Menor: .env em branco depois de apagar que falha.",
+      "Menor: falta teste do git estragado.",
+      "Menor: queda entre o registro e o dono deixa um corte sem enviado por.",
+      "Não verificado: PowerShell 5.1, Docker Desktop, notebook."
+    ],
+    "quando": "2026-12-30T00:05:51+00:00"
   }
 ]
