@@ -2417,6 +2417,7 @@
     "entrarDeNovo": "Entrar de novo (abre outra aba), depois volte e aperte espaço.",
     "erroMuitos": "Muitos trechos seguidos. Aguarde um minuto.",
     "nadaOuvido": "Nenhuma fala foi detectada. Tente de novo, mais perto do microfone.",
+    "falaDeOutraImagem": "A imagem mudou antes de a fala ser entendida, e nada foi preenchido. Se ainda valer, fale de novo.",
     "nadaEntendido": "Nada foi reconhecido nesse trecho.",
     "ajudaTitulo": "Como falar",
     "ajuda1": "Dados: “ok” (anonimização), “pe/in/o/pan” (tipo), “idade 35”, “sexo m/f”, “dentes 36 e 37”, “qualidade boa”.",

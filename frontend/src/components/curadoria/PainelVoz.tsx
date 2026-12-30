@@ -332,13 +332,15 @@ export default function PainelVoz({
     }
   }
 
-  async function enviar(blob: Blob) {
+  async function enviar(blob: Blob, ficha: number) {
     setTranscrevendo(true)
     setErro('')
     try {
       const texto = await transcrever(blob, false)
-      if (texto) processarTexto(texto)
-      else if (texto === '') setErro(t('nadaOuvido'))
+      // a pessoa trocou de imagem enquanto falava ou transcrevia: a fala era da anterior (como na escuta continua)
+      if (texto && ficha !== fichaIdRef.current) setErro(t('falaDeOutraImagem'))
+      else if (texto) processarRef.current(texto)
+      else if (texto === '' && ficha === fichaIdRef.current) setErro(t('nadaOuvido'))
     } finally {
       setTranscrevendo(false)
     }
@@ -360,6 +362,8 @@ export default function PainelVoz({
   const transcreverRef = useRef(transcrever)
   transcreverRef.current = transcrever
 
+  const textoOutraImagemRef = useRef('')
+  textoOutraImagemRef.current = t('falaDeOutraImagem')
   const pendentesRef = useRef(0)
   const aoTrecho = useCallback((audio: Blob) => {
     const ficha = fichaIdRef.current
@@ -374,6 +378,7 @@ export default function PainelVoz({
         const t = await texto
         // imagem trocada enquanto transcrevia: a fala era da imagem anterior
         if (t && ficha === fichaIdRef.current) processarRef.current(t)
+        else if (t && ficha !== fichaIdRef.current) setErro(textoOutraImagemRef.current)
         else if (t === '' && ficha === fichaIdRef.current) setAvisoVazio(true)
       } finally {
         pendentesRef.current -= 1
@@ -466,13 +471,14 @@ export default function PainelVoz({
         audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
       })
       const tipo = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m)) ?? ''
+      const ficha = fichaIdRef.current
       const gravador = new MediaRecorder(fluxo, tipo ? { mimeType: tipo } : undefined)
       pedacosRef.current = []
       gravador.ondataavailable = (e) => e.data.size && pedacosRef.current.push(e.data)
       gravador.onstop = () => {
         fluxo.getTracks().forEach((faixa) => faixa.stop())
         const blob = new Blob(pedacosRef.current, { type: gravador.mimeType || 'audio/webm' })
-        if (blob.size > 0) void enviar(blob)
+        if (blob.size > 0) void enviar(blob, ficha)
       }
       gravador.start()
       gravadorRef.current = gravador

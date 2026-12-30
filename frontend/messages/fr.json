@@ -2417,6 +2417,7 @@
     "entrarDeNovo": "Reconnectez-vous (ouvre un autre onglet), puis revenez et appuyez sur espace.",
     "erroMuitos": "Trop de fragments d’affilée. Attendez une minute.",
     "nadaOuvido": "Aucune parole détectée. Réessayez, plus près du micro.",
+    "falaDeOutraImagem": "L’image a changé avant que vos paroles soient comprises : rien n’a été rempli. Si c’est toujours valable, répétez.",
     "nadaEntendido": "Rien n’a été reconnu dans ce fragment.",
     "ajudaTitulo": "Comment parler (commandes en portugais)",
     "ajuda1": "Données : “ok” (anonymisation), “pe/in/o/pan” (type), “idade 35”, “sexo m/f”, “dentes 36 e 37”, “qualidade boa”.",
