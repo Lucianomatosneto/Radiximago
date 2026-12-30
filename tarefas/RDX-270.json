@@ -1,0 +1,27 @@
+{
+  "id": "RDX-270",
+  "titulo": "Curadoria: tirar um termo dos Achados tira tambem o texto livre igual; miniaturas com botoes sobrepostos",
+  "descricao": "Teste da v219 com voz do Luciano (30/12); relatorio no Projeto: claude/auditoria/RELATORIO_teste_v219_2026-12-30.md.  (1) aplicarTermo grava o termo e o mesmo nome em achados_detalhe; o x do termo so tira o primeiro. (2) Em Minhas imagens, os botoes do rodape de uma miniatura invadem a vizinha. (3) Em 390 de largura, o nome no topo aparece cortado.",
+  "prioridade": "P3",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "cada item com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T14:11:09+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
