@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "publicacao",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "os quatro casos com ensaio"
@@ -15,8 +15,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 835,
-  "evidencias": [],
-  "proxima_acao": "registrar a revisao e integrar o PR 835",
+  "evidencias": [
+    "PR 835, sha d8133a79, 7 verificacoes verdes e 2a revisao aprovada"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-26T08:48:29+00:00",
@@ -57,6 +59,11 @@
       "quando": "2026-12-30T10:13:18+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_revisao: 2a revisao pedida"
+    },
+    {
+      "quando": "2026-12-30T10:52:16+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "concluida: integrado; muda scripts: a versao que levar pede o pode criar do Luciano, e reiniciar o radix-backup"
     }
   ]
 }
