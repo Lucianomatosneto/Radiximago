@@ -22,5 +22,28 @@
       "Publicacao: copiar os dados do Orthanc antes."
     ],
     "quando": "2026-12-30T03:31:44+00:00"
+  },
+  {
+    "pr": 815,
+    "sha": "440810250efc1244a36f95b8efbfd8d49c4d5446",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 815)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os tres achados foram atendidos; cada atualizacao aplicada, recusada ou adiada com motivo.",
+      "arquitetura": "voz.yml como os outros workflows; compose do tunel igual a base.",
+      "seguranca": "cloudflared na versao da base; workflow so leitura e sem segredos; lockfile conferido antes. Conteudo da imagem do Orthanc nao verificado.",
+      "desempenho": "Voz sem piora clara, sem controle.",
+      "qualidade": "Documento separa o provado do nao provado.",
+      "testes": "voz.yml verde neste commit, nos dois formatos; homologacao, playwright e seguranca verdes; pytest, Vitest e bancadas ainda rodando na consulta.",
+      "regressoes": "Codigo igual ao da revisao anterior. Anonimizacao nao comparada campo a campo entre os dois Orthanc; volta ao antigo nao ensaiada."
+    },
+    "achados": [
+      "Integrar so com as 7 verificacoes verdes neste commit.",
+      "Menor: voz.yml fora das 7 verificacoes.",
+      "Nao fechar o PR 698 como aplicado.",
+      "Publicacao: copiar os dados do Orthanc antes."
+    ],
+    "quando": "2026-12-30T03:43:44+00:00"
   }
 ]
