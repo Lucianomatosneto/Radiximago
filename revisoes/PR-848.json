@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 848,
+    "sha": "781a1361ed14f1cfadeb8b48f41db93caee2f0fb",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 848)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Em parte: a recusa que chega enquanto a proxima carrega some, o numero muda com o filtro e trocarModo() ficou sem teste.",
+      "arquitetura": "Reaproveita aindaNa, window.alert e AbortSignal.timeout.",
+      "seguranca": "So tela, textos e teste.",
+      "desempenho": "Sem pedido novo; o limite libera os botoes.",
+      "qualidade": "O numero e calculado na hora do erro, sobre lista que pode ter sido trocada.",
+      "testes": "92 de 92; com a base falham 5 dos 7 novos; desfazer trocarModo() nao faz nenhum falhar.",
+      "regressoes": "85 casos antigos passam; recusa sem sair continua na ficha."
+    },
+    "achados": [
+      "IMPEDE: trocarModo() sem teste",
+      "IMPEDE: recusa que chega enquanto a proxima abre some sem janela",
+      "IMPEDE: filtro trocado no meio muda o numero da imagem",
+      "Menor: limite de tempo do envio e do descarte sem teste",
+      "Menor: a frase nao diz que a aprovacao pode ter sido concluida",
+      "Ja existia: a resposta do descarte da 501 mexe na janela de motivo da 502"
+    ],
+    "quando": "2026-12-30T17:22:42+00:00"
+  }
+]
