@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "interface",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "ao rolar, a barra de ferramentas para embaixo da barra do topo nas tres telas, em computador, tablet e celular; teste em navegador de verdade"
@@ -22,6 +22,11 @@
       "quando": "2026-12-25T14:41:33+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T09:23:11+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "planejada: clara e com criterio"
     }
   ]
 }
