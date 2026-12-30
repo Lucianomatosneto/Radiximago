@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 834,
+    "sha": "b1497794ec734c91f06c7dc3854d4eee7178443c",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 834)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os quatro pontos atendidos: atrasar 2 h no meio da espera manteve 24 h; banco ilegivel avisa; ensaio vivo com marca de 3 h nao e dado como morto; nada sobra em /tmp.",
+      "arquitetura": "Mantem os dois scripts e o formato do resultado; a marca antiga continua aceita pela idade.",
+      "seguranca": "Nao muda acesso, senha nem dado exposto; o ensaio continua so lendo o banco do sistema.",
+      "desempenho": "Poucas leituras curtas por rodada; espera sem ficar ativa.",
+      "qualidade": "Em dash e BusyBox, as funcoes novas nao encerram o laco de copias nos casos de falha simulados.",
+      "testes": "33 passam; com os scripts da base, 8 falham; tres pontos sem prova propria nos achados.",
+      "regressoes": "Laco diario, nova tentativa, limite do ensaio e 4 partidas seguidas em processos isolados conferidos."
+    },
+    "achados": [
+      "Baixa: variantes busybox do teste do relogio passam tambem com a base",
+      "Baixa: corrido_da_rodada sem teste proprio",
+      "Baixa: teste de dois ensaios nao prova a mudanca, mas o comportamento foi conferido com dois ensaios reais",
+      "Baixa, anterior: com o computador suspenso a proxima copia pode atrasar",
+      "Baixa: so vale depois de reiniciar o radix-backup",
+      "Baixa: aprovado sem comparacao aparece como aprovado comum em Integracoes",
+      "Nao executado: imagem real postgres:16-alpine, Docker no Windows"
+    ],
+    "quando": "2026-12-30T09:58:08+00:00"
+  }
+]
