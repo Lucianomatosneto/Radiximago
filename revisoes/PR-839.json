@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 839,
+    "sha": "740666650e8b92c288299fdfa9adc3fd87a53f44",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 839)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Falha um ponto: no tema escuro, o asterisco de campo obrigatorio dos itens fora da vez fica em 3,2:1. O resto passa de 4,5:1, medido no navegador.",
+      "arquitetura": "Reutiliza tela-estacao e APAGADO; sem dependencia nova.",
+      "seguranca": "So estilo, um elemento de tela, testes e documentacao; dados sinteticos.",
+      "desempenho": "Troca opacity por filter em poucos blocos; por leitura, nao medido.",
+      "qualidade": "Codigo claro; comentarios antigos ainda diziam 'quase apagados' e a documentacao tinha duas frases inexatas.",
+      "testes": "8 de 8 no sha; sem a correcao os 4 novos falham; 92 testes direcionados passam. A medicao ignora o filtro que a correcao introduz.",
+      "regressoes": "Usos dos componentes conferidos; nenhuma quebra nova alem do achado 1."
+    },
+    "achados": [
+      "Asterisco obrigatorio em 3,2:1 no tema escuro quando o item nao e a vez",
+      "legivel.ts nao considera filter",
+      "Teste do parecer mede so o primeiro grupo",
+      "Documentacao diz que o item aceso sempre fica maior; na panoramica nao fica",
+      "Anterior ao PR: janela de sugerir marcacoes presa ao item",
+      "Anterior ao PR: OHIF 2,7:1 e Tentar de novo 4,0:1",
+      "Borda da modalidade discreta (1,3:1)"
+    ],
+    "quando": "2026-12-30T12:15:11+00:00"
+  }
+]
