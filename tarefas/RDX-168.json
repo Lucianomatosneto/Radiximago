@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "backup",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "os quatro pontos corrigidos com teste ou justificados"
@@ -14,9 +14,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 834,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "registrar a revisao e integrar o PR 834",
   "historico": [
     {
       "quando": "2026-12-27T11:23:02+00:00",
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T09:57:36+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_testes: PR 834 aberto"
+    },
+    {
+      "quando": "2026-12-30T09:57:38+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "em_revisao: revisao separada pedida"
     }
   ]
 }
