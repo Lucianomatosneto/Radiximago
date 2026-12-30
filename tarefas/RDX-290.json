@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "pedido confirmado fica como estava ao ser confirmado; teste nas duas rotas"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 864,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T23:57:19+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_testes: 3 testes falham sem a correcao"
+    },
+    {
+      "quando": "2026-12-30T23:57:22+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_revisao: mesmo PR da RDX-255"
     }
   ]
 }
