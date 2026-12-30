@@ -19,7 +19,7 @@ import MarcadorAchado from '../../components/curadoria/MarcadorAchado'
 import MarcadorTomografia from '../../components/curadoria/MarcadorTomografia'
 import PintorSegmentacao from '../../components/segmentacao/PintorSegmentacao'
 import AvisoTextoNaImagem from '../../components/curadoria/AvisoTextoNaImagem'
-import ControleOrientacao from '../../components/curadoria/ControleOrientacao'
+import ControleOrientacao, { type AcoesDoGiro } from '../../components/curadoria/ControleOrientacao'
 import { girarMarcacoes, type Giro } from '../../lib/orientacao'
 import ColunaFichaCuradoria from '../../components/curadoria/ColunaFichaCuradoria'
 import { FormularioFicha, FORM_VAZIO } from '../../components/curadoria/FichaCuradoriaForm'
@@ -230,6 +230,8 @@ export default function CuradoriaPage() {
   const abrindoRef = useRef(false)
   const filaDeGravacaoRef = useRef<Promise<unknown>>(Promise.resolve())
   const editavelRef = useRef(true) // em segunda opiniao, o servidor recusa edicao
+  const giroRef = useRef<AcoesDoGiro | null>(null)
+  const [giroDaImagem, setGiroDaImagem] = useState(0) // soma dos giros gravados, para o "Desfazer" da voz
   const perdidaRef = useRef('')
   perdidaRef.current = t('ficha.mudancaPerdida')
   const faltaGuardar = () => !!fichaAtivaRef.current && fichaSalvaRef.current && editavelRef.current && guardadoRef.current !== retrato(formRef.current)
@@ -256,12 +258,14 @@ export default function CuradoriaPage() {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, credentials: 'include', keepalive: true, body: corpo,
       }).then((r) => r.ok, () => false)
     }
-    const aoTentarSair = (e: BeforeUnloadEvent) => { if (faltaGuardar()) e.preventDefault() }
+    const aoTentarSair = (e: BeforeUnloadEvent) => { if (faltaGuardar() || giroRef.current?.pendente()) e.preventDefault() }
     window.addEventListener('beforeunload', aoTentarSair)
     window.addEventListener('pagehide', aoFechar)
     return () => {
       window.removeEventListener('beforeunload', aoTentarSair)
       window.removeEventListener('pagehide', aoFechar)
+      // o giro por gravar entra na fila antes da ficha, que assim vai com as marcacoes ja giradas
+      if (giroRef.current?.pendente()) void giroRef.current.gravar()
       // saiu por um link do proprio Radix: a pessoa ainda esta aqui para saber se nao deu certo
       if (faltaGuardar()) {
         void filaDeGravacaoRef.current.then(guardarAoSair).then((ok) => { if (!ok) window.alert(perdidaRef.current) })
@@ -719,6 +723,7 @@ export default function CuradoriaPage() {
     const girado = { ...formRef.current, marcacoes: girarMarcacoes(formRef.current.marcacoes, graus) }
     formRef.current = girado // na hora: a gravacao seguinte da fila ja leva a posicao nova
     setForm(girado)
+    setGiroDaImagem((g) => g + graus)
     setMarcadorPronto(false)
     setVersaoMarcador((v) => v + 1)
     if (!mostradoNaTela) {
@@ -1161,6 +1166,8 @@ export default function CuradoriaPage() {
     if (saindoRef.current) return false
     saindoRef.current = true
     try {
+      // sem giro pendente, nao espera nada: um Salvar clicado em seguida entraria na frente desta saida
+      if (giroRef.current?.pendente() && !(await gravarGiro())) return false
       await filaDeGravacaoRef.current
       if (!faltaGuardar()) return true
       const agora = retrato(formRef.current)
@@ -1181,6 +1188,22 @@ export default function CuradoriaPage() {
     return vez
   }
   const aindaNa = (curationId: number) => fichaAtivaRef.current?.curationId === curationId
+
+  /** grava ja o giro que ainda esperava a pausa entre cliques; se nao der, avisa e devolve false */
+  async function gravarGiro(): Promise<boolean> {
+    if (!giroRef.current?.pendente() || (await giroRef.current.gravar())) return true
+    setErroFormulario(t('orientacao.erro'))
+    return false
+  }
+
+  /** o giro pendente e a ficha, antes de um passo que sai da imagem */
+  async function guardarTudo(): Promise<boolean> {
+    // sem giro pendente, o pedido sai na hora: a ficha certa e a que esta aberta agora
+    if (!giroRef.current?.pendente()) return salvarRascunho({ silencioso: true })
+    const aberta = fichaAtivaRef.current
+    if (!(await gravarGiro()) || !aberta || !aindaNa(aberta.curationId)) return false
+    return salvarRascunho({ silencioso: true })
+  }
 
   // a ficha e escolhida na hora do pedido. O conteudo e o da tela quando chega a vez, porque um giro na frente da fila
   // muda as marcacoes; se a pessoa ja trocou de imagem, vale o que estava na tela no pedido
@@ -1240,6 +1263,10 @@ export default function CuradoriaPage() {
       return true
     } catch {
       // sem resposta legivel: servidor fora do ar ou erro interno (500)
+      if (!aindaNa(curationId)) {
+        window.alert(perdidaRef.current) // como acima: na ficha aberta agora, o erro pareceria ser dela
+        return false
+      }
       recusadoRef.current = { retrato: enviado, definitivo: false }
       setErroFormulario(`${t('ficha.erroSalvarRascunho')} ${t('ficha.erroSemResposta')}`)
       return false
@@ -1268,14 +1295,14 @@ export default function CuradoriaPage() {
   // clicar em nada extra entre um estudo e o proximo.
   async function aoClicarSalvar() {
     const aberta = fichaAtivaRef.current
-    const ok = await salvarRascunho({ silencioso: true })
+    const ok = await guardarTudo()
     if (ok && aberta && aindaNa(aberta.curationId)) void irParaProxima()
   }
 
   // etapa C: "Enviar ao curador" / "Guardar em Minhas imagens" (professor)
   async function concluirSugestao(acao: 'enviar-sugestao' | 'guardar-para-mim') {
     if (!fichaAtiva || !autenticado) return
-    const salvou = await salvarRascunho({ silencioso: true })
+    const salvou = await guardarTudo()
     if (!salvou) return
     setEnviandoSugestao(true)
     setErroFormulario('')
@@ -1302,7 +1329,7 @@ export default function CuradoriaPage() {
 
   async function aprovar() {
     if (!fichaAtiva || !autenticado || ehProfessorRef.current) return
-    const salvou = await salvarRascunho({ silencioso: true })
+    const salvou = await guardarTudo()
     if (!salvou) return
 
     setAprovando(true)
@@ -1347,6 +1374,10 @@ export default function CuradoriaPage() {
     setErroMotivo('')
     const caminho = modalMotivo === 'descartar' ? 'discard' : 'request-review'
     try {
+      if (!(await gravarGiro()) && modalMotivo === 'segunda_opiniao') {
+        setErroMotivo(t('orientacao.erro'))
+        return
+      }
       // quem da a segunda opiniao precisa ver a ficha como esta na tela
       if (modalMotivo === 'segunda_opiniao' && guardadoRef.current !== retrato(formRef.current)
         && !(await salvarRascunho({ silencioso: true }))) {
@@ -1718,6 +1749,7 @@ export default function CuradoriaPage() {
       semVoz={ehProfessor}
       fichaId={fichaAtiva.curationId}
       form={form}
+      giroDaImagem={giroDaImagem}
       onAplicar={aplicarVoz}
       onSalvar={() => salvarRascunho({ origemVoz: true })}
       etapaAtiva={etapaAtiva}
@@ -2060,6 +2092,7 @@ export default function CuradoriaPage() {
                       onGirarNaTela={girarNaTela}
                       onGirou={aoGirarImagem}
                       naFila={naFila}
+                      acoesRef={giroRef}
                       iframeOhifRef={ohifRef}
                     />
                   </div>
@@ -2217,6 +2250,7 @@ export default function CuradoriaPage() {
           semVoz={ehProfessor}
           fichaId={fichaAtiva.curationId}
           form={form}
+          giroDaImagem={giroDaImagem}
           onAplicar={aplicarVoz}
           onSalvar={() => salvarRascunho({ origemVoz: true })}
           macros={macros}

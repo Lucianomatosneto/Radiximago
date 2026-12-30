@@ -25,7 +25,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PainelVoz from '../../../../frontend/src/components/curadoria/PainelVoz'
 import type { FormularioFicha } from '../../../../frontend/src/components/curadoria/FichaCuradoriaForm'
 import type { ResultadoVoz } from '../../../../frontend/src/lib/vozCuradoria'
-import { montarTela, servidorFalso, type Rota } from './apoio/montar'
+import { comIdioma, montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 // ---------- interpretador simulado: frase de teste -> resposta fixa ----------
 const voz = vi.hoisted(() => ({
@@ -401,6 +401,26 @@ describe('duvidas: fala nao reconhecida espera a confirmacao do curador', () => 
     await waitFor(() => expect(screen.queryByText(/dentino 36/)).toBeNull())
     expect(screen.queryByText(/gente 46/)).toBeTruthy()
     expect(screen.queryByText(/fratura gente 36/)).toBeTruthy()
+  })
+
+  it('"Desfazer" depois de um giro devolve as marcacoes na posicao de agora (RDX-272)', async () => {
+    const usuario = userEvent.setup()
+    servidor()
+    voz.respostas['dente 36'] = { ficha: { ...FORM, dentes: [36] }, alteracoes: [{ campo: 'dentes' as const, descricao: 'Dentes: 36' }] }
+    const antes = { ...FORM, marcacoes: [{ id: 'a', tipo: 'oval', x: 0.1, y: 0.2, largura: 0.3, altura: 0.1 }] } as unknown as FormularioFicha
+    const girada = { ...antes, dentes: [36], marcacoes: [{ id: 'a', tipo: 'oval', x: 0.7, y: 0.1, largura: 0.1, altura: 0.3 }] } as unknown as FormularioFicha
+    const aplicar = vi.fn()
+    const painel = (form: FormularioFicha, giro: number) => <PainelVoz fichaId={1} form={form} giroDaImagem={giro} onAplicar={aplicar} onSalvar={vi.fn()} />
+    const { rerender } = montarTela(painel(antes, 270)) // ja tinha girado antes da fala
+    await screen.findByRole('button', { name: 'Curadoria por voz' })
+    altV(); await screen.findByText(/Gravando/); altV()
+    await waitFor(() => expect(aplicar).toHaveBeenCalledTimes(1))
+    rerender(comIdioma(painel(girada, 360)))
+    await usuario.click(await screen.findByRole('button', { name: /Desfazer/ }))
+    const volta = aplicar.mock.lastCall![0] as unknown as { dentes: number[]; marcacoes: { x: number; y: number; largura: number; altura: number }[] }
+    expect(volta.dentes).toEqual([])
+    const m = volta.marcacoes[0]
+    expect([m.x, m.y, m.largura, m.altura].map((v) => v.toFixed(2))).toEqual(['0.70', '0.10', '0.10', '0.30'])
   })
 
   it('desmarcar "Lembrar" aceita sem ensinar; sugestao que nao ensina tambem nao manda nada', async () => {

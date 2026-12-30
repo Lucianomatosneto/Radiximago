@@ -208,6 +208,9 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
   mão também é guardada sozinha, 2 segundos depois ou ao trocar de imagem. Enquanto falta, a tela diz "Mudança ainda não
   guardada". Esvaziar idade, sexo, qualidade ou dentição passa a apagar o valor no servidor. A ficha que nunca foi salva
   continua sendo solta ao sair.
+- **Giro e saída (RDX-272):** o giro espera 0,6 s para juntar os cliques. Sair da imagem, salvar ou aprovar antes disso grava
+  o giro na hora; se ele falhar, a pessoa fica na imagem e vê o motivo. "Desfazer" da voz depois de um giro devolve as
+  marcações já na posição nova. Uma gravação que cai sem resposta com outra ficha aberta avisa numa janela, e não na ficha errada.
 - **Humano no controle**: a voz só gera rascunho; aprovar continua manual; termos só viram oficiais com aprovação.
 - Teto de memória do container (1,6 GB) e descarregamento do modelo quando ocioso.
 
