@@ -27,5 +27,31 @@
       "Executado em worktrees próprias, já removidas, com os servidores de teste encerrados. Não verificado: microfone real, serviço de voz real, leitor de tela real, lista suspensa aberta durante o crescimento do item, corrida do achado 3 com servidor e banco verdadeiros, e a suíte completa. No GitHub, quando consultei, TypeScript, Python, pytest, playwright, segurança e duas partes da bancada tinham passado; as demais estavam em andamento."
     ],
     "quando": "2026-12-30T20:02:27+00:00"
+  },
+  {
+    "pr": 852,
+    "sha": "d79245fcdd80f9fb80ce63ac766023023c245c13",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 852)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "As 6 falhas da RDX-279 estão corrigidas, com teste. Repeti os cenários dos meus achados 1 a 7. Os achados 1, 3, 5 e 6 estão resolvidos. Os achados 2, 4 e 7 estão resolvidos no cenário que relatei, com sobras menores descritas abaixo.",
+      "arquitetura": "As correções são pequenas e ficam onde o problema nasce: o soltar pendente é guardado por imagem, o aviso de fala perdida tem estado próprio, e a fala atrasada leva consigo o item em que foi dita. A junção com o PR 851 não perdeu código de nenhum dos lados nos trechos que li de page.tsx e PainelVoz.tsx.",
+      "seguranca": "O PR não toca acesso, segredo nem envio externo. A parte de servidor que aparece no ramo veio do PR 851, já integrado, e não foi revista aqui.",
+      "desempenho": "Voltar a uma imagem recém-solta agora espera o servidor terminar de soltá-la. No pior caso são 30 s, que é o limite do próprio pedido, com a tela em 'Abrindo'. É o preço certo para não perder a ficha.",
+      "qualidade": "Código claro e comentado; 'Entendi' existe nos 4 idiomas.",
+      "testes": "Executei na ponta: vitest de curadoria, painel-voz, coluna-ficha, i18n e controle-orientacao-giro com 279 passando; interpretador com 340 OK; tsc sem erro. Há testes novos para os achados 1, 2, 3, 5, 6 e 7. Não executei o ensaio novo de estacao-real; conferi o mesmo comportamento com roteiro próprio no Chromium.",
+      "regressoes": "Setas depois de Desistir, na tela com servidor falso: desistir da imagem 2 de 3 abre a 3, sem pedir 'soltar' da 2; Anterior reabre a 2 vazia, e sair dela a solta; desistir na última volta à lista. Com 409, a seta pula a imagem e o aviso some ao abrir outra. Se o 'soltar' falha por rede, a imagem ainda reabre. No Chromium, comparei clique simples e duplo com redesign-ui atual, em itens apagados e acesos."
+    },
+    "achados": [
+      "Conferência dos anteriores. (1) Resolvido: o aviso continua depois da fala seguinte e da troca de imagem, até 'Entendi'. (2) Resolvido no cenário relatado: com Aprovar aceso, a fala entra e o destaque não anda. (3) Resolvido: a ordem agora é soltar a 501 e só depois reabrir a 301. (4) Resolvido: a pergunta mostra o destino e usa o item de quando a fala foi dita. (5) Resolvido: a caixa de busca e a lista de Achados ficam com o foco após um clique, e o Tab segue funcionando. (6) Resolvido. (7) Resolvido para item apagado, com 120 e 250 ms entre os cliques.",
+      "Sem bloqueio (1), gravidade média, NOVO, efeito da correção do achado 4. Falas ditas em sequência rápida e todas atrasadas recebem o mesmo destino. Reproduzido: com Idade aceso, '35', 'feminino' e '36' ditos em seguida, com o microfone fechado e reaberto; as três perguntas dizem 'A fala vai para: Idade'. Usar o '36' tende a trocar a idade, em vez de marcar o dente. A tela mostra o destino antes do clique, e dá para desfazer. Sugestão: quando havia outra fala na fila, perguntar o destino ou usar o item aceso no momento do clique.",
+      "Sem bloqueio (2), gravidade baixa, sobra do achado 2. Se o trecho de áudio for entregue já com o Aprovar aceso, a pergunta diz 'A fala vai para: Aprovar' e o clique em 'Usar esta fala' a apaga sem usar nem avisar. Reproduzido com a escuta simulada. Pelo código da escuta real, a janela é muito curta, porque a pausa descarta a fala em curso. Correção de uma linha: não guardar 'aprovar' como item da fala.",
+      "Sem bloqueio (3), gravidade baixa. Clique duplo num item já ACESO: o primeiro escolhe e passa adiante, e o segundo cai no item seguinte. No Chromium, 'Boa' duplo também preenche Origem, e 'Masculino' duplo, com 250 ms, marca o dente 16; as duas coisas já aconteciam em redesign-ui. É novo só quando o segundo clique cai numa seção apagada: em Origem duplo, com 250 ms, marcou também o erro técnico Distorção, que antes apenas acenderia. Sugestão: valer a mesma proteção de 400 ms depois que o destaque anda.",
+      "Sem bloqueio (4), gravidade baixa. O aviso de fala perdida é um só: não se acumula, mas também não conta. Com duas perdas de motivos diferentes, o segundo texto substitui o primeiro (reproduzido). Vale dizer quantas falas se perderam.",
+      "Por leitura, não reproduzido, e já existe em redesign-ui: uma fala que chega entre o Desistir concluído e a abertura da próxima imagem ainda passa por aplicarVoz e tenta gravar na ficha apagada. Pelo código do servidor ela não existe mais, então deve dar erro, e não recriar o rascunho. Cabe na RDX-281.",
+      "Executado em worktrees próprias, já removidas, com os servidores de teste encerrados. Não verificado: microfone e serviço de voz reais, leitor de tela, servidor e banco verdadeiros na corrida do soltar, e a suíte completa. No GitHub, quando consultei este sha, TypeScript, Python informativo, segurança, playwright e a parte ohif da bancada tinham passado; pytest, build com Vitest e as cinco partes da estação ainda rodavam, e a integração depende delas."
+    ],
+    "quando": "2026-12-30T20:15:02+00:00"
   }
 ]
