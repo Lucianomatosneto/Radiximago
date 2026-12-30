@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "coordenacao",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-002",
     "RDX-006"
@@ -40,6 +40,11 @@
       "quando": "2026-12-30T04:09:41+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_testes: sem codigo: conferida a evidencia"
+    },
+    {
+      "quando": "2026-12-30T04:09:44+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_revisao: sem codigo"
     }
   ]
 }
