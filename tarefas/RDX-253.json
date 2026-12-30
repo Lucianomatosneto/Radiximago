@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 2,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "as tres rotas tratam as duas grafias como a mesma conta; teste em cada uma; nenhuma conta existente fica sem entrar"
@@ -14,9 +14,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 828,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "registrar a revisao e integrar se aprovada",
   "historico": [
     {
       "quando": "2026-12-30T05:41:02+00:00",
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T06:56:17+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_testes: PR 828 aberto; suite completa do servidor rodando"
+    },
+    {
+      "quando": "2026-12-30T06:56:20+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "em_revisao: Revisao separada pedida"
     }
   ]
 }
