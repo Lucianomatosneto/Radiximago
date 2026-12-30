@@ -237,11 +237,20 @@ def test_versao_de_antes_sem_resposta_do_banco_nao_tenta_mudar_a_estrutura(ensai
     (ensaio.estado / "copia_falha").touch()
     r = ensaio.rodar("-Versao", "producao99", "-SemCopia")
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "nao e a versao mais nova" in r.stdout and ensaio.ramo == "producao99"
+    assert "a estrutura dele fica como esta" in r.stdout and ensaio.ramo == "producao99"
     assert not any("alembic upgrade" in c for c in ensaio.chamadas)
     # a mais nova conhece todos os pontos: segue mudando a estrutura
     assert ensaio.rodar("-SemCopia").returncode == 0
     assert any("alembic upgrade" in c for c in ensaio.chamadas)
+
+
+def test_versao_do_meio_sem_resposta_do_banco_para_antes_de_mudar(ensaio):
+    """Da 99 para a 100, com a 101 publicada: podia entrar sem a mudanca do banco de que precisa."""
+    ensaio.git("checkout", "-q", "producao99")
+    (ensaio.estado / "banco_fora").touch()
+    r = ensaio.rodar("-Versao", "producao100", "-SemCopia")
+    assert r.returncode == 1 and "nao sei se a producao100 precisa mudar" in r.stdout
+    assert ensaio.ramo == "producao99" and not ensaio.livro and not any("tunel" in c for c in ensaio.chamadas)
 
 
 def test_computador_que_desliga_no_meio_fica_no_livro(ensaio):

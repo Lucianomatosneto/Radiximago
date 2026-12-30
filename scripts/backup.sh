@@ -19,6 +19,7 @@ PASTA="${BACKUP_PASTA:-/backups}"
 RAIZ_ORTHANC="${BACKUP_RAIZ_ORTHANC:-/}"
 RETENCAO="${BACKUP_RETENCAO:-14}"
 RETENCAO_PUBLICACAO="${BACKUP_RETENCAO_PUBLICACAO:-10}" # copias do atualizar.ps1, feitas antes de cada publicacao
+PRAZO_PUBLICACAO_DIAS=13 # com a rodada diaria, saem antes de completar 14 dias
 INTERVALO="${BACKUP_INTERVALO_S:-86400}"            # entre uma rodada e outra
 ESPERA_BANCO="${BACKUP_ESPERA_BANCO_S:-300}"        # quanto esperar o banco ligar
 NOVA_TENTATIVA="${BACKUP_NOVA_TENTATIVA_S:-900}"    # entre tentativas depois de falhar
@@ -96,6 +97,8 @@ copiar_banco() {
     # diarias, e os dias seguintes, a copia de antes da publicacao
     manter_recentes "$PASTA/postgres" '*.dump' "$RETENCAO" '-antes-da-'
     manter_recentes "$PASTA/postgres" '*-antes-da-*.dump' "$RETENCAO_PUBLICACAO"
+    # a Politica de Privacidade promete que dado apagado some das copias em ate 14 dias
+    find "$PASTA/postgres" -name '*-antes-da-*.dump' -mmin "+$((PRAZO_PUBLICACAO_DIAS * 1440))" -delete 2>/dev/null || true
     return 0
   fi
   rm -f "$provisorio"

@@ -156,6 +156,20 @@ def test_copias_de_antes_de_publicar_tem_conta_propria(tmp_path):
     assert len(novas) == 2 and diarias[2] in novas  # a de hoje e a mais nova das antigas
 
 
+@pytest.mark.parametrize("dias, fica", [(12.5, True), (13.5, False), (60, False)])
+def test_copia_de_antes_de_publicar_respeita_o_prazo_da_politica(tmp_path, dias, fica):
+    """A Politica de Privacidade promete que dado apagado some das copias em ate 14 dias."""
+    ensaio = Ensaio(tmp_path)
+    copia = ensaio.backups / "postgres" / "radix-imago-20261201-000000-antes-da-producao200.dump"
+    copia.parent.mkdir(parents=True)
+    copia.write_text("copia boa")
+    os.utime(copia, (time.time() - dias * 86400,) * 2)
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+    assert copia.exists() is fica
+
+
 def test_banco_parado_por_muito_tempo_nao_impede_as_imagens(tmp_path):
     with Ensaio(tmp_path, BACKUP_INTERVALO_S="4") as ensaio:
         assert ensaio.esperar(lambda: len(ensaio.copias("orthanc", "*.tar.gz")) >= 2, 25), ensaio.texto()

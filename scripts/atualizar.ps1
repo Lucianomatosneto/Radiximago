@@ -98,9 +98,14 @@ if ($LASTEXITCODE -ne 0 -or $ponto -notmatch "^\w+$") {
     if (-not $SemCopia) { Parar "Nao consegui falar com o banco, entao parei.", $nadaMudou, "Confira se o Docker esta aberto e rode de novo. Se repetir, mande um print desta tela." }
     $ponto = ""
 }
-# Sem resposta do banco (-SemCopia), so a versao mais nova pode mudar a estrutura: uma de
-# antes pode nao conhecer o ponto em que ele esta, e a mudanca falharia no meio (RDX-165).
+# Sem resposta do banco (-SemCopia), so da para decidir nas pontas (RDX-165): a versao mais nova
+# conhece todos os pontos e pode mudar a estrutura; voltar nao precisa mudar nada, porque as
+# mudancas so acrescentam. No meio, a mudanca podia falhar com o site ja trocado, ou faltar.
 $conhece = $aMaior
+if (-not $ponto -and -not $aMaior) {
+    $voltando = $atual -match "^producao\d+$" -and [int]($maisNova -replace "producao", "") -le [int]($atual -replace "producao", "")
+    if (-not $voltando) { Parar "Sem resposta do banco, nao sei se a $maisNova precisa mudar a estrutura dele, entao parei.", $nadaMudou, "Sem o banco, so da para ir para a versao mais nova ou voltar para uma de antes da $atual." }
+}
 $falta = $true
 function ProcurarNasMigracoes([string]$Campo) {
     # o git responde 0 (achou), 1 (nao achou) ou outro numero (nao conseguiu procurar)
@@ -124,7 +129,7 @@ if (-not $aMaior) {
     Write-Host "Ha versao mais nova. Para ficar nesta, nao rode depois o atualizar.ps1 sem -Versao." -ForegroundColor Yellow
 }
 if (-not $ponto -and $conhece) { Write-Host "Muda a estrutura do banco: nao consegui conferir" -ForegroundColor Yellow }
-elseif (-not $ponto) { Write-Host "Muda a estrutura do banco: nao. Nao consegui conferir em que ponto ele esta, e esta nao e a versao mais nova" -ForegroundColor Yellow }
+elseif (-not $ponto) { Write-Host "O banco nao respondeu: a estrutura dele fica como esta (voltar de versao nao precisa muda-la)" -ForegroundColor Yellow }
 elseif (-not $conhece) { Write-Host "Muda a estrutura do banco: nao. O banco ja tem mudancas mais novas que esta versao, e fica como esta." }
 elseif ($falta) { Write-Host "Muda a estrutura do banco: sim" }
 else { Write-Host "Muda a estrutura do banco: nao" }
@@ -148,7 +153,7 @@ foreach ($site in $Sites) {
 }
 
 # 6. Copia o banco ANTES de mexer. Fica na pasta das copias diarias, mas com conta
-#    propria: ficam as 10 ultimas feitas antes de publicar (backup.sh). So conta se o arquivo abre (pg_restore --list).
+#    propria: ficam as 10 ultimas feitas antes de publicar, por ate 14 dias (backup.sh). So conta se o arquivo abre (pg_restore --list).
 $copia = "radix-imago-$(Get-Date -Format yyyyMMdd-HHmmss)-antes-da-$maisNova.dump"
 Write-Host ""
 Write-Host "Copiando o banco..." -ForegroundColor Cyan

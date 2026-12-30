@@ -64,7 +64,7 @@ O Radix Imago é uma plataforma **acadêmica** de ensino e pesquisa com radiogra
 | Vocabulário, macros, frases de voz | `termos_vocabulario`, `sinonimos_termo`, `macros_curadoria`, `frases_aprendidas_voz` | N1 | permanente |
 | Áudio da curadoria por voz | **não é gravado**: vai à memória do serviço de voz, vira texto e é descartado | N1 | não é retido |
 | Registros de auditoria (inclui endereço de rede de quem agiu) | `audit_logs` (ver `docs/REGISTROS.md`) | N2 | **5 anos**, apagados automaticamente; protegidos contra alteração (lacre) |
-| Cópias de segurança | `./backups` no servidor (Postgres e Orthanc), diárias, 14 mais recentes, e do banco também as 10 últimas feitas antes de publicar | igual à origem (até N3) | 14 dias; **sem criptografia e sem cópia fora do servidor** (pendente) |
+| Cópias de segurança | `./backups` no servidor (Postgres e Orthanc), diárias, 14 mais recentes, e do banco também as 10 últimas feitas antes de publicar, por até 14 dias | igual à origem (até N3) | 14 dias; **sem criptografia e sem cópia fora do servidor** (pendente) |
 
 ### 2.1 Recorte da moldura branca e giro (20/10/2026)
 
