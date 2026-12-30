@@ -47,8 +47,8 @@ const LIMITE_TRANSCREVER_MS = 90_000
 /** fala entendida depois disto, com o microfone ja reaberto, pergunta antes de entrar */
 const FALA_ATRASADA_MS = 10_000
 
-/** `atrasada`: fala de antes de o microfone ser fechado, entendida so depois de ele reabrir */
-type Duvida = NaoReconhecido & { id: number; lembrar: boolean; atrasada?: boolean }
+/** `atrasada`: fala de antes de o microfone ser fechado, entendida so depois de ele reabrir; `etapa`: o item aceso quando ela foi dita */
+type Duvida = NaoReconhecido & { id: number; lembrar: boolean; atrasada?: boolean; etapa?: EtapaFicha }
 type Preenchido = Alteracao & { id: number }
 
 function ensinavel(s: Sugestao): boolean {
@@ -116,6 +116,8 @@ export default function PainelVoz({
   const [segundos, setSegundos] = useState(0)
   const [transcrevendo, setTranscrevendo] = useState(false)
   const [erro, setErro] = useState('')
+  // uma fala NAO foi usada: fica na tela ate a pessoa ler e fechar (a fala seguinte apagava o aviso, RDX-279)
+  const [perdida, setPerdida] = useState('')
   // login expirou: aviso com link para entrar de novo em outra aba
   const [sessaoExpirada, setSessaoExpirada] = useState(false)
   const [aviso, setAviso] = useState('')
@@ -230,13 +232,14 @@ export default function PainelVoz({
     onEtapa?.(etapa)
   }
 
-  function processarTexto(texto: string) {
+  /** `etapaDaFala`: fala atrasada, usada por um clique: vale o item de quando foi dita, e o destaque nao anda */
+  function processarTexto(texto: string, etapaDaFala?: EtapaFicha) {
     setUltimoTexto(texto)
     setErro('') // um erro de antes escondia o que esta fala preencheu
     setAviso('')
     setAvisoVazio(false)
     const o = opcoesRef.current
-    const etapa = etapaRef.current
+    const etapa = etapaDaFala ?? etapaRef.current
     // no passo "Aprovar" o microfone esta fechado: sobra de fala e ignorada
     if (etapa === 'aprovar') return
     // havia uma duvida com opcoes na tela (ex.: "cárie" -> esmalte? dentina?):
@@ -244,7 +247,7 @@ export default function PainelVoz({
     const pendente = duvidasRef.current[duvidasRef.current.length - 1]
     // menos na duvida de dente: "36" ou "um" pode ser a idade ou outro item, e o dente entraria errado (RDX-260).
     // Ali vale o botao, ou falar de novo "dente 36"
-    if (pendente?.sugestoes.length && pendente.sugestoes[0].campo !== 'dentes') {
+    if (!etapaDaFala && pendente?.sugestoes.length && pendente.sugestoes[0].campo !== 'dentes') {
       const escolha = escolherSugestaoPorVoz(texto, pendente.sugestoes.map((s) => s.rotulo))
       if (escolha !== null) {
         void aceitarSugestao(pendente, pendente.sugestoes[escolha])
@@ -288,12 +291,12 @@ export default function PainelVoz({
       if (c === 'desfazer') desfazer()
       if (c === 'nada_a_registrar') onNadaRegistrar?.(etapa ? SECAO_DA_ETAPA[etapa] : undefined)
       if ((c === 'proxima_secao' || c === 'secao_anterior') && onEtapa && etapa) {
-        irPara(etapaVizinha(etapa, c === 'proxima_secao' ? 1 : -1))
+        irPara(etapaVizinha(etapaRef.current ?? etapa, c === 'proxima_secao' ? 1 : -1))
         navegou = true
       }
     }
     // escuta continua: item resolvido -> o holofote passa ao proximo sozinho
-    if (continuo && !navegou && etapa && onEtapa && etapa !== ETAPAS_FICHA[ETAPAS_FICHA.length - 1] && itemResolvidoPelaFala(etapa, r)) {
+    if (continuo && !etapaDaFala && !navegou && etapa && onEtapa && etapa !== ETAPAS_FICHA[ETAPAS_FICHA.length - 1] && itemResolvidoPelaFala(etapa, r)) {
       irPara(etapaVizinha(etapa, 1))
     }
     // mostra O QUE foi ouvido quando nada foi entendido (ajuda a perceber
@@ -327,7 +330,7 @@ export default function PainelVoz({
         } catch {
           // sem corpo legivel
         }
-        setErro(r.status === 429 ? t('erroMuitos') : detalhe)
+        setPerdida(r.status === 429 ? t('erroMuitos') : detalhe)
         return null
       }
       setSessaoExpirada(false)
@@ -335,7 +338,7 @@ export default function PainelVoz({
       // '' = o reconhecimento nao achou palavras; null = erro
       return (j.texto ?? '').trim()
     } catch (causa) {
-      setErro(t((causa as Error)?.name === 'TimeoutError' ? 'demorouDemais' : 'erroTranscrever'))
+      setPerdida(t((causa as Error)?.name === 'TimeoutError' ? 'demorouDemais' : 'erroTranscrever'))
       return null
     }
   }
@@ -348,7 +351,7 @@ export default function PainelVoz({
     try {
       const texto = await transcrever(blob, false)
       // a pessoa trocou de imagem enquanto falava ou transcrevia: a fala era da anterior (como na escuta continua)
-      if (texto && ficha !== fichaIdRef.current) setErro(t('falaDeOutraImagem'))
+      if (texto && ficha !== fichaIdRef.current) setPerdida(t('falaDeOutraImagem'))
       else if (texto) processarRef.current(texto)
       else if (texto === '' && ficha === fichaIdRef.current) setErro(t('nadaOuvido'))
     } finally {
@@ -381,18 +384,19 @@ export default function PainelVoz({
     const ficha = fichaIdRef.current
     const abertura = aberturasRef.current
     const falada = Date.now()
+    const etapa = etapaRef.current
     setNaFila((n) => n + 1)
     filaRef.current = filaRef.current.then(async () => {
       try {
         // a pessoa ja esta em outra imagem: nem ocupa o servico de voz
-        if (ficha !== fichaIdRef.current) return setErro(textoOutraImagemRef.current)
+        if (ficha !== fichaIdRef.current) return setPerdida(textoOutraImagemRef.current)
         esperaDesdeRef.current = Date.now()
         // dica para o Whisper: o item em destaque, certo porque as falas anteriores ja foram aplicadas
         const t = await transcreverRef.current(audio, true, etapaRef.current)
         // imagem trocada enquanto transcrevia: a fala era da imagem anterior
-        if (t && ficha !== fichaIdRef.current) setErro(textoOutraImagemRef.current)
+        if (t && ficha !== fichaIdRef.current) setPerdida(textoOutraImagemRef.current)
         else if (t && abertura !== aberturasRef.current && Date.now() - falada > FALA_ATRASADA_MS) {
-          const nova: Duvida = { texto: t, sugestoes: [], id: ++contadorRef.current, lembrar: false, atrasada: true }
+          const nova: Duvida = { texto: t, sugestoes: [], id: ++contadorRef.current, lembrar: false, atrasada: true, etapa }
           duvidasRef.current = [...duvidasRef.current, nova]
           setDuvidas((d) => [...d, nova])
         } else if (t) processarRef.current(t)
@@ -414,6 +418,7 @@ export default function PainelVoz({
   const ligarEscuta = useCallback(async () => {
     if (escutaRef.current?.ativa) return
     setErro('')
+    setPerdida('')
     // pede ao servico de voz que carregue o modelo JA (a 1a fala nao espera)
     fetch(`${API}/voz/aquecer`, { method: 'POST', credentials: 'include' }).catch(() => {})
     const escuta = new EscutaContinua({ onTrecho: aoTrecho, onFalando: setFalando })
@@ -480,6 +485,7 @@ export default function PainelVoz({
 
   async function iniciar() {
     setErro('')
+    setPerdida('')
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setErro(t('semSuporte'))
       return
@@ -587,7 +593,7 @@ export default function PainelVoz({
   function usarFalaAtrasada(item: Duvida) {
     duvidasRef.current = duvidasRef.current.filter((x) => x.id !== item.id)
     setDuvidas(duvidasRef.current)
-    processarTexto(item.texto)
+    processarTexto(item.texto, item.etapa)
   }
 
   // espera da transcricao, em segundos
@@ -633,6 +639,13 @@ export default function PainelVoz({
     </button>
   )
 
+  const avisoPerdida = perdida && (
+    <p className="flex max-w-80 items-start gap-2 text-[11px] leading-snug text-red-300" role="alert">
+      <span>{perdida}</span>
+      <button type="button" onClick={() => setPerdida('')} className="shrink-0 font-semibold underline hover:text-red-200">{t('entendi')}</button>
+    </p>
+  )
+
   const barra = (
     <div className="flex items-center gap-2 px-2 py-1.5">
       {botaoMicrofone(false)}
@@ -652,6 +665,7 @@ export default function PainelVoz({
 
           </p>
         )}
+        {avisoPerdida}
         {sessaoExpirada && (
           <p className="text-[11px] leading-snug text-amber-300" role="alert">
             {t('sessaoExpirada')}{' '}
@@ -698,7 +712,7 @@ export default function PainelVoz({
             </p>
             {n.atrasada && (
               <div className="mt-1 text-[11px] text-slate-300">
-                <p>{t('falaAtrasada')}</p>
+                <p>{t('falaAtrasada')}{n.etapa && ` ${t('destino')} ${tEtapas(n.etapa)}.`}</p>
                 <button type="button" onClick={() => usarFalaAtrasada(n)} className="mt-1 rounded border border-brand-300 bg-brand/15 px-1.5 py-0.5 font-semibold text-brand-texto hover:bg-brand-hover/20">
                   {t('usarFala')}
                 </button>
@@ -836,6 +850,7 @@ export default function PainelVoz({
           </span>
         )}
         {aoLado && <div className="flex flex-wrap items-center gap-2 whitespace-nowrap">{aoLado}</div>}
+        {avisoPerdida}
         {status}
         {duvidas.length > 0 && (
           <div className="absolute left-0 top-full z-40 mt-2 w-[min(28rem,90vw)] overflow-hidden rounded-xl border border-orange-300/50 bg-base-surface shadow-2xl">

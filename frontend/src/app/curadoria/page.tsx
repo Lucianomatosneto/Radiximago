@@ -190,7 +190,8 @@ export default function CuradoriaPage() {
   const [aguardandoRecorte, setAguardandoRecorte] = useState(0)
   const filaRef = useRef<ImagemPendente[]>([])
   const ordemInicialRef = useRef<ImagemPendente[]>([])
-  const concluidasRef = useRef(new Set<number>()) // imagens concluidas nesta visita
+  const concluidasRef = useRef(new Set<number>()) // concluidas nesta visita, ou recusadas pelo servidor: as setas pulam
+  const soltandoRef = useRef(new Map<number, Promise<void>>()) // fichas nunca salvas sendo devolvidas a fila, por imagem
 
   const [carregandoFila, setCarregandoFila] = useState(false)
   const [erroFila, setErroFila] = useState('')
@@ -958,12 +959,12 @@ export default function CuradoriaPage() {
     }
     const ficha = await resposta.json()
     if (!(await anteriorGuardada())) {
-      if (!ficha.salvo_em && !aindaNa(ficha.id)) await soltarFicha(ficha.id) // a que ia abrir volta para a fila; repetir so depois disso
+      if (!ficha.salvo_em && !aindaNa(ficha.id)) await soltarFicha(ficha.id, orthancReferenceId) // a que ia abrir volta para a fila; repetir so depois disso
       return false
     }
     // sai sem ter salvo: solta a anterior, para ela voltar a fila. So agora, porque a abertura podia falhar
     const anterior = fichaAtivaRef.current
-    if (anterior && anterior.curationId !== ficha.id && !fichaSalvaRef.current) void soltarFicha(anterior.curationId)
+    if (anterior && anterior.curationId !== ficha.id && !fichaSalvaRef.current) void soltarFicha(anterior.curationId, anterior.orthancReferenceId)
     aoTrocar?.()
     setErroFormulario('') // o aviso era da ficha que saiu
     fecharJanelasDaFicha()
@@ -1032,7 +1033,12 @@ export default function CuradoriaPage() {
   // salva (salvo_em vazio); ja salvas sao mantidas. Best-effort: se a rede
   // falhar, o comportamento volta a ser o de antes (a ficha vazia fica, e e
   // reaproveitada quando o curador abre a imagem de novo) - sem regressao.
-  async function soltarFicha(curationId: number) {
+  function soltarFicha(curationId: number, imagem: number) {
+    const pedido = pedirParaSoltar(curationId)
+    soltandoRef.current.set(imagem, pedido)
+    return pedido
+  }
+  async function pedirParaSoltar(curationId: number) {
     try {
       await fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${curationId}/soltar`, {
         method: 'POST',
@@ -1074,6 +1080,8 @@ export default function CuradoriaPage() {
       // mostrava a imagem nova enquanto Descartar e Aprovar ainda valiam para a anterior.
       const viewer = pedirViewerUrl(imagem.orthanc_reference_id)
 
+      // voltou para uma que acabou de ser solta: o servidor apagaria a ficha depois de ela reabrir (RDX-279)
+      await soltandoRef.current.get(imagem.orthanc_reference_id)
       const respostaCriacao = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/curation/${imagem.orthanc_reference_id}`,
         {
@@ -1090,6 +1098,8 @@ export default function CuradoriaPage() {
         return
       }
       if (!respostaCriacao.ok) {
+        // reservada por outra pessoa ou ja concluida: as setas passam a pular (a miniatura continua clicavel)
+        if (respostaCriacao.status === 409) concluidasRef.current.add(imagem.orthanc_reference_id)
         setErroAbrir(await extrairErro(respostaCriacao, t('ficha.erroAbrirImagem')))
         return
       }
@@ -1164,7 +1174,7 @@ export default function CuradoriaPage() {
     // item 5: saiu da imagem sem salvar -> solta a ficha (volta para a fila)
     const atual = fichaAtivaRef.current
     if (atual && !fichaSalvaRef.current) {
-      void soltarFicha(atual.curationId)
+      void soltarFicha(atual.curationId, atual.orthancReferenceId)
     }
     fichaAtivaRef.current = null
     concluidaRef.current = false

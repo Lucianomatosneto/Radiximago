@@ -2448,7 +2448,8 @@
     "transcricaoLenta": "Está demorando mais que o normal.",
     "demorouDemais": "O serviço de voz demorou demais, e essa fala não foi usada. Fale de novo.",
     "falaAtrasada": "Você disse isto antes de fechar o microfone. Ainda vale?",
-    "usarFala": "Usar esta fala"
+    "usarFala": "Usar esta fala",
+    "entendi": "Entendi"
   },
   "Macros": {
     "tituloPrefixo": "Macros da",

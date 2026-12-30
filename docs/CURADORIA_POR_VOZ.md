@@ -152,7 +152,9 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
   segundos, diz quantas falas faltam e avisa a partir de 15 s; aos 90 s
   desiste daquela fala e diz que ela não foi usada. Fala de antes de o
   microfone ser fechado, entendida mais de 10 s depois e com ele já reaberto,
-  vira pergunta ("Usar esta fala") em vez de entrar sozinha. O holofote é atualizado na hora, então a fala seguinte já
+  vira pergunta ("Usar esta fala") em vez de entrar sozinha. Ela
+  vale para o item que estava aceso quando foi dita. O aviso de fala não usada
+  fica na tela até a pessoa clicar em "Entendi". O holofote é atualizado na hora, então a fala seguinte já
   vai para o item certo, mesmo com o curador falando rápido.
 - **O holofote anda sozinho** quando o item foi resolvido pela fala
   (`itemResolvidoPelaFala`): anonimização, tipo, idade, gênero, dentes e

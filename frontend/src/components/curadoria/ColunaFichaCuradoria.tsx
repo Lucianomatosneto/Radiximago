@@ -291,6 +291,8 @@ export default function ColunaFichaCuradoria({
       return () => window.clearTimeout(id)
     }
     const ativo = document.activeElement
+    // a pessoa clicou num campo de escrever do proprio item: ele fica com o foco (RDX-279)
+    if (emCampoDeTexto() && ativo?.closest(`[data-etapa="${etapaAtiva}"]`)) return
     if (ativo instanceof HTMLElement && rolagemRef.current?.contains(ativo) && ativo.tagName !== 'TEXTAREA' && etapaAtiva !== 'idade') ativo.blur()
   }, [etapaAtiva])
   useEffect(() => {

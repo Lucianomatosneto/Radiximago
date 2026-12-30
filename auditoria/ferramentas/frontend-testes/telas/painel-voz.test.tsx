@@ -620,6 +620,46 @@ describe('escuta continua (coluna da ficha)', () => {
       await waitFor(() => expect(presos).toHaveLength(2))
       await act(async () => presos[1]())
       await waitFor(() => expect(espera()).toBeUndefined())
+      // a segunda fala foi entendida, e o aviso da que se perdeu continua ate a pessoa fechar
+      expect(screen.getByText(/demorou demais, e essa fala não foi usada/)).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Entendi' }))
+      expect(screen.queryByText(/demorou demais/)).toBeNull()
+    } finally {
+      relogio.mockRestore()
+    }
+  })
+
+  it('fala atrasada usada com Aprovar aceso: vale o item de quando foi dita, e o destaque nao anda (RDX-279)', async () => {
+    voz.respostas['dois cárie'] = { alteracoes: [{ campo: 'dentes', descricao: 'Dente 36' }] }
+    const relogio = vi.spyOn(Date, 'now')
+    try {
+      const aplicar = vi.fn(), etapa = vi.fn()
+      servidor({ corpo: { texto: 'dois cárie' } })
+      const mensagens = (await import('../../../../frontend/messages/pt.json')).default
+      const { NextIntlClientProvider } = await import('next-intl')
+      const painel = (etapaAtiva: 'dentes' | 'aprovar') => (
+        <PainelVoz embutido continuo fichaId={1} form={FORM} onAplicar={aplicar} onSalvar={vi.fn()} onEtapa={etapa} etapaAtiva={etapaAtiva} />
+      )
+      const tela = montarTela(painel('dentes'))
+      const mudar = (e: 'dentes' | 'aprovar') => tela.rerender(<NextIntlClientProvider locale="pt" messages={mensagens} timeZone="America/Sao_Paulo">{painel(e)}</NextIntlClientProvider>)
+      await espacoQuandoPronto()
+      await waitFor(() => expect(microfoneBotao().getAttribute('aria-pressed')).toBe('true'))
+      const presos = segurarTranscricao()
+      const agora = Date.now()
+      relogio.mockReturnValue(agora)
+      await falar('a')
+      mudar('aprovar')
+      mudar('dentes')
+      relogio.mockReturnValue(agora + 60_000)
+      await act(async () => presos[0]())
+      const usar = await screen.findByRole('button', { name: 'Usar esta fala' })
+      expect(usar.parentElement!.textContent).toMatch(/Dentes/)
+      mudar('aprovar')
+      voz.chamadas.length = 0
+      fireEvent.click(usar)
+      expect(aplicar).toHaveBeenCalledTimes(1)
+      expect((voz.chamadas[0].opcoes as { etapa: string }).etapa).toBe('dentes')
+      expect(etapa).not.toHaveBeenCalled()
     } finally {
       relogio.mockRestore()
     }

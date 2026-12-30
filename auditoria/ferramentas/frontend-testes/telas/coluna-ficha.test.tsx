@@ -220,6 +220,24 @@ describe('cliques', () => {
     expect(aceso()).toBe('idade')
   })
 
+  it('clique duplo num item apagado: o segundo, logo depois, nao escolhe outra opcao (RDX-279)', () => {
+    abrir()
+    const opcao = (nome: RegExp) => within(item('tipo')).getByRole('button', { name: nome })
+    fireEvent.click(opcao(/Oclusal/), { detail: 1 })
+    fireEvent.click(opcao(/Interproximal/), { detail: 2 })
+    expect(estado.form.tipo_radiografia).toBe('oclusal')
+    expect(aceso()).toBe('tipo')
+  })
+
+  it('um clique num campo de Achados apagado acende a secao e o campo continua com o foco (RDX-279)', async () => {
+    const usuario = userEvent.setup()
+    abrir({ marcacoes: MARCACOES.slice(0, 1), achados: [{ tipo: 'lesao_periapical', dentes: [], regiao: '', marcacoes: ['m1'] }] })
+    const campo = screen.getByRole('combobox', { name: 'Região' })
+    await usuario.click(campo)
+    expect(aceso()).toBe('achados')
+    expect(document.activeElement).toBe(campo)
+  })
+
   it('pelo teclado, o item acende quando o foco entra nele', () => {
     abrir()
     act(() => within(item('qualidade')).getAllByRole('button')[0].focus())
