@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "na Segunda opiniao, nenhum botao da barra fica coberto, em 1400 px e em tela menor"
@@ -22,6 +22,11 @@
       "quando": "2026-12-30T11:55:45+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T12:15:13+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "planejada: Somar, da revisao do PR 839: na Segunda opiniao fora do parecer, textos abaixo de 4,5:1 (OHIF 2,7; contador 3,2; Tentar de novo 4,0; Tela cheia 4,0; Para revisar 4,2 no claro) e a janela de sugerir marcacoes (EditorMarcacoesSugeridas) presa ao item em vez de ocupar a tela"
     }
   ]
 }
