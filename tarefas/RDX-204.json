@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "o nome cabe inteiro em 320 px, com teste"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 836,
-  "evidencias": [],
+  "evidencias": [
+    "PR 836 integrado: revisao separada aprovada no sha 115a655c; testes em navegador de verdade"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T15:41:48+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: revisao ja registrada, aprovada no sha 115a655c"
+    },
+    {
+      "quando": "2026-12-30T15:41:50+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: Encerrada: feita na rodada das 03h; ainda nao publicada depois da v219, conferir"
     }
   ]
 }
