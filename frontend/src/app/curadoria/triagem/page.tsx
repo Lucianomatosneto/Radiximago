@@ -173,7 +173,7 @@ export default function TriagemPage() {
           </div>
 
           {/* barra de acoes presa no topo ao rolar */}
-          <div className="sticky top-0 z-20 flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur">
+          <div className="barra-presa flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur">
             <label className="flex items-center gap-2 text-sm text-ink-2">
               {t('mostrar')}
               <select
