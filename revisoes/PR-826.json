@@ -21,5 +21,28 @@
       "Menor, ja existia: dois avisos da confirmacao do cadastro sem auditoria."
     ],
     "quando": "2026-12-30T04:58:39+00:00"
+  },
+  {
+    "pr": 826,
+    "sha": "4d9579ebaa0b436ccce80db181c384da693b6498",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 826)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende aos tres casos; o impedimento anterior foi resolvido.",
+      "arquitetura": "Funcao nova junto das outras do tema, reutilizada nas tres rotas.",
+      "seguranca": "Verificacao antes de procurar a conta; codigo e texto iguais nas tres rotas, sem gravar nada.",
+      "desempenho": "Uma comparacao de configuracao por pedido, por leitura.",
+      "qualidade": "Funcao curta, com o motivo da ordem no comentario.",
+      "testes": "115 do servidor e 59 das telas passaram; com o codigo anterior os 3 testes novos falham. Sem suite inteira, navegador ou SMTP real.",
+      "regressoes": "Fora de producao, ou com servidor de e-mail, nada muda."
+    },
+    "achados": [
+      "Menor: as telas trocam o motivo por um texto generico.",
+      "Menor: essa recusa fica so no registro tecnico.",
+      "Menor: a cor em vincularNomes sem teste proprio.",
+      "Integracao depende das verificacoes do GitHub."
+    ],
+    "quando": "2026-12-30T05:01:47+00:00"
   }
 ]
