@@ -49,16 +49,22 @@ def site(*respostas_por_rodada):
 
 class GitHubFalso:
     def __init__(self, issues=()):
-        self.issues, self.feito = list(issues), []
+        self.issues, self.feito, self.comentarios = list(issues), [], {}
 
     def __call__(self, caminho, metodo="GET", dados=None):
-        if metodo == "GET":
+        if metodo == "GET" and caminho.startswith("issues?"):
             return [i for i in self.issues if i["state"] == "open"]
+        if metodo == "GET":
+            numero, *resto = caminho.split("?")[0].removeprefix("issues/").split("/")
+            aviso = next(i for i in self.issues if i["number"] == int(numero))
+            return self.comentarios.setdefault(int(numero), []) if resto else aviso
         self.feito.append((metodo, caminho, dados))
         if caminho == "issues":
             novo = {"number": 900 + len(self.issues), "state": "open", "user": {"login": vigia.ROBO}, **dados}
             self.issues.append(novo)
             return novo
+        if caminho.endswith("/comments"):
+            self.comentarios.setdefault(int(caminho.split("/")[1]), []).append({"user": {"login": vigia.ROBO}, **dados})
         if metodo == "PATCH":
             next(i for i in self.issues if caminho == f"issues/{i['number']}").update(dados)
         return {}
@@ -169,3 +175,37 @@ def test_versao_publicada_sem_a_saude_geral_nao_gera_aviso_nem_segura_o_que_esta
     resultado = vigia.situacao(vigia.SITIOS, site_por_endereco(geral=erro_http(404), resto=resto), lambda s: None)
     assert set(resultado) == {"tela de entrada", "servidor"}
     assert {estado for estado, _ in resultado.values()} == {vigia.NO_AR if resto is None else vigia.FORA}
+
+
+# --- a situacao piora com o aviso ja aberto (RDX-169) ------------------------
+
+def _vigiar(github, **respostas):
+    return vigia.agir(vigia.situacao(vigia.SITIOS, site_por_endereco(**respostas), lambda s: None), github)
+
+
+def test_queda_total_depois_do_banco_gera_um_comentario_so():
+    github = GitHubFalso()
+    _vigiar(github, geral=erro_http(503), resto=None)
+    assert "piorou" in _vigiar(github, geral=erro_http(530), resto=erro_http(530))
+    metodo, caminho, dados = github.feito[-1]
+    assert (metodo, caminho) == ("POST", f"issues/{github.issues[0]['number']}/comments")
+    assert "outra parte" in dados["body"] and "tela de entrada: fora do ar" in dados["body"]
+    # continua igual, melhora um pouco e volta a piorar: nenhum e-mail a mais
+    for geral, resto in ((530, 530), (503, None), (530, 530)):
+        _vigiar(github, geral=erro_http(geral), resto=erro_http(resto) if resto else None)
+    assert len(github.feito) == 2 and len(github.issues) == 1
+
+
+def test_queda_total_desde_o_comeco_nao_ganha_comentario():
+    github = GitHubFalso()
+    for _ in range(2):
+        _vigiar(github, geral=erro_http(530), resto=erro_http(530))
+    assert len(github.feito) == 1
+
+
+def test_comentario_de_outra_pessoa_nao_cala_a_piora():
+    github = GitHubFalso()
+    _vigiar(github, geral=erro_http(503), resto=None)
+    github.comentarios[github.issues[0]["number"]] = [
+        {"user": {"login": "visitante"}, "body": "- tela de entrada: fora do ar\n- servidor: fora do ar"}]
+    assert "piorou" in _vigiar(github, geral=erro_http(530), resto=erro_http(530))

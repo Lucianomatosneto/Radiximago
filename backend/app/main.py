@@ -1,4 +1,5 @@
 ﻿import asyncio
+import concurrent.futures
 import ipaddress
 import logging
 import os
@@ -240,6 +241,19 @@ def _so_interno(request: Request) -> None:
         raise HTTPException(status_code=404, detail="Not Found")
 
 
+# RDX-169: banco travado aceita a conexao e nunca responde. Sem limite, o vigia via "nao respondeu",
+# como se o site inteiro tivesse caido. Conferencias em fios proprios, no maximo 2: as que ficarem
+# presas nao ocupam os fios que atendem as pessoas.
+SAUDE_GERAL_LIMITE_S = 8  # menos que os 20 s que o vigia espera
+_conferencias_de_saude = concurrent.futures.ThreadPoolExecutor(max_workers=2, thread_name_prefix="saude")
+
+
+def _conferir_banco_e_imagens() -> None:
+    with SessionLocal() as db:
+        db.execute(text("SELECT 1"))
+    orthanc_client.conferir_no_ar()
+
+
 @app.get("/health/geral")
 @limiter.limit("20/minute")
 def health_geral(request: Request, response: Response):
@@ -247,9 +261,11 @@ def health_geral(request: Request, response: Response):
     inteiro (200) ou nao (503). QUAL parte parou fica no registro do servidor e nos paineis:
     ao visitante nao se conta (ASVS 13.4.5)."""
     try:
-        with SessionLocal() as db:
-            db.execute(text("SELECT 1"))
-        orthanc_client.conferir_no_ar()
+        conferencia = _conferencias_de_saude.submit(_conferir_banco_e_imagens)
+        try:
+            conferencia.result(timeout=SAUDE_GERAL_LIMITE_S)
+        finally:
+            conferencia.cancel()  # a que ainda esperava a vez nao precisa mais rodar
     except Exception:
         logger.exception("Saude geral: o banco ou o servidor de imagens nao respondeu.")
         response.status_code = 503

@@ -69,6 +69,37 @@ def test_saude_geral_diz_so_se_esta_inteiro(producao, monkeypatch, parado):
     assert (r.status_code, r.json()) == ((503, {"status": "erro"}) if parado else (200, {"status": "ok"}))
 
 
+def test_banco_travado_responde_503_dentro_do_limite(producao, monkeypatch):
+    """RDX-169: o banco aceita a conexao e nunca responde. Nem com as duas conferencias presas a resposta demora."""
+    import concurrent.futures
+    import threading
+    import time
+
+    import app.main as main
+
+    soltar = threading.Event()
+    fios = concurrent.futures.ThreadPoolExecutor(max_workers=2)
+    monkeypatch.setattr(main, "_conferencias_de_saude", fios)
+    monkeypatch.setattr(main, "SAUDE_GERAL_LIMITE_S", 0.2)
+    monkeypatch.setattr(main.orthanc_client, "conferir_no_ar", lambda: None)
+    monkeypatch.setattr(main, "SessionLocal", lambda: soltar.wait(30))
+    cliente = _cliente("200.100.50.25")
+    try:
+        for _ in range(4):
+            inicio = time.monotonic()
+            r = cliente.get("/health/geral")
+            assert (r.status_code, r.json()) == (503, {"status": "erro"})
+            assert time.monotonic() - inicio < 5
+    finally:
+        soltar.set()
+    monkeypatch.undo()
+    # o banco voltou: os mesmos fios servem de novo
+    monkeypatch.setattr(main, "_conferencias_de_saude", fios)
+    monkeypatch.setattr(main.orthanc_client, "conferir_no_ar", lambda: None)
+    assert _cliente("200.100.50.25").get("/health/geral").status_code == 200
+    fios.shutdown()
+
+
 def test_saude_geral_tem_limite_de_pedidos(producao, monkeypatch):
     import app.main as main
     monkeypatch.setattr(main.orthanc_client, "conferir_no_ar", lambda: None)
