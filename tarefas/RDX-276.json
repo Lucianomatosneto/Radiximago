@@ -1,0 +1,27 @@
+{
+  "id": "RDX-276",
+  "titulo": "Copia de seguranca: sobras da revisao do PR 847",
+  "descricao": "(1) Se o rm falhar, o registro diz 'Apagadas N' e o arquivo continua la: contar so o que saiu de fato. (2) A conta das copias -antes-da- nao protege a recem-feita quando ha 10 com data futura. (3) Copias com data futura seguram as vagas das reais.",
+  "prioridade": "P4",
+  "categoria": "backup",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "os tres com teste em sh e BusyBox, ou justificados"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T17:13:15+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
