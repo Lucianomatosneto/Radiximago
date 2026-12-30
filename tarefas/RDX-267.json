@@ -5,14 +5,14 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "repetir o dente fecha a duvida; documento com os dois limites"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-30 12h",
+  "reservada_em": "2026-12-30T15:42:13+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-30T15:04:47+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "planejada: Somar, das revisoes dos PRs 841 e 843: 'exame/raio x/incidencia/radiografia digital periapical' vira termo em vez de tipo; 'idade 30 e 6 periapical' tambem (isentar duvida de idade); 'dentes 46, 47 e 30 anos' guarda so o 46"
+    },
+    {
+      "quando": "2026-12-30T15:42:13+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
