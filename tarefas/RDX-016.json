@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "relatorio semanal por imagem"
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T04:10:58+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_testes: PR 824 aberto; proxima acao: ver a primeira verificacao real (imagens-docker.yml) e pedir revisao"
+    },
+    {
+      "quando": "2026-12-30T04:25:39+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_revisao: primeira verificacao real passou nas 11 imagens; revisao separada pedida"
     }
   ]
 }
