@@ -21,6 +21,7 @@ type Giro = (graus: number, naTela: boolean) => void
 type Fila = (tarefa: () => Promise<void>) => Promise<void>
 const giros = vi.hoisted(() => [] as Giro[])
 const filas = vi.hoisted(() => [] as Fila[])
+const acoesDoGiro = vi.hoisted(() => ({ ref: null as null | { current: unknown } }))
 const roteador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/curadoria' }))
 vi.mock('../../../../frontend/src/components/curadoria/PainelVisualizador', () => ({
@@ -41,7 +42,7 @@ vi.mock('../../../../frontend/src/components/estacao/EstacaoTrabalho', () => ({
 }))
 vi.mock('../../../../frontend/src/components/segmentacao/PintorSegmentacao', () => ({ default: () => null }))
 vi.mock('../../../../frontend/src/components/curadoria/ControleOrientacao', () => ({
-  default: ({ onGirou, naFila }: { onGirou: Giro; naFila: Fila }) => { giros.push(onGirou); filas.push(naFila); return <button type="button" onClick={() => onGirou(90, true)}>girou 90</button> },
+  default: ({ onGirou, naFila, acoesRef }: { onGirou: Giro; naFila: Fila; acoesRef: { current: unknown } }) => { acoesDoGiro.ref = acoesRef; giros.push(onGirou); filas.push(naFila); return <button type="button" onClick={() => onGirou(90, true)}>girou 90</button> },
 }))
 vi.mock('../../../../frontend/src/components/curadoria/PainelVoz', () => ({
   // so a fileira de botoes que a TELA poe ao lado da voz
@@ -922,6 +923,99 @@ describe('mudanca feita a mao num rascunho ja guardado', () => {
     const ultimo = patches(servidor).at(-1)!.corpo as { marcacoes: typeof marcacoes }
     expect(ultimo.marcacoes[0].altura.toFixed(3)).toBe('0.300')
   }, 10_000)
+
+  // RDX-272
+  const giroPendente = (grava: boolean) => {
+    let falta = true
+    const gravar = vi.fn(async () => { await esperar(300); falta = false; return grava })
+    acoesDoGiro.ref!.current = { pendente: () => falta, gravar }
+    return gravar
+  }
+
+  it('trocar de imagem com o giro por gravar: grava o giro antes de sair', async () => {
+    const servidor = await abrirComFicha(rotas())
+    const gravar = giroPendente(true)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    await esperar(100)
+    expect(gravar).toHaveBeenCalledTimes(1)
+    expect(servidor.alteracoes().some((p) => p.caminho === '/curation/302')).toBe(false)
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+  })
+
+  it('se o giro nao grava, a pessoa fica na imagem e ve o motivo; repetir sai', async () => {
+    await abrirComFicha(rotas())
+    giroPendente(false)
+    const proxima = () => fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    proxima()
+    expect((await within(ficha_()).findByRole('alert')).textContent).toMatch(/Não foi possível girar/)
+    expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+    proxima()
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    expect(within(ficha_()).queryByRole('alert')).toBeNull() // o aviso era da imagem 1
+  })
+
+  it('descartar com o giro que falha: descarta, e o aviso nao vai para a ficha seguinte', async () => {
+    const usuario = userEvent.setup()
+    const servidor = await abrirComFicha(rotas({ 'POST /curation/501/discard': { corpo: {} } }))
+    giroPendente(false)
+    await usuario.click(screen.getAllByRole('button', { name: 'Descartar' })[0])
+    const janela = await screen.findByRole('dialog')
+    await usuario.type(within(janela).getByRole('textbox'), 'Repetida.')
+    await usuario.click(within(janela).getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    expect(servidor.alteracoes().filter((p) => p.caminho === '/curation/501/discard')).toHaveLength(1)
+    expect(within(ficha_()).queryByRole('alert')).toBeNull()
+  })
+
+  it('dois cliques em Aprovar enquanto o giro grava: uma aprovacao so', async () => {
+    const servidor = await abrirComFicha(rotas({
+      'GET /curation/501': { corpo: ficha(501, { ...GUARDADA, anonimizacao_validada: true, qualidade_tecnica: 'boa' }) },
+      'POST /curation/501/approve': { corpo: {} },
+    }))
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (i?.method === 'PATCH') await esperar(100); return direto(u, i) }))
+    giroPendente(true)
+    const aprovar = () => {
+      const comum = within(ficha_()).queryByRole('button', { name: /aprovar/i })
+      if (comum) fireEvent.click(comum)
+      const mesmoAssim = screen.queryByRole('button', { name: 'Aprovar mesmo assim' })
+      if (mesmoAssim) fireEvent.click(mesmoAssim)
+    }
+    aprovar(); aprovar()
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy(), { timeout: 3000 })
+    await esperar(1000)
+    expect(servidor.alteracoes().filter((p) => p.caminho === '/curation/501/approve')).toHaveLength(1)
+  })
+
+  it('Salvar com o giro por gravar: se ele falha, nao passa para a proxima imagem', async () => {
+    const servidor = await abrirComFicha(rotas())
+    giroPendente(false)
+    fireEvent.click(botao('Salvar'))
+    expect((await within(ficha_()).findByRole('alert')).textContent).toMatch(/Não foi possível girar/)
+    expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+    expect(patches(servidor)).toHaveLength(0)
+  })
+
+  it('fechar a pagina com o giro por gravar: o navegador pergunta', async () => {
+    await abrirComFicha(rotas())
+    giroPendente(true)
+    const sair = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(sair)
+    expect(sair.defaultPrevented).toBe(true)
+  })
+
+  it('gravacao da 501 que cai sem resposta com a 502 ja aberta: avisa, e o erro nao aparece na ficha da 502', async () => {
+    const avisar = vi.fn()
+    vi.stubGlobal('alert', avisar)
+    await abrirComFicha(rotas())
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (i?.method === 'PATCH') { await esperar(900); throw new Error('rede') } return direto(u, i) }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    fireEvent.click(botao('Salvar'))
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    await waitFor(() => expect(avisar).toHaveBeenCalledWith('A última mudança na ficha não foi guardada. Abra a imagem de novo e confira.'), { timeout: 3000 })
+    expect(within(ficha_()).queryByRole('alert')).toBeNull()
+  })
 
   it('sair por um link do Radix: envia, e avisa se o servidor recusar', async () => {
     const avisar = vi.fn()

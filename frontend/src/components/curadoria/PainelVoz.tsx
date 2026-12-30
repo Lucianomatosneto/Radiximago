@@ -17,6 +17,7 @@ import {
 import { ETAPAS_FICHA, SECAO_DA_ETAPA, etapaVizinha, type EtapaFicha, type SecaoFicha } from '../../lib/secoesCuradoria'
 import { EscutaContinua } from '../../lib/escutaContinua'
 import { aparaFim } from '../../lib/texto'
+import { girarMarcacoes, type Giro } from '../../lib/orientacao'
 
 // CURADORIA POR VOZ (topo da coluna da ficha; flutua no canto so no modo
 // "ampliar imagem", quando a coluna fica escondida).
@@ -64,8 +65,11 @@ export default function PainelVoz({
   continuo = false,
   aoLado,
   semVoz = false,
+  giroDaImagem = 0,
 }: {
   fichaId: number
+  /** soma dos giros gravados nesta tela: "Desfazer" leva as marcacoes antigas para a posicao atual (RDX-272) */
+  giroDaImagem?: number
   /** professor (etapa C-2): o ditado por voz e so da curadoria; nao consulta o servico */
   semVoz?: boolean
   form: FormularioFicha
@@ -178,10 +182,12 @@ export default function PainelVoz({
 
   // historico para "desfazer" (ate 20 passos) - em ref para nao repetir
   // efeitos colaterais quando o React reexecuta atualizacoes de estado
-  const historicoRef = useRef<FormularioFicha[]>([])
+  const historicoRef = useRef<{ form: FormularioFicha; giro: number }[]>([])
+  const giroRef = useRef(giroDaImagem)
+  giroRef.current = giroDaImagem
   const aplicar = useCallback(
     (novo: FormularioFicha, campos: CampoVoz[]) => {
-      historicoRef.current = [...historicoRef.current.slice(-19), formRef.current]
+      historicoRef.current = [...historicoRef.current.slice(-19), { form: formRef.current, giro: giroRef.current }]
       setPodeDesfazer(true)
       formRef.current = novo
       formAplicadoRef.current = novo
@@ -194,7 +200,9 @@ export default function PainelVoz({
   const desfazer = useCallback(() => {
     const h = historicoRef.current
     if (!h.length) return
-    const anterior = h[h.length - 1]
+    const { form: guardado, giro } = h[h.length - 1]
+    const graus = (((giroRef.current - giro) % 360) + 360) % 360
+    const anterior = graus ? { ...guardado, marcacoes: girarMarcacoes(guardado.marcacoes, graus as Giro) } : guardado
     historicoRef.current = h.slice(0, -1)
     setPodeDesfazer(historicoRef.current.length > 0)
     formRef.current = anterior
