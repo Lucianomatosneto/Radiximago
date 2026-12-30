@@ -1,0 +1,29 @@
+[
+  {
+    "pr": 842,
+    "sha": "22000bb720368dedf854f28313ee92ef9bc971ee",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 842)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O caso principal funciona; ha saidas em que a falha nao e dita e a segunda opiniao perde a edicao depois de um giro.",
+      "arquitetura": "Fila unica de gravacao em page.tsx; envio ao sair fora dela. Sem migracao.",
+      "seguranca": "Perfil, posse, estado e reserva continuam conferidos; auditoria mantida.",
+      "desempenho": "Uma gravacao por pausa de 2 s; nao achou laco; nao medido.",
+      "qualidade": "guardarAoSair ignora o status; o giro usa faltaGuardar, falso para ficha nunca salva.",
+      "testes": "71 passam e 1 falha na ponta; 75 do servidor passam; tsc sem erro.",
+      "regressoes": "Unico cliente do PATCH e a Curadoria; corrida nova com o giro."
+    },
+    "achados": [
+      "Bloqueia: teste novo de segunda opiniao quebrado",
+      "Bloqueia: ficha nunca salva, girar e pedir segunda opiniao perde o preenchido",
+      "Bloqueia: dois cliques em Proxima com gravacao falhando saem sem aviso",
+      "Importante: corrida da gravacao automatica com o giro",
+      "Importante: saida por link interno ignora a recusa",
+      "Menor: espera sem limite",
+      "Menor: edicao durante aprovacao",
+      "Menor: edicao enquanto a proxima carrega"
+    ],
+    "quando": "2026-12-30T14:32:31+00:00"
+  }
+]
