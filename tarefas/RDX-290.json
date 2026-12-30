@@ -1,0 +1,27 @@
+{
+  "id": "RDX-290",
+  "titulo": "Cadastro reenviado enquanto o e-mail esta sendo confirmado",
+  "descricao": "Da revisao do PR 864: o formulario de cadastro deve esperar a confirmacao em andamento do mesmo pedido, nas duas rotas (pessoa e instituicao).",
+  "prioridade": "P1",
+  "categoria": "seguranca",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "pedido confirmado fica como estava ao ser confirmado; teste nas duas rotas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T23:56:15+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
