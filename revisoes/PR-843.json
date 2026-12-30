@@ -48,5 +48,29 @@
       "duvida solta 'anos'"
     ],
     "quando": "2026-12-30T15:00:58+00:00"
+  },
+  {
+    "pr": 843,
+    "sha": "6872ebb38c58c63d6511fc20fcc1e1642d91f2c5",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 843)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Falas da tarefa corrigidas; dois caminhos ainda tiram o dente depois de um achado.",
+      "arquitetura": "Dois marcadores de comeco de frase que nao combinam nos dois-pontos.",
+      "seguranca": "So regras de texto; risco de integridade.",
+      "desempenho": "Por leitura, nao medido.",
+      "qualidade": "Na duvida, pergunta.",
+      "testes": "263 OK; 58 falham contra a base; faltam dois casos.",
+      "regressoes": "115 falas e varredura de 22 comecos x 3 separadores x 3 pedidos."
+    },
+    "achados": [
+      "Bloqueia: 'cisto: remover dente 36' e achado por semelhanca antes do pedido tiram o dente",
+      "'remover dente 50 e dente 46' acrescenta o 46",
+      "pedidos de apagar em sequencia viram duvida",
+      "escolhas seguras que viram duvida",
+      "outros sinais tambem encerram a frase"
+    ],
+    "quando": "2026-12-30T15:03:10+00:00"
   }
 ]
