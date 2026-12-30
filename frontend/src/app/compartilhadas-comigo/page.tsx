@@ -432,7 +432,8 @@ export default function CompartilhadasComigoPage() {
               <div
                 ref={gradeRef}
                 className="grid grid-cols-1 justify-center gap-3 pb-2 min-[480px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-5"
-                style={ladoCartao ? { gridTemplateColumns: `repeat(5, ${ladoCartao}px)` } : undefined}
+                // ate 5 por linha; com o menu aberto num tablet cabem menos, e a primeira coluna ficava atras dele
+                style={ladoCartao ? { gridTemplateColumns: `repeat(auto-fill, ${ladoCartao}px)`, maxWidth: 5 * ladoCartao + 48, marginInline: 'auto' } : undefined}
               >
                 {visiveis.map((item, indice) => {
                   const marcada = selecionados.includes(item.id)
@@ -587,7 +588,7 @@ export default function CompartilhadasComigoPage() {
                                 }
                               : undefined
                           }
-                          className="absolute bottom-1 right-1 z-20 flex items-center gap-1 transition-transform duration-200"
+                          className="absolute bottom-1 right-1 z-20 flex max-w-[calc(100%-0.5rem)] flex-wrap items-center justify-end gap-1 transition-transform duration-200"
                         >
                           {/* marcacoes do curador */}
                           <button

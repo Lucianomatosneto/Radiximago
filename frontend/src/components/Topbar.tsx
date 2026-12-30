@@ -253,8 +253,9 @@ export default function Topbar({
             priority
             className="h-12 w-12 shrink-0 drop-shadow-[0_0_10px_rgba(45,212,191,0.35)] sm:h-[60px] sm:w-[60px]"
           />
-          <span className="min-w-0" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.55)' }}>
-            <span className="block truncate text-lg font-bold tracking-tight text-white sm:text-xl">Rádix Imago</span>
+          {/* celular: o nome em duas linhas, inteiro; abaixo de 350 px nao cabe, e fica so o simbolo (RDX-270) */}
+          <span className="min-w-0 max-[349px]:hidden" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.55)' }}>
+            <span className="block text-lg font-bold leading-tight tracking-tight text-white sm:truncate sm:text-xl sm:leading-normal">Rádix Imago</span>
             <span className="hidden truncate text-[12px] text-white/85 md:block md:text-[13px]">Biblioteca global de imagens para ensino e pesquisa em saúde</span>
           </span>
         </Link>

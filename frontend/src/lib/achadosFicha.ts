@@ -255,3 +255,17 @@ export function achadosDaApi(api: AchadoApi[] | undefined, legado: string[] | un
   if (lista.length) return lista
   return (legado ?? []).filter((t) => tiposValidos.has(t)).map((tipo) => ({ tipo, dentes: [], regiao: '', marcacoes: [] }))
 }
+
+const semAcento = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+
+/**
+ * a voz grava o termo e tambem o nome dele no texto livre: tirar um tira o outro (RDX-270).
+ * So sai o trecho que e exatamente o nome, entre pontos ou pontos e virgulas; dentro de uma frase, fica.
+ */
+export function tirarNomeDoTexto(texto: string, nome: string): string {
+  const partes = texto.split(/(?<=[.!?;])\s+/)
+  const ficam = partes.filter((p) => semAcento(p.replace(/[.!?;]+\s*$/, '')) !== semAcento(nome))
+  if (ficam.length === partes.length) return texto
+  // o ponto e virgula so separa: no fim, sobra
+  return ficam.join(' ').replace(/;\s*$/, '').trim()
+}
