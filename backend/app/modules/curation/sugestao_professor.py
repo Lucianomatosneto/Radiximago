@@ -23,7 +23,7 @@ from app.core.database import get_db
 from app.modules.auth import exigir_perfis
 from app.modules.curations import Curation, StatusCuradoria
 from app.modules.dados_paciente import anonimizar_das_imagens
-from app.modules.orthanc_references import DestinoImagem, OrthancReference, propagar_ao_exame
+from app.modules.orthanc_references import DestinoImagem, OrthancReference, contar_cortes, filtro_exame_unico, propagar_ao_exame
 from app.modules.users import User, UserRole
 
 from .common import _buscar_ficha, _registrar_auditoria, _registrar_historico
@@ -33,16 +33,19 @@ from .router import router
 @router.get("/professor/fila")
 def fila_do_professor(usuario: User = Depends(exigir_perfis(UserRole.professor)), db: Session = Depends(get_db)):
     """Imagens que o professor enviou e ainda pode marcar: sem ficha, ou com o
-    rascunho dele ainda nao enviado ao curador."""
+    rascunho dele ainda nao enviado ao curador. A tomografia e um item so (RDX-189):
+    com ficha em um corte, os outros nao entram, nem depois de a ficha ser enviada.
+    Todo rascunho entra, mesmo se houver dois no mesmo exame: trabalho nunca some da lista."""
+    def dele(ref):
+        return and_(ref.enviado_por_id == usuario.id, ref.ativo.is_(True), ref.destino != DestinoImagem.ANALISE.value)
+
     linhas = (
         db.query(OrthancReference, Curation.id)
         .outerjoin(Curation, Curation.orthanc_reference_id == OrthancReference.id)
         .filter(
-            OrthancReference.enviado_por_id == usuario.id,
-            OrthancReference.ativo.is_(True),
-            OrthancReference.destino != DestinoImagem.ANALISE.value,
+            dele(OrthancReference),
             or_(
-                Curation.id.is_(None),
+                and_(Curation.id.is_(None), filtro_exame_unico(dele, rascunho_conta=True)),
                 and_(Curation.sugerida_por_id == usuario.id, Curation.sugestao_enviada_em.is_(None),
                      Curation.status == StatusCuradoria.EM_ANALISE.value),
             ),
@@ -51,9 +54,12 @@ def fila_do_professor(usuario: User = Depends(exigir_perfis(UserRole.professor))
         .limit(500)
         .all()
     )
+    cortes = contar_cortes(db, [ref for ref, _ in linhas])
     itens = [
         {
             "orthanc_reference_id": ref.id,
+            "em_volume": ref.em_volume,  # com `cortes`, a tela mostra o selo da tomografia
+            "cortes": cortes[ref.id],
             "curation_id": curation_id,
             "destino": ref.destino,
             "study_instance_uid": ref.study_instance_uid,
