@@ -158,6 +158,7 @@ const retrato = (form: FormularioFicha) => JSON.stringify(construirPayloadEdicao
 const ESPERA_GUARDAR_MS = 2000
 const ESPERA_REPETIR_MS = 15000
 const LIMITE_GRAVAR_MS = 30000
+const LIMITE_CONCLUIR_MS = 60000 // aprovar, enviar, descartar: sem resposta, os botoes nao podem ficar presos para sempre
 
 export default function CuradoriaPage() {
   const router = useRouter()
@@ -1157,9 +1158,9 @@ export default function CuradoriaPage() {
         credentials: 'include',
         body: JSON.stringify({ modo_curadoria: novo }),
       })
-      if (!r.ok) setErroFormulario(await extrairErro(r, t('ficha.erroSalvarRascunho')))
+      if (!r.ok) avisarErroDaFicha(fichaAtiva, await extrairErro(r, t('ficha.erroSalvarRascunho')))
     } catch {
-      setErroFormulario(t('ficha.erroSalvarRascunho'))
+      avisarErroDaFicha(fichaAtiva, t('ficha.erroSalvarRascunho'))
     }
   }
 
@@ -1189,6 +1190,11 @@ export default function CuradoriaPage() {
     const vez = filaDeGravacaoRef.current.then(tarefa)
     filaDeGravacaoRef.current = vez.catch(() => {})
     return vez
+  }
+  /** o erro vai para a ficha dele; se a pessoa ja abriu outra, vira uma janela que diz de qual imagem e (RDX-274) */
+  function avisarErroDaFicha(ficha: FichaAtiva, motivo: string) {
+    if (aindaNa(ficha.curationId)) setErroFormulario(motivo)
+    else window.alert(t('ficha.erroDeOutraImagem', { numero: ordemInicialRef.current.findIndex((i) => i.orthanc_reference_id === ficha.orthancReferenceId) + 1, motivo }))
   }
   const aindaNa = (curationId: number) => fichaAtivaRef.current?.curationId === curationId
 
@@ -1312,10 +1318,10 @@ export default function CuradoriaPage() {
       setErroFormulario('')
       const resposta = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/curation/${fichaAtiva.curationId}/${acao}`,
-        { method: 'POST', credentials: 'include' }
+        { method: 'POST', credentials: 'include', signal: AbortSignal.timeout?.(LIMITE_CONCLUIR_MS) }
       )
       if (!resposta.ok) {
-        setErroFormulario(await extrairErro(resposta, t('ficha.erroSugestao')))
+        avisarErroDaFicha(fichaAtiva, await extrairErro(resposta, t('ficha.erroSugestao')))
         return
       }
       setAvisoSugestao(t(acao === 'enviar-sugestao' ? 'ficha.sugestaoEnviada' : 'ficha.sugestaoGuardada'))
@@ -1324,7 +1330,7 @@ export default function CuradoriaPage() {
       editavelRef.current = false // enviada: nao ha mais o que guardar nela
       await irParaProxima()
     } catch {
-      setErroFormulario(t('ficha.erroSugestao'))
+      avisarErroDaFicha(fichaAtiva, t('ficha.erroSugestao'))
     } finally {
       concluindoRef.current = false
       setEnviandoSugestao(false)
@@ -1344,6 +1350,7 @@ export default function CuradoriaPage() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
+          signal: AbortSignal.timeout?.(LIMITE_CONCLUIR_MS),
           body: JSON.stringify({ anonimizacao_validada: form.anonimizacao_validada }),
         }
       )
@@ -1352,14 +1359,14 @@ export default function CuradoriaPage() {
         return
       }
       if (!resposta.ok) {
-        setErroFormulario(await extrairErro(resposta, t('ficha.erroAprovar')))
+        avisarErroDaFicha(fichaAtiva, await extrairErro(resposta, t('ficha.erroAprovar')))
         return
       }
       if (!aindaNa(fichaAtiva.curationId)) return // a pessoa ja abriu outra
       editavelRef.current = false
       await irParaProxima()
     } catch {
-      setErroFormulario(t('ficha.erroAprovar'))
+      avisarErroDaFicha(fichaAtiva, `${t('ficha.erroAprovar')} ${t('ficha.erroSemResposta')}`)
     } finally {
       concluindoRef.current = false
       setAprovando(false)
@@ -1395,6 +1402,7 @@ export default function CuradoriaPage() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
+          signal: AbortSignal.timeout?.(LIMITE_CONCLUIR_MS),
           body: JSON.stringify({ motivo }),
         }
       )

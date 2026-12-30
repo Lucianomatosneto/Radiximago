@@ -436,6 +436,80 @@ describe('professor: sugestao ao curador', () => {
   })
 })
 
+// RDX-274: a recusa que chega com outra ficha ja aberta aparecia nela, como se fosse dela
+describe('erro que chega depois de trocar de imagem', () => {
+  const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
+  const PRONTA = { salvo_em: '2026-12-30T13:54:22Z', genero: 'feminino', anonimizacao_validada: true, qualidade_tecnica: 'boa' }
+  const PROFESSOR = {
+    'GET /auth/me': { corpo: { ...CURADOR, perfil: 'professor' } },
+    'GET /curation/professor/fila': { corpo: { itens: [IMAGEM(301), IMAGEM(302)], total_pendentes: 2 } },
+  }
+  /** o servidor demora 500 ms no pedido `lento`, e nesse meio tempo a pessoa vai para a imagem 2 */
+  async function sairNoMeio(lento: string, extra: Record<string, Rota>, clicar: () => void) {
+    const avisar = vi.fn()
+    vi.stubGlobal('alert', avisar)
+    const servidor = await abrirComFicha(rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, PRONTA) }, ...extra }))
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (i?.method === 'POST' && u.endsWith(lento)) await esperar(500); return direto(u, i) }))
+    clicar()
+    await waitFor(() => expect((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.some(([u]) => String(u).endsWith(lento))).toBe(true))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    await waitFor(() => expect(avisar).toHaveBeenCalledTimes(1), { timeout: 3000 })
+    expect(within(ficha_()).queryByRole('alert')).toBeNull()
+    return { aviso: avisar.mock.calls[0][0] as string, servidor }
+  }
+  const aprovar = () => {
+    fireEvent.click(botao(/aprovar/i))
+    const mesmoAssim = screen.queryByRole('button', { name: 'Aprovar mesmo assim' })
+    if (mesmoAssim) fireEvent.click(mesmoAssim)
+  }
+
+  it('aprovacao recusada: a janela diz de qual imagem e', async () => {
+    const { aviso } = await sairNoMeio('/501/approve', { 'POST /curation/501/approve': { status: 409, corpo: { detail: 'A ficha já foi finalizada.' } } }, aprovar)
+    expect(aviso).toBe('Sobre a imagem 1: A ficha já foi finalizada. Abra essa imagem de novo e confira.')
+  })
+
+  it('aprovacao sem resposta do servidor', async () => {
+    const { aviso } = await sairNoMeio('/501/approve', { 'POST /curation/501/approve': 'SEM_CONEXAO' }, aprovar)
+    expect(aviso).toMatch(/^Sobre a imagem 1: Não foi possível aprovar a ficha\. O servidor não respondeu/)
+  })
+
+  it.each([['recusada', { status: 500, corpo: {} } as Rota], ['sem resposta', 'SEM_CONEXAO' as Rota]])('sugestao do professor %s', async (_nome, rota) => {
+    const { aviso } = await sairNoMeio('/501/enviar-sugestao', { ...PROFESSOR, 'POST /curation/501/enviar-sugestao': rota }, () => fireEvent.click(botao('Enviar ao curador')))
+    expect(aviso).toBe('Sobre a imagem 1: Não foi possível concluir. Tente de novo. Abra essa imagem de novo e confira.')
+  })
+
+  it('aprovacao recusada sem sair: continua na ficha, sem janela', async () => {
+    const avisar = vi.fn()
+    vi.stubGlobal('alert', avisar)
+    await abrirComFicha(rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, PRONTA) }, 'POST /curation/501/approve': { status: 409, corpo: { detail: 'Recusada.' } } }))
+    aprovar()
+    expect((await within(ficha_()).findByRole('alert')).textContent).toBe('Recusada.')
+    expect(avisar).not.toHaveBeenCalled()
+  })
+
+  it('dois envios seguidos do professor: vale um', async () => {
+    const servidor = await abrirComFicha(rotasPadrao({ ...PROFESSOR, 'GET /curation/501': { corpo: ficha(501, PRONTA) }, 'POST /curation/501/enviar-sugestao': { corpo: {} }, 'POST /curation/501/guardar-para-mim': { corpo: {} } }))
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (i?.method === 'PATCH') await esperar(100); return direto(u, i) }))
+    fireEvent.click(botao('Enviar ao curador'))
+    fireEvent.click(within(ficha_()).getAllByRole('button').find((b) => /Guardar em Minhas imagens/.test(b.textContent ?? ''))!)
+    await esperar(1200)
+    expect(servidor.alteracoes().filter((p) => /enviar-sugestao|guardar-para-mim/.test(p.caminho)).map((p) => p.caminho)).toEqual(['/curation/501/enviar-sugestao'])
+  })
+
+  it('aprovar tem limite de tempo: sem ele, os botoes ficavam presos', async () => {
+    await abrirComFicha(rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, PRONTA) }, 'POST /curation/501/approve': { corpo: {} } }))
+    const direto = globalThis.fetch
+    const sinais: unknown[] = []
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (u.endsWith('/approve')) sinais.push(i?.signal); return direto(u, i) }))
+    aprovar()
+    await waitFor(() => expect(sinais).toHaveLength(1))
+    expect(sinais[0]).toBeInstanceOf(AbortSignal)
+  })
+})
+
 describe('segundas opinioes "Aguardando sua decisao"', () => {
   const comRespondida = (extra: Record<string, Rota> = {}) =>
     rotasPadrao({

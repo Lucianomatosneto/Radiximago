@@ -1067,6 +1067,7 @@
       "naoGuardado": "Cambio aún no guardado",
       "sairSemGuardar": "El último cambio no se guardó. Para salir de todos modos, repite la acción.",
       "mudancaPerdida": "El último cambio en la ficha no se guardó. Abre la imagen de nuevo y revísala.",
+      "erroDeOutraImagem": "{numero, plural, =0 {Sobre la imagen anterior} other {Sobre la imagen #}}: {motivo} Abre esa imagen de nuevo y revísala.",
       "indice": "Índice de la ficha",
       "recolherFicha": "Contraer ficha",
       "expandirFicha": "Expandir ficha"

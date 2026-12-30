@@ -1067,6 +1067,7 @@
       "naoGuardado": "Change not saved yet",
       "sairSemGuardar": "The last change was not saved. To leave anyway, repeat the command.",
       "mudancaPerdida": "The last change to the form was not saved. Open the image again and check it.",
+      "erroDeOutraImagem": "{numero, plural, =0 {About the previous image} other {About image #}}: {motivo} Open that image again and check it.",
       "indice": "Form index",
       "recolherFicha": "Collapse form",
       "expandirFicha": "Expand form"
