@@ -85,7 +85,7 @@ export default function MenuMacros({
         title={t('dica')}
         className="flex items-center gap-1 rounded-full border border-brand/50 bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand-300 hover:bg-brand/20"
       >
-        ⚡ {t('botao')} <span className="text-[10px] opacity-70">▾</span>
+        ⚡ {t('botao')} <span className="text-[10px]">▾</span>
       </button>
       {aberto && (
         <div

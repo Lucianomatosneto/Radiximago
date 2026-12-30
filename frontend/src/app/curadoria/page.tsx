@@ -1474,7 +1474,7 @@ export default function CuradoriaPage() {
       <button
         type="button"
         onClick={() => setPainelReviewsAberto((v) => !v)}
-        className="flex items-center gap-1.5 rounded-full border border-purple-700/50 bg-purple-950/30 px-3 py-1 text-xs font-medium text-purple-300 hover:border-purple-500"
+        className="flex items-center gap-1.5 rounded-full border border-purple-700/50 bg-purple-500/10 dark:bg-purple-950/30 px-3 py-1 text-xs font-medium text-purple-300 hover:border-purple-500"
       >
         <span aria-hidden="true">🔔</span>
         {t('reviewsRespondidas.botaoComContagem', { contagem: reviewsRespondidas.length })}
@@ -1498,7 +1498,7 @@ export default function CuradoriaPage() {
                 {item.motivo}
               </p>
 
-              <div className="mt-2 rounded-lg border border-purple-800/40 bg-purple-950/30 p-2 text-xs text-purple-200/80">
+              <div className="mt-2 rounded-lg border border-purple-800/40 bg-purple-500/10 dark:bg-purple-950/30 p-2 text-xs text-purple-200">
                 <p className="font-semibold text-purple-300">
                   {t(item.concordancia === 'concorda' ? 'reviewsRespondidas.concorda' : 'reviewsRespondidas.discorda')}
                 </p>

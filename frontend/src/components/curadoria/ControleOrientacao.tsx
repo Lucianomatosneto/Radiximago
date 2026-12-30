@@ -7,7 +7,8 @@ import { arcadaDosDentes, chaveSugestao, type Giro } from '../../lib/orientacao'
 /**
  * GIRAR A IMAGEM na Curadoria (pedido de 20/10/2026): uma pilula pequena e
  * discreta no canto da imagem, com dois icones - girar para a esquerda e
- * para a direita (90°). Fica semitransparente e acende ao passar o mouse.
+ * para a direita (90°). O fundo escuro e quase opaco: sobre uma radiografia muito
+ * branca, o vidro mais claro de antes apagava as letras (RDX-163).
  * Quando a imagem ja foi girada, aparece um terceiro icone para voltar a
  * posicao em que ela chegou.
  *
@@ -169,7 +170,7 @@ export default function ControleOrientacao({
   girarRef.current = girar
 
   const botao =
-    'flex h-8 w-8 items-center justify-center rounded-full text-slate-100 transition hover:bg-white/15 hover:text-brand-hover disabled:cursor-wait disabled:opacity-40'
+    'flex h-8 w-8 items-center justify-center rounded-full text-slate-100 transition hover:bg-white/15 hover:text-white disabled:cursor-wait disabled:opacity-40'
 
   return (
     <div className="tela-estacao pointer-events-auto flex flex-col items-end gap-1.5">
@@ -182,7 +183,7 @@ export default function ControleOrientacao({
         role="group"
         aria-label={t('titulo')}
         title={`${t('sugestaoRotulo')} ${sugestao}`}
-        className="group flex items-center gap-0.5 rounded-full border border-white/15 bg-black/55 p-1 opacity-80 shadow-lg backdrop-blur-md transition-opacity hover:opacity-100 focus-within:opacity-100"
+        className="group flex items-center gap-0.5 rounded-full border border-white/15 bg-black/80 p-1 shadow-lg backdrop-blur-md"
       >
         {/* atalho: tecla R (clique tambem gira para a direita) */}
         <button

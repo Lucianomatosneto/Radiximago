@@ -112,7 +112,7 @@ export default function GuiaLaudo({ aberto, onFechar }: { aberto: boolean; onFec
             </div>
           )}
           {t.has(`passos.${id}.dica`) && (
-            <p className="rounded-lg border border-amber-300/30 bg-amber-300/5 p-2.5 text-xs leading-relaxed text-amber-50">💡 {t(`passos.${id}.dica`)}</p>
+            <p className="rounded-lg border border-amber-300/30 bg-amber-300/5 p-2.5 text-xs leading-relaxed text-amber-200">💡 {t(`passos.${id}.dica`)}</p>
           )}
         </div>
 

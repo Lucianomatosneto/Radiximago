@@ -32,19 +32,19 @@ export default function SegundaOpiniaoBanner({ review }: { review: ReviewInfo | 
   if (!review) return null
 
   return (
-    <div className="border-b border-purple-800/40 bg-purple-950/30 px-4 py-3 text-sm">
+    <div className="border-b border-purple-800/40 bg-purple-500/10 dark:bg-purple-950/30 px-4 py-3 text-sm">
       <p className="font-semibold text-purple-300">{t('titulo')}</p>
-      <dl className="mt-1.5 grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-purple-200/80 sm:grid-cols-3">
+      <dl className="mt-1.5 grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-purple-200 sm:grid-cols-3">
         <div>
-          <dt className="text-purple-300/60">{t('solicitadoPor')}</dt>
+          <dt className="text-purple-300">{t('solicitadoPor')}</dt>
           <dd>{t('usuarioNumero', { id: review.solicitante_id })}</dd>
         </div>
         <div>
-          <dt className="text-purple-300/60">{t('data')}</dt>
+          <dt className="text-purple-300">{t('data')}</dt>
           <dd>{formatarData(review.criado_em, tagLocale)}</dd>
         </div>
         <div className="sm:col-span-1">
-          <dt className="text-purple-300/60">{t('observacoes')}</dt>
+          <dt className="text-purple-300">{t('observacoes')}</dt>
           <dd>{review.observacoes || review.motivo || '—'}</dd>
         </div>
       </dl>

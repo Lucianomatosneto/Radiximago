@@ -152,7 +152,7 @@ function Secao({
         {/* "não" / "sem observações": fica anotado aqui (so para a equipe -
             o estudante simplesmente nao ve o item vazio) */}
         {anotacaoVazio && (
-          <span className="rounded-full border border-emerald-400/40 bg-emerald-500/10 px-2 py-px text-[11px] font-semibold text-emerald-200">
+          <span className="rounded-full border border-emerald-400/40 bg-emerald-500/10 px-2 py-px text-[11px] font-semibold text-emerald-300">
             {anotacaoVazio}
           </span>
         )}
@@ -415,7 +415,7 @@ export default function ColunaFichaCuradoria({
         onClick={() => onNadaRegistrar(id)}
         aria-pressed={revisada}
         className={`rounded-full border px-3 py-1 text-xs font-semibold ${
-          revisada ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-slate-400/50 text-slate-200 hover:border-emerald-400'
+          revisada ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300' : 'border-slate-400/50 text-slate-200 hover:border-emerald-400'
         }`}
       >
         {revisada ? `✓ ${t('nadaRegistrado')}` : t('nadaRegistrar')}
@@ -656,7 +656,7 @@ export default function ColunaFichaCuradoria({
             <button
               type="button"
               onClick={() => irPara('anonimizacao')}
-              className="shrink-0 rounded-lg border border-amber-300/50 px-2.5 py-1 text-xs font-semibold text-amber-100 hover:bg-amber-400/20"
+              className="shrink-0 rounded-lg border border-amber-300/50 px-2.5 py-1 text-xs font-semibold text-amber-200 hover:bg-amber-400/20"
             >
               {tFicha('faixaAnonimizacaoAcao')}
             </button>
