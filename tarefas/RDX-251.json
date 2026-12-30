@@ -1,0 +1,27 @@
+{
+  "id": "RDX-251",
+  "titulo": "Imagens do Docker: subir as bases que ja tem correcao (telas em Node 22, nginx, caddy)",
+  "descricao": "A verificacao semanal (RDX-016) mostrou bases com correcao disponivel. A maior e a das telas: Dockerfile.prod usa Node 20, e os testes do GitHub usam o 22. Postgres e alpine seguem a etiqueta e se atualizam ao baixar de novo; conferir se o atualizar.ps1 baixa.",
+  "prioridade": "P2",
+  "categoria": "seguranca",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "contagem de criticas com correcao cai na imagem das telas; homologacao.yml verde; volta descrita"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T04:25:42+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
