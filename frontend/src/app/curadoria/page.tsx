@@ -149,7 +149,7 @@ interface OpcoesDeGravacao {
   silencioso?: boolean
   /** a edicao veio da curadoria por voz (vai para a auditoria) */
   origemVoz?: boolean
-  /** guardada sozinha: nao trava os botoes, e vale o que esta na tela quando chega a vez */
+  /** guardada sozinha: nao trava os botoes */
   sozinha?: boolean
 }
 /** o que da ficha vai para o servidor, para saber se ha mudanca ainda nao guardada */
@@ -1165,7 +1165,7 @@ export default function CuradoriaPage() {
       if (!faltaGuardar()) return true
       const agora = retrato(formRef.current)
       if (saidaAvisadaRef.current === agora) return true
-      if (await salvarRascunho({ silencioso: true, formulario: formRef.current })) return true
+      if (await salvarRascunho({ silencioso: true })) return true
       saidaAvisadaRef.current = agora
       setErroFormulario((motivo) => `${motivo} ${t('ficha.sairSemGuardar')}`)
       return false
@@ -1182,17 +1182,18 @@ export default function CuradoriaPage() {
   }
   const aindaNa = (curationId: number) => fichaAtivaRef.current?.curationId === curationId
 
-  // a ficha e o conteudo sao escolhidos JUNTOS, na hora do pedido: enquanto espera a vez, a pessoa pode trocar de imagem
-  function salvarRascunho(opcoes?: OpcoesDeGravacao & { formulario?: FormularioFicha }): Promise<boolean> {
+  // a ficha e escolhida na hora do pedido. O conteudo e o da tela quando chega a vez, porque um giro na frente da fila
+  // muda as marcacoes; se a pessoa ja trocou de imagem, vale o que estava na tela no pedido
+  function salvarRascunho(opcoes?: OpcoesDeGravacao): Promise<boolean> {
     const destino = fichaAtivaRef.current
     if (!destino || !autenticado) return Promise.resolve(false)
-    const corpo = construirPayloadEdicao(opcoes?.formulario ?? formRef.current)
+    const corpo = construirPayloadEdicao(formRef.current)
     return naFila(() => gravarRascunho(destino.curationId, corpo, opcoes))
   }
 
   async function gravarRascunho(curationId: number, pedido: Record<string, unknown>, opcoes?: OpcoesDeGravacao): Promise<boolean> {
     if (opcoes?.sozinha && (!aindaNa(curationId) || !faltaGuardar())) return true
-    const corpo = opcoes?.sozinha ? construirPayloadEdicao(formRef.current) : pedido
+    const corpo = aindaNa(curationId) ? construirPayloadEdicao(formRef.current) : pedido
     const enviado = JSON.stringify(corpo)
     if (opcoes?.sozinha) setGuardandoSozinha(true)
     else setSalvandoRascunho(true)
@@ -1211,6 +1212,10 @@ export default function CuradoriaPage() {
           }),
         }
       )
+      if (!resposta.ok && !aindaNa(curationId)) {
+        window.alert(perdidaRef.current) // o erro escrito na ficha pareceria ser da imagem que abriu
+        return false
+      }
       if (!resposta.ok) recusadoRef.current = { retrato: enviado, definitivo: resposta.status < 500 }
       if (resposta.status === 401) {
         router.push('/login')
@@ -1344,7 +1349,7 @@ export default function CuradoriaPage() {
     try {
       // quem da a segunda opiniao precisa ver a ficha como esta na tela
       if (modalMotivo === 'segunda_opiniao' && guardadoRef.current !== retrato(formRef.current)
-        && !(await salvarRascunho({ silencioso: true, formulario: formRef.current }))) {
+        && !(await salvarRascunho({ silencioso: true }))) {
         setErroMotivo(t('ficha.erroSalvarRascunho'))
         return
       }
@@ -1478,8 +1483,9 @@ export default function CuradoriaPage() {
 
   // voz: aplica o que foi entendido e salva como rascunho (origem: voz)
   function aplicarVoz(novo: FormularioFicha) {
+    formRef.current = novo
     setForm(novo)
-    void salvarRascunho({ silencioso: true, formulario: novo, origemVoz: true })
+    void salvarRascunho({ silencioso: true, origemVoz: true })
   }
 
   // macro escolhida no menu: preenche a ficha (sem salvar sozinha - o

@@ -17,7 +17,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CuradoriaPage from '../../../../frontend/src/app/curadoria/page'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
-const giros = vi.hoisted(() => [] as ((graus: number, naTela: boolean) => void)[])
+type Giro = (graus: number, naTela: boolean) => void
+type Fila = (tarefa: () => Promise<void>) => Promise<void>
+const giros = vi.hoisted(() => [] as Giro[])
+const filas = vi.hoisted(() => [] as Fila[])
 const roteador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/curadoria' }))
 vi.mock('../../../../frontend/src/components/curadoria/PainelVisualizador', () => ({
@@ -38,7 +41,7 @@ vi.mock('../../../../frontend/src/components/estacao/EstacaoTrabalho', () => ({
 }))
 vi.mock('../../../../frontend/src/components/segmentacao/PintorSegmentacao', () => ({ default: () => null }))
 vi.mock('../../../../frontend/src/components/curadoria/ControleOrientacao', () => ({
-  default: ({ onGirou }: { onGirou: (graus: number, naTela: boolean) => void }) => { giros.push(onGirou); return <button type="button" onClick={() => onGirou(90, true)}>girou 90</button> },
+  default: ({ onGirou, naFila }: { onGirou: Giro; naFila: Fila }) => { giros.push(onGirou); filas.push(naFila); return <button type="button" onClick={() => onGirou(90, true)}>girou 90</button> },
 }))
 vi.mock('../../../../frontend/src/components/curadoria/PainelVoz', () => ({
   // so a fileira de botoes que a TELA poe ao lado da voz
@@ -901,6 +904,23 @@ describe('mudanca feita a mao num rascunho ja guardado', () => {
     da501(90, true)
     await esperar(2500)
     expect(servidor.alteracoes().filter((p) => p.metodo === 'PATCH')).toHaveLength(0)
+  }, 10_000)
+
+  it('aprovar com o giro em andamento leva as marcacoes ja giradas', async () => {
+    const usuario = userEvent.setup()
+    const marcacoes = [{ id: 'a', tipo: 'oval', x: 0.1, y: 0.2, largura: 0.3, altura: 0.1 }]
+    const servidor = await abrirComFicha(rotas({
+      'GET /curation/501': { corpo: ficha(501, { ...GUARDADA, marcacoes, anonimizacao_validada: true, qualidade_tecnica: 'boa' }) },
+      'POST /curation/501/approve': { corpo: {} },
+    }))
+    const [girou, naFila] = [giros.at(-1)!, filas.at(-1)!]
+    void naFila(async () => { await esperar(700); girou(90, true) })
+    await usuario.click(botao(/aprovar/i))
+    const mesmoAssim = screen.queryByRole('button', { name: 'Aprovar mesmo assim' })
+    if (mesmoAssim) await usuario.click(mesmoAssim)
+    await waitFor(() => expect(servidor.alteracoes().some((p) => p.caminho === '/curation/501/approve')).toBe(true), { timeout: 4000 })
+    const ultimo = patches(servidor).at(-1)!.corpo as { marcacoes: typeof marcacoes }
+    expect(ultimo.marcacoes[0].altura.toFixed(3)).toBe('0.300')
   }, 10_000)
 
   it('sair por um link do Radix: envia, e avisa se o servidor recusar', async () => {
