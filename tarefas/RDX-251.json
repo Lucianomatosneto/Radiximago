@@ -5,16 +5,16 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 2,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "contagem de criticas com correcao cai na imagem das telas; homologacao.yml verde; volta descrita"
   ],
   "responsavel": "Conversa viva 2026-12-29",
-  "reservada_em": "2026-12-30T04:37:55+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 825,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -32,6 +32,11 @@
       "quando": "2026-12-30T04:37:55+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T04:38:26+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_testes: PR aberto; revisao a pedir"
     }
   ]
 }
