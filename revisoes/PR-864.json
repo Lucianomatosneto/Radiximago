@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 864,
+    "sha": "36c2a581dd6090c9aa5c9391b11fd9c9850ad497",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 864)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Itens 1 e 2 corrigidos com teste; item 3 mantido com justificativa.",
+      "arquitetura": "A mesma solucao nas duas rotas, sem dependencia nem migracao.",
+      "seguranca": "O limite de tentativas vale tambem com pedidos simultaneos; textos iguais.",
+      "desempenho": "30 pedidos juntos em 0,30 s.",
+      "qualidade": "Mudanca pequena e comentada.",
+      "testes": "Os 5 novos falham sem a correcao, com banco e simultaneidade reais.",
+      "regressoes": "172 testes do tema passam."
+    },
+    "achados": [
+      "Menor: a aprovacao tem o mesmo limite do I turco",
+      "Um ponto anterior ao PR virou tarefa propria"
+    ],
+    "quando": "2026-12-30T23:56:12+00:00"
+  }
+]
