@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 843,
+    "sha": "4a7847853b6bb922f443c76c50967a759159004e",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 843)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "As falas da tarefa corrigidas quando ditas sozinhas; 'idade 30 e 6 dente 36' ainda grava de 6 a 30.",
+      "arquitetura": "casarRemocao nao olha o que veio antes na frase.",
+      "seguranca": "So regras de texto; risco de integridade da ficha.",
+      "desempenho": "Por leitura, nao medido.",
+      "qualidade": "Verbos fechados corrigem o falso alarme de 'removivel'.",
+      "testes": "205 OK; 30 falham contra a base; faltam negacao e idade seguida de dente.",
+      "regressoes": "Cerca de 100 falas comparadas; pioraram as dos achados 1 e 3."
+    },
+    "achados": [
+      "Bloqueia: 'nao remover dente 36' tira o dente",
+      "Bloqueia: 'idade 30 e 6 dente 36' grava de 6 a 30",
+      "'corrigir idade 35, dente 46' perde o 46",
+      "'idade 30, 6' ainda vira faixa",
+      "botao que perderia a faixa em '30 e 5 a 40'",
+      "'retirar' e 'deletar' continuam acrescentando"
+    ],
+    "quando": "2026-12-30T14:58:12+00:00"
+  }
+]
