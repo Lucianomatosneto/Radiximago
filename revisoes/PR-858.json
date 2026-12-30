@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 858,
+    "sha": "2491e56d56835c7053d44cb8bdb2f88132694126",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 858)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os 5 itens feitos, mas o 2 com efeito colateral.",
+      "arquitetura": "Reaproveita o que existe.",
+      "seguranca": "So telas; numeros internos da ficha e da imagem.",
+      "desempenho": "Sem custo relevante.",
+      "qualidade": "Faltou avaliar a nova sugestao com a escolha por voz.",
+      "testes": "255 passam; 22 verificacoes do interpretador e 6 de tela falham sem a mudanca.",
+      "regressoes": "66.648 combinacoes: a ficha preenchida nao mudou; mas o ditado deixa de andar com a pergunta aberta."
+    },
+    "achados": [
+      "IMPEDE: a sugestao de qualidade sem resposta vira opcao escolhida pela voz: o ditado para de andar, e 'um' grava a qualidade",
+      "Menor: Enter do professor no cartao abre a conferencia; 390 px corta Aprovar"
+    ],
+    "quando": "2026-12-30T22:05:30+00:00"
+  }
+]
