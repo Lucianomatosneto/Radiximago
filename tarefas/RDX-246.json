@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "commit com registro a espera falha em vez de perder; teste de giro com salvar origem"
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T01:32:46+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_testes: PR aberto, junto com a RDX-247"
+    },
+    {
+      "quando": "2026-12-30T01:32:49+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_revisao: Revisao separada pedida"
     }
   ]
 }
