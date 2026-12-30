@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "backup",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "os quatro pontos corrigidos com teste ou justificados"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 847,
-  "evidencias": [],
+  "evidencias": [
+    "PR 847 integrado: 7 verificacoes verdes; revisao separada aprovada no sha 86b6b65b"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T16:52:49+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: pedida revisao separada"
+    },
+    {
+      "quando": "2026-12-30T17:34:52+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: Integrado, ainda nao publicado. Na publicacao, reiniciar o radix-backup a mao uma vez"
     }
   ]
 }
