@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { useRotularValor } from './useItensFicha'
 import MarcadorAchado from '../curadoria/MarcadorAchado'
@@ -88,6 +89,8 @@ export default function PainelParecer({
   useEffect(() => {
     if (!holofote) return
     function aoTeclar(ev: KeyboardEvent) {
+      // com a janela de marcar aberta, as teclas nao mudam o item por baixo dela (RDX-266)
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
       if (ev.ctrlKey && ev.key === 'Enter') {
         ev.preventDefault()
         onEtapa(Math.min(etapa + 1, itens.length + 1))
@@ -310,6 +313,7 @@ function ItemRevisao({
   const [editando, setEditando] = useState(false)
 
   return (
+    <>
     <li
       ref={ref}
       onClickCapture={(e) => {
@@ -425,17 +429,6 @@ function ItemRevisao({
               <p className="w-full text-[11px] text-slate-500">{t('item.novaMarcacaoDica')}</p>
             </div>
           )}
-          {editando && orthancReferenceId && (
-            <EditorMarcacoesSugeridas
-              orthancReferenceId={orthancReferenceId}
-              inicial={sugeridas}
-              onConcluir={(m) => {
-                onChange({ ...valor, marcacoes: m })
-                setEditando(false)
-              }}
-              onCancelar={() => setEditando(false)}
-            />
-          )}
           <label className="block text-xs text-slate-400">
             {item.tipo === 'texto' ? t('item.textoSugerido') : t('item.anotacao')}
             <textarea
@@ -468,6 +461,18 @@ function ItemRevisao({
         </div>
       )}
     </li>
+      {editando && anotando && orthancReferenceId && (
+        <EditorMarcacoesSugeridas
+          orthancReferenceId={orthancReferenceId}
+          inicial={sugeridas}
+          onConcluir={(m) => {
+            onChange({ ...valor, marcacoes: m })
+            setEditando(false)
+          }}
+          onCancelar={() => setEditando(false)}
+        />
+      )}
+    </>
   )
 }
 
@@ -496,7 +501,8 @@ function EditorMarcacoesSugeridas({
     window.addEventListener('keydown', aoTeclar, true)
     return () => window.removeEventListener('keydown', aoTeclar, true)
   }, [onCancelar])
-  return (
+  // direto no body: presa ao item, a janela encolhia para dentro dele quando ele perdia a cor (RDX-266)
+  return createPortal(
     <div role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onKeyDown={(e) => e.stopPropagation()}>
       <div
         role="dialog"
@@ -528,6 +534,7 @@ function EditorMarcacoesSugeridas({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

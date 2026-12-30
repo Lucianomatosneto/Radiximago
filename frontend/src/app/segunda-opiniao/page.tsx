@@ -367,8 +367,9 @@ export default function SegundaOpiniaoPage() {
   const etapaEnviar = modoRevisar && !propria && itens.length > 0 && etapa === itens.length + 1
 
   return (
-    <div className="flex h-screen flex-col bg-base">
-      <main className="flex h-full min-h-0 flex-1 flex-col gap-3 p-4">
+    // em tela pequena a pagina rola: presa na altura da janela, a ficha ficava sem espaco (RDX-266)
+    <div className="flex min-h-screen flex-col bg-base lg:h-screen">
+      <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
         {/* cabecalho compacto (mesmo padrao da Curadoria) */}
         <div className="flex shrink-0 flex-wrap items-center gap-3">
           <Logo variante="icone" />
@@ -385,13 +386,13 @@ export default function SegundaOpiniaoPage() {
                   aria-selected={aba === a}
                   onClick={() => trocarAba(a)}
                   className={`flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition ${
-                    aba === a ? 'bg-brand/15 text-brand dark:text-brand-300 ring-1 ring-brand/50' : 'text-slate-300 hover:text-white'
+                    aba === a ? 'bg-brand/15 text-brand-300 ring-1 ring-brand/50' : 'text-slate-300 hover:text-white'
                   }`}
                 >
                   {a === 'revisar' ? t('abas.revisar') : t('abas.devolvidas')}
                   <span
                     className={`min-w-5 rounded-full px-1.5 text-[10px] font-bold ${
-                      total ? (a === 'devolvidas' ? 'bg-amber-400 text-black' : 'bg-brand text-black') : 'bg-white/10 text-slate-400'
+                      total ? (a === 'devolvidas' ? 'bg-amber-400 text-black' : 'bg-brand text-white') : 'bg-white/10 text-slate-400'
                     }`}
                   >
                     {total}
@@ -417,7 +418,7 @@ export default function SegundaOpiniaoPage() {
             <button
               type="button"
               onClick={alternarTelaCheia}
-              className="flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 px-3.5 py-1.5 text-xs font-medium text-brand dark:text-brand-300 hover:bg-brand/20"
+              className="flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 px-3.5 py-1.5 text-xs font-medium text-brand-300 hover:bg-brand/20"
             >
               <span aria-hidden="true">⛶</span> {telaCheia ? t('sairTelaCheia') : t('telaCheia')}
             </button>

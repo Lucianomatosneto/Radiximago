@@ -43,6 +43,7 @@ export const ilegiveis = (page: Page, raiz: string) => page.locator(raiz).first(
     const [texto, pai] = [no.textContent!.trim(), no.parentElement!]
     if (!texto || pai.closest('svg, option, :disabled') || !pai.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
     const s = getComputedStyle(pai)
+    if (s.webkitTextFillColor === 'rgba(0, 0, 0, 0)' && s.backgroundClip === 'text') continue // titulo em degrade: a cor vem do fundo
     let opaco = 1
     for (let e: Element | null = pai; e; e = e.parentElement) opaco *= Number(getComputedStyle(e).opacity)
     const cor = filtrar(ler(s.color), pai)

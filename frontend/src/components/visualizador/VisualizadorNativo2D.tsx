@@ -439,7 +439,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
             <button
               type="button"
               onClick={() => setTentativa((n) => n + 1)}
-              className="rounded bg-sky-600 px-3 py-1 text-white hover:bg-sky-500"
+              className="rounded bg-sky-700 px-3 py-1 text-white hover:bg-sky-800"
             >
               {t('tentar')}
             </button>

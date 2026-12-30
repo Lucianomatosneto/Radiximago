@@ -1,7 +1,7 @@
 // RDX-163: os textos e botoes da Curadoria nos dois temas, com a ficha aberta e tudo o que so
 // aparece com o mouse. A barra de girar fica sobre a radiografia: e medida sobre a imagem mais
 // branca possivel, que e o pior caso dela.
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { foto } from './apoio'
 import { ilegiveis, ilegiveisNaFoto } from './legivel'
 import { responder } from './simular'
@@ -93,6 +93,18 @@ for (const tema of ['light', 'dark'] as const) {
   })
 }
 
+async function abrirSegundaOpiniao(page: Page, tema: 'light' | 'dark', anotacoes: object[] = []) {
+  await page.emulateMedia({ colorScheme: tema, reducedMotion: 'reduce' })
+  await page.route('**/auth/me', (r) => responder(r, { id: 3, nome: 'Curadora Teste', email: 'curadora@exemplo.test', perfil: 'curador', foto_perfil_url: null }))
+  const PEDIDO = { id: 31, motivo: 'Dúvida no tipo.', primeiro_parecer: null, criado_em: '2026-11-10T10:00:00Z', solicitante: { id: 7, nome: 'Curador Um' }, curation: { id: 501, achado_principal: null, tipo_radiografia: 'panoramica' }, orthanc_reference: { id: 301, orthanc_id: 'sintetico-301' } }
+  await page.route('**/curation/reviews/pending', (r) => responder(r, { itens: [PEDIDO] }))
+  await page.route('**/curation/reviews/answered', (r) => responder(r, { itens: anotacoes.length ? [PEDIDO] : [] }))
+  await page.route('**/curation/reviews/31/detalhe', (r) => responder(r, { ...PEDIDO, curation_id: 501, orthanc_reference_id: 301, status: 'solicitada', status_ficha: 'segunda_opiniao', respondido_em: null, curador_da_ficha: PEDIDO.solicitante, revisor: null, classificacao: null, concordancia: null, parecer_revisor: null, anotacoes, pode_responder: true, pode_incorporar: anotacoes.length > 0 }))
+  await page.route('**/curation/501', (r) => responder(r, { ...FICHA, erros_tecnicos: [] }))
+  await page.route('**/curation/*/viewer-url', (r) => responder(r, { abrivel: true, viewer_url: 'http://127.0.0.1:3790/viewer?StudyInstanceUIDs=1.1' }))
+  await page.goto('/segunda-opiniao')
+}
+
 // RDX-259, teste do Luciano na v218: fora do item aceso, a ficha ficava com 18% da cor e nao dava para ler
 for (const tema of ['light', 'dark'] as const) {
   test(`tema ${tema}: os itens da ficha que ainda não são a vez também se leem`, async ({ page }) => {
@@ -111,15 +123,7 @@ for (const tema of ['light', 'dark'] as const) {
   })
 
   test(`tema ${tema}: "O curador não fez marcações" legível na Segunda opinião`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: tema, reducedMotion: 'reduce' })
-    await page.route('**/auth/me', (r) => responder(r, { id: 3, nome: 'Curadora Teste', email: 'curadora@exemplo.test', perfil: 'curador', foto_perfil_url: null }))
-    const PEDIDO = { id: 31, motivo: 'Dúvida no tipo.', primeiro_parecer: null, criado_em: '2026-11-10T10:00:00Z', solicitante: { id: 7, nome: 'Curador Um' }, curation: { id: 501, achado_principal: null, tipo_radiografia: 'panoramica' }, orthanc_reference: { id: 301, orthanc_id: 'sintetico-301' } }
-    await page.route('**/curation/reviews/pending', (r) => responder(r, { itens: [PEDIDO] }))
-    await page.route('**/curation/reviews/answered', (r) => responder(r, { itens: [] }))
-    await page.route('**/curation/reviews/31/detalhe', (r) => responder(r, { ...PEDIDO, curation_id: 501, orthanc_reference_id: 301, status: 'solicitada', status_ficha: 'segunda_opiniao', respondido_em: null, curador_da_ficha: PEDIDO.solicitante, revisor: null, classificacao: null, concordancia: null, parecer_revisor: null, anotacoes: [], pode_responder: true, pode_incorporar: false }))
-    await page.route('**/curation/501', (r) => responder(r, { ...FICHA, erros_tecnicos: [] }))
-    await page.route('**/curation/*/viewer-url', (r) => responder(r, { abrivel: true, viewer_url: 'http://127.0.0.1:3790/viewer?StudyInstanceUIDs=1.1' }))
-    await page.goto('/segunda-opiniao')
+    await abrirSegundaOpiniao(page, tema)
     const aviso = page.getByText('O curador não fez marcações nesta imagem')
     await expect(aviso).toBeVisible({ timeout: 60_000 })
     await foto(page, `rdx-259-segunda-opiniao-${tema}`)
@@ -132,3 +136,88 @@ for (const tema of ['light', 'dark'] as const) {
     expect(await ilegiveis(page, '[data-ensaio]')).toEqual([])
   })
 }
+
+/** o revisor aponta uma marcacao que falta, na janela de marcar */
+async function sugerirMarcacao(page: Page, noMeio?: (janela: Locator) => Promise<void>) {
+  await page.route('**/curation/301/preview', (r) => r.fulfill({
+    contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': 'http://127.0.0.1:3790', 'access-control-allow-credentials': 'true' },
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="#444"/></svg>',
+  }))
+  const item = page.locator('li').filter({ has: page.getByRole('radiogroup', { name: 'Marcações na imagem' }) })
+  await item.click() // acende
+  await item.getByRole('radio', { name: 'Ajustar' }).click()
+  await item.getByRole('button', { name: 'Nova marcação' }).click()
+  const janela = page.getByRole('dialog')
+  const imagem = janela.locator('img')
+  await expect(imagem).toBeVisible()
+  await noMeio?.(janela)
+  const q = (await imagem.boundingBox())!
+  await page.mouse.move(q.x + q.width * 0.3, q.y + q.height * 0.3)
+  await page.mouse.down()
+  await page.mouse.move(q.x + q.width * 0.6, q.y + q.height * 0.6, { steps: 5 })
+  await page.mouse.up()
+  await janela.getByRole('button', { name: 'Concluir' }).click()
+  await expect(janela).toBeHidden()
+}
+
+// RDX-266: o botao OHIF ficava por cima do fim da barra de ferramentas da imagem
+const TAMANHOS = [[1400, 900], [1024, 700], [390, 844], [320, 568]] as const
+for (const [width, height] of TAMANHOS) {
+  test(`RDX-266: em ${width} x ${height}, nada cobre a barra de ferramentas da Segunda opinião`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await abrirSegundaOpiniao(page, 'dark', [{ id: 1, item: 'marcacoes', tipo_item: 'marcacoes', avaliacao: 'ajustar', nota: 'Falta uma.', situacao: 'pendente', valor_sugerido: [{ id: 's1', tipo: 'oval', x: 0.3, y: 0.3, largura: 0.2, altura: 0.2 }] }])
+    await page.getByRole('tab', { name: /Devolvidas para mim/ }).click()
+    await expect(page.getByText('Tracejado rosa: sugestões do revisor (1)')).toBeVisible()
+    const visor = page.getByTestId('visor-nativo-2d')
+    await visor.scrollIntoViewIfNeeded()
+    await foto(page, `rdx-266-barra-${width}x${height}`)
+    const botoes = visor.locator('xpath=..').getByRole('button')
+    expect(await botoes.count()).toBeGreaterThan(7) // recolher, 5 ferramentas, inverter e o OHIF
+    for (const botao of await botoes.all()) {
+      const nome = (await botao.getAttribute('aria-label')) ?? (await botao.innerText())
+      await botao.scrollIntoViewIfNeeded()
+      // os quatro cantos e o meio: nada na frente de nenhum pedaco
+      expect.soft(await botao.evaluate((e) => {
+        const r = e.getBoundingClientRect()
+        return [[0.15, 0.3], [0.85, 0.3], [0.15, 0.7], [0.85, 0.7], [0.5, 0.5]].every(([x, y]) => {
+          const f = document.elementFromPoint(r.x + r.width * x, r.y + r.height * y)
+          return !!f && (f === e || e.contains(f))
+        })
+      }), nome).toBe(true)
+    }
+    // a legenda das sugestoes tambem fica fora da barra
+    const legenda = (await page.getByText('Tracejado rosa: sugestões do revisor (1)').boundingBox())!
+    const regua = (await visor.getByRole('button', { name: 'Régua' }).boundingBox())!
+    expect(legenda.y).toBeGreaterThan(regua.y + regua.height)
+  })
+}
+
+for (const tema of ['light', 'dark'] as const) {
+  test(`RDX-266: tema ${tema}, a Segunda opinião inteira legível, com a janela de marcar na tela toda`, async ({ page }) => {
+    await abrirSegundaOpiniao(page, tema)
+    // a serie sintetica nao abre aqui: entra o aviso com "Tentar de novo"
+    await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible({ timeout: 60_000 })
+    expect.soft(await ilegiveis(page, 'main')).toEqual([])
+    await sugerirMarcacao(page, async (janela) => {
+      // as setas nao podem mudar o item por baixo: ele perdia a cor, e a janela encolhia para dentro dele
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await page.keyboard.press('ArrowDown')
+      await page.waitForTimeout(300)
+      const fundo = (await janela.locator('xpath=..').boundingBox())!
+      expect([fundo.x, fundo.y, fundo.width, fundo.height]).toEqual([0, 0, 1400, 900])
+      await foto(page, `rdx-266-janela-${tema}`)
+      expect.soft(await ilegiveis(page, '[role="dialog"]'), 'janela').toEqual([])
+    })
+    expect.soft(await ilegiveis(page, 'main'), 'com sugestao').toEqual([])
+    await foto(page, `rdx-266-${tema}`)
+  })
+}
+
+test('RDX-266: no celular, o parecer da Segunda opinião fica ao alcance', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await abrirSegundaOpiniao(page, 'dark')
+  await sugerirMarcacao(page)
+  await expect(page.getByText('1 marcação sugerida')).toBeVisible()
+  await foto(page, 'rdx-266-celular')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
