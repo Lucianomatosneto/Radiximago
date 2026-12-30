@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "o texto diz rascunho; desistir pede confirmacao, apaga so o rascunho da propria pessoa e devolve a imagem a fila"
@@ -22,6 +22,11 @@
       "quando": "2026-12-30T10:23:54+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T18:38:47+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: clara, nivel 1. Junto, sobras do PR 850: limpar o aviso de abertura ao trocar a modalidade; erro da fila acima da lista quando ja ha imagens"
     }
   ]
 }
