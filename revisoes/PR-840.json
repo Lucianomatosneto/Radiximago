@@ -45,5 +45,28 @@
       "Nao executado: suite inteira do vitest, OHIF real, aparelho de verdade, leitor de tela"
     ],
     "quando": "2026-12-30T14:40:49+00:00"
+  },
+  {
+    "pr": 840,
+    "sha": "a0f976b41253b096b25ba31c89f57675d6c7f1b4",
+    "autor": "Rodada Radix 2026-12-30 10h",
+    "revisor": "Agente revisor separado PR 840",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Na Segunda opiniao o criterio esta atendido em 8 tamanhos, com 80 cortes, fila aberta e fechada. Reprova por regressao em Imagens selecionadas.",
+      "arquitetura": "A barra de cortes foi reposicionada em VisualizadorNativo2D.tsx, comum a varias telas, sem considerar o canto de baixo de cada uma.",
+      "seguranca": "So telas e testes, com dados sinteticos.",
+      "desempenho": "So posicao e tamanho na tela; tempo nao medido.",
+      "qualidade": "tsc sem erros; a barra reserva 4.75rem em cima e so 0,5rem embaixo.",
+      "testes": "21 de 21 no navegador; 3 casos falham na versao anterior; 251 do vitest em 11 arquivos. Nenhum confere a barra de cortes fora da Segunda opiniao.",
+      "regressoes": "No mosaico de 4 imagens com tomografia (1366 x 768, 1280 x 720, 1024 x 700 e 390 x 844), o puxador no corte 1 ficou debaixo de 'Selecionar esta imagem'."
+    },
+    "achados": [
+      "Reprovacao: puxador da barra de cortes escondido no mosaico de Imagens selecionadas",
+      "Sugestao: reservar uns 3rem embaixo, com teste que arraste o puxador em 1366 x 768 e 1024 x 700",
+      "Menor, ja existia: no mosaico, botoes amarelos cobrem ferramentas do visor em 390 e 1024 px",
+      "Nao executado: suite inteira do vitest, tela de envios no navegador, aparelho de verdade, leitor de tela"
+    ],
+    "quando": "2026-12-30T15:00:10+00:00"
   }
 ]
