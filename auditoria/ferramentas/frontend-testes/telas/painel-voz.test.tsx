@@ -423,6 +423,24 @@ describe('duvidas: fala nao reconhecida espera a confirmacao do curador', () => 
     expect([m.x, m.y, m.largura, m.altura].map((v) => v.toFixed(2))).toEqual(['0.70', '0.10', '0.10', '0.30'])
   })
 
+  it('gravacao manual entendida depois de trocar de imagem: nao preenche a outra, e a tela diz (RDX-278)', async () => {
+    let responder: (v: unknown) => void = () => {}
+    servidor()
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn((u: string, i?: RequestInit) => (String(u).endsWith('/voz/transcrever') ? new Promise((ok) => { responder = ok }) : direto(u, i))))
+    voz.respostas['dente 36'] = { ficha: { ...FORM, dentes: [36] }, alteracoes: [{ campo: 'dentes' as const, descricao: 'Dentes: 36' }] }
+    const aplicar = vi.fn()
+    const painel = (ficha: number) => <PainelVoz fichaId={ficha} form={FORM} onAplicar={aplicar} onSalvar={vi.fn()} />
+    const { rerender } = montarTela(painel(1))
+    await screen.findByRole('button', { name: 'Curadoria por voz' })
+    altV(); await screen.findByText(/Gravando/); altV()
+    await waitFor(() => expect(vi.mocked(globalThis.fetch).mock.calls.some(([u]) => String(u).endsWith('/voz/transcrever'))).toBe(true))
+    rerender(comIdioma(painel(2)))
+    await act(async () => responder({ ok: true, status: 200, json: async () => ({ texto: 'dente 36' }) }))
+    expect(await screen.findByText(/A imagem mudou antes de a fala ser entendida/)).toBeTruthy()
+    expect(aplicar).not.toHaveBeenCalled()
+  })
+
   it('desmarcar "Lembrar" aceita sem ensinar; sugestao que nao ensina tambem nao manda nada', async () => {
     const usuario = userEvent.setup()
     const { s, aplicar } = await falarDuvida()

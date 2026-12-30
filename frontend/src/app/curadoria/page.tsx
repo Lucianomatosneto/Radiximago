@@ -233,6 +233,7 @@ export default function CuradoriaPage() {
   const buscandoRef = useRef(false) // a pagina seguinte da fila, antes de abrir a proxima
   const erroDeQuemSaiRef = useRef<string | null>(null)
   const filaDeGravacaoRef = useRef<Promise<unknown>>(Promise.resolve())
+  const concluidaRef = useRef(false) // aprovada, descartada ou enviada: a tela so espera a proxima abrir
   const editavelRef = useRef(true) // em segunda opiniao, o servidor recusa edicao
   const giroRef = useRef<AcoesDoGiro | null>(null)
   const concluindoRef = useRef(false) // o segundo clique em Aprovar, dado enquanto o giro ou a ficha ainda gravam, nao vale
@@ -492,7 +493,7 @@ export default function CuradoriaPage() {
     if (fichaAtiva || criandoId !== null) return
     if (!autenticado || fila.length === 0) return
     autoAbriuPrimeiraRef.current = true
-    void abrirImagem(fila[0], 0)
+    void abrirImagem(fila[0])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [carregando, carregandoFila, fila, fichaAtiva, criandoId, autenticado, perguntandoModalidade])
 
@@ -567,6 +568,11 @@ export default function CuradoriaPage() {
     setFila(novaFila)
     setOrdemInicial(novaOrdem)
     setTotalPendentes(total)
+    // filtro trocado com uma imagem aberta: a posicao dela e a da fila nova, e nao a da antiga ("Imagem 3 de 2")
+    const aberta = fichaAtivaRef.current
+    if (!opcoes?.append && aberta) {
+      setIndiceAtual((antes) => (antes === null ? null : novaOrdem.findIndex((i) => i.orthanc_reference_id === aberta.orthancReferenceId)))
+    }
   }
 
   /** escolhe a modalidade ('' = todas): guarda no endereco e pede a fila dela */
@@ -949,7 +955,7 @@ export default function CuradoriaPage() {
     }
     const ficha = await resposta.json()
     if (!(await anteriorGuardada())) {
-      if (!ficha.salvo_em && !aindaNa(ficha.id)) void soltarFicha(ficha.id) // a que ia abrir volta para a fila
+      if (!ficha.salvo_em && !aindaNa(ficha.id)) await soltarFicha(ficha.id) // a que ia abrir volta para a fila; repetir so depois disso
       return false
     }
     // sai sem ter salvo: solta a anterior, para ela voltar a fila. So agora, porque a abertura podia falhar
@@ -1006,6 +1012,7 @@ export default function CuradoriaPage() {
       situacao_dentes: ficha.situacao_dentes && typeof ficha.situacao_dentes === 'object' ? ficha.situacao_dentes : {},
       estruturas_extradentais: Array.isArray(ficha.estruturas_extradentais) ? ficha.estruturas_extradentais : [],
     }
+    concluidaRef.current = false
     editavelRef.current = ['pendente', 'em_analise'].includes(ficha.status ?? 'em_analise')
     formRef.current = carregado
     dizerErroDeQuemSaiu()
@@ -1027,6 +1034,7 @@ export default function CuradoriaPage() {
       await fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${curationId}/soltar`, {
         method: 'POST',
         credentials: 'include',
+        signal: AbortSignal.timeout?.(LIMITE_GRAVAR_MS),
       })
     } catch {
       /* best-effort: ignora falha de rede */
@@ -1034,19 +1042,25 @@ export default function CuradoriaPage() {
   }
 
   // uma de cada vez: duas ao mesmo tempo podiam mostrar a imagem de uma com a ficha da outra
-  async function abrirImagem(imagem: ImagemPendente, indiceNavegacao?: number) {
+  async function abrirImagem(imagem: ImagemPendente) {
     if (abrindoRef.current) return
     abrindoRef.current = true
+    const antes = fichaAtivaRef.current?.curationId
     try {
-      await abrirUmaImagem(imagem, indiceNavegacao)
+      await abrirUmaImagem(imagem)
     } finally {
       abrindoRef.current = false
+      if (concluidaRef.current && fichaAtivaRef.current?.curationId === antes) {
+        // aprovou (ou descartou, ou enviou) e a proxima nao abriu: nao ha mais o que fazer nesta ficha
+        finalizarFichaAtiva()
+        setErroFila(t('ficha.erroAbrirImagem'))
+      }
       falhouAoAbrirRef.current = null
       erroDeQuemSaiRef.current = null // nao abriu: a pessoa ficou, e o aviso esta na ficha
     }
   }
 
-  async function abrirUmaImagem(imagem: ImagemPendente, indiceNavegacao?: number) {
+  async function abrirUmaImagem(imagem: ImagemPendente) {
     if (!autenticado || criandoId !== null) return
     if (!(await guardarAntesDeSair())) return
     setCriandoId(imagem.orthanc_reference_id)
@@ -1081,9 +1095,8 @@ export default function CuradoriaPage() {
         const novaFila = filaRef.current.filter((item) => item.orthanc_reference_id !== imagem.orthanc_reference_id)
         filaRef.current = novaFila
         setFila(novaFila)
-        const indice =
-          indiceNavegacao ?? ordemInicialRef.current.findIndex((i) => i.orthanc_reference_id === imagem.orthanc_reference_id)
-        setIndiceAtual(indice >= 0 ? indice : null)
+        // procura agora, e nao no clique: o filtro pode ter trocado a fila enquanto ela abria
+        setIndiceAtual(ordemInicialRef.current.findIndex((i) => i.orthanc_reference_id === imagem.orthanc_reference_id))
         // imagem nova comeca sem os sinais de "carregou": as miniaturas da fila esperam por eles
         // (enquanto ela abre, quem segura as miniaturas e o criandoId)
         setOhifCarregado(false)
@@ -1102,7 +1115,7 @@ export default function CuradoriaPage() {
   // assim que a ficha e criada, entao "Anterior" so alcanca algo se o
   // usuario tiver pulado itens sem processa-los.
   function indiceDisponivel(direcao: 1 | -1): number | null {
-    if (indiceAtual === null) return null
+    if (indiceAtual === null) return null // -1: a imagem aberta nao esta nesta fila (filtro trocado); a proxima e a 1a
     let i = indiceAtual + direcao
     while (i >= 0 && i < ordemInicialRef.current.length) {
       const alvo = ordemInicialRef.current[i]
@@ -1118,7 +1131,7 @@ export default function CuradoriaPage() {
   async function irParaAnterior() {
     const i = indiceDisponivel(-1)
     if (i === null) return
-    await abrirImagem(ordemInicialRef.current[i], i)
+    await abrirImagem(ordemInicialRef.current[i])
   }
 
   // Usada tanto pelo botao "Proxima" (so fica habilitado quando ha um
@@ -1137,10 +1150,12 @@ export default function CuradoriaPage() {
       i = indiceDisponivel(1)
     }
     if (i === null) {
+      falhouAoAbrirRef.current = null // nao ha outra imagem para abrir
+      if (abrindoRef.current) return // o Anterior ja esta abrindo
       if (await guardarAntesDeSair()) finalizarFichaAtiva()
       return
     }
-    await abrirImagem(ordemInicialRef.current[i], i)
+    await abrirImagem(ordemInicialRef.current[i])
   }
 
   function finalizarFichaAtiva() {
@@ -1150,6 +1165,7 @@ export default function CuradoriaPage() {
       void soltarFicha(atual.curationId)
     }
     fichaAtivaRef.current = null
+    concluidaRef.current = false
     fichaSalvaRef.current = false
     setFichaSalva(false)
     setErroFormulario('')
@@ -1220,7 +1236,8 @@ export default function CuradoriaPage() {
       await fila
       const falha = falhouAoAbrirRef.current
       if (falha) {
-        saidaAvisadaRef.current = retrato(formRef.current)
+        // so o que o servidor recusou conta como avisado: a mudanca que ainda nao foi enviada e tentada ao repetir
+        if (recusadoRef.current) saidaAvisadaRef.current = recusadoRef.current.retrato
         setErroFormulario(`${falha} ${t('ficha.sairSemGuardar')}`)
         return false
       }
@@ -1234,6 +1251,7 @@ export default function CuradoriaPage() {
     return naFila(async () => {
       const ok = await tarefa()
       if (!ok) anotarFalhaAoAbrir(t('orientacao.erro'))
+      else if (falhouAoAbrirRef.current === t('orientacao.erro')) falhouAoAbrirRef.current = null // girou de novo e deu certo
       return ok
     })
   }
@@ -1394,6 +1412,7 @@ export default function CuradoriaPage() {
       setTimeout(() => setAvisoSugestao(''), 5000)
       if (!aindaNa(fichaAtiva.curationId)) return
       editavelRef.current = false // enviada: nao ha mais o que guardar nela
+      concluidaRef.current = true
       await irParaProxima()
     } catch {
       avisarErroDaFicha(fichaAtiva, numero, `${t('ficha.erroSugestao')} ${t('ficha.podeTerConcluido')}`)
@@ -1431,6 +1450,7 @@ export default function CuradoriaPage() {
       }
       if (!aindaNa(fichaAtiva.curationId)) return // a pessoa ja abriu outra
       editavelRef.current = false
+      concluidaRef.current = true
       await irParaProxima()
     } catch {
       avisarErroDaFicha(fichaAtiva, numero, `${t('ficha.erroAprovar')} ${t('ficha.erroSemResposta')} ${t('ficha.podeTerConcluido')}`)
@@ -1495,6 +1515,7 @@ export default function CuradoriaPage() {
       // avancar para a proxima
       fichaSalvaRef.current = true
       editavelRef.current = false
+      concluidaRef.current = true
       await irParaProxima()
     } catch {
       avisarNoMotivo(`${t('modalMotivo.erroConcluirAcao')} ${t('ficha.podeTerConcluido')}`)
@@ -1883,7 +1904,7 @@ export default function CuradoriaPage() {
 
   const barraSuperior = fichaAtiva ? (
     <BarraSuperiorCuradoria
-      posicaoAtual={indiceAtual !== null ? indiceAtual + 1 : null}
+      posicaoAtual={indiceAtual !== null && indiceAtual >= 0 ? indiceAtual + 1 : null}
       totalFila={totalPendentes}
       explicacaoFila={t('barraSuperior.explicacaoFila', { recorte: aguardandoRecorte })}
       podeAnterior={podeAnterior}
@@ -1919,7 +1940,7 @@ export default function CuradoriaPage() {
   )
   const acoesFicha = fichaAtiva ? (
     <BarraSuperiorCuradoria
-      posicaoAtual={indiceAtual !== null ? indiceAtual + 1 : null}
+      posicaoAtual={indiceAtual !== null && indiceAtual >= 0 ? indiceAtual + 1 : null}
       totalFila={totalPendentes}
       explicacaoFila={t('barraSuperior.explicacaoFila', { recorte: aguardandoRecorte })}
       podeAnterior={podeAnterior}
@@ -1986,7 +2007,7 @@ export default function CuradoriaPage() {
                 caixa da imagem (27/10/2026). */}
             {fichaAtiva && (
               <span className="whitespace-nowrap text-sm font-medium text-ink-2" title={t('barraSuperior.explicacaoFila', { recorte: aguardandoRecorte })}>
-                {indiceAtual !== null ? t('barraSuperior.imagemXdeY', { atual: indiceAtual + 1, total: totalPendentes }) : '—'}
+                {indiceAtual !== null && indiceAtual >= 0 ? t('barraSuperior.imagemXdeY', { atual: indiceAtual + 1, total: totalPendentes }) : '—'}
               </span>
             )}
             {fichaAtiva && criandoId !== null && (

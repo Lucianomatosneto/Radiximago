@@ -710,6 +710,93 @@ describe('enquanto a proxima imagem abre', () => {
     await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
   })
 
+  // RDX-278, das revisoes do PR 849
+  const SALVA = { ...DUAS, 'GET /curation/501': { corpo: ficha(501, { descricao_didatica: 'Da 501.', salvo_em: '2026-12-30T13:54:22Z' }) } } as Record<string, Rota>
+  const giro = (ms: number, ok: boolean) => void filas.at(-1)!(async () => { await esperar(ms); return ok as unknown as void })
+  const mudarDescricao = (texto: string) => fireEvent.change(within(ficha_()).getByRole('textbox', { name: 'Descrição didática' }), { target: { value: texto } })
+
+  it('giro falhou, e a pessoa repete logo: a mudanca que ainda nao tinha ido e gravada antes de sair', async () => {
+    const servidor = await abrirComFicha(rotasPadrao(SALVA))
+    atrasar((u) => (u.endsWith('/curation/302') ? 300 : 0))
+    proxima()
+    await screen.findByText('Abrindo a imagem 2…')
+    giro(500, false)
+    mudarDescricao('Mudei.')
+    await within(ficha_()).findByRole('alert', {}, { timeout: 3000 })
+    proxima()
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy(), { timeout: 3000 })
+    expect(servidor.alteracoes().filter((p) => p.caminho === '/curation/501' && p.metodo === 'PATCH').map((p) => (p.corpo as { descricao_didatica: string }).descricao_didatica)).toEqual(['Mudei.'])
+  })
+
+  it('giro que falha e depois da certo nao segura a troca', async () => {
+    await abrirComFicha(rotasPadrao(SALVA))
+    atrasar((u) => (u.endsWith('/curation/302') ? 600 : 0))
+    proxima()
+    await screen.findByText('Abrindo a imagem 2…')
+    giro(100, false)
+    giro(100, true)
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy(), { timeout: 3000 })
+    expect(within(ficha_()).queryByRole('alert')).toBeNull()
+  })
+
+  it('so da para repetir depois que a ficha que ia abrir foi solta', async () => {
+    const servidor = await abrirComFicha(rotasPadrao({ ...SALVA, 'POST /curation/502/soltar': { status: 204 } }))
+    atrasar((u) => (u.endsWith('/curation/302') ? 200 : u.endsWith('/502/soltar') ? 600 : 0))
+    proxima()
+    await screen.findByText('Abrindo a imagem 2…')
+    giro(300, false)
+    await within(ficha_()).findByRole('alert', {}, { timeout: 3000 })
+    proxima() // ainda soltando: nao vale
+    await esperar(900)
+    expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+    proxima()
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy(), { timeout: 3000 })
+    const caminhos = servidor.alteracoes().map((p) => p.caminho)
+    expect(caminhos.filter((c) => c.endsWith('/502/soltar'))).toHaveLength(1)
+    expect(caminhos.lastIndexOf('/curation/302')).toBeGreaterThan(caminhos.indexOf('/curation/502/soltar'))
+  })
+
+  it('aprovou, e a proxima nao abriu: sai da ficha aprovada e diz o motivo', async () => {
+    const servidor = await abrirComFicha(rotasPadrao({
+      'GET /curation/501': { corpo: ficha(501, { salvo_em: '2026-12-30T13:54:22Z', genero: 'feminino', anonimizacao_validada: true, qualidade_tecnica: 'boa' }) },
+      'POST /curation/501/approve': { corpo: {} },
+      'POST /curation/302': { status: 500, corpo: {} },
+    }))
+    fireEvent.click(botao(/aprovar/i))
+    const mesmoAssim = screen.queryByRole('button', { name: 'Aprovar mesmo assim' })
+    if (mesmoAssim) fireEvent.click(mesmoAssim)
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'ficha simplificada' })).toBeNull(), { timeout: 3000 })
+    await waitFor(() => expect(screen.getByText('Não foi possível abrir esta imagem para curadoria.')).toBeTruthy())
+    expect(servidor.alteracoes().some((p) => p.caminho.endsWith('/soltar'))).toBe(false)
+  })
+
+  it('filtro trocado com uma imagem aberta: o numero e o da fila nova', async () => {
+    const por_tipo = { panoramica: 1, periapical: 2 }
+    await abrir(rotasPadrao({
+      ...DUAS,
+      [FILA]: { corpo: { itens: [IMAGEM(301), IMAGEM(302)], total_pendentes: 3, por_tipo } },
+      'GET /curation/pending?skip=0&limit=50&tipo=panoramica': { corpo: { itens: [IMAGEM(302)], total_pendentes: 1, por_tipo } },
+      'GET /curation/pending?skip=0&limit=50&tipo=periapical': { corpo: { itens: [IMAGEM(303), IMAGEM(304)], total_pendentes: 2, por_tipo } },
+      'POST /curation/303': { status: 201, corpo: { curation_id: 503 } },
+      'GET /curation/503': { corpo: ficha(503, { descricao_didatica: 'Da 503.' }) },
+      'GET /curation/303/viewer-url': { corpo: { abrivel: false } },
+      'POST /curation/502/soltar': { status: 204 },
+    }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Todas/ }))
+    await screen.findByRole('region', { name: 'ficha simplificada' })
+    proxima()
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 3')).toBeTruthy())
+    const filtrar = (tipo: string) => fireEvent.change(screen.getByRole('combobox', { name: 'Modalidade' }), { target: { value: tipo } })
+    filtrar('panoramica')
+    await waitFor(() => expect(screen.getByText('Imagem 1 de 1')).toBeTruthy())
+    filtrar('periapical') // a aberta nao esta nesta fila
+    await waitFor(() => expect(screen.queryByText(/^Imagem \d de \d$/)).toBeNull())
+    proxima()
+    await waitFor(() => expect(within(ficha_()).getByText('Da 503.')).toBeTruthy())
+    expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+    window.history.replaceState(null, '', '/curadoria')
+  })
+
   it('Salvar que entra atras de um giro, com a outra ja carregada: a ficha nunca salva nao e solta', async () => {
     const servidor = await abrirComFicha(rotasPadrao(DUAS))
     atrasar((u) => (u.endsWith('/curation/302') ? 200 : 0))
