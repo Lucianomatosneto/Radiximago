@@ -104,7 +104,9 @@ export function useVerificarSessao(
       if (!emAndamento.current) {
         // aceite com "Sem conexao" na tela: um pedido antigo pode ter falhado depois de a janela do
         // termo abrir, e o aceite prova que o servidor respondeu (RDX-096)
-        if (falta.current === motivo || (motivo === 'termo' && falta.current === 'conexao')) void verificar()
+        // A conferencia parte do aceite, e nao da volta da internet: se ela voltar no meio, vale repetir
+        if (motivo === 'termo' && falta.current === 'conexao') falta.current = 'termo'
+        if (falta.current === motivo) void verificar()
       } else if (motivo === 'termo' || falta.current !== 'conexao') {
         // com "Sem conexao" na tela, a conferencia no ar ja e a da volta: uma pergunta basta
         repetirDepois.current = true
@@ -142,36 +144,49 @@ export function useSessaoComEstado(): { sessao: SessaoUsuario | null; estado: 'c
   // primeira pergunta ainda esta no ar, a volta nao se perde
   const [estado, setEstado] = useState<'conferindo' | 'valida' | 'invalida' | 'sem_conexao'>('conferindo')
 
-  const verificar = useCallback(() => {
-    let ativo = true
-    void obterSessaoAtual().then((resultado) => {
-      if (!ativo) return
-      // logada, mas falta aceitar um termo: ainda nao entrega a sessao (D11)
-      const liberada = resultado.estado === 'valida' && !faltaAceitarTermo(resultado.sessao)
-      setSessao(liberada ? resultado.sessao : null)
-      setEstado(resultado.estado === 'valida' && !liberada ? 'conferindo' : resultado.estado)
-    })
-    return () => {
-      ativo = false
-    }
+  // so a conferencia mais nova vale: a resposta de uma anterior ao aceite do termo nao desfaz a nova
+  const vez = useRef(0)
+  const noAr = useRef(false)
+  const voltouNoMeio = useRef(false)
+
+  const verificar = useCallback(async () => {
+    const esta = ++vez.current
+    noAr.current = true
+    let resultado: Awaited<ReturnType<typeof obterSessaoAtual>>
+    do {
+      // a pergunta no ar e uma so para a pagina inteira (lib/sessao.ts): se a internet volta antes de
+      // ela falhar, perguntar na hora daria a mesma falha. Repete depois dela (RDX-096)
+      voltouNoMeio.current = false
+      resultado = await obterSessaoAtual()
+      if (esta !== vez.current) return
+    } while (resultado.estado === 'sem_conexao' && voltouNoMeio.current)
+    noAr.current = false
+    // logada, mas falta aceitar um termo: ainda nao entrega a sessao (D11)
+    const liberada = resultado.estado === 'valida' && !faltaAceitarTermo(resultado.sessao)
+    setSessao(resultado.estado === 'valida' && liberada ? resultado.sessao : null)
+    setEstado(resultado.estado === 'valida' && !liberada ? 'conferindo' : resultado.estado)
   }, [])
 
-  useEffect(() => verificar(), [verificar])
+  useEffect(() => {
+    void verificar()
+    return () => {
+      vez.current += 1 // a peca saiu da tela: nenhuma resposta vale mais
+    }
+  }, [verificar])
 
   const escutarVolta = estado === 'conferindo' || estado === 'sem_conexao'
   useEffect(() => {
     if (!escutarVolta) return
-    let cancelar: (() => void) | undefined
     const aoVoltar = () => {
-      cancelar?.()
-      cancelar = verificar()
+      if (noAr.current) voltouNoMeio.current = true
+      else void verificar()
     }
+    const aoAceitar = () => void verificar()
     window.addEventListener('online', aoVoltar)
-    window.addEventListener(EVENTO_TERMOS_ACEITOS, aoVoltar)
+    window.addEventListener(EVENTO_TERMOS_ACEITOS, aoAceitar)
     return () => {
       window.removeEventListener('online', aoVoltar)
-      window.removeEventListener(EVENTO_TERMOS_ACEITOS, aoVoltar)
-      cancelar?.()
+      window.removeEventListener(EVENTO_TERMOS_ACEITOS, aoAceitar)
     }
   }, [escutarVolta, verificar])
 
