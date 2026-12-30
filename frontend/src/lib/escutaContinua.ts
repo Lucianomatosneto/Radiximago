@@ -96,8 +96,10 @@ export class EscutaContinua {
 
   /** pausa (o microfone continua aberto, mas nada e enviado) */
   pausar(pausar: boolean) {
+    // nos dois sentidos: ao voltar, o que foi dito durante a pausa e descartado (RDX-260)
+    if (pausar !== this.pausada) this.cortar(false)
+    if (pausar) this.definirFalando(false)
     this.pausada = pausar
-    if (pausar) this.cortar(false)
   }
 
   get estaPausada(): boolean {

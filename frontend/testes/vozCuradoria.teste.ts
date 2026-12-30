@@ -189,4 +189,23 @@ caso('nao no meio da descricao e texto', 'não há lesão visível', r => r.coma
   chk('dentes: "36-37."', e('36-37.', 'dentes').ficha.dentes.join() === '36,37')
   chk('dentes: "36, 37 e 38."', e('36, 37 e 38.', 'dentes').ficha.dentes.join() === '36,37,38')
 }
+// RDX-260, teste do Luciano na v218: o que o reconhecimento escreveu para "radiografia periapical do dente 36"
+{
+  const base = { ...vazia, dentes: [], tipo_radiografia: '' } as typeof vazia
+  const chk = (nome: string, v: boolean) => { if (!v) falhas++; console.log(v ? 'OK  ' : 'FALHA', nome) }
+  for (const errada of ['Adiografia', 'Hagiografia.', 'Hadiografia'])
+    chk(`"${errada}" nao vira duvida nem tomografia`, interpretar(errada, base, vocab, { etapa: 'tipo' }).naoReconhecidos.length === 0)
+  chk('"Tomografia" continua valendo', interpretar('Tomografia', base, vocab, { etapa: 'tipo' }).ficha.tipo_radiografia === 'tomografia')
+  chk('"Teografia" ainda pergunta se e tomografia', interpretar('Teografia', base, vocab, { etapa: 'tipo' }).naoReconhecidos[0]?.sugestoes[0]?.rotulo.includes('Tomografia') === true)
+  const r = interpretar('Periapical. Dentino 36', base, vocab, { etapa: 'tipo' })
+  chk('"Dentino 36" pergunta, com o botao Dente 36', r.naoReconhecidos[0]?.sugestoes[0]?.rotulo === 'Dente 36')
+  chk('e nao preenche sozinho', r.ficha.dentes.length === 0 && r.ficha.tipo_radiografia === 'periapical')
+  chk('o botao preenche', r.naoReconhecidos[0]?.sugestoes[0]?.aplicar(base).dentes?.join() === '36')
+  chk('"gente 36 e 37"', interpretar('gente 36 e 37', base, vocab, {}).naoReconhecidos[0]?.sugestoes[0]?.rotulo === 'Dentes 36, 37')
+  chk('numero que nao e dente nao ganha botao', !interpretar('dentino 99', base, vocab, {}).naoReconhecidos[0]?.sugestoes.some((x) => x.rotulo.startsWith('Dente')))
+  const botao = (fala: string) => interpretar(fala, { ...base, dentes: [36] }, vocab, {}).naoReconhecidos.some((n) => n.sugestoes.some((x) => x.rotulo.startsWith('Dente')))
+  for (const fala of ['apagar dentino 36', 'apaga o dentino 36', 'corrigir dentino 36 para 46', 'gente 36 anos'])
+    chk(`"${fala}" nao oferece acrescentar o dente`, !botao(fala))
+  chk('"paciente 36" nao ganha botao', !interpretar('paciente 36', base, vocab, {}).naoReconhecidos[0]?.sugestoes.some((x) => x.rotulo.startsWith('Dente')))
+}
 process.exit(falhas ? 1 : 0)
