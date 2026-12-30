@@ -1,0 +1,27 @@
+{
+  "id": "RDX-269",
+  "titulo": "Curadoria: correcao feita a mao depois do ditado nao e guardada nem avisada",
+  "descricao": "Teste da v219 com voz do Luciano (30/12); relatorio no Projeto: claude/auditoria/RELATORIO_teste_v219_2026-12-30.md.  O ditado grava o rascunho na hora; tirar o dente e os achados a mao so vale se clicar em Salvar. Ao reabrir, o erro volta, sem aviso.",
+  "prioridade": "P1",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "com rascunho ja guardado, a mudanca a mao e gravada sozinha, tambem ao sair logo; se a gravacao falhar, a tela diz; ficha nunca salva continua sendo solta ao sair"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T14:11:07+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
