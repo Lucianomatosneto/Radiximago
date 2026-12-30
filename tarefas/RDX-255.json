@@ -1,0 +1,27 @@
+{
+  "id": "RDX-255",
+  "titulo": "Contas e e-mail: sobras da revisao do PR 828",
+  "descricao": "(1) O cadastro de instituicao nao reconhece conta antiga gravada com a letra I turca maiuscula: passar o endereco como foi digitado, como em solicitar_acesso; conferir tambem a aprovacao. (2) Confirmacoes simultaneas do mesmo endereco geram uma conta so, mas quem perde a corrida recebe erro 500 (anterior ao PR). (3) Falha do servidor de e-mail gasta o limite por destinatario (risco aceito em REGRAS_DE_NEGOCIO.md).",
+  "prioridade": "P4",
+  "categoria": "qualidade",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "itens 1 e 2 com teste; item 3 corrigido ou mantido com justificativa"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T07:22:06+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
