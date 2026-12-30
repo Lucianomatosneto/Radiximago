@@ -14,6 +14,7 @@ Pacote dividido por sub-fluxo:
   independente de Achado, de proposito.
 - orientacao.py: giro da imagem pelo curador (no proprio arquivo, sem perda).
 - common.py: helpers e constantes compartilhados entre os submodulos acima.
+- rascunho.py: quando a ficha e so um rascunho da propria pessoa (sem rotas).
 - schemas.py: schemas Pydantic de entrada dos endpoints.
 - router.py: instancia unica do APIRouter compartilhada por todos os
   submodulos (evita import circular).

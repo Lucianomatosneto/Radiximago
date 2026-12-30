@@ -3,7 +3,6 @@
 from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException, Response, status
-from sqlalchemy import exists, or_
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -16,6 +15,7 @@ from app.modules.achados import Achado, ErroTecnico, regiao_e_origem
 from app.modules.curations import AlteracaoObservada
 from app.modules.segmentacoes_pessoais import religar_ao_exame
 
+from .rascunho import tem_trabalho_ligado
 from .common import STATUS_EDITAVEIS, _buscar_ficha, _perfil_de, e_rascunho_do_professor, _registrar_auditoria, _registrar_historico, _valor, reserva_ativa
 from .router import router
 from .schemas import CurationCreate, CurationUpdate
@@ -517,22 +517,6 @@ def editar_curadoria(
     }
 
 
-def _tem_trabalho_ligado(db: Session, curation_id: int, da_ficha: tuple[str, ...] = (CurationHistory.__tablename__,)) -> bool:
-    """
-    A ficha tem algo alem do historico: pintura (pessoal ou oficial), anexo,
-    anotacao... Olha TODAS as tabelas que apontam para a ficha, para que uma
-    tabela criada no futuro ja nasca protegida. `da_ficha`: as que fazem parte dela.
-    """
-    ligacoes = [
-        coluna
-        for tabela in Curation.metadata.tables.values()
-        if tabela.name not in da_ficha
-        for coluna in tabela.columns
-        if any(fk.target_fullname == "curations.id" for fk in coluna.foreign_keys)
-    ]
-    return bool(db.query(or_(*(exists().where(c == curation_id) for c in ligacoes))).scalar())
-
-
 @router.post("/{curation_id}/soltar", status_code=status.HTTP_204_NO_CONTENT)
 def soltar_ficha_nao_salva(
     curation_id: int,
@@ -555,7 +539,7 @@ def soltar_ficha_nao_salva(
         and ficha.curador_id == usuario.id
         and ficha.status in STATUS_EDITAVEIS
         and ficha.salvo_em is None
-        and not _tem_trabalho_ligado(db, curation_id)
+        and not tem_trabalho_ligado(db, curation_id)
     ):
         # so tem o historico de criacao: apaga isso e a ficha
         db.query(CurationHistory).filter(CurationHistory.curation_id == ficha.id).delete(synchronize_session=False)

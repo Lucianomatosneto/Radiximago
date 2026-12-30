@@ -31,7 +31,7 @@ from app.modules.curations import (
 from app.modules.vocabulario import CurationTermo
 from app.modules.achados import Achado, ErroTecnico
 from .common import STATUS_EDITAVEIS, _buscar_ficha, limite_reserva, reserva_ativa_em
-from .desistir import motivo_para_nao_desistir
+from .rascunho import motivo_para_nao_desistir
 from .router import router
 
 
