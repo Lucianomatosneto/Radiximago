@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "cada uma das 6 falhas com teste que falha sem a correcao"
@@ -22,6 +22,11 @@
       "quando": "2026-12-30T19:35:10+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T19:35:22+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "planejada: pedido do Luciano"
     }
   ]
 }
