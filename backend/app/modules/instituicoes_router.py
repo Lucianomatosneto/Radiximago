@@ -39,10 +39,11 @@ from app.core.database import get_db
 from app.core.email import enviar_email, enviar_email_cadastro_repetido
 from app.core.limites import Codigo, Email, Gravavel, Nome, Senha, TextoMedio
 from app.core.politica_senha import problema_na_senha
-from app.core.rate_limit import limiter
+from app.core.rate_limit import limitar_por_destinatario, limiter
 from app.core.security import gerar_hash_senha, verificar_senha
 from app.modules.audit_logs import AuditLog
 from app.modules.auth import PERFIS_ADMIN, exigir_perfis
+from app.modules.conta_por_email import conta_com_email, email_para_gravar
 from app.modules.instituicoes import (
     IndicacaoAdministrador,
     Instituicao,
@@ -121,9 +122,10 @@ def cadastrar_instituicao(request: Request, dados: CadastroInstituicao, db: Sess
     generica = {"mensagem": "Cadastro registrado. Enviamos um link de confirmação para o e-mail do administrador; "
                             "confirme-o para que o pedido siga para análise do Rádix Imago."}
     exigir_servidor_de_email()
+    email = email_para_gravar(dados.admin_email)
+    limitar_por_destinatario(email)
     senha_hash = gerar_hash_senha(dados.admin_senha)  # antes das conferencias: mesmo tempo de resposta
-    email = dados.admin_email.lower()
-    ja_tem_conta = db.query(User).filter(func.lower(User.email) == email, User.excluido.is_(False)).first()
+    ja_tem_conta = conta_com_email(db, email)
     pendente = (db.query(PedidoInstituicao)
                 .filter(func.lower(PedidoInstituicao.admin_email) == email,
                         PedidoInstituicao.situacao.in_([SituacaoPedidoInstituicao.aguardando_email, SituacaoPedidoInstituicao.pendente]))
@@ -275,7 +277,7 @@ def aprovar_pedido(
     sigla = _limpar(dados.sigla) if dados.sigla is not None else pedido.sigla
     if db.query(Instituicao).filter(func.lower(Instituicao.nome) == nome.lower()).first():
         raise HTTPException(status_code=409, detail="Já existe uma instituição com este nome. Ajuste o nome ou recuse o pedido.")
-    if db.query(User).filter(func.lower(User.email) == pedido.admin_email.lower(), User.excluido.is_(False)).first():
+    if conta_com_email(db, pedido.admin_email):
         raise HTTPException(status_code=409, detail="O e-mail do administrador indicado já tem conta. Recuse o pedido ou trate o caso à parte.")
     agora = datetime.now(timezone.utc)
     inst = Instituicao(nome=nome, sigla=sigla, cidade=pedido.cidade, uf=pedido.uf, pais=pedido.pais, tipo=pedido.tipo,

@@ -1,0 +1,193 @@
+"""Um endereco, uma conta (RDX-253): maiusculas e minusculas no e-mail sao a mesma pessoa."""
+
+import uuid
+
+import pytest
+from sqlalchemy.exc import OperationalError
+
+from app.core import email as modulo_email
+from app.core.rate_limit import MENSAGEM_LIMITE_DESTINATARIO, limitar_por_destinatario
+from app.modules import auth, instituicoes_router
+from app.modules.access_requests import AccessRequest
+from app.modules.audit_logs import AuditLog
+from app.modules.conta_por_email import conta_com_email
+from app.modules.instituicoes import PedidoInstituicao
+from app.modules.users import User, UserRole
+from tests.conftest import SENHA_TESTE, cabecalho_auth, obter_token
+
+SENHA = "Frase-Bem-Forte-2026"
+PESSOA = {"nome": "Pessoa Teste", "senha": SENHA, "perfil_solicitado": "estudante"}
+INSTITUICAO = {"nome": "Faculdade Exemplo", "tipo": "universidade_publica", "admin_nome": "Pessoa Teste",
+               "admin_senha": SENHA, "declara_representar": True, "aceita_termo_adesao": True}
+
+
+@pytest.fixture(autouse=True)
+def _limites_zerados(client):
+    client.app.state.limiter.reset()
+    yield
+    client.app.state.limiter.reset()
+
+
+@pytest.fixture()
+def enviados(monkeypatch):
+    lista = []
+    for modulo in (modulo_email, instituicoes_router):
+        monkeypatch.setattr(modulo, "enviar_email", lambda para, assunto, html, **_k: lista.append((para, html)))
+    return lista
+
+
+@pytest.fixture()
+def endereco(db):
+    """Um endereco com maiusculas; no fim apaga tudo o que nasceu com ele, em qualquer grafia."""
+    from sqlalchemy import func, text
+
+    valor = f"Ana.{uuid.uuid4().hex[:10]}@Exemplo-Radix.com.br"
+    yield valor
+    db.rollback()
+    db.execute(text("SET LOCAL session_replication_role = replica"))
+    ids = [u.id for u in db.query(User).filter(func.lower(User.email) == valor.lower())]
+    db.query(AuditLog).filter(AuditLog.usuario_id.in_(ids)).delete(synchronize_session=False)
+    from app.modules.sessoes import SessaoUsuario
+    db.query(SessaoUsuario).filter(SessaoUsuario.usuario_id.in_(ids)).delete(synchronize_session=False)
+    db.query(AccessRequest).filter(func.lower(AccessRequest.email) == valor.lower()).delete(synchronize_session=False)
+    db.query(PedidoInstituicao).filter(func.lower(PedidoInstituicao.admin_email) == valor.lower()).delete(synchronize_session=False)
+    db.query(User).filter(User.id.in_(ids)).delete(synchronize_session=False)
+    db.commit()
+
+
+def _conta(db, email, senha=SENHA_TESTE):
+    from app.core.security import gerar_hash_senha
+
+    usuario = User(nome="Conta Antiga", email=email, senha_hash=gerar_hash_senha(senha), perfil=UserRole.estudante, ativo=True, bloqueado=False)
+    db.add(usuario)
+    db.commit()
+    return usuario
+
+
+def _entrar(client, email, senha=SENHA_TESTE):
+    return client.post("/auth/login", data={"username": email, "password": senha})
+
+
+@pytest.mark.parametrize("gravada, digitada", [(str, str.lower), (str.lower, str), (str, str.upper)])
+def test_entra_com_qualquer_grafia(client, db, endereco, gravada, digitada):
+    _conta(db, gravada(endereco))
+    assert _entrar(client, digitada(endereco)).status_code == 200
+
+
+def test_duas_contas_antigas_que_so_diferem_na_grafia_continuam_entrando_cada_uma(client, db, endereco):
+    antiga, nova = _conta(db, endereco, "Senha-Da-Primeira-1"), _conta(db, endereco.lower(), "Senha-Da-Segunda-2")
+    assert _entrar(client, endereco, "Senha-Da-Primeira-1").status_code == 200
+    assert _entrar(client, endereco.lower(), "Senha-Da-Segunda-2").status_code == 200
+    assert conta_com_email(db, endereco).id == antiga.id
+    assert conta_com_email(db, endereco.lower()).id == nova.id
+    assert conta_com_email(db, endereco.upper()).id == antiga.id  # sem grafia exata: a mais antiga, sempre a mesma
+
+
+def test_conta_excluida_nao_e_achada(db, endereco):
+    conta = _conta(db, endereco)
+    conta.excluido = True
+    db.commit()
+    assert conta_com_email(db, endereco.lower()) is None
+
+
+def test_redefinicao_vai_para_o_endereco_gravado(client, db, endereco, enviados):
+    _conta(db, endereco)
+    assert client.post("/auth/forgot-password", json={"email": endereco.lower()}).status_code == 200
+    assert [p for p, _ in enviados] == [endereco] and "/redefinir-senha#token=" in enviados[0][1]
+
+
+def test_cadastro_com_outra_grafia_nao_abre_segundo_pedido(client, db, endereco, enviados):
+    _conta(db, endereco.lower())
+    r = client.post("/auth/request-access", json={**PESSOA, "email": endereco})
+    assert r.status_code == 201
+    assert db.query(AccessRequest).filter(AccessRequest.email.in_([endereco, endereco.lower()])).count() == 0
+    assert [p for p, _ in enviados] == [endereco.lower()] and "#token=" not in enviados[0][1]
+
+
+def test_dois_formularios_com_grafias_diferentes_viram_uma_conta_so(client, db, endereco, enviados):
+    import re
+
+    for grafia in (endereco, endereco.lower()):
+        assert client.post("/auth/request-access", json={**PESSOA, "email": grafia}).status_code == 201
+    pedidos = db.query(AccessRequest).filter(AccessRequest.email.in_([endereco, endereco.lower()])).all()
+    assert [p.email for p in pedidos] == [endereco.lower()]
+    codigo = re.search(r"#token=([\w-]+)", enviados[-1][1]).group(1)
+    r = client.post("/auth/confirm-email", json={"token": codigo, "senha": SENHA})
+    assert r.status_code == 200 and r.json()["aprovado"] is True
+    assert _entrar(client, endereco, SENHA).status_code == 200
+
+
+def test_pedido_antigo_passa_a_ter_o_endereco_que_recebeu_o_link(client, db, endereco, enviados):
+    db.add(AccessRequest(nome="Antes", email=endereco, senha_hash="x", perfil_solicitado="estudante"))
+    db.commit()
+    assert client.post("/auth/request-access", json={**PESSOA, "email": endereco.upper()}).status_code == 201
+    db.expire_all()
+    pedido = db.query(AccessRequest).filter(AccessRequest.nome == PESSOA["nome"], AccessRequest.email == endereco.lower()).one()
+    assert [p for p, _ in enviados] == [pedido.email]
+
+
+def test_administrador_nao_cria_nem_aprova_conta_repetida(client, db, criar_usuario, endereco):
+    from datetime import datetime, timezone
+
+    _conta(db, endereco)
+    admin = cabecalho_auth(obter_token(client, criar_usuario(perfil=UserRole.administrador).email))
+    r = client.post("/users/", headers=admin, json={"nome": "Outra", "email": endereco.lower(), "senha": SENHA, "perfil": "estudante"})
+    assert r.status_code == 400
+    pedido = AccessRequest(nome="Outra", email=endereco.lower(), senha_hash="x", perfil_solicitado="professor",
+                           email_confirmado_em=datetime.now(timezone.utc))
+    db.add(pedido)
+    db.commit()
+    r = client.post(f"/users/access-requests/{pedido.id}/approve", headers=admin, json={"perfil_concedido": "professor"})
+    assert r.status_code == 409
+
+
+def test_conta_criada_pelo_administrador_e_gravada_em_minusculas(client, criar_usuario, endereco):
+    admin = cabecalho_auth(obter_token(client, criar_usuario(perfil=UserRole.administrador).email))
+    r = client.post("/users/", headers=admin, json={"nome": "Nova", "email": endereco, "senha": SENHA, "perfil": "estudante"})
+    assert r.status_code == 200 and r.json()["email"] == endereco.lower()
+
+
+@pytest.mark.parametrize("tem_conta", [True, False])
+def test_limite_por_destinatario_soma_os_formularios_e_nao_revela_a_conta(client, db, endereco, enviados, tem_conta):
+    if tem_conta:
+        _conta(db, endereco.lower())
+    for rota, corpo in (
+        ("/auth/request-access", {**PESSOA, "email": endereco}),
+        ("/auth/request-access", {**PESSOA, "email": endereco.lower()}),
+        ("/instituicoes/cadastro", {**INSTITUICAO, "admin_email": endereco.upper()}),
+        ("/auth/forgot-password", {"email": endereco}),
+        ("/auth/forgot-password", {"email": endereco.lower()}),
+    ):
+        assert client.post(rota, json=corpo).status_code in (200, 201)
+    antes = len(enviados)
+    for rota, corpo in (
+        ("/auth/request-access", {**PESSOA, "email": endereco}),
+        ("/instituicoes/cadastro", {**INSTITUICAO, "admin_email": endereco}),
+        ("/auth/forgot-password", {"email": endereco}),
+    ):
+        r = client.post(rota, json=corpo)
+        assert (r.status_code, r.json()) == (429, {"detail": MENSAGEM_LIMITE_DESTINATARIO})
+    assert len(enviados) == antes
+    limitar_por_destinatario("outra-pessoa@exemplo-radix.com.br")  # outro endereco nao e afetado
+
+
+def test_falha_do_banco_na_redefinicao_fica_na_auditoria(client, db, monkeypatch, caplog):
+    def cair(*_a, **_k):
+        raise OperationalError("SELECT pessoa@exemplo-radix.com.br", {}, Exception("banco parado"))
+
+    consulta = db.query(AuditLog).filter(AuditLog.acao == "falha_envio_email", AuditLog.detalhes.like("Redefinição de senha:%falha do banco%"))
+    antes = consulta.count()
+    monkeypatch.setattr(auth, "conta_com_email", cair)
+    assert client.post("/auth/forgot-password", json={"email": "pessoa@exemplo-radix.com.br"}).status_code == 200
+    db.rollback()
+    assert consulta.count() == antes + 1
+    assert "pessoa@" not in consulta.order_by(AuditLog.id.desc()).first().detalhes and "pessoa@" not in caplog.text
+
+
+def test_banco_fora_do_ar_por_inteiro_na_redefinicao_nao_derruba_a_tarefa(monkeypatch, caplog):
+    def cair():
+        raise OperationalError("conectar", {}, Exception("banco parado"))
+
+    monkeypatch.setattr(auth, "SessionLocal", cair)
+    auth._redefinir_se_houver_conta("pessoa@exemplo-radix.com.br", "pt")
+    assert "tambem nao pode ser gravada" in caplog.text

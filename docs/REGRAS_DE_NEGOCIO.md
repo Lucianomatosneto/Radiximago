@@ -256,6 +256,7 @@ aprovada ── pedir 2ª opinião (continua aprovada e na Pesquisa) ─┬─ m
 **Outras regras de negócio:**
 - Pedido de acesso: o e-mail precisa ser confirmado (link de 24 h, invalidado após 5 senhas erradas). Desde 01/11/2026 (auditoria do administrador, A3, decisão do Luciano), **só estudante** entra assim que confirma o e-mail (auditoria `aprovacao_automatica_solicitacao`, quem aprovou: o sistema). **Professor, curador e pesquisador** sempre dependem da aprovação do administrador (`aprovacao_solicitacao_acesso`, com o nome de quem aprovou), porque professor e curador trabalham com a curadoria e o envio de imagens. Entre 28/10 e 01/11, professor e pesquisador também entravam sozinhos. O administrador pode bloquear a conta ou trocar o perfil a qualquer momento.
 - Compartilhamento: só imagem aprovada; não se compartilha consigo mesmo; o destinatário precisa ter conta. Desde 22/11/2026 a pessoa é escolhida **pelo nome** (a mesma busca da prancha, com o e-mail mascarado; vai o `usuario_id`) ou pelo e-mail, como antes; pessoa inativa ou inexistente recebe a mesma resposta neutra. Quem recebe vê só a anotação escrita na caixa do compartilhamento (as "Minhas anotações" de quem enviou são privadas e não vão junto) e pode escondê-la só da própria visão, sem apagar os dados de quem enviou. **Responder** a quem compartilhou só é possível se quem compartilhou marcou **"Permitir que a pessoa responda"** (`permite_resposta`; desmarcado por padrão; os compartilhamentos anteriores a 22/11/2026 continuam permitindo; a resposta volta permitindo resposta, para a conversa seguir).
+- **Um endereço, uma conta** (30/12/2026, RDX-253): letras maiúsculas e minúsculas no e-mail são a mesma pessoa na entrada, no cadastro, na aprovação e em "Esqueci a senha". Conta nova é gravada em minúsculas; conta antiga fica como está e entra com qualquer grafia. Se já houver duas contas que só diferem nisso, a grafia exata vence (`conta_por_email.py`).
 - Conta: o administrador não pode excluir a própria conta. Conta bloqueada, inativa ou excluída perde o acesso na hora, em qualquer sessão.
 
 ## 3. Limites por usuário e globais (ASVS 2.1.3, 2.3.2 e 2.4.1)
@@ -267,6 +268,7 @@ aprovada ── pedir 2ª opinião (continua aprovada e na Pesquisa) ─┬─ m
 | **Qualquer rota da API** (limite geral) | 600 por minuto | conta (ou endereço) | `app/core/rate_limit.py` (`limite_geral`) |
 | Login | 5 por minuto | endereço de rede | `auth.py` |
 | Esqueci a senha | 3 por minuto | endereço de rede | `auth.py` |
+| **Formulários públicos, somados** (30/12/2026: pedir acesso, cadastrar instituição e esqueci a senha) | 5 por hora para o mesmo e-mail, tenha conta ou não; a mensagem é própria e não revela se há conta | endereço de e-mail digitado | `app/core/rate_limit.py` (`limitar_por_destinatario`) |
 | Redefinir senha | 10 por minuto | endereço de rede | `auth.py` |
 | Pedir acesso | 5 por minuto | endereço de rede | `auth.py` |
 | Confirmar e-mail | 10 por minuto; 5 senhas erradas invalidam o link | endereço de rede / pedido | `auth.py` |
@@ -377,3 +379,4 @@ O teto de **2 ZIPs ao mesmo tempo** (`MAX_ZIPS_SIMULTANEOS`) vale para o servido
 | 1.52 | 15/12/2026 | Campos mínimos para liberar dependem do modo de curadoria: `metadados` ("só anonimização + região") exige idade e gênero no lugar de achado/qualidade/descrição; `completa` segue como antes (regra de aprovação) |
 | 1.53 | 28/12/2026 | Tomografia com cortes de pessoas diferentes: cada ação alcança só os cortes da pessoa, e o corte alheio não esconde o exame; rascunho não enviado do professor não é assumido pelo curador (seção 1.9; RDX-184) |
 | 1.54 | 30/12/2026 | Tomografia como um item só na lista de marcação do professor (seção 1.9; RDX-189) |
+| 1.55 | 30/12/2026 | Um endereço, uma conta: maiúsculas e minúsculas iguais no e-mail (seção 2); 5 formulários públicos por hora para o mesmo e-mail (seção 3; RDX-253) |

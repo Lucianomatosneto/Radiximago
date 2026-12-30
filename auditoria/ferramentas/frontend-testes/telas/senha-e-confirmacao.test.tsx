@@ -76,6 +76,15 @@ describe('Esqueci minha senha', () => {
     expect(await screen.findByText(/envio de e-mails está desligado/)).toBeTruthy()
   })
 
+  it('muitos pedidos para o mesmo e-mail: manda usar a mensagem mais recente (RDX-253)', async () => {
+    const u = userEvent.setup()
+    servidorFalso({ 'POST /auth/forgot-password': { status: 429, corpo: { detail: 'Muitos pedidos para este e-mail. Se já recebeu uma mensagem do Rádix Imago, use a mais recente; senão, tente de novo daqui a uma hora.' } } })
+    montarTela(<EsqueciSenhaPage />)
+    await u.type(screen.getByRole('textbox'), 'pessoa@exemplo.test')
+    await u.click(screen.getByRole('button', { name: /Enviar/ }))
+    expect(await screen.findByText(/use a mais recente/)).toBeTruthy()
+  })
+
   it.each([
     ['erro do servidor', { status: 500 } as Rota],
     ['servidor em atualizacao', { status: 503, corpo: { detail: 'outro motivo' } } as Rota],

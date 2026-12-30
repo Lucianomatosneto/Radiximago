@@ -54,6 +54,7 @@ LIMITE_IMPORTACAO_ORTHANC = "10/hour"   # sincronizacao em lote com o Orthanc (v
 LIMITE_PRANCHA = "60/hour"              # prancha (folha com imagens e informacoes) para baixar/imprimir
 LIMITE_PRANCHA_EMAIL = "5/hour"         # prancha por e-mail (mesmo teto do envio em lote)
 LIMITE_SUGESTAO = "10/hour"             # sugestoes de melhoria enviadas por uma conta
+LIMITE_DESTINATARIO = "5/hour"          # formularios publicos (cadastros e "esqueci a senha"), somados, por endereco de e-mail
 
 # --- quantidade ---------------------------------------------------------
 MAX_IMAGENS_EMAIL_LOTE = 10   # anexos por e-mail (servidores de e-mail recusam mensagens grandes)
@@ -96,6 +97,19 @@ limiter = Limiter(key_func=chave_do_pedido)
 
 ROTAS_FORA_DO_LIMITE_GERAL = ("/visualizador/autorizar", "/health")
 _ITEM_GERAL = parse(LIMITE_GERAL)
+_ITEM_DESTINATARIO = parse(LIMITE_DESTINATARIO)
+MENSAGEM_LIMITE_DESTINATARIO = (
+    "Muitos pedidos para este e-mail. Se já recebeu uma mensagem do Rádix Imago, use a mais recente; "
+    "senão, tente de novo daqui a uma hora."
+)
+
+
+def limitar_por_destinatario(email: str) -> None:
+    """Os limites por endereco de rede nao impedem alguem, trocando de rede, de encher a caixa de
+    entrada de outra pessoa (RDX-253). Chamar ANTES de procurar a conta: conta igual para quem
+    tem e para quem nao tem conta, entao a recusa nao revela nada."""
+    if limiter.enabled and not limiter.limiter.hit(_ITEM_DESTINATARIO, "destinatario", email.strip().lower()):
+        raise HTTPException(status_code=429, detail=MENSAGEM_LIMITE_DESTINATARIO)
 
 
 def _resposta_429(request: Request) -> JSONResponse:

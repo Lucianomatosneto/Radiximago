@@ -100,6 +100,17 @@ describe('Cadastre sua instituicao', () => {
     await preencher(u)
     expect((await screen.findByRole('alert')).textContent).toMatch(/muito comum/)
   })
+
+  it.each([
+    [429, 'Muitos pedidos para este e-mail. Se já recebeu uma mensagem do Rádix Imago, use a mais recente; senão, tente de novo daqui a uma hora.', /Muitos pedidos para este e-mail/],
+    [503, 'Não foi possível enviar o e-mail de confirmação agora. Tente de novo em alguns minutos; se continuar, avise o administrador.', /não conseguimos enviar o e-mail/],
+  ])('recusa %i do servidor: diz o motivo, e nao a mensagem geral (RDX-253)', async (status, detail, esperado) => {
+    const u = userEvent.setup()
+    servidorFalso({ 'POST /instituicoes/cadastro': { status, corpo: { detail } } })
+    montarTela(<CadastroInstituicaoPage />)
+    await preencher(u)
+    expect((await screen.findByRole('alert')).textContent).toMatch(esperado)
+  })
 })
 
 describe('Confirmar cadastro da instituicao', () => {

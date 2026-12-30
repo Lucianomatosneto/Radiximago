@@ -7,7 +7,7 @@ import getpass
 
 from app.core.database import SessionLocal
 from app.core.security import gerar_hash_senha
-from app.modules.users import User
+from app.modules.conta_por_email import conta_com_email
 
 
 def trocar_senha():
@@ -15,7 +15,7 @@ def trocar_senha():
     print("TROCA DE SENHA - Radix Imago")
     print("=" * 50)
 
-    email = input("E-mail do usuario: ").strip().lower()
+    email = input("E-mail do usuario: ").strip()
     nova = getpass.getpass("Nova senha (nao aparece ao digitar): ")
     nova2 = getpass.getpass("Repita a nova senha: ")
 
@@ -29,7 +29,7 @@ def trocar_senha():
 
     db = SessionLocal()
     try:
-        usuario = db.query(User).filter(User.email == email).first()
+        usuario = conta_com_email(db, email)
         if not usuario:
             print(f"\n[ERRO] Nenhum usuario com o e-mail {email}.")
             return
@@ -37,7 +37,7 @@ def trocar_senha():
         usuario.senha_hash = gerar_hash_senha(nova)
         db.commit()
 
-        print("\n[SUCESSO] Senha alterada para o usuario:", email)
+        print("\n[SUCESSO] Senha alterada para o usuario:", usuario.email)
     except Exception as e:
         db.rollback()
         print(f"\n[ERRO] Falha ao trocar senha: {e}")

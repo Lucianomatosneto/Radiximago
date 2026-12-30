@@ -10,6 +10,8 @@ As credenciais NAO ficam escritas no arquivo - sao digitadas na hora.
 
 import getpass
 
+from sqlalchemy import func
+
 from app.core.database import SessionLocal
 from app.core.security import gerar_hash_senha
 from app.modules.users import User, UserRole
@@ -35,7 +37,7 @@ def criar_administrador():
 
     db = SessionLocal()
     try:
-        existente = db.query(User).filter(User.email == email).first()
+        existente = db.query(User).filter(func.lower(User.email) == email).first()
         if existente:
             print(f"\n[AVISO] Ja existe um usuario com o e-mail {email}.")
             print("Nada foi criado.")

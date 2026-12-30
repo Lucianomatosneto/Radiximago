@@ -42,10 +42,12 @@ function traduzirErro(detalhe: unknown, t: ReturnType<typeof useTranslations>): 
       return t('erroDeclaracoes')
     case 'UF inválida.':
       return t('erroUf')
-    case 'Não foi possível enviar o e-mail de confirmação agora. Tente de novo em alguns minutos.':
+    case 'Não foi possível enviar o e-mail de confirmação agora. Tente de novo em alguns minutos; se continuar, avise o administrador.':
       return t('erroEmail')
     case 'O envio de e-mails está desligado neste momento, e esta ação depende dele. Avise o administrador.':
       return t('erroEmailDesligado')
+    case 'Muitos pedidos para este e-mail. Se já recebeu uma mensagem do Rádix Imago, use a mais recente; senão, tente de novo daqui a uma hora.':
+      return t('erroMuitosPedidos')
     default:
       return t('erroGenerico')
   }

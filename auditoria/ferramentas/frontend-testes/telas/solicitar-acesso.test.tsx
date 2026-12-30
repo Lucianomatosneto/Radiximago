@@ -96,6 +96,7 @@ describe('Fase 3c: pedir acesso', () => {
       'Não foi possível enviar o e-mail de confirmação agora. Tente de novo em alguns minutos; se continuar, avise o administrador.',
       'Seus dados foram recebidos, mas não conseguimos enviar o e-mail de confirmação agora. Tente de novo em alguns minutos; se continuar, avise o administrador do sistema.',
     ],
+    ['Muitos pedidos para este e-mail. Se já recebeu uma mensagem do Rádix Imago, use a mais recente; senão, tente de novo daqui a uma hora.', 'Muitos pedidos para este e-mail. Se já recebeu uma mensagem do Rádix Imago, use a mais recente; senão, tente de novo daqui a uma hora.'],
     ['Texto que a tela nao conhece', 'Não foi possível enviar sua solicitação. Tente novamente.'],
   ])('servidor recusa ("%s"): mensagem traduzida e o formulario continua', async (detalhe, mensagem) => {
     const usuario = userEvent.setup()
