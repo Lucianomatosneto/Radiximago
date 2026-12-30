@@ -40,6 +40,7 @@ import ModalMotivo from '../../components/curadoria/ModalMotivo'
 import PainelVoz from '../../components/curadoria/PainelVoz'
 import { ReviewInfo } from '../../components/curadoria/SegundaOpiniaoBanner'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
+import { VERSAO_PUBLICADA } from '../../lib/versao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import { TIPOS_COM_ODONTOGRAMA } from '../../lib/situacaoDentaria'
 
@@ -1997,11 +1998,13 @@ export default function CuradoriaPage() {
   const salvoTexto = ultimoSalvoEm !== null
     ? (() => {
         const seg = Math.max(0, Math.round((agoraTick - ultimoSalvoEm) / 1000))
-        return seg < 60 ? t('ficha.salvoHaSegundos', { s: seg }) : t('ficha.salvoHaMinutos', { min: Math.round(seg / 60) })
+        if (seg < 60) return t('ficha.salvoHaSegundos', { s: seg })
+        if (seg < 3600) return t('ficha.salvoHaMinutos', { min: Math.floor(seg / 60) })
+        return seg < 172_800 ? t('ficha.salvoHaHoras', { h: Math.floor(seg / 3600) }) : t('ficha.salvoHaDias', { d: Math.floor(seg / 86_400) })
       })()
     : null
   const indicadoresFicha = (
-    <span className="flex items-center gap-2 whitespace-nowrap text-xs text-ink-3" data-teste="indicadores-ficha">
+    <span className="flex flex-wrap items-center gap-x-2 text-xs text-ink-3 *:whitespace-nowrap" data-teste="indicadores-ficha">
       <span>{t('ficha.progresso', { feitas: concluidasFicha, total: SECOES_FICHA.length })}</span>
       {fichaAtiva && guardadoRef.current !== null && guardadoRef.current !== retrato(form)
         ? <span className="text-amber-400">· {t('ficha.naoGuardado')}</span>
@@ -2089,6 +2092,12 @@ export default function CuradoriaPage() {
             {fichaAtiva && (
               <span className="whitespace-nowrap text-sm font-medium text-ink-2" title={t('barraSuperior.explicacaoFila', { recorte: aguardandoRecorte })}>
                 {indiceAtual !== null && indiceAtual >= 0 ? t('barraSuperior.imagemXdeY', { atual: indiceAtual + 1, total: totalPendentes }) : '—'}
+              </span>
+            )}
+            {/* para dizer de que imagem e de que versao se fala, num relato (RDX-282) */}
+            {fichaAtiva && (
+              <span className="text-[11px] text-ink-3" data-teste="identificacao">
+                {[t('barraSuperior.identificacao', { ficha: String(fichaAtiva.curationId), imagem: String(fichaAtiva.orthancReferenceId) }), VERSAO_PUBLICADA].filter(Boolean).join(' · ')}
               </span>
             )}
             {fichaAtiva && criandoId !== null && (

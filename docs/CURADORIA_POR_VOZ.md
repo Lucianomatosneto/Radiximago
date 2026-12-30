@@ -161,10 +161,10 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
   desiste daquela fala e diz que ela não foi usada. Fala de antes de o
   microfone ser fechado, entendida mais de 10 s depois e com ele já reaberto,
   vira pergunta ("Usar esta fala") em vez de entrar sozinha. A fala entendida
-  só com "Aprovar" aceso também vira pergunta (RDX-281); antes, sumia sem aviso. Se
-  havia outra fala na fila quando ela foi dita, a tela não supõe o item: vale o
-  que estiver aceso no clique (RDX-283). Ela
-  vale para o item que estava aceso quando foi dita. O aviso de fala não usada
+  só com "Aprovar" aceso também vira pergunta (RDX-281); antes, sumia sem aviso. Ela
+  vale para o item que estava aceso quando foi dita. Se havia outra fala na fila
+  nesse momento, a tela não tem como saber o item: vale o que estiver aceso no
+  clique (RDX-283). O aviso de fala não usada
   fica na tela até a pessoa clicar em "Entendi". O holofote é atualizado na hora, então a fala seguinte já
   vai para o item certo, mesmo com o curador falando rápido.
 - **O holofote anda sozinho** quando o item foi resolvido pela fala
@@ -339,5 +339,7 @@ uma frase: é um primeiro sinal, não uma medida de precisão.
 - E (RDX-279): "radiografia periapical" é o tipo mesmo quando a frase inteira foi aprendida como sinônimo de um termo, e
   também com Achados aceso. "Periapical" sozinho, com Achados aceso, continua sendo o termo. Nas dúvidas, a sugestão do
   item aceso vem primeiro.
+- E (RDX-282): "ótima", "boa" ou "ruim" com outro item aceso viram dúvida com o botão "Qualidade: …"; antes, vinham sem
+  sugestão. A dúvida mostra só o que a pessoa falou, sem a palavra-guia que a tela acrescenta ("dentes", "idade").
 
 Essas transcrições são casos de teste em `frontend/testes/vozCuradoria.teste.ts`.

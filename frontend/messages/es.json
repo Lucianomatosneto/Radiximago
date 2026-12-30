@@ -1037,6 +1037,7 @@
       "imagemAnterior": "Imagen anterior",
       "proximaImagem": "Imagen siguiente",
       "imagemXdeY": "Imagen {atual} de {total}",
+      "identificacao": "Ficha n.º {ficha} · imagen n.º {imagem}",
       "abrindo": "{numero, plural, =0 {Abriendo la imagen…} other {Abriendo la imagen #…}}",
       "salvar": "Guardar",
       "salvando": "Guardando...",
@@ -1074,6 +1075,8 @@
       "progresso": "{feitas} de {total}",
       "salvoHaSegundos": "Borrador guardado hace {s} s",
       "salvoHaMinutos": "Borrador guardado hace {min} min",
+      "salvoHaHoras": "Borrador guardado hace {h} h",
+      "salvoHaDias": "Borrador guardado hace {d, plural, one {1 día} other {# días}}",
       "rascunhoDica": "La ficha se guarda sola como borrador. No se ha publicado nada: solo Aprobar publica.",
       "naoGuardado": "Cambio aún no guardado",
       "sairSemGuardar": "El último cambio no se guardó. Para salir de todos modos, repite la acción.",
@@ -1248,6 +1251,7 @@
         "observacoes": "Sin observaciones"
       },
       "cartoesPosicao": "Tarjetas {inicio}–{fim} de {total} · Tab avanza, Shift+Tab vuelve, ← → eligen la opción",
+      "irParaAcoes": "Ir a Guardar y terminar",
       "doExame": "del examen"
     },
     "macroErroCriar": "No fue posible crear la macro.",

@@ -636,6 +636,8 @@ export function interpretar(
     tokens = tokenizar(texto)
     guiaPosta = guiaEtapa.length
   }
+  // o trecho para mostrar na duvida: sem a palavra-guia que a pessoa nao falou (RDX-282)
+  const falado = (inicio: number, fim: number) => texto.slice(inicio < guiaPosta ? Math.min(fim, guiaPosta + 1) : inicio, fim)
   // navegacao falada (fala inteira): "próximo" / "pronto" passa ao proximo
   // item; "voltar" volta. So a fala INTEIRA - "próximo ao dente 36" numa
   // descricao continua sendo texto.
@@ -845,15 +847,15 @@ export function interpretar(
   // pedacos nao entendidos: acumula tokens e fecha no proximo reconhecido
   let pendente: Token[] = []
   const fecharPendente = () => {
-    const uteis = pendente.filter((t) => !t.pontuacao)
+    const uteis = pendente.filter((t) => !t.pontuacao && t.inicio >= guiaPosta)
     const antesDoTipo = casarOpcao(tokens, pularPontuacao(i), TIPOS) !== null
     if (uteis.some((t) => !ehVazia(t.n) && !(antesDoTipo && PALAVRAS_DE_EXAME.has(t.n)))) {
-      const original = texto.slice(pendente[0].inicio, pendente[pendente.length - 1].fim)
+      const original = falado(pendente[0].inicio, pendente[pendente.length - 1].fim)
       const limpo = limparLivre(original)
       const n = uteis.map((t) => t.n).join(' ')
       // "dente 30": so o numero saiu errado; "Dente incluso" seria um achado que ninguem falou (RDX-268)
       const { sugestoes: dosDentes, dentes } = sugerirDentes(pendente)
-      const soNumeroDeDente = /^dentes?( \d+)+$/.test(n)
+      const soNumeroDeDente = /^(dentes? )?\d+( \d+)*$/.test(n)
       const outras = soNumeroDeDente ? [] : sugerir(n)
       naoReconhecidos.push({ texto: limpo, sugestoes: [...dosDentes, ...outras], dentes: outras.length ? undefined : dentes })
     }
@@ -871,6 +873,9 @@ export function interpretar(
     for (const op of TIPOS)
       avaliar(op, { rotulo: `Tipo: ${op.rotulo}`, aplicar: (f) => ({ ...f, tipo_radiografia: op.valor }), destino: { tipo: 'tipo', valor: op.valor }, campo: 'tipo_radiografia' })
     for (const op of opcoesTermos) avaliar(op, sugestaoTermo(op))
+    // "otima" com outro item aceso (RDX-282). So a palavra exata: "boa" e curta, e se parece com muita coisa
+    for (const op of QUALIDADES)
+      if (op.formas.includes(n)) candidatos.push({ s: 1, sug: { rotulo: `Qualidade: ${op.rotulo}`, aplicar: (f) => ({ ...f, qualidade_tecnica: op.valor }), campo: 'qualidade_tecnica' } })
     // "carie" sozinha: perguntar qual tipo
     if (n === 'carie' || n === 'caries') {
       for (const op of listaAlteracoes.filter((a) => a.valor.startsWith('carie'))) candidatos.push({ s: 0.9, sug: sugestaoAlteracao(op) })
@@ -1130,7 +1135,7 @@ export function interpretar(
         // "remover dente 30 e 6" (que nao e comando) nao pode acrescentar o 36
         const [dentes, prox] = lerDentes(j, !tirandoOuCorrigindo())
         if (dentes.length && verboSolto) {
-          naoReconhecidos.push({ texto: texto.slice(tokens[i].inicio, tokens[prox - 1].fim), sugestoes: [] })
+          naoReconhecidos.push({ texto: falado(tokens[i].inicio, tokens[prox - 1].fim), sugestoes: [] })
           i = prox
         } else if (dentes.length) {
           ficha.dentes = Array.from(new Set([...ficha.dentes, ...dentes])).sort((a, b) => a - b)
@@ -1139,7 +1144,7 @@ export function interpretar(
         } else {
           const separado = tirandoOuCorrigindo() ? null : lerDezenaSeparada(j, true)
           const fim = separado ? j + separado[1] : j + 1
-          if (separado) naoReconhecidos.push({ texto: texto.slice(tokens[i].inicio, tokens[fim - 1].fim), sugestoes: [sugestaoDentes([separado[0]])], dentes: [separado[0]] })
+          if (separado) naoReconhecidos.push({ texto: falado(tokens[i].inicio, tokens[fim - 1].fim), sugestoes: [sugestaoDentes([separado[0]])], dentes: [separado[0]] })
           else pendente.push(...tokens.slice(i, fim))
           i = fim
         }
@@ -1189,7 +1194,7 @@ export function interpretar(
             const anos = String(a[0] + unidade)
             const faixa = ['a', 'ate'].includes(tokens[fim]?.n ?? '') // "30 e 5 a 40 anos": o botao perderia o 40
             naoReconhecidos.push({
-              texto: texto.slice(tokens[i].inicio, tokens[fim - 1].fim),
+              texto: falado(tokens[i].inicio, tokens[fim - 1].fim),
               sugestoes: faixa ? [] : [{ rotulo: `Idade: ${anos} anos`, aplicar: (f) => ({ ...f, idade_min: anos, idade_max: anos }), campo: 'idade' }],
             })
             i = /^anos?$/.test(tokens[fim]?.n ?? '') ? fim + 1 : fim
@@ -1432,7 +1437,7 @@ export function interpretar(
         const ga = casarGuia(tokens, j)
         if (ga && pedidoIncerto) {
           const prox = ga[0] === 'dentes' ? lerDentesDoPedido(pularPontuacaoEVazias(j + ga[1]))[1] : j + ga[1]
-          naoReconhecidos.push({ texto: texto.slice(tokens[i].inicio, tokens[prox - 1].fim), sugestoes: [] })
+          naoReconhecidos.push({ texto: falado(tokens[i].inicio, tokens[prox - 1].fim), sugestoes: [] })
           i = prox
           verboSolto = true
           continue

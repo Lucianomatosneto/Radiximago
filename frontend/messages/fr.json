@@ -1037,6 +1037,7 @@
       "imagemAnterior": "Image précédente",
       "proximaImagem": "Image suivante",
       "imagemXdeY": "Image {atual} sur {total}",
+      "identificacao": "Fiche nº {ficha} · image nº {imagem}",
       "abrindo": "{numero, plural, =0 {Ouverture de l’image…} other {Ouverture de l’image #…}}",
       "salvar": "Enregistrer",
       "salvando": "Enregistrement...",
@@ -1074,6 +1075,8 @@
       "progresso": "{feitas} sur {total}",
       "salvoHaSegundos": "Brouillon enregistré il y a {s} s",
       "salvoHaMinutos": "Brouillon enregistré il y a {min} min",
+      "salvoHaHoras": "Brouillon enregistré il y a {h} h",
+      "salvoHaDias": "Brouillon enregistré il y a {d, plural, one {1 jour} other {# jours}}",
       "rascunhoDica": "La fiche est enregistrée automatiquement comme brouillon. Rien n’a été publié : seul Approuver publie.",
       "naoGuardado": "Modification pas encore enregistrée",
       "sairSemGuardar": "La dernière modification n’a pas été enregistrée. Pour quitter quand même, répétez l’action.",
@@ -1248,6 +1251,7 @@
         "observacoes": "Sans remarques"
       },
       "cartoesPosicao": "Cartes {inicio}–{fim} sur {total} · Tab avance, Maj+Tab revient, ← → choisissent l’option",
+      "irParaAcoes": "Aller à Enregistrer et terminer",
       "doExame": "de l’examen"
     },
     "macroErroCriar": "Impossible de créer la macro.",

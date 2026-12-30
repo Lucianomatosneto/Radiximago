@@ -598,6 +598,12 @@ export default function ColunaFichaCuradoria({
           </div>
           <p className="shrink-0 text-center text-[11px] text-slate-400" aria-live="polite">
             {t('cartoesPosicao', { inicio: inicio + 1, fim: Math.min(cartoes.length, inicio + VISIVEIS), total: cartoes.length })}
+            {/* o cartao de Salvar e Aprovar e o ultimo: sem isto, so chegava la quem sabia do Tab (RDX-282) */}
+            {acoesFinais && inicio + VISIVEIS < cartoes.length && (
+              <button type="button" onClick={() => irPara('aprovar')} className="ml-3 font-semibold text-brand-texto underline hover:no-underline">
+                {t('irParaAcoes')}
+              </button>
+            )}
           </p>
         </div>
       </FichaCompactaContext.Provider>

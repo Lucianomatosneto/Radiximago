@@ -694,6 +694,27 @@ describe('escuta continua (coluna da ficha)', () => {
     expect((voz.chamadas[0].opcoes as { etapa: string }).etapa).toBe('dentes')
   })
 
+  it('duvida de qualidade sem resposta: a voz nao a escolhe, e dizer a qualidade no item dela responde e anda (RDX-282)', async () => {
+    const boa = { rotulo: 'Qualidade: Boa', campo: 'qualidade_tecnica' as const, aplicar: (f: object) => ({ ...f, qualidade_tecnica: 'boa' }) }
+    voz.respostas.boa = { naoReconhecidos: [{ texto: 'boa', sugestoes: [boa] }] } as never
+    const falas = ['boa', 'Qualidade: Boa', 'de novo']
+    voz.respostas['de novo'] = { alteracoes: [{ campo: 'qualidade_tecnica', descricao: 'Qualidade: Boa' }] }
+    const { aplicar, etapa } = montar({ etapaAtiva: 'qualidade' })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', async (u: string, i?: RequestInit) => String(u).endsWith('/voz/transcrever') ? new Response(JSON.stringify({ texto: falas.shift() })) : direto(u, i))
+    await espacoQuandoPronto()
+    await waitFor(() => expect(microfoneBotao().getAttribute('aria-pressed')).toBe('true'))
+    await falar('a')
+    await screen.findByRole('button', { name: 'Qualidade: Boa' })
+    await falar('b') // igual ao rotulo: o escolhedor por voz a aceitaria
+    await waitFor(() => expect(falas).toHaveLength(1))
+    expect(aplicar).not.toHaveBeenCalled()
+    await falar('c')
+    await waitFor(() => expect(etapa).toHaveBeenCalledWith('origem'))
+    expect(aplicar).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: 'Qualidade: Boa' })).toBeNull()
+  })
+
   it('varias falas perdidas pelo mesmo motivo: um aviso so, com quantas foram (RDX-283)', async () => {
     montar({}, { status: 500, corpo: {} })
     await espacoQuandoPronto()

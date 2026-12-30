@@ -153,3 +153,25 @@ test('ficha: um clique só escolhe a opção de um item apagado, e o campo clica
   await expect(campo).toBeFocused()
   await foto(page, 'rdx-279-um-clique')
 })
+
+// RDX-282: na oclusal, panoramica e tomografia a ficha vira cartoes, e Salvar e Aprovar ficam no ultimo
+for (const width of [1278, 1024]) {
+  test(`cartões, ${width} de largura: um clique leva a Salvar e Aprovar, e tudo cabe no cartão`, async ({ page }) => {
+    await page.route('**/curation/501', (r) => responder(r, { ...FICHA, tipo_radiografia: 'oclusal', salvo_em: '2026-12-01T10:00:00Z' }))
+    await abrirCuradoria(page, 'light', 'em_analise', false)
+    await page.setViewportSize({ width, height: 808 })
+    expect(await ilegiveis(page, '[data-teste="identificacao"]')).toEqual([])
+    const ir = page.getByRole('button', { name: 'Ir para Salvar e concluir' })
+    await ir.evaluate((e) => e.parentElement!.setAttribute('data-ensaio', ''))
+    expect(await ilegiveis(page, '[data-ensaio]')).toEqual([])
+    await ir.click()
+    const cartao = page.locator('[data-cartao="aprovar"]')
+    for (const nome of ['Salvar', /Aprovar/, 'Desistir do rascunho']) await expect(cartao.getByRole('button', { name: nome })).toBeVisible()
+    await foto(page, `rdx-282-cartoes-${width}`)
+    const fora = await cartao.evaluate((el) => {
+      const c = el.getBoundingClientRect()
+      return [...el.querySelectorAll('button, span')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > c.right + 0.5 || r.bottom > c.bottom + 0.5 }).map((e) => e.textContent)
+    })
+    expect(fora).toEqual([])
+  })
+}
