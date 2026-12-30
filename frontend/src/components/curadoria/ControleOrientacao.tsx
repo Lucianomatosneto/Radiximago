@@ -33,6 +33,7 @@ export default function ControleOrientacao({
   onGirarNaTela,
   onGirou,
   iframeOhifRef,
+  naFila = (tarefa) => tarefa(),
 }: {
   orthancReferenceId: number
   dentes: number[]
@@ -43,6 +44,8 @@ export default function ControleOrientacao({
   onGirarNaTela: (graus: Giro) => boolean
   /** giro gravado no arquivo (mostradoNaTela: o OHIF ja mostra girado) */
   onGirou: (graus: Giro, mostradoNaTela: boolean) => void
+  /** espera a vez das gravacoes da ficha, para as marcacoes nao chegarem na posicao antiga depois do giro (RDX-269) */
+  naFila?: (tarefa: () => Promise<void>) => Promise<void>
   /** o OHIF da Curadoria: so aceita o aviso de tecla R vindo DELE */
   iframeOhifRef?: React.RefObject<HTMLIFrameElement | null>
 }) {
@@ -127,6 +130,12 @@ export default function ControleOrientacao({
       return
     }
     gravando.current = true
+    await naFila(() => enviar(graus, mostrou))
+    if (pendente.current) void gravar()
+    else setGirando(false)
+  }
+
+  async function enviar(graus: Giro, mostrou: boolean) {
     let ok = false
     try {
       const resposta = await fetch(
@@ -134,6 +143,7 @@ export default function ControleOrientacao({
         {
           method: 'POST',
           credentials: 'include',
+          signal: AbortSignal.timeout?.(30_000), // sem resposta, nao segura as gravacoes da ficha
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ graus }),
         }
@@ -163,8 +173,6 @@ export default function ControleOrientacao({
       if (mostrou) onGirarNaTela(volta)
       setGiro((g) => (g + volta) % 360)
     }
-    if (pendente.current) void gravar()
-    else setGirando(false)
   }
 
   girarRef.current = girar

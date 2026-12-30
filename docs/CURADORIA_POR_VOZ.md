@@ -204,6 +204,10 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
 - **Áudio não sai da máquina do Rádix** e não é gravado (fica só em memória durante a transcrição).
 - Serviço de voz **sem porta exposta**; só o backend fala com ele, e o backend exige perfil de curadoria.
 - **Auditoria**: `transcricao_voz` (duração e tempo de processamento, sem o conteúdo) e `preenchimento_por_voz`; vocabulário: `vocabulario_*`.
+- **Correção guardada junto (30/12/2026, RDX-269):** com o rascunho já guardado, pela voz ou pelo Salvar, a mudança feita à
+  mão também é guardada sozinha, 2 segundos depois ou ao trocar de imagem. Enquanto falta, a tela diz "Mudança ainda não
+  guardada". Esvaziar idade, sexo, qualidade ou dentição passa a apagar o valor no servidor. A ficha que nunca foi salva
+  continua sendo solta ao sair.
 - **Humano no controle**: a voz só gera rascunho; aprovar continua manual; termos só viram oficiais com aprovação.
 - Teto de memória do container (1,6 GB) e descarregamento do modelo quando ocioso.
 

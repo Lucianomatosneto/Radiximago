@@ -1064,6 +1064,9 @@
       "progresso": "{feitas} sur {total}",
       "salvoHaSegundos": "Enregistré il y a {s} s",
       "salvoHaMinutos": "Enregistré il y a {min} min",
+      "naoGuardado": "Modification pas encore enregistrée",
+      "sairSemGuardar": "La dernière modification n’a pas été enregistrée. Pour quitter quand même, répétez l’action.",
+      "mudancaPerdida": "La dernière modification de la fiche n’a pas été enregistrée. Rouvrez l’image et vérifiez.",
       "indice": "Sommaire de la fiche",
       "recolherFicha": "Réduire la fiche",
       "expandirFicha": "Développer la fiche"

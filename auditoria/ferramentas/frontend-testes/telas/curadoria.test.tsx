@@ -17,6 +17,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CuradoriaPage from '../../../../frontend/src/app/curadoria/page'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
+type Giro = (graus: number, naTela: boolean) => void
+type Fila = (tarefa: () => Promise<void>) => Promise<void>
+const giros = vi.hoisted(() => [] as Giro[])
+const filas = vi.hoisted(() => [] as Fila[])
 const roteador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/curadoria' }))
 vi.mock('../../../../frontend/src/components/curadoria/PainelVisualizador', () => ({
@@ -36,7 +40,9 @@ vi.mock('../../../../frontend/src/components/estacao/EstacaoTrabalho', () => ({
   ),
 }))
 vi.mock('../../../../frontend/src/components/segmentacao/PintorSegmentacao', () => ({ default: () => null }))
-vi.mock('../../../../frontend/src/components/curadoria/ControleOrientacao', () => ({ default: () => null }))
+vi.mock('../../../../frontend/src/components/curadoria/ControleOrientacao', () => ({
+  default: ({ onGirou, naFila }: { onGirou: Giro; naFila: Fila }) => { giros.push(onGirou); filas.push(naFila); return <button type="button" onClick={() => onGirou(90, true)}>girou 90</button> },
+}))
 vi.mock('../../../../frontend/src/components/curadoria/PainelVoz', () => ({
   // so a fileira de botoes que a TELA poe ao lado da voz
   default: ({ aoLado }: { aoLado?: React.ReactNode }) => <div aria-label="barra da voz">{aoLado}</div>,
@@ -264,7 +270,7 @@ describe('salvar e aprovar', () => {
     const patch = servidor.alteracoes().find((p) => p.metodo === 'PATCH')
     expect(patch?.caminho).toBe('/curation/501')
     expect(patch?.corpo).toMatchObject({ tipo_radiografia: 'periapical', descricao_didatica: 'Texto de teste.', anonimizacao_validada: true, marcacoes: [], achados: [] })
-    expect(patch?.corpo).not.toHaveProperty('genero') // vazio nao vai
+    expect(patch?.corpo).toMatchObject({ genero: null, idade_min: null, qualidade_tecnica: null }) // vazio vai como null: e assim que se apaga (RDX-269)
     expect(servidor.alteracoes().some((p) => p.metodo === 'POST' && p.caminho === '/curation/302')).toBe(true)
   })
 
@@ -285,7 +291,7 @@ describe('salvar e aprovar', () => {
     await waitFor(() => expect(servidor.alteracoes().some((p) => p.metodo === 'PATCH')).toBe(true))
     const patch = servidor.alteracoes().find((p) => p.metodo === 'PATCH')
     expect(patch?.corpo).toMatchObject({ estruturas_extradentais: [], situacao_dentes: {} })
-    expect(patch?.corpo).not.toHaveProperty('denticao') // vazia nao vai
+    expect(patch?.corpo).toMatchObject({ denticao: null })
   })
 
   it('erro de validacao (422) ao salvar: mostra o campo recusado e fica na mesma imagem', async () => {
@@ -805,4 +811,172 @@ it('a ficha não salva é solta ao sair da página, e não quando o aviso aparec
   expect(enviar).not.toHaveBeenCalled()
   window.dispatchEvent(new Event('pagehide'))
   expect(enviar).toHaveBeenCalledWith('http://api.teste/curation/501/soltar')
+})
+
+// RDX-269, teste do Luciano na v219: o ditado guardava o rascunho na hora, mas a correcao feita a mao
+// depois dele sumia sem aviso ao reabrir.
+describe('mudanca feita a mao num rascunho ja guardado', () => {
+  const GUARDADA = { salvo_em: '2026-12-30T13:54:22Z', genero: 'feminino', descricao_didatica: 'Do ditado.' }
+  const rotas = (extra: Record<string, Rota> = {}) => rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, GUARDADA) }, ...extra })
+  const patches = (s: { alteracoes: () => { metodo: string; caminho: string; corpo: unknown }[] }) => s.alteracoes().filter((p) => p.metodo === 'PATCH' && p.caminho === '/curation/501')
+  const tirarSexo = () => fireEvent.change(within(ficha_()).getByRole('combobox', { name: 'Gênero' }), { target: { value: '' } })
+  const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
+
+  it('e guardada sozinha, uma vez so, e a tela avisa enquanto falta', async () => {
+    const servidor = await abrirComFicha(rotas())
+    expect(screen.queryByText(/Mudança ainda não guardada/)).toBeNull()
+    tirarSexo()
+    expect(screen.getByText(/Mudança ainda não guardada/)).toBeTruthy()
+    await waitFor(() => expect(patches(servidor)).toHaveLength(1), { timeout: 4000 })
+    expect(patches(servidor)[0].corpo).toMatchObject({ genero: null, descricao_didatica: 'Do ditado.' })
+    await waitFor(() => expect(screen.queryByText(/Mudança ainda não guardada/)).toBeNull())
+    await esperar(2500)
+    expect(patches(servidor)).toHaveLength(1)
+    expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+  }, 12_000)
+
+  it('trocar de imagem logo depois guarda antes de sair', async () => {
+    const servidor = await abrirComFicha(rotas())
+    tirarSexo()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    const ordem = servidor.alteracoes().map((p) => `${p.metodo} ${p.caminho}`)
+    expect(ordem.indexOf('PATCH /curation/501')).toBeGreaterThan(-1)
+    expect(ordem.indexOf('PATCH /curation/501')).toBeLessThan(ordem.indexOf('POST /curation/302'))
+  })
+
+  it('se a gravacao falha ao trocar de imagem, fica e avisa; repetir sai', async () => {
+    await abrirComFicha(rotas({ 'PATCH /curation/501': 'SEM_CONEXAO' }))
+    tirarSexo()
+    const proxima = () => fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    proxima()
+    expect((await within(ficha_()).findByRole('alert')).textContent).toMatch(/A última mudança não foi guardada/)
+    expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+    proxima()
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+  })
+
+  it('dois cliques seguidos em Próxima, com a gravacao lenta e falhando: nao sai sem mostrar o aviso', async () => {
+    const servidor = await abrirComFicha(rotas({ 'PATCH /curation/501': 'SEM_CONEXAO' }))
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (i?.method === 'PATCH') await esperar(300); return direto(u, i) }))
+    tirarSexo()
+    const proxima = () => fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    proxima()
+    await esperar(100)
+    proxima()
+    expect((await within(ficha_()).findByRole('alert')).textContent).toMatch(/A última mudança não foi guardada/)
+    await esperar(500)
+    expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+    expect(servidor.alteracoes().some((p) => p.caminho === '/curation/302')).toBe(false)
+  })
+
+  it('girar grava as marcacoes de novo, na posicao girada', async () => {
+    const marcacoes = [{ id: 'a', tipo: 'oval', x: 0.1, y: 0.2, largura: 0.3, altura: 0.1 }]
+    const servidor = await abrirComFicha(rotas({ 'GET /curation/501': { corpo: ficha(501, { ...GUARDADA, marcacoes }) } }))
+    fireEvent.click(screen.getByRole('button', { name: 'girou 90' }))
+    await waitFor(() => expect(patches(servidor)).toHaveLength(1), { timeout: 4000 })
+    const m = (patches(servidor)[0].corpo as { marcacoes: typeof marcacoes }).marcacoes[0]
+    expect([m.largura, m.altura].map((v) => v.toFixed(3))).toEqual(['0.100', '0.300'])
+  }, 10_000)
+
+  it('Próxima e logo Salvar, com a gravacao lenta: o que e da 502 nao vai para a 501', async () => {
+    const servidor = await abrirComFicha(rotas({ 'GET /curation/502': { corpo: ficha(502, { ...GUARDADA, descricao_didatica: 'Da 502.' }) } }))
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (i?.method === 'PATCH') await esperar(600); return direto(u, i) }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    fireEvent.click(botao('Salvar'))
+    await waitFor(() => expect(within(ficha_()).getByText('Da 502.')).toBeTruthy())
+    fireEvent.change(within(ficha_()).getByRole('textbox', { name: 'Descrição didática' }), { target: { value: 'Editado na 502.' } })
+    const da502 = () => servidor.alteracoes().filter((p) => p.metodo === 'PATCH' && p.caminho === '/curation/502')
+    await waitFor(() => expect(da502()).toHaveLength(1), { timeout: 5000 })
+    expect(da502()[0].corpo).toMatchObject({ descricao_didatica: 'Editado na 502.' })
+    for (const p of patches(servidor)) expect(p.corpo).toMatchObject({ descricao_didatica: 'Do ditado.' })
+    expect(screen.getByText('Imagem 2 de 2')).toBeTruthy()
+  }, 12_000)
+
+  it('giro da 501 que so responde com a 502 aberta nao mexe nas marcacoes da 502', async () => {
+    const marcacoes = [{ id: 'a', tipo: 'oval', x: 0.1, y: 0.2, largura: 0.3, altura: 0.1 }]
+    const servidor = await abrirComFicha(rotas({ 'GET /curation/502': { corpo: ficha(502, { ...GUARDADA, marcacoes }) } }))
+    const da501 = giros.at(-1)!
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    da501(90, true)
+    await esperar(2500)
+    expect(servidor.alteracoes().filter((p) => p.metodo === 'PATCH')).toHaveLength(0)
+  }, 10_000)
+
+  it('aprovar com o giro em andamento leva as marcacoes ja giradas', async () => {
+    const usuario = userEvent.setup()
+    const marcacoes = [{ id: 'a', tipo: 'oval', x: 0.1, y: 0.2, largura: 0.3, altura: 0.1 }]
+    const servidor = await abrirComFicha(rotas({
+      'GET /curation/501': { corpo: ficha(501, { ...GUARDADA, marcacoes, anonimizacao_validada: true, qualidade_tecnica: 'boa' }) },
+      'POST /curation/501/approve': { corpo: {} },
+    }))
+    const [girou, naFila] = [giros.at(-1)!, filas.at(-1)!]
+    void naFila(async () => { await esperar(700); girou(90, true) })
+    await usuario.click(botao(/aprovar/i))
+    const mesmoAssim = screen.queryByRole('button', { name: 'Aprovar mesmo assim' })
+    if (mesmoAssim) await usuario.click(mesmoAssim)
+    await waitFor(() => expect(servidor.alteracoes().some((p) => p.caminho === '/curation/501/approve')).toBe(true), { timeout: 4000 })
+    const ultimo = patches(servidor).at(-1)!.corpo as { marcacoes: typeof marcacoes }
+    expect(ultimo.marcacoes[0].altura.toFixed(3)).toBe('0.300')
+  }, 10_000)
+
+  it('sair por um link do Radix: envia, e avisa se o servidor recusar', async () => {
+    const avisar = vi.fn()
+    vi.stubGlobal('alert', avisar)
+    const servidor = await abrirComFicha(rotas({ 'PATCH /curation/501': { status: 409, corpo: {} } }))
+    tirarSexo()
+    cleanup()
+    await waitFor(() => expect(avisar).toHaveBeenCalledWith('A última mudança na ficha não foi guardada. Abra a imagem de novo e confira.'))
+    expect(patches(servidor)).toHaveLength(1)
+  })
+
+  it('recusada pelo servidor (422): avisa e nao fica repetindo', async () => {
+    const servidor = await abrirComFicha(rotas({ 'PATCH /curation/501': { status: 422, corpo: { detail: 'recusado' } } }))
+    tirarSexo()
+    expect((await within(ficha_()).findByRole('alert', {}, { timeout: 4000 })).textContent).toMatch(/recusado/)
+    await esperar(3000)
+    expect(patches(servidor)).toHaveLength(1)
+    expect(screen.getByText(/Mudança ainda não guardada/)).toBeTruthy()
+  }, 12_000)
+
+  it('fechar a pagina com mudanca pendente: o navegador pergunta, e ela ainda e enviada', async () => {
+    const servidor = await abrirComFicha(rotas())
+    const antes = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(antes)
+    expect(antes.defaultPrevented).toBe(false) // nada pendente
+    tirarSexo()
+    const depois = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(depois)
+    expect(depois.defaultPrevented).toBe(true)
+    window.dispatchEvent(new Event('pagehide'))
+    await waitFor(() => expect(patches(servidor)).toHaveLength(1))
+    expect(patches(servidor)[0].corpo).toMatchObject({ genero: null })
+  })
+
+  it('pedir segunda opiniao grava antes o que esta na tela, mesmo na ficha nunca salva', async () => {
+    const usuario = userEvent.setup()
+    const servidor = await abrirComFicha(rotasPadrao({ 'POST /curation/501/request-review': { corpo: {} } }))
+    fireEvent.change(within(ficha_()).getByRole('combobox', { name: 'Gênero' }), { target: { value: 'feminino' } })
+    fireEvent.click(screen.getByRole('button', { name: 'girou 90' })) // girar nao pode dar a mudanca por guardada
+    expect(screen.getByText(/Mudança ainda não guardada/)).toBeTruthy()
+    await usuario.click(botao(/segunda opinião/i))
+    const janela = await screen.findByRole('dialog')
+    await usuario.type(within(janela).getByRole('textbox'), 'Dúvida.')
+    await usuario.click(within(janela).getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(servidor.alteracoes().some((p) => p.caminho === '/curation/501/request-review')).toBe(true))
+    const ordem = servidor.alteracoes().map((p) => `${p.metodo} ${p.caminho}`)
+    expect(ordem.indexOf('PATCH /curation/501')).toBeGreaterThan(-1)
+    expect(ordem.indexOf('PATCH /curation/501')).toBeLessThan(ordem.indexOf('POST /curation/501/request-review'))
+  })
+
+  it('ficha nunca salva continua sem ser guardada sozinha, mas a tela diz', async () => {
+    const servidor = await abrirComFicha(rotasPadrao())
+    fireEvent.change(within(ficha_()).getByRole('combobox', { name: 'Gênero' }), { target: { value: 'feminino' } })
+    expect(screen.getByText(/Mudança ainda não guardada/)).toBeTruthy()
+    await esperar(2600)
+    expect(patches(servidor)).toHaveLength(0)
+  }, 10_000)
 })
