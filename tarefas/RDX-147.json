@@ -5,18 +5,18 @@
   "prioridade": "P3",
   "categoria": "interface",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "ao rolar, a barra de ferramentas para embaixo da barra do topo nas tres telas, em computador, tablet e celular; teste em navegador de verdade"
   ],
   "responsavel": "Rodada Radix 2026-12-30 03h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-30T09:27:57+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 833,
   "evidencias": [],
-  "proxima_acao": "registrar a revisao e integrar o PR 833",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-25T14:41:33+00:00",
@@ -42,6 +42,11 @@
       "quando": "2026-12-30T09:23:17+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-30T09:27:57+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "em_desenvolvimento: 1a revisao reprovou (cartao ampliado por cima da barra); corrigido"
     }
   ]
 }
