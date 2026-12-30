@@ -23,5 +23,30 @@
       "'retirar' e 'deletar' continuam acrescentando"
     ],
     "quando": "2026-12-30T14:58:12+00:00"
+  },
+  {
+    "pr": 843,
+    "sha": "135682ffe6171696f29dd2dd31bcf69919e71e00",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 843)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Idade resolvida; falta a protecao quando ha virgula ou dois-pontos antes do verbo.",
+      "arquitetura": "pedidoIncerto olha so desde a ultima pontuacao, e nao a frase.",
+      "seguranca": "So regras de texto; risco de integridade.",
+      "desempenho": "Por leitura, nao medido.",
+      "qualidade": "Na duvida, pergunta.",
+      "testes": "241 OK; 48 falham contra a base; faltam virgula, dois-pontos e segundo dente.",
+      "regressoes": "Cerca de 130 falas comparadas; pioraram as dos achados 1, 3 e 4."
+    },
+    "achados": [
+      "Bloqueia: 'indicacao: remover dente 36' tira o dente",
+      "'remover o dente 36 e o dente 46' acrescenta o 46",
+      "'dente 46 e 25 anos' perde o 46",
+      "cortesia com item em destaque vira duvida",
+      "'quero apagar' e 'errei corrigir' viram duvida",
+      "duvida solta 'anos'"
+    ],
+    "quando": "2026-12-30T15:00:58+00:00"
   }
 ]
