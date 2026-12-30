@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 844,
+    "sha": "c7f6c251258a9c7b8a58d417c56c17132db2827c",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 844)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Itens da tarefa atendidos, mas 'dentes 46, 25 e 30 anos' passa a gravar o 25.",
+      "arquitetura": "Regra em vozCuradoria.ts, lista em PainelVoz.tsx, sem dependencia nova.",
+      "seguranca": "Sem rota, permissao ou dado pessoal; o risco e de integridade da ficha.",
+      "desempenho": "Laco curto e filtro na lista; lido, nao medido.",
+      "qualidade": "'respondida' olha a ficha, e nao o que a pessoa falou.",
+      "testes": "304 OK e 113 de 113; com a base falham 20 e 1. Faltam a ficha que ja tem o dente e a faixa no plural.",
+      "regressoes": "Cerca de 100 frases escolhidas e 25 mil sorteadas, base contra PR: dois comportamentos pioraram."
+    },
+    "achados": [
+      "IMPEDE: 'dentes 46, 25 e 30 anos' grava o 25",
+      "IMPEDE: a duvida 'gente 36' some ao falar outro dente, se a ficha ja tinha o 36",
+      "Menor: 'dentario 36' perde a outra sugestao",
+      "Menor: desfazer nao devolve a duvida",
+      "Menor: 'dente 36 x' descarta o x"
+    ],
+    "quando": "2026-12-30T15:53:03+00:00"
+  }
+]
