@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 861,
+    "sha": "89b1841816576cc3f5fa43004bcc8e70abfb0262",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 861)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os tres itens atendidos, mas o 3 criou o caso inverso.",
+      "arquitetura": "Segue o script atual.",
+      "seguranca": "Nao expoe dado nem acesso.",
+      "desempenho": "Sem efeito relevante.",
+      "qualidade": "manter_recentes apaga a copia errada com o relogio atrasado.",
+      "testes": "9 dos 11 novos falham com o script anterior; um teste antigo quebrou.",
+      "regressoes": "Achados 1 e 2."
+    },
+    "achados": [
+      "IMPEDE: um teste antigo deixou de testar com o novo nome provisorio",
+      "IMPEDE: com o relogio mais de 1 dia atrasado, apaga a copia boa mais nova feita antes de publicar",
+      "Menor: fuso com zero a esquerda; comando da documentacao"
+    ],
+    "quando": "2026-12-30T23:01:08+00:00"
+  }
+]
