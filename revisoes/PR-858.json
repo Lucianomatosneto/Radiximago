@@ -19,5 +19,26 @@
       "Menor: Enter do professor no cartao abre a conferencia; 390 px corta Aprovar"
     ],
     "quando": "2026-12-30T22:05:30+00:00"
+  },
+  {
+    "pr": 858,
+    "sha": "166305b5609b0b9d637f6c823ca42283b406c25a",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 858)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os 5 itens atendidos; nada de qualidade entra sem a pessoa dizer ou clicar.",
+      "arquitetura": "Estende regras que ja existiam para dentes.",
+      "seguranca": "So telas.",
+      "desempenho": "Sem custo relevante.",
+      "qualidade": "Mudanca pequena e comentada.",
+      "testes": "256 passam; o teste novo falha sem a correcao; roteiros refeitos com o interpretador real.",
+      "regressoes": "Nenhuma encontrada."
+    },
+    "achados": [
+      "Menor: 'inadequada' traz duas sugestoes e dizer a qualidade fecha as duas",
+      "Menor: 'bom' continua sem sugestao de qualidade"
+    ],
+    "quando": "2026-12-30T22:08:55+00:00"
   }
 ]
