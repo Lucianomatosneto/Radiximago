@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "itens 1 e 2 com teste; item 3 corrigido ou mantido com justificativa"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 864,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T23:48:26+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_testes: testes locais passam"
+    },
+    {
+      "quando": "2026-12-30T23:48:29+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_revisao: pedida revisao separada"
     }
   ]
 }
