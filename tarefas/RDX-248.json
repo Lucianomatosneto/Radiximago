@@ -1,0 +1,27 @@
+{
+  "id": "RDX-248",
+  "titulo": "E-mail que falha: instituicoes, pranchas a pessoas e servidor sem e-mail configurado",
+  "descricao": "Achados da revisao do PR 814. (1) Aprovar e recusar instituicao (_avisar) engole a falha: usar tentar_email, devolver aviso_enviado e avisar na tela. (2) POST /prancha/enviar devolve avisos_que_falharam, mas a mensagem diz que todos recebem. (3) Com SMTP_HOST vazio em producao, enviar_email so escreve no log, e as respostas dizem que enviou.",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "nos tres casos a tela diz a verdade sobre o e-mail; teste em cada um"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T02:51:46+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
