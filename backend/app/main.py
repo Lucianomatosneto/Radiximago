@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm.exc import StaleDataError
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.core.ficha_ausente import responder_ficha_ausente
@@ -116,6 +117,7 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, resposta_limite_excedido)  # type: ignore[arg-type]
 # a ficha foi solta no instante em que algo era gravado nela: 404 com o motivo, e nao 500 (RDX-019)
 app.add_exception_handler(IntegrityError, responder_ficha_ausente)
+app.add_exception_handler(StaleDataError, responder_ficha_ausente)
 
 # sessao renovada enquanto o usuario esta usando (ver app/core/sessao.py)
 app.middleware("http")(renovar_sessao)
