@@ -1,0 +1,27 @@
+{
+  "id": "RDX-278",
+  "titulo": "Curadoria: sobras da troca de imagem (giro atrasado, voz manual, numero depois do filtro, ficha ja aprovada)",
+  "descricao": "Da revisao do PR 849, todas anteriores a ele: (1) giro da 501 que falha depois da troca desfaz o giro no visor da 502, so na tela; (2) a voz por gravacao manual nao confere se a ficha mudou, ao contrario da escuta continua; (3) filtro trocado durante a abertura deixa 'Imagem X de Y' com a posicao da lista antiga (ou '3 de 2'); (4) aprovou e a proxima nao abriu: a tela fica na ficha aprovada, e o que for editado ali nao e gravado sozinho.",
+  "prioridade": "P2",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "cada item com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T18:05:44+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
