@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 829,
+    "sha": "baad215ca8aecc5437a8f2f08116b7526714518a",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 829)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Indice com uma fonte por assunto, mas a tabela de visualizadores traz uma linha que o codigo desmente.",
+      "arquitetura": "Aproveita documentos e arquivo de teste existentes; historicos marcados, sem apagar.",
+      "seguranca": "Linhas lidas: sem senha, dado pessoal, DeCS ou falha aberta.",
+      "desempenho": "Sem efeito: so documentos e um teste rapido.",
+      "qualidade": "Nome do botao da Estacao errado; passo 5 do SonarCloud desatualizado.",
+      "testes": "10 passam; com os documentos antigos, exatamente os 3 novos falham.",
+      "regressoes": "Nenhum codigo do sistema muda."
+    },
+    "achados": [
+      "Media: linha 'Tomografia nas outras telas' errada para imagens enviadas, imagem aprovada e segunda opiniao",
+      "Baixa: nome do botao da Estacao",
+      "Baixa: secao de 04/12 diz que a Estacao abre sozinha",
+      "Baixa: grade sem DICOM usa figuras paradas",
+      "Baixa: passo 5 do SonarCloud",
+      "Baixa: vigia agendado a cada 15 min roda na pratica com horas de intervalo"
+    ],
+    "quando": "2026-12-30T07:40:59+00:00"
+  }
+]
