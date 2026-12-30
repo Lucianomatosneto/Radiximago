@@ -156,7 +156,7 @@ export default function TriagemPage() {
   return (
     <div className="flex min-h-screen bg-base">
       <Sidebar />
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
         <main className="min-w-0 flex-1 space-y-5 overflow-x-clip p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -174,12 +174,12 @@ export default function TriagemPage() {
 
           {/* barra de acoes presa no topo ao rolar */}
           <div data-barra-grade className="barra-presa flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur">
-            <label className="flex items-center gap-2 text-sm text-ink-2">
+            <label className="flex min-w-0 max-w-full items-center gap-2 text-sm text-ink-2">
               {t('mostrar')}
               <select
                 value={grupo}
                 onChange={(e) => trocarGrupo(e.target.value)}
-                className="rounded-lg border border-base-border bg-base-surface2 px-2 py-1 text-sm text-ink"
+                className="min-w-0 rounded-lg border border-base-border bg-base-surface2 px-2 py-1 text-sm text-ink"
               >
                 {grupos.map((m) => (
                   <option key={m} value={m}>
