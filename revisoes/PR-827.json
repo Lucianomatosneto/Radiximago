@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 827,
+    "sha": "a88e8deebdbe2f6ad54134eab216d85ea0f5ee36",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 827)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Atendido em parte: ainda ha casos em que a resposta nao e igual para todos.",
+      "arquitetura": "Tratamento repetido junto num lugar so; tarefa em segundo plano com valores simples.",
+      "seguranca": "O objetivo da tarefa nao esta completo; o que foi feito esta certo.",
+      "desempenho": "Redefinicao de senha nao espera o servidor de e-mail.",
+      "qualidade": "Codigo claro; na tela de redefinicao qualquer 503 vira envio desligado.",
+      "testes": "117 do servidor e 95 das telas passaram; com o codigo anterior, 6 novos falham.",
+      "regressoes": "Falha em segundo plano gravada com sessao propria; limite de tentativas igual."
+    },
+    "achados": [
+      "IMPEDE: ainda ha casos em que a resposta nao e igual para todos.",
+      "Menor: a tela decide pelo codigo 503, e nao pela mensagem.",
+      "Menor: avisos repetidos a dona da conta, limitados por endereco de rede.",
+      "Fora deste PR: maiusculas e minusculas no endereco."
+    ],
+    "quando": "2026-12-30T05:19:25+00:00"
+  }
+]
