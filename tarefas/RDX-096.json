@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-080"
   ],
@@ -16,9 +16,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 832,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "integrar o PR 832 quando verde; depois RDX-147, ramo tarefa/rdx-147-barra-ao-rolar",
   "historico": [
     {
       "quando": "2026-12-24T04:51:39+00:00",
@@ -39,6 +39,11 @@
       "quando": "2026-12-30T08:59:43+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_testes: PR 832 aberto"
+    },
+    {
+      "quando": "2026-12-30T08:59:45+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "em_revisao: 2a revisao aprovada (7b798ff8); esperando as verificacoes"
     }
   ]
 }
