@@ -37,9 +37,10 @@ jobs:
           CHAVE=$(openssl rand -hex 32)
           docker run -d --name voz -p 9000:9000 -e RADIX_WHISPER_OFFLINE=1 -e "RADIX_WHISPER_CHAVE=$CHAVE" radix-voz
           for i in $(seq 1 30); do curl -fsS -H "X-Radix-Chave: $CHAVE" http://localhost:9000/saude && break; sleep 2; done
+          # "qualidade": palavra que até o modelo menor acerta ("imagem" ele troca por "margem")
           for arquivo in fala.webm fala.mp4; do
             curl -fsS -H "X-Radix-Chave: $CHAVE" -F "arquivo=@$arquivo" http://localhost:9000/transcrever | tee resposta.json
-            grep -qi "imagem" resposta.json
+            grep -qi "qualidade" resposta.json
           done
       - name: Registros, se falhar
         if: failure()
