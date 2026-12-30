@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 811,
+    "sha": "1c4ce11231ce36b84a4cfd6b3874dcc6b16fbba8",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 811)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-247 atendida; RDX-246 só em parte: com savepoints aninhados a mudança cria outro caminho de perda sem erro.",
+      "arquitetura": "Reaproveita o que existe, mas registros da transação de fora passam a depender de um savepoint que não é o deles.",
+      "seguranca": "Permissão continua antes da gravação; nenhum código usa savepoint hoje, então não há perda em produção por esse caminho.",
+      "desempenho": "Sem consulta nova; o commit comum não muda.",
+      "qualidade": "O texto do erro do SQLAlchemy 2.1.10 casa com a conferência, com 1 e com várias fichas.",
+      "testes": "19 passaram e 4 falham na base; o desvio da segunda opinião não tem teste que o prove.",
+      "regressoes": "317 testes ligados ao tema passaram; a regressão é a do savepoint aninhado."
+    },
+    "achados": [
+      "IMPEDE: savepoint dentro de savepoint, com o de fora desfeito, perde o registro da transação de fora.",
+      "IMPEDE: desvio da segunda opinião sem teste (só vale para ficha aprovada).",
+      "Menor: escrita do anexo fora do try; conexão que cai depois de confirmar; falta teste do outro erro."
+    ],
+    "quando": "2026-12-30T01:38:47+00:00"
+  }
+]
