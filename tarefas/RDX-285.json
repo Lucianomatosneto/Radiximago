@@ -1,0 +1,27 @@
+{
+  "id": "RDX-285",
+  "titulo": "Curadoria: Enter do professor no cartao final e botoes cortados em 390 px",
+  "descricao": "Achados na revisao do PR 858. (1) No modo professor, com o ultimo cartao aceso, o Enter abre a conferencia antes de aprovar, que nao e acao dele: deveria valer para Enviar ao curador, ou nada. (2) Em 390 px, na ficha em coluna, Aprovar e o texto do rascunho saem cortados a direita.",
+  "prioridade": "P3",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "cada item com teste; o segundo, no navegador"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T22:05:32+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
