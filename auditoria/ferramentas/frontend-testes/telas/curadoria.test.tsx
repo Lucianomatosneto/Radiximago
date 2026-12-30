@@ -951,6 +951,37 @@ describe('mudanca feita a mao num rascunho ja guardado', () => {
     expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
     proxima()
     await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    expect(within(ficha_()).queryByRole('alert')).toBeNull() // o aviso era da imagem 1
+  })
+
+  it('descartar com o giro que falha: descarta, e o aviso nao vai para a ficha seguinte', async () => {
+    const usuario = userEvent.setup()
+    const servidor = await abrirComFicha(rotas({ 'POST /curation/501/discard': { corpo: {} } }))
+    giroPendente(false)
+    await usuario.click(screen.getAllByRole('button', { name: 'Descartar' })[0])
+    const janela = await screen.findByRole('dialog')
+    await usuario.type(within(janela).getByRole('textbox'), 'Repetida.')
+    await usuario.click(within(janela).getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    expect(servidor.alteracoes().filter((p) => p.caminho === '/curation/501/discard')).toHaveLength(1)
+    expect(within(ficha_()).queryByRole('alert')).toBeNull()
+  })
+
+  it('dois cliques em Aprovar enquanto o giro grava: uma aprovacao so', async () => {
+    const servidor = await abrirComFicha(rotas({
+      'GET /curation/501': { corpo: ficha(501, { ...GUARDADA, anonimizacao_validada: true, qualidade_tecnica: 'boa' }) },
+      'POST /curation/501/approve': { corpo: {} },
+    }))
+    giroPendente(true)
+    const aprovar = () => {
+      const comum = within(ficha_()).queryByRole('button', { name: /aprovar/i })
+      if (comum) fireEvent.click(comum)
+      const mesmoAssim = screen.queryByRole('button', { name: 'Aprovar mesmo assim' })
+      if (mesmoAssim) fireEvent.click(mesmoAssim)
+    }
+    aprovar(); aprovar()
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy(), { timeout: 3000 })
+    expect(servidor.alteracoes().filter((p) => p.caminho === '/curation/501/approve')).toHaveLength(1)
   })
 
   it('Salvar com o giro por gravar: se ele falha, nao passa para a proxima imagem', async () => {

@@ -231,6 +231,7 @@ export default function CuradoriaPage() {
   const filaDeGravacaoRef = useRef<Promise<unknown>>(Promise.resolve())
   const editavelRef = useRef(true) // em segunda opiniao, o servidor recusa edicao
   const giroRef = useRef<AcoesDoGiro | null>(null)
+  const concluindoRef = useRef(false) // o segundo clique em Aprovar, dado enquanto o giro ou a ficha ainda gravam, nao vale
   const [giroDaImagem, setGiroDaImagem] = useState(0) // soma dos giros gravados, para o "Desfazer" da voz
   const perdidaRef = useRef('')
   perdidaRef.current = t('ficha.mudancaPerdida')
@@ -932,6 +933,7 @@ export default function CuradoriaPage() {
     const ficha = await resposta.json()
     // o que foi mexido na ficha anterior enquanto esta carregava
     if (faltaGuardar() && saidaAvisadaRef.current !== retrato(formRef.current) && !(await salvarRascunho({ silencioso: true }))) window.alert(perdidaRef.current)
+    setErroFormulario('') // o aviso era da ficha que saiu
     setFichaAtiva({ curationId: ficha.id, orthancReferenceId })
     // item 5: ficha ja salva antes (rascunho) fica reservada; ficha recem-aberta
     // (salvo_em vazio) e solta se o curador sair sem salvar. Escrevo os refs de
@@ -1128,6 +1130,7 @@ export default function CuradoriaPage() {
     fichaAtivaRef.current = null
     fichaSalvaRef.current = false
     setFichaSalva(false)
+    setErroFormulario('')
     setFichaAtiva(null)
     setViewerInfo(null)
     setForm(FORM_VAZIO)
@@ -1301,12 +1304,12 @@ export default function CuradoriaPage() {
 
   // etapa C: "Enviar ao curador" / "Guardar em Minhas imagens" (professor)
   async function concluirSugestao(acao: 'enviar-sugestao' | 'guardar-para-mim') {
-    if (!fichaAtiva || !autenticado) return
-    const salvou = await guardarTudo()
-    if (!salvou) return
+    if (!fichaAtiva || !autenticado || concluindoRef.current) return
+    concluindoRef.current = true
     setEnviandoSugestao(true)
-    setErroFormulario('')
     try {
+      if (!(await guardarTudo())) return
+      setErroFormulario('')
       const resposta = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/curation/${fichaAtiva.curationId}/${acao}`,
         { method: 'POST', credentials: 'include' }
@@ -1323,18 +1326,18 @@ export default function CuradoriaPage() {
     } catch {
       setErroFormulario(t('ficha.erroSugestao'))
     } finally {
+      concluindoRef.current = false
       setEnviandoSugestao(false)
     }
   }
 
   async function aprovar() {
-    if (!fichaAtiva || !autenticado || ehProfessorRef.current) return
-    const salvou = await guardarTudo()
-    if (!salvou) return
-
+    if (!fichaAtiva || !autenticado || ehProfessorRef.current || concluindoRef.current) return
+    concluindoRef.current = true
     setAprovando(true)
-    setErroFormulario('')
     try {
+      if (!(await guardarTudo())) return
+      setErroFormulario('')
       const resposta = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/curation/${fichaAtiva.curationId}/approve`,
         {
@@ -1358,6 +1361,7 @@ export default function CuradoriaPage() {
     } catch {
       setErroFormulario(t('ficha.erroAprovar'))
     } finally {
+      concluindoRef.current = false
       setAprovando(false)
     }
   }
