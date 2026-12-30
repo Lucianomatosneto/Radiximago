@@ -21,5 +21,27 @@
       "Menor: mensagem da voz manual aparece sem fala"
     ],
     "quando": "2026-12-30T18:29:54+00:00"
+  },
+  {
+    "pr": 850,
+    "sha": "6ca766e15b2db3e91a527a56706d25f421e6216a",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 850)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Voz manual, numero depois do filtro e ficha ja aprovada resolvidos e com teste; o giro atrasado segue coberto pelo PR 849.",
+      "arquitetura": "erroAbrir separado do erro de carregar a fila, sem mudar a fila horizontal.",
+      "seguranca": "Nenhuma rota, permissao ou dado novo; ficha concluida nao foi solta em nenhuma sonda.",
+      "desempenho": "Sem pedido novo no caminho normal.",
+      "qualidade": "Motivo do servidor preservado; falta limpar erroAbrir ao trocar a modalidade.",
+      "testes": "186 passam; 8 falham com o ramo principal.",
+      "regressoes": "Aprovar, descartar e enviar com a proxima falhando conferidos por sonda; o motivo some quando a imagem abre."
+    },
+    "achados": [
+      "Menor: o motivo continua na tela depois de trocar a modalidade",
+      "Menor: rede caida por completo depois de aprovar esconde a lista",
+      "Nao verificado: navegador real, miniaturas carregando"
+    ],
+    "quando": "2026-12-30T18:38:44+00:00"
   }
 ]
