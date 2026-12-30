@@ -1700,9 +1700,19 @@ export default function CuradoriaPage() {
   // "Abrir marcação": a imagem para marcacao ocupa o quadro do
   // visualizador; fechar devolve o visualizador.
   function alternarMarcacao() {
+    subirRef.current = true
     setMarcacaoAberta((v) => !v)
     setEtapaAtiva('achados')
   }
+  // no celular a pagina rola: imagem nova, ou "Abrir marcação", mostra o alto, onde a imagem esta. Sem isto, a ficha
+  // seguinte aparecia sem a imagem dela (RDX-285)
+  const areaRolavelRef = useRef<HTMLElement | null>(null)
+  const subirRef = useRef(false)
+  useEffect(() => { areaRolavelRef.current?.scrollTo?.({ top: 0 }) }, [fichaAtiva?.curationId])
+  useEffect(() => {
+    if (subirRef.current) areaRolavelRef.current?.scrollTo?.({ top: 0 })
+    subirRef.current = false
+  }, [marcacaoAberta])
 
   // voz: aplica o que foi entendido e salva como rascunho (origem: voz)
   function aplicarVoz(novo: FormularioFicha, curationId: number) {
@@ -2077,7 +2087,7 @@ export default function CuradoriaPage() {
       {/* Sem overflow-y-auto aqui de proposito: a linha de trabalho ocupa
           100% da altura disponivel - nunca sobra conteudo pra "vazar" e
           forcar rolagem da pagina inteira. */}
-      <main className={`flex h-full min-h-0 flex-1 flex-col gap-3 p-4 ${empilhado ? 'max-md:overflow-y-auto' : ''}`}>
+      <main ref={areaRolavelRef} className={`flex h-full min-h-0 flex-1 flex-col gap-3 p-4 ${empilhado ? 'max-md:overflow-y-auto' : ''}`}>
         {(
           /* Cabecalho compacto, uma linha so (o espaco vertical e das
              imagens), no mesmo padrao visual das demais telas: logo,

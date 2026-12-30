@@ -207,3 +207,23 @@ for (const [width, height] of [[390, 844], [360, 740]]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   })
 }
+
+test('no celular, a imagem seguinte e a marcação aparecem no alto, e não fora da tela (RDX-285)', async ({ page }) => {
+  await page.route('**/curation/501', (r) => responder(r, { ...FICHA, anonimizacao_validada: true, salvo_em: '2026-12-01T10:00:00Z' }))
+  await page.route('**/curation/302', (r) => responder(r, { curation_id: 502 }))
+  await page.route('**/curation/502', (r) => responder(r, { ...FICHA, id: 502, descricao_didatica: 'A segunda.' }))
+  await page.route('**/curation/501/approve', (r) => responder(r, {}))
+  await abrirCuradoria(page, 'light', 'em_analise', false)
+  await page.setViewportSize({ width: 390, height: 844 })
+  const aVista = async () => { const c = (await page.locator('[data-layout]').boundingBox())!; return c.y >= 0 && c.y < 400 }
+  const descer = async () => { await page.locator('[data-teste="acao-aprovar"]').scrollIntoViewIfNeeded(); await page.locator('main').evaluate((e) => { e.scrollTop = e.scrollHeight }); await expect.poll(aVista).toBe(false) }
+  await descer()
+  await page.getByRole('button', { name: /Abrir marcação/ }).first().click()
+  await expect.poll(aVista).toBe(true)
+  await descer()
+  await page.locator('[data-teste="acao-aprovar"]').click()
+  await page.getByRole('button', { name: /Aprovar mesmo assim/ }).click()
+  await expect(page.getByText('Ficha nº 502 · imagem nº 302')).toBeVisible()
+  await expect.poll(aVista).toBe(true)
+  await foto(page, 'rdx-285-seguinte')
+})
