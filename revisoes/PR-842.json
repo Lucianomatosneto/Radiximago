@@ -49,5 +49,27 @@
       "Menor: falha ao gravar durante a abertura e ignorada"
     ],
     "quando": "2026-12-30T14:38:07+00:00"
+  },
+  {
+    "pr": 842,
+    "sha": "0b07402950f55954f8eb6c9f9ffec59e214db2d9",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 842)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Atendidos; resta um defeito criado pela fila do giro.",
+      "arquitetura": "Conteudo congelado na hora do pedido, e nao quando chega a vez.",
+      "seguranca": "Servidor sem mudanca.",
+      "desempenho": "Trocar de imagem espera o giro, ate 30 s; sem laco.",
+      "qualidade": "Fila nao fica presa quando uma tarefa falha.",
+      "testes": "78 de 78; os 2 casos novos falham com a versao anterior; falta aprovar com giro em andamento.",
+      "regressoes": "Aprovar ou pedir segunda opiniao durante o giro piorou."
+    },
+    "achados": [
+      "Bloqueia: aprovar durante o giro grava as marcacoes na posicao antiga",
+      "Menor: falha da 501 aparece na 502",
+      "Menor: giro de mais de 30 s pode terminar depois da desistencia"
+    ],
+    "quando": "2026-12-30T14:43:06+00:00"
   }
 ]
