@@ -278,3 +278,18 @@ Regras que acompanham:
 - o botão não aparece em frase de apagar ou corrigir, nem quando o número é de anos;
 - palavra parecida com "radiografia", quando é tudo o que sobrou da fala, é ignorada, em vez de sugerir tomografia;
 - ao despausar, o que foi dito durante a pausa é descartado.
+
+### Com voz de pessoa (30/12/2026, versão 219; RDX-268)
+
+O Luciano falou 5 vezes "radiografia periapical do dente trinta e seis", com o Tipo em destaque. Uma voz, um computador,
+uma frase: é um primeiro sinal, não uma medida de precisão.
+
+- As palavras saíram certas em 3 de 5; nas outras 2, "A diografia" e o número separado ("30 e 6"; "30. E6").
+- "Periapical" virou achado nas 5: o vocabulário tem um termo com esse nome, e ele vencia o tipo no empate. Agora o tipo
+  e o sexo vencem o termo, menos com Achados em destaque ou quando a mesma frase (até o ponto) já tem um achado ou algo não
+  entendido ("achado cisto periapical").
+- "dente 30 e 6" passa a valer 36, porque 20, 30 e 40 não são dentes: só com o 6 em algarismo e se a fala acaba ali ou
+  segue com pontuação, outro dente ou palavra-guia. Com ponto no meio ("30. E6") ou outra continuação, a tela pergunta,
+  com o botão "Dente 36". "Dente 30 e uma cárie" não vira dente 31. Número de dente errado não sugere mais achados, como "Dente incluso".
+
+Essas transcrições são casos de teste em `frontend/testes/vozCuradoria.teste.ts`.

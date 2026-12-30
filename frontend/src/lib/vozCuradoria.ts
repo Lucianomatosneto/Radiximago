@@ -237,6 +237,9 @@ const PALAVRAS_VAZIAS = new Set([
 const ehVazia = (n: string) =>
   PALAVRAS_VAZIAS.has(n) || (semelhanca(n, 'radiografia') >= 0.8 && semelhanca(n, 'radiografia') > semelhanca(n, 'tomografia'))
 
+/** campos da secao Dados: a frase que so preencheu estes ainda nao falou de achado */
+const CAMPOS_DE_DADOS = new Set<CampoVoz>(['anonimizacao', 'tipo_radiografia', 'idade', 'genero', 'dentes', 'qualidade_tecnica'])
+
 // ------------------------------------------------------------ numeros
 const UNIDADES: Record<string, number> = {
   zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9,
@@ -791,21 +794,24 @@ export function interpretar(
     anotar('achados_detalhe', `Outro: ${valor}`)
   }
 
+  const sugestaoDentes = (novos: number[]): Sugestao => ({
+    rotulo: `${novos.length > 1 ? 'Dentes' : 'Dente'} ${novos.join(', ')}`,
+    aplicar: (f) => ({ ...f, dentes: Array.from(new Set([...f.dentes, ...novos])).sort((a, b) => a - b) }),
+    campo: 'dentes',
+  })
+
   // "dentino 36", "gente 36": palavra parecida com "dente" antes de um numero de dente.
   // Vira duvida com o botao "Dente 36"; nunca preenche sozinha (RDX-260)
+  const tirandoOuCorrigindo = () => tokens.some((t) => /^(apag|remov|tir|exclu|corrig|desfa)/.test(t.n))
   const sugerirDentes = (trecho: Token[]): Sugestao[] => {
     // "apaga o dentino 36": o botao acrescentaria justamente o que a pessoa quer tirar
-    if (tokens.some((t) => /^(apag|remov|tir|exclu|corrig|desfa)/.test(t.n))) return []
+    if (tirandoOuCorrigindo()) return []
     for (let k = 0; k < trecho.length - 1; k++) {
       if (!trecho[k].n.startsWith('dent') && semelhanca(trecho[k].n, 'dente') < 0.6) continue
       const inicio = tokens.indexOf(trecho[k + 1])
       const [novos, depois] = lerDentes(inicio)
       if (novos.length && !/^anos?$/.test(tokens[depois]?.n ?? ''))
-        return [{
-          rotulo: `${novos.length > 1 ? 'Dentes' : 'Dente'} ${novos.join(', ')}`,
-          aplicar: (f) => ({ ...f, dentes: Array.from(new Set([...f.dentes, ...novos])).sort((a, b) => a - b) }),
-          campo: 'dentes',
-        }]
+        return [sugestaoDentes(novos)]
     }
     return []
   }
@@ -818,7 +824,10 @@ export function interpretar(
       const original = texto.slice(pendente[0].inicio, pendente[pendente.length - 1].fim)
       const limpo = limparLivre(original)
       const n = uteis.map((t) => t.n).join(' ')
-      naoReconhecidos.push({ texto: limpo, sugestoes: [...sugerirDentes(pendente), ...sugerir(n)] })
+      // "dente 30": so o numero saiu errado; "Dente incluso" seria um achado que ninguem falou (RDX-268)
+      const dentes = sugerirDentes(pendente)
+      const soNumeroDeDente = /^dentes?( \d+)+$/.test(n)
+      naoReconhecidos.push({ texto: limpo, sugestoes: soNumeroDeDente ? dentes : [...dentes, ...sugerir(n)] })
     }
     pendente = []
   }
@@ -943,7 +952,25 @@ export function interpretar(
     return i
   }
 
-  const lerDentes = (i: number): [number[], number] => {
+  // "30 e 6", "30 e6": o reconhecimento separou "trinta e seis" (RDX-268). So com a unidade em algarismo: em "dente
+  // 30 e uma cárie", quem saiu errado foi o numero, e o "uma" ja e outra coisa. Preenche se a fala acaba ali ou segue
+  // com pontuacao, outro dente ou palavra-guia. `perguntar`: aceita ponto no meio e outra continuacao; quem chama so
+  // oferece o botao
+  const lerDezenaSeparada = (i: number, perguntar = false): [number, number] | null => {
+    const dezena = lerNumero(tokens, i)
+    if (!dezena || dezena[1] !== 1 || ![20, 30, 40].includes(dezena[0])) return null
+    let k = i + 1
+    if (perguntar) while (tokens[k]?.pontuacao) k++
+    const junto = /^e([1-8])$/.exec(tokens[k]?.n ?? '')
+    const unidade = junto ? junto[1] : tokens[k]?.n === 'e' && /^[1-8]$/.test(tokens[k + 1]?.n ?? '') ? tokens[++k].n : null
+    if (!unidade) return null
+    const depois = tokens[k + 1]
+    if (depois && (lerNumero(tokens, k + 1) || /^(anos?|marcac)/.test(depois.n))) return null
+    const segue = !depois || depois.pontuacao || (depois.n === 'e' && /^\d+$/.test(tokens[k + 2]?.n ?? '')) || (!/^dente/.test(depois.n) && casarGuia(tokens, k + 1))
+    return segue || perguntar ? [dezena[0] + Number(unidade), k + 1 - i] : null
+  }
+
+  const lerDentes = (i: number, juntar = true): [number[], number] => {
     const dentes: number[] = []
     let j = i
     while (j < tokens.length) {
@@ -953,7 +980,7 @@ export function interpretar(
         j++
         continue
       }
-      const num = lerNumero(tokens, j)
+      const num = (juntar ? lerDezenaSeparada(j) : null) ?? lerNumero(tokens, j)
       if (!num) break
       let [valor, usados] = num
       // "tres seis" (digito a digito) -> 36
@@ -988,6 +1015,8 @@ export function interpretar(
     i = prox
   }
 
+  // onde comeca a frase atual, para saber se ela ja falou de achado
+  let inicioFrase = { alteracoes: 0, duvidas: 0 }
   while (i < tokens.length) {
     const tok = tokens[i]
     const guia = casarGuia(tokens, i)
@@ -1011,14 +1040,18 @@ export function interpretar(
       }
 
       if (g === 'dentes') {
-        const [dentes, prox] = lerDentes(j)
+        // "remover dente 30 e 6" (que nao e comando) nao pode acrescentar o 36
+        const [dentes, prox] = lerDentes(j, !tirandoOuCorrigindo())
         if (dentes.length) {
           ficha.dentes = Array.from(new Set([...ficha.dentes, ...dentes])).sort((a, b) => a - b)
           anotar('dentes', `Dentes: ${dentes.join(', ')}`)
           i = prox
         } else {
-          pendente.push(...tokens.slice(i, j + 1))
-          i = j + 1
+          const separado = tirandoOuCorrigindo() ? null : lerDezenaSeparada(j, true)
+          const fim = separado ? j + separado[1] : j + 1
+          if (separado) naoReconhecidos.push({ texto: texto.slice(tokens[i].inicio, tokens[fim - 1].fim), sugestoes: [sugestaoDentes([separado[0]])] })
+          else pendente.push(...tokens.slice(i, fim))
+          i = fim
         }
         continue
       }
@@ -1319,6 +1352,7 @@ export function interpretar(
 
     if (tok.pontuacao) {
       fecharPendente()
+      if (tok.n !== ',') inicioFrase = { alteracoes: alteracoes.length, duvidas: naoReconhecidos.length }
       i++
       continue
     }
@@ -1348,7 +1382,16 @@ export function interpretar(
     const ca = casarOpcao(tokens, i, listaAlteracoes)
     const ctp = casarOpcao(tokens, i, TIPOS)
     const cg = casarOpcao(tokens, i, GENEROS)
-    const maior = [ct && { k: 't', n: ct.n }, ca && { k: 'a', n: ca.n }, ctp && { k: 'p', n: ctp.n }, cg && { k: 'g', n: cg.n }]
+    // no empate vale a ordem: "periapical" e o tipo, mesmo havendo um termo com esse nome no vocabulario; com
+    // Achados em destaque, ou se a frase ja tem um achado ou algo nao entendido ("achado cisto periapical"), e o termo
+    // (RDX-268: na v219, 5 de 5 falas do tipo viraram achado)
+    const daFicha = [ctp && { k: 'p', n: ctp.n }, cg && { k: 'g', n: cg.n }]
+    const deAchados = [ct && { k: 't', n: ct.n }, ca && { k: 'a', n: ca.n }]
+    const emAchado = opcoes.secaoAtiva === 'achados'
+      || alteracoes.slice(inicioFrase.alteracoes).some((a) => !CAMPOS_DE_DADOS.has(a.campo))
+      || naoReconhecidos.slice(inicioFrase.duvidas).some((d) => d.sugestoes[0]?.campo !== 'dentes')
+      || pendente.some((t) => !t.pontuacao && !ehVazia(t.n) && !/^(\d+|anos?)$/.test(t.n))
+    const maior = (emAchado ? [...deAchados, ...daFicha] : [...daFicha, ...deAchados])
       .filter(Boolean)
       .sort((x, y) => y!.n - x!.n)[0]
     if (maior) {
