@@ -1,0 +1,27 @@
+{
+  "id": "RDX-265",
+  "titulo": "Compartilhar imagem no tema claro: nomes da lista de pessoas quase invisiveis",
+  "descricao": "Visto na revisao do PR 836, de antes dele: em CompartilharImagem, no tema claro, a lista de sugestoes mostra texto escuro em fundo escuro. Junto: em 740 x 320, a janela da prancha por e-mail passa do topo da tela (y = -173).",
+  "prioridade": "P3",
+  "categoria": "frontend",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "contraste de 4,5 ou mais na lista, nos dois temas, medido no navegador; a janela cabe na tela em 740 x 320"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T10:52:24+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
