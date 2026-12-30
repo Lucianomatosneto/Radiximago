@@ -22,5 +22,26 @@
       "Baixa: segunda opiniao sem teste do comportamento"
     ],
     "quando": "2026-12-30T08:25:32+00:00"
+  },
+  {
+    "pr": 831,
+    "sha": "9305a1456886e2816d8d9fae242a93533e6af492",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 831)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os quatro arquivos da tarefa usam o dia do Brasil ou o do navegador, com teste as 22h30; filtro de Imagens recebidas e mes das estatisticas corrigidos juntos.",
+      "arquitetura": "Um auxiliar no servidor e um na tela, sem dependencia nova.",
+      "seguranca": "Permissao, cifragem, auditoria e anonimizacao nao mudam; prazos continuam em UTC.",
+      "desempenho": "Mesma consulta, com outro inicio do mes; o filtro da tela so calcula quando ha data escolhida.",
+      "qualidade": "Curto e comentado; criterio do mes documentado.",
+      "testes": "Desfeita a mudanca nos 8 modulos e nas 2 telas: os 10 casos derrubam algum teste.",
+      "regressoes": "110 testes de servidor em UTC, 28 de tela e o tsc passaram; a coluna do banco guarda o fuso."
+    },
+    "achados": [
+      "Baixa: a varredura do codigo nao reconhece tres formatos; os pontos corrigidos tem teste proprio",
+      "Nao executado: suites completas, navegador real, imagem do Docker, Orthanc real"
+    ],
+    "quando": "2026-12-30T08:28:54+00:00"
   }
 ]
