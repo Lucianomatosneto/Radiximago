@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "as tres frases do teste viram o esperado; teste em cada uma; nada parecido e preenchido sozinho"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 838,
-  "evidencias": [],
+  "evidencias": [
+    "PR 838 integrado: 7 verificacoes verdes; dicas medidas em 126 falas de dente, 27 de tipo e 9 ruidos (voz sintetica); revisao separada aprovada no sha 4c2692b0"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T11:03:59+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-30T13:12:47+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "concluida: Integrado, ainda nao publicado. Falta voz real"
     }
   ]
 }
