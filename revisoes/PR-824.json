@@ -22,5 +22,26 @@
       "Menor: ids distintos contam em dobro."
     ],
     "quando": "2026-12-30T04:27:55+00:00"
+  },
+  {
+    "pr": 824,
+    "sha": "bd9e90c434a2e74c4206acc84e3c68bbce4c84be",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 824)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "11 imagens verificadas e contadas na execucao 52679122715; agendamento semanal no ramo padrao.",
+      "arquitetura": "Workflow e script proprios; documento diz os tres compose, como o codigo.",
+      "seguranca": "Registro sem nome de falha, 0 artefatos, permissoes minimas, digest fixado.",
+      "desempenho": "Cerca de 6 minutos por semana.",
+      "qualidade": "Simulacao em 7 cenarios: toda falha reprova e as outras imagens seguem.",
+      "testes": "7 passaram; com o script antigo o teste novo falha. Tratamento de falhas no workflow conferido so por simulacao.",
+      "regressoes": "Nenhum codigo do sistema muda. Verificacoes do GitHub ainda rodando na consulta."
+    },
+    "achados": [
+      "Menor: Security lista por ocorrencia, e os totais nao coincidem.",
+      "Nao verificado: conteudo e visibilidade dos alertas em Code scanning (403)."
+    ],
+    "quando": "2026-12-30T04:37:50+00:00"
   }
 ]
