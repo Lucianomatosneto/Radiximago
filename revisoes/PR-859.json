@@ -42,5 +42,25 @@
       "Menor: o aviso de imagem que nao abre pode ficar fora da tela no celular"
     ],
     "quando": "2026-12-30T22:44:30+00:00"
+  },
+  {
+    "pr": 859,
+    "sha": "ed7dd11c1b7b0cb1a0db55ae752322f52c10df87",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 859)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-284 e RDX-285 atendidas; codigo igual ao aprovado em d5751037.",
+      "arquitetura": "Sem mudanca desde a aprovacao.",
+      "seguranca": "npm audit 0 nos dois lugares.",
+      "desempenho": "Nada mudou.",
+      "qualidade": "Juncao limpa.",
+      "testes": "tsc e 149 testes da Curadoria passam neste sha.",
+      "regressoes": "Sem efeito visto."
+    },
+    "achados": [
+      "Menor: Fechar marcacao tambem sobe a pagina no celular"
+    ],
+    "quando": "2026-12-30T23:33:31+00:00"
   }
 ]
