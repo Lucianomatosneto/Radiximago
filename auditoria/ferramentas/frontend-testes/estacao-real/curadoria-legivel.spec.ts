@@ -128,7 +128,7 @@ for (const tema of ['light', 'dark'] as const) {
     // os itens do parecer que ainda nao sao a vez tambem ficavam desbotados
     const itens = page.locator('li:has([role="radiogroup"])')
     expect(await itens.count()).toBeGreaterThan(5)
-    await itens.first().evaluate((e) => { document.querySelector('[data-ensaio]')!.removeAttribute('data-ensaio'); e.parentElement!.parentElement!.setAttribute('data-ensaio', '') })
+    await itens.first().evaluate((e) => { document.querySelector('[data-ensaio]')!.removeAttribute('data-ensaio'); e.closest('section')!.parentElement!.setAttribute('data-ensaio', '') })
     expect(await ilegiveis(page, '[data-ensaio]')).toEqual([])
   })
 }

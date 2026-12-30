@@ -28,7 +28,7 @@ import { errosParaTipo } from '../../lib/errosTecnicos'
 // - O holofote SO muda com Tab ou ↓ (proximo) e Shift+Tab ou ↑ (anterior);
 //   falar ou clicar num valor nao muda o item sozinho - o curador fala,
 //   confere e passa adiante. Clicar num item apagado tambem o acende.
-// - So o item em destaque fica aceso; os outros ficam quase apagados, para
+// - So o item em destaque fica aceso; os outros ficam em cinza, legiveis, para
 //   o curador nao se perder (principio de foco/visibilidade do estado do
 //   sistema, Nielsen). A voz sem palavra-guia vai para o item aceso.
 // O painel de voz fica fixo no topo da coluna (`topo`), fora da rolagem.
