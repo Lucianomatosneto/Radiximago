@@ -339,3 +339,52 @@ def test_confirmacoes_com_senha_errada_no_mesmo_instante_contam_todas(client, db
     assert respostas == [401, 401]
     db.expire_all()
     assert db.query(modelo).filter(coluna == email_para_gravar(endereco)).one().tentativas_confirmacao == 2
+
+
+@pytest.mark.parametrize("quem", ["estudante", "professor", "instituicao"])
+def test_formulario_reenviado_durante_a_confirmacao_nao_muda_o_pedido_confirmado(client, db, endereco, enviados, monkeypatch, quem):
+    import re
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.core.security import verificar_senha
+
+    instituicao = quem == "instituicao"
+    modulo, confirmar = (instituicoes_router, "/instituicoes/confirmar-email") if instituicao else (auth, "/auth/confirm-email")
+
+    def cadastrar(senha):
+        if instituicao:
+            return client.post("/instituicoes/cadastro", json={**INSTITUICAO, "admin_email": endereco, "admin_senha": senha})
+        return client.post("/auth/request-access", json={**PESSOA, "perfil_solicitado": quem, "email": endereco, "senha": senha})
+
+    primeiro = cadastrar(SENHA)
+    assert primeiro.status_code == 201, primeiro.text
+    codigo = re.search(r"#token=([\w-]+)", enviados[-1][1]).group(1)
+    conferindo, reenviado = threading.Event(), threading.Event()
+
+    def verificar(*args):
+        conferindo.set()
+        reenviado.wait(1.5)  # sem a espera, o segundo formulario termina aqui no meio
+        return verificar_senha(*args)
+
+    monkeypatch.setattr(modulo, "verificar_senha", verificar)
+
+    def reenviar():
+        assert conferindo.wait(10)
+        r = cadastrar("Outra-Frase-Forte-2026")
+        reenviado.set()
+        return r
+
+    with ThreadPoolExecutor(2) as fios:
+        confirmacao = fios.submit(client.post, confirmar, json={"token": codigo, "senha": SENHA})
+        segundo = fios.submit(reenviar).result()
+    assert confirmacao.result().status_code == 200, confirmacao.result().text
+    assert (segundo.status_code, segundo.json()) == (primeiro.status_code, primeiro.json())
+    db.expire_all()
+    if quem == "estudante":  # a conta nasce na hora
+        assert verificar_senha(SENHA, conta_com_email(db, endereco).senha_hash)
+    pedidos = (db.query(PedidoInstituicao).filter(PedidoInstituicao.admin_email == email_para_gravar(endereco)).all() if instituicao
+               else db.query(AccessRequest).filter(AccessRequest.email == email_para_gravar(endereco)).all())
+    assert len(pedidos) == 1 and pedidos[0].email_confirmado_em
+    assert verificar_senha(SENHA, pedidos[0].admin_senha_hash if instituicao else pedidos[0].senha_hash)
+    assert "#token=" not in enviados[-1][1]  # quem ja confirmou recebe o aviso, e nao um link novo

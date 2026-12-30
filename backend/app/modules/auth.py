@@ -674,17 +674,19 @@ def solicitar_acesso(
     # tempo exista ou nao conta com esse e-mail (nao da pista pelo relogio).
     senha_hash = gerar_hash_senha(dados.senha)
 
-    ja_tem_conta = conta_com_email(db, dados.email)
+    # espera a confirmacao em andamento do mesmo pedido (RDX-290); por isso a conta e procurada depois
     pedido_pendente = (
         db.query(AccessRequest)
         .filter(func.lower(AccessRequest.email) == email, AccessRequest.status == StatusSolicitacaoAcesso.pendente)
         .order_by(AccessRequest.email_confirmado_em.is_(None), AccessRequest.id)  # o ja confirmado primeiro
-        .first()
+        .with_for_update().first()
     )
+    ja_tem_conta = conta_com_email(db, dados.email)
     if ja_tem_conta or (pedido_pendente and pedido_pendente.email_confirmado_em):
         # RDX-252: a dona do e-mail fica sabendo, e a resposta e a mesma do caminho de baixo, tambem se o e-mail falhar
         ja_no_radix = ja_tem_conta or pedido_pendente
         destino, nome = ja_no_radix.email, ja_no_radix.nome
+        db.rollback()  # nada foi mudado: solta o pedido antes de falar com o servidor de e-mail
         exigir_email_do_formulario(
             db, lambda: enviar_email_cadastro_repetido(destino, nome, ja_tem_conta is not None),
             "Confirmação de cadastro", "access_request", None, AVISO_EMAIL_DO_CADASTRO)
