@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 812,
+    "sha": "5e85a8b970d83cec83f0592ed94166f7c008a670",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 812)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "A série de 4 cortes vira 1 item, continua 1 com rascunho e depois de guardar, e some depois de enviar; com dois rascunhos antigos, os dois ficam, de propósito.",
+      "arquitetura": "Reaproveita filtro_exame_unico e contar_cortes com um parâmetro opcional; o escopo é uma função só.",
+      "seguranca": "Limitado às imagens do próprio professor; o número de cortes conta a série inteira, como nas outras listas.",
+      "desempenho": "Rota com 1 série de 400 cortes: 16,8 ms contra 26,9 ms antes; a resposta cai de 400 itens para 1.",
+      "qualidade": "Rascunho entra por condição separada e não some com ficha do curador em outro corte.",
+      "testes": "23 passaram; na base os 5 casos novos falham; sem o parâmetro novo, 2 falham.",
+      "regressoes": "SQL das outras listas idêntico ao da base; 24 testes das filas de tomografia passaram; tela conferida por leitura."
+    },
+    "achados": [
+      "Menor: exames já enviados podem continuar na lista por um rascunho que a tela criou antes, em outro corte.",
+      "Menor: corte enviado depois da ficha e guardado só para o professor não aparece na lista.",
+      "Menor: falta a regra em docs/REGRAS_DE_NEGOCIO.md.",
+      "Menor: faltam 2 testes, conferidos por sonda."
+    ],
+    "quando": "2026-12-30T01:52:15+00:00"
+  }
+]
