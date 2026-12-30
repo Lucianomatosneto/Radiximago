@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "observacao",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "piora da situacao gera um comentario no aviso (e-mail), uma vez so, com teste"
   ],
   "responsavel": "Rodada Radix 2026-12-30 03h",
-  "reservada_em": "2026-12-30T08:06:25+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-30T08:06:25+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T08:06:32+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "em_testes: PR 830 aberto"
     }
   ]
 }
