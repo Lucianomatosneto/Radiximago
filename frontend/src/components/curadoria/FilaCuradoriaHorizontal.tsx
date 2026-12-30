@@ -177,7 +177,13 @@ export default function FilaCuradoriaHorizontal({
         ‹
       </button>
 
-      {erro ? (
+      {/* com imagens ja na lista, o erro de atualizar aparece ao lado delas, e nao no lugar */}
+      {erro && fila.length > 0 && (
+        <p className="max-w-56 shrink-0 px-1 text-xs text-red-400" role="alert">
+          {erro}
+        </p>
+      )}
+      {erro && fila.length === 0 ? (
         <p className="flex-1 px-1 text-xs text-red-400" role="alert">
           {erro}
         </p>

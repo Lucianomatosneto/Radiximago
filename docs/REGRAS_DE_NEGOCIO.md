@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 1.55 — 30/12/2026 |
+| Versão do documento | 1.56 — 30/12/2026 |
 | Base | OWASP ASVS 5.0: 2.1.2, 2.1.3, 2.2.3, 2.3.2, 2.4.1, 15.1.3 e 15.2.2 |
 | Conferido com | `backend/app/modules/curation/*.py`, `auth.py`, `compartilhamentos_router.py`, `search_router.py`, `voz_router.py`, `images_router.py`, `app/core/limites.py`, `app/core/rate_limit.py`, `docker-compose.yml` |
 
@@ -259,6 +259,8 @@ aprovada ── pedir 2ª opinião (continua aprovada e na Pesquisa) ─┬─ m
 - **Um endereço, uma conta** (30/12/2026, RDX-253): letras maiúsculas e minúsculas no e-mail são a mesma pessoa na entrada, no cadastro, na aprovação e em "Esqueci a senha". Conta nova é gravada em minúsculas; conta antiga fica como está e entra com qualquer grafia. Se já houver duas contas que só diferem nisso, a grafia exata vence (`conta_por_email.py`).
 - Conta: o administrador não pode excluir a própria conta. Conta bloqueada, inativa ou excluída perde o acesso na hora, em qualquer sessão.
 
+**Desistir de um rascunho (30/12/2026, RDX-261):** quem está fazendo a ficha pode apagar o próprio rascunho, e a imagem volta para a fila (`POST /curation/{id}/desistir`; auditoria `rascunho_desistido`). A resposta é 409, com o motivo, e nada é apagado quando: a ficha é de outra pessoa (vale também para o administrador); já passou por aprovação, descarte ou segunda opinião, mesmo que tenha sido reaberta; começou com um professor, e quem pede é o curador; outra pessoa consta no histórico; ou há pintura, anexo, anotação, compartilhamento ou qualquer outro trabalho ligado a ela. O que mudou na própria imagem (giro, tarja) continua. Diferente de **Descartar**, que tira a imagem da fila e pede motivo.
+
 ## 3. Limites por usuário e globais (ASVS 2.1.3, 2.3.2 e 2.4.1)
 
 **Quem é contado:** com login, a **conta** (assim a turma inteira atrás do mesmo endereço de rede da UFSC não divide o mesmo limite, e um robô não escapa trocando de endereço); sem login, o **endereço de rede**. Valores em `app/core/rate_limit.py`; o teste `test_limites_anti_abuso_documentados_sao_os_do_codigo` confere esta tabela com o código. Acima do limite, a resposta é **429** com a mensagem "Muitos pedidos em pouco tempo…".
@@ -380,3 +382,4 @@ O teto de **2 ZIPs ao mesmo tempo** (`MAX_ZIPS_SIMULTANEOS`) vale para o servido
 | 1.53 | 28/12/2026 | Tomografia com cortes de pessoas diferentes: cada ação alcança só os cortes da pessoa, e o corte alheio não esconde o exame; rascunho não enviado do professor não é assumido pelo curador (seção 1.9; RDX-184) |
 | 1.54 | 30/12/2026 | Tomografia como um item só na lista de marcação do professor (seção 1.9; RDX-189) |
 | 1.55 | 30/12/2026 | Um endereço, uma conta: maiúsculas e minúsculas iguais no e-mail (seção 2); limite de formulários públicos por hora para o mesmo e-mail (seção 3; RDX-253) |
+| 1.56 | 30/12/2026 | Desistir do próprio rascunho (seção 2; RDX-261) |

@@ -991,6 +991,15 @@
     }
   },
   "Curadoria": {
+    "desistir": {
+      "botao": "Abandonner le brouillon",
+      "titulo": "Supprimer ce brouillon ?",
+      "texto": "Tout le contenu de cette fiche sera supprimé et l’image retournera dans la file. Cette action est irréversible. La rotation de l’image est conservée.",
+      "confirmar": "Supprimer le brouillon",
+      "cancelar": "Continuer la fiche",
+      "erro": "Impossible de supprimer le brouillon.",
+      "feito": "Brouillon supprimé. L’image est revenue dans la file."
+    },
     "inicio": "Accueil",
     "titulo": "Curation",
     "fila": {
@@ -1063,8 +1072,9 @@
       "faixaAnonimizacao": "Validez l’anonymisation pour débloquer la fiche",
       "faixaAnonimizacaoAcao": "Aller à l’anonymisation",
       "progresso": "{feitas} sur {total}",
-      "salvoHaSegundos": "Enregistré il y a {s} s",
-      "salvoHaMinutos": "Enregistré il y a {min} min",
+      "salvoHaSegundos": "Brouillon enregistré il y a {s} s",
+      "salvoHaMinutos": "Brouillon enregistré il y a {min} min",
+      "rascunhoDica": "La fiche est enregistrée automatiquement comme brouillon. Rien n’a été publié : seul Approuver publie.",
       "naoGuardado": "Modification pas encore enregistrée",
       "sairSemGuardar": "La dernière modification n’a pas été enregistrée. Pour quitter quand même, répétez l’action.",
       "mudancaPerdida": "La dernière modification de la fiche n’a pas été enregistrée. Rouvrez l’image et vérifiez.",
