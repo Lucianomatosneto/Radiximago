@@ -1,0 +1,27 @@
+{
+  "id": "RDX-254",
+  "titulo": "Orthanc da producao: passar da imagem antiga para a do ramo principal",
+  "descricao": "O ajuste de producao segura o Orthanc na imagem 26.6.1 desde 08/12/2026, e o ramo principal ja esta em outra. As provas do GitHub usam a nova, e nao a que roda na producao. Fazer num passo proprio: copia conferida do volume orthanc_data, ensaio na homologacao com a mesma sequencia (antiga, depois nova), comparacao dos arquivos anonimizados e volta ensaiada.",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 3,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "ensaio da troca e da volta com dados sinteticos; autorizacao do Luciano para trocar na producao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T06:03:41+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
