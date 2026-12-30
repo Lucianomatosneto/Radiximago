@@ -247,6 +247,16 @@ describe('cliques', () => {
     expect(estado.form.erros_tecnicos).toEqual(['distorcao'])
   })
 
+  it('em cartoes, Salvar e Aprovar ficam no ultimo: um botao leva ate la (RDX-282)', async () => {
+    const usuario = userEvent.setup()
+    abrir({ tipo_radiografia: 'oclusal' }, {}, { horizontal: true })
+    const cartao = () => document.querySelector('[data-cartao="aprovar"]')!.getAttribute('data-visivel')
+    expect(cartao()).toBe('false')
+    await usuario.click(screen.getByRole('button', { name: 'Ir para Salvar e concluir' }))
+    expect(cartao()).toBe('true')
+    expect(screen.queryByRole('button', { name: 'Ir para Salvar e concluir' })).toBeNull()
+  })
+
   it('um clique num campo de Achados apagado acende a secao e o campo continua com o foco (RDX-279)', async () => {
     const usuario = userEvent.setup()
     abrir({ marcacoes: MARCACOES.slice(0, 1), achados: [{ tipo: 'lesao_periapical', dentes: [], regiao: '', marcacoes: ['m1'] }] })

@@ -973,6 +973,19 @@ describe('rascunho: dizer que e, e desistir dele', () => {
     expect(botao('Desistir do rascunho')).toBeTruthy()
   })
 
+  it.each([[30, 'há 30 s'], [59 * 60 + 40, 'há 59 min'], [3600, 'há 1 h'], [47 * 3600, 'há 47 h'], [20542 * 60, 'há 14 dias']])('guardado ha %i s: a tela diz "%s" (RDX-282)', async (segundos, texto) => {
+    const salvo_em = new Date(Date.now() - segundos * 1000).toISOString()
+    await abrirComFicha(rotas({ 'GET /curation/501': { corpo: ficha(501, { ...GUARDADO, salvo_em }) } }))
+    expect(within(ficha_()).getByText(new RegExp(`Rascunho guardado ${texto}$`))).toBeTruthy()
+  })
+
+  it('a tela mostra o numero da ficha e o da imagem aberta (RDX-282)', async () => {
+    await abrirComFicha(rotas())
+    expect(screen.getByText('Ficha nº 501 · imagem nº 301')).toBeTruthy()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    expect(await screen.findByText('Ficha nº 502 · imagem nº 302')).toBeTruthy()
+  })
+
   it('pergunta antes; "Continuar na ficha" nao apaga nada', async () => {
     const servidor = await abrirComFicha(rotas())
     await pedir()

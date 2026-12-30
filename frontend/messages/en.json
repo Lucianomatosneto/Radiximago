@@ -1037,6 +1037,7 @@
       "imagemAnterior": "Previous image",
       "proximaImagem": "Next image",
       "imagemXdeY": "Image {atual} of {total}",
+      "identificacao": "Record no. {ficha} · image no. {imagem}",
       "abrindo": "{numero, plural, =0 {Opening the image…} other {Opening image #…}}",
       "salvar": "Save",
       "salvando": "Saving...",
@@ -1074,6 +1075,8 @@
       "progresso": "{feitas} of {total}",
       "salvoHaSegundos": "Draft saved {s} s ago",
       "salvoHaMinutos": "Draft saved {min} min ago",
+      "salvoHaHoras": "Draft saved {h} h ago",
+      "salvoHaDias": "Draft saved {d, plural, one {1 day} other {# days}} ago",
       "rascunhoDica": "The form is saved automatically as a draft. Nothing has been published: only Approve publishes.",
       "naoGuardado": "Change not saved yet",
       "sairSemGuardar": "The last change was not saved. To leave anyway, repeat the command.",
@@ -1248,6 +1251,7 @@
         "observacoes": "No notes"
       },
       "cartoesPosicao": "Cards {inicio}–{fim} of {total} · Tab next, Shift+Tab back, ← → choose the option",
+      "irParaAcoes": "Go to Save and finish",
       "doExame": "specific to the exam"
     },
     "macroErroCriar": "Could not create the macro.",

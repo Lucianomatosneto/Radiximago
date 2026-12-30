@@ -345,4 +345,20 @@ caso('nao no meio da descricao e texto', 'não há lesão visível', r => r.coma
   chk('com o Tipo em destaque, "Ocluso" sugere primeiro Oclusal', rotulos('tipo')[0] === 'Tipo: Oclusal')
   chk('com Achados em destaque, "Ocluso" sugere primeiro o dente incluso', /incluso/i.test(rotulos('achados')[0]))
 }
+// RDX-282, fotos do teste da v220
+{
+  const chk = (nome: string, v: boolean) => { if (!v) falhas++; console.log(v ? 'OK  ' : 'FALHA', nome) }
+  const ler = (fala: string, etapa?: OpcoesInterpretar['etapa']) => interpretar(fala, { ...vazia, tipo_radiografia: '' }, vocab, { etapa })
+  for (const [fala, rotulo, valor] of [['Ótima', 'Qualidade: Ótima', 'otima'], ['boa', 'Qualidade: Boa', 'boa'], ['Ruim.', 'Qualidade: Insatisfatória', 'insatisfatoria']] as const)
+    for (const etapa of [undefined, 'tipo', 'idade', 'dentes', 'achados'] as const) {
+      const r = ler(fala, etapa)
+      const sug = r.naoReconhecidos[0]?.sugestoes[0]
+      chk(`"${fala}" (${etapa ?? 'sem destaque'}): pergunta se e a qualidade, sem preencher`, r.naoReconhecidos.length === 1 && r.ficha.qualidade_tecnica === vazia.qualidade_tecnica && sug?.rotulo === rotulo && sug.aplicar(r.ficha).qualidade_tecnica === valor)
+    }
+  chk('com Qualidade em destaque, "Ótima" preenche', ler('Ótima', 'qualidade').ficha.qualidade_tecnica === 'otima')
+  for (const [fala, etapa] of [['Obrigado', 'dentes'], ['99', 'dentes'], ['Obrigado', 'idade'], ['Obrigado', 'genero'], ['ruído', 'qualidade'], ['19 e 12', 'dentes']] as const)
+    chk(`"${fala}" (${etapa}): a duvida mostra so o que foi falado`, ler(fala, etapa).naoReconhecidos.map((n) => n.texto).join('|') === fala)
+  chk('"dentes 99" falado inteiro continua inteiro', ler('dentes 99', 'dentes').naoReconhecidos[0]?.texto === 'dentes 99')
+  chk('com Dentes em destaque, numero que nao e dente nao sugere achado', ler('19 e 12', 'dentes').naoReconhecidos[0].sugestoes.length === 0)
+}
 process.exit(falhas ? 1 : 0)
