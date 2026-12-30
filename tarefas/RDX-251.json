@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "contagem de criticas com correcao cai na imagem das telas; homologacao.yml verde; volta descrita"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 825,
-  "evidencias": [],
+  "evidencias": [
+    "PR 825, sha 725f3058, 7 verificacoes verdes e revisao aprovada"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T04:38:28+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-30T05:20:52+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "concluida: PR 825 integrado; nginx, caddy e postgres ja estao na versao atual da etiqueta"
     }
   ]
 }
