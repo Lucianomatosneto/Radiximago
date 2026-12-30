@@ -1,0 +1,27 @@
+{
+  "id": "RDX-247",
+  "titulo": "Ficha solta no meio: Salvar e pedir segunda opiniao ainda dao erro 500, e anexo fica orfao",
+  "descricao": "Achados da revisao do PR 810. (1) PATCH /curation/{id} e POST /curation/{id}/request-review, com a ficha apagada entre a conferencia e a gravacao, respondem 500 (provavel StaleDataError). (2) acrescentar_anexo escreve o arquivo no disco antes de gravar no banco: se a ficha sumiu, o arquivo fica orfao. (3) Teste por HTTP de que outro erro do banco continua 500 e vai para a auditoria; acertar a frase da docstring de core/ficha_ausente.py.",
+  "prioridade": "P3",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "as duas rotas respondem 404 com o motivo; nenhum arquivo orfao; testes que falham sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T01:23:36+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
