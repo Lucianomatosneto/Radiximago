@@ -656,11 +656,11 @@ html[data-topbar] .trilha-navegacao {
   margin-top: var(--altura-topo);
 }
 /* RDX-147: barra de ferramentas que fica presa ao rolar. Para embaixo da barra do topo, e abaixo
-   dela na ordem (z-index 40), para o menu do usuario abrir por cima */
+   dela na ordem (z-index 40), para o menu do usuario abrir por cima; e acima do cartao ampliado (30) */
 .barra-presa {
   position: sticky;
   top: var(--altura-topo);
-  z-index: 30;
+  z-index: 35;
 }
 /* RDX-134: a trilha ("Voltar", "Inicio") vem antes do conteudo e ficava embaixo da barra,
    sem poder ser clicada. Quem desce e ela; o conteudo so a segue, na mesma altura de antes */
