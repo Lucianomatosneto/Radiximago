@@ -1,0 +1,27 @@
+{
+  "id": "RDX-256",
+  "titulo": "Vigia do site: na pratica confere a cada 3 a 11 horas, e nao a cada 15 minutos",
+  "descricao": "Visto em 30/12/2026 na lista de execucoes do GitHub: de 24 a 30/12, as execucoes agendadas do vigia.yml sairam com 3 a 11 horas de intervalo, porque o GitHub atrasa e pula horarios. Uma queda pode levar horas para gerar o e-mail. Estudar: servico externo gratuito de vigilancia (depende de o Luciano criar a conta) ou outra forma de conferir com mais frequencia, dentro das regras do GitHub.",
+  "prioridade": "P2",
+  "categoria": "observacao",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "queda percebida em ate 30 minutos, medida em pelo menos um dia de execucoes"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T07:41:10+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
