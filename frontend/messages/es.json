@@ -1900,6 +1900,7 @@
   },
   "EsqueciSenha": {
     "erroEmailDesligado": "El envío de correos está desactivado en este momento, y esta solicitud depende de él. Avise al administrador.",
+    "erroMuitosPedidos": "Demasiadas solicitudes para este correo. Si ya recibió un mensaje de Rádix Imago, use el más reciente; si no, inténtelo de nuevo en una hora.",
     "titulo": "Olvidé mi contraseña",
     "subtitulo": "Informe su correo y le enviaremos instrucciones para restablecer su contraseña",
     "erroEmailObrigatorio": "Informe su correo.",
@@ -1933,6 +1934,7 @@
   },
   "SolicitarAcesso": {
     "erroEmailDesligado": "El envío de correos está desactivado en este momento, y esta solicitud depende de él. Avise al administrador.",
+    "erroMuitosPedidos": "Demasiadas solicitudes para este correo. Si ya recibió un mensaje de Rádix Imago, use el más reciente; si no, inténtelo de nuevo en una hora.",
     "titulo": "Solicitar acceso",
     "subtitulo": "Complete sus datos. Recibirá un enlace para confirmar su correo. El estudiante entra en cuanto confirma; profesor, curador e investigador esperan la aprobación del administrador.",
     "erroCamposObrigatorios": "Complete nombre, correo y contraseña.",
@@ -4235,6 +4237,7 @@
   },
   "CadastroInstituicao": {
     "erroEmailDesligado": "El envío de correos está desactivado en este momento, y esta solicitud depende de él. Avise al administrador.",
+    "erroMuitosPedidos": "Demasiadas solicitudes para este correo. Si ya recibió un mensaje de Rádix Imago, use el más reciente; si no, inténtelo de nuevo en una hora.",
     "titulo": "Registre su institución",
     "subtitulo": "Para universidades, facultades y centros de enseñanza o investigación que quieren usar Rádix Imago. El equipo de Rádix analiza el registro antes de habilitarlo.",
     "secaoInstituicao": "Institución",

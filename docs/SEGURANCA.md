@@ -103,6 +103,7 @@ Também neutralizados antes de **contextos perigosos**:
 | Login (`POST /auth/login`) | 5 por minuto | resposta 429 por 1 minuto |
 | Login, **por conta** (trava progressiva, 18/11/2026) | 10 senhas erradas em 15 min → **15 minutos**; 20 em 1 hora → **1 hora**; 30 em 24 horas → **24 horas**. Nunca é permanente sozinha | 429 com o motivo (`codigo: conta_travada`) e o tempo (`minutos`); a tela explica e indica "Esqueci minha senha". O dono recebe e-mail quando a trava começa; no nível de 24 horas, os administradores também. Auditoria: `conta_travada_por_tentativas` |
 | Esqueci a senha | 3 por minuto | 429 |
+| Formulários públicos para o mesmo e-mail (cadastros somados; "esqueci a senha" à parte) | 5 por hora, por endereço de e-mail digitado (RDX-253) | 429 |
 | Redefinir a senha | 10 por minuto | 429 |
 | Pedir acesso (cadastro) | 5 por minuto | 429 |
 | Confirmar e-mail do cadastro | 10 por minuto; o link é **invalidado** após 5 senhas erradas | 429 / link bloqueado |

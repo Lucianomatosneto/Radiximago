@@ -56,11 +56,12 @@ def executar(db: Session, ids_manter: set[int], email_admin: str, aplicar: bool,
              limitar_a: set[int] | None = None) -> dict:
     """limitar_a: so considera estas imagens (testes automaticos usam para nao
     mexer em outras imagens do banco de teste). Sem ele, vale para todas."""
+    from app.modules.conta_por_email import conta_com_email
     from app.modules.images_router import _alterar_ativo_imagem
     from app.modules.orthanc_references import OrthancReference
-    from app.modules.users import User, UserRole
+    from app.modules.users import UserRole
 
-    admin = db.query(User).filter(User.email == email_admin).first()
+    admin = conta_com_email(db, email_admin)
     if not admin or admin.perfil != UserRole.administrador or not getattr(admin, "ativo", True):
         _parar(f"'{email_admin}' nao e um administrador ativo.")
     if not ids_manter:

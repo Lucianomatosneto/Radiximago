@@ -10,11 +10,12 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Re
 from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy import func, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
 from app.core.database import SessionLocal, get_db
 from app.core.config import settings
-from app.core.rate_limit import limiter
+from app.core.rate_limit import limitar_por_destinatario, limiter
 import time
 
 from app.core.sessao import COOKIE_DOMAIN, COOKIE_SECURE, NOME_COOKIE_TOKEN, definir_cookie_token
@@ -33,6 +34,7 @@ from app.core.email import (
     enviar_email_solicitacao_recebida,
 )
 from app.modules.users import User, UserRole, perfil_texto
+from app.modules.conta_por_email import conta_com_email, email_para_gravar
 from app.modules.access_requests import AccessRequest, IntencaoPerfil, StatusSolicitacaoAcesso
 from app.modules.audit_logs import AuditLog
 from app.modules.tentar_email import exigir_email_do_formulario, exigir_servidor_de_email, tentar_email
@@ -233,9 +235,7 @@ def login(
         raise HTTPException(status_code=422, detail="E-mail ou senha com tamanho inválido.")
     # Exclui usuarios excluidos (soft-delete) da busca - o e-mail pode ter
     # sido reaproveitado por uma conta nova, e essa e a que deve logar.
-    usuario = db.query(User).filter(
-        User.email == form_data.username, User.excluido.is_(False)
-    ).first()
+    usuario = conta_com_email(db, form_data.username)
     if not usuario:
         verificar_senha(form_data.password, _HASH_FALSO)  # igualar o tempo de resposta
         db.add(AuditLog(
@@ -523,9 +523,25 @@ class SolicitarRedefinicao(BaseModel):
 
 def _redefinir_se_houver_conta(email: str, idioma: str) -> None:
     """Depois da resposta, com sessao propria do banco: nem o banco nem o servidor de e-mail podem
-    mudar o tempo da resposta conforme a conta existe (RDX-252). A falha do e-mail fica na auditoria."""
+    mudar o tempo da resposta conforme a conta existe (RDX-252). A falha do e-mail fica na auditoria, e a do
+    banco tambem: a pessoa ja leu "enviamos", entao alguem precisa poder ver que nao saiu (RDX-253)."""
+    try:
+        _gerar_e_enviar_redefinicao(email, idioma)
+    except SQLAlchemyError as erro:
+        # so o tipo: o texto do erro do banco pode trazer o endereco da pessoa
+        logger.error("Redefinicao de senha nao concluida: falha do banco (%s).", type(erro).__name__)
+        try:
+            with SessionLocal() as db:
+                db.add(AuditLog(usuario_id=None, acao="falha_envio_email", entidade="user", resultado="erro",
+                                detalhes=f"Redefinição de senha: e-mail não enviado, falha do banco ({type(erro).__name__})."))
+                db.commit()
+        except SQLAlchemyError:
+            logger.error("A falha da redefinicao de senha tambem nao pode ser gravada na auditoria.")
+
+
+def _gerar_e_enviar_redefinicao(email: str, idioma: str) -> None:
     with SessionLocal() as db:
-        usuario = db.query(User).filter(User.email == email, User.excluido.is_(False)).first()
+        usuario = conta_com_email(db, email)
         if not usuario or not usuario.ativo or usuario.bloqueado:
             return
         # o codigo vai no link do e-mail; no banco fica so o RESUMO (SHA-256),
@@ -557,6 +573,7 @@ def solicitar_redefinicao_senha(request: Request, dados: SolicitarRedefinicao, t
     padrao de seguranca pra nao revelar quais e-mails estao cadastrados.
     """
     exigir_servidor_de_email()
+    limitar_por_destinatario(dados.email, "senha")
     tarefas.add_task(_redefinir_se_houver_conta, dados.email, "en" if dados.idioma == "en" else "pt")
     return {"mensagem": "Se esse e-mail estiver cadastrado, enviamos instruções de redefinição."}
 
@@ -651,14 +668,17 @@ def solicitar_acesso(
     }
 
     exigir_servidor_de_email()
+    email = email_para_gravar(dados.email)
+    limitar_por_destinatario(email, "cadastro")
     # Hash calculado ANTES das verificacoes: assim a resposta leva o mesmo
     # tempo exista ou nao conta com esse e-mail (nao da pista pelo relogio).
     senha_hash = gerar_hash_senha(dados.senha)
 
-    ja_tem_conta = db.query(User).filter(User.email == dados.email, User.excluido.is_(False)).first()
+    ja_tem_conta = conta_com_email(db, dados.email)
     pedido_pendente = (
         db.query(AccessRequest)
-        .filter(AccessRequest.email == dados.email, AccessRequest.status == StatusSolicitacaoAcesso.pendente)
+        .filter(func.lower(AccessRequest.email) == email, AccessRequest.status == StatusSolicitacaoAcesso.pendente)
+        .order_by(AccessRequest.email_confirmado_em.is_(None), AccessRequest.id)  # o ja confirmado primeiro
         .first()
     )
     if ja_tem_conta or (pedido_pendente and pedido_pendente.email_confirmado_em):
@@ -678,6 +698,7 @@ def solicitar_acesso(
         # ultimo formulario - quem nao a conhece nao consegue confirmar.
         pedido = pedido_pendente
         pedido.nome = dados.nome
+        pedido.email = email  # o endereco que recebe o link e o mesmo que vira conta
         pedido.senha_hash = senha_hash
         pedido.instituicao = nome_instituicao
         pedido.instituicao_id = dados.instituicao_id
@@ -686,7 +707,7 @@ def solicitar_acesso(
     else:
         pedido = AccessRequest(
             nome=dados.nome,
-            email=dados.email,
+            email=email,
             senha_hash=senha_hash,
             instituicao=nome_instituicao,
             instituicao_id=dados.instituicao_id,
@@ -709,7 +730,7 @@ def solicitar_acesso(
     # a falha fica na auditoria (o administrador ve em Integracoes), a pessoa recebe um aviso claro, e o
     # pedido continua gravado: ao tentar de novo, um link novo e enviado
     exigir_email_do_formulario(
-        db, lambda: enviar_email_confirmacao_cadastro(dados.email, dados.nome, link, CONFIRMACAO_VALIDADE_HORAS),
+        db, lambda: enviar_email_confirmacao_cadastro(email, dados.nome, link, CONFIRMACAO_VALIDADE_HORAS),
         "Confirmação de cadastro", "access_request", pedido.id, AVISO_EMAIL_DO_CADASTRO)
     return mensagem_generica
 
@@ -793,11 +814,11 @@ def confirmar_email(
     # O administrador pode bloquear ou mudar o perfil depois, e tudo fica na
     # auditoria (quem aprovou: "sistema" aqui, a pessoa na aprovacao manual).
     perfil = pedido.perfil_solicitado.value if hasattr(pedido.perfil_solicitado, "value") else str(pedido.perfil_solicitado)
-    ja_existe = db.query(User).filter(User.email == pedido.email, User.excluido.is_(False)).first()
+    ja_existe = conta_com_email(db, pedido.email)
     if perfil in PERFIS_APROVACAO_AUTOMATICA and not ja_existe:
         novo = User(
             nome=pedido.nome,
-            email=pedido.email,
+            email=email_para_gravar(pedido.email),
             senha_hash=pedido.senha_hash,
             perfil=UserRole(perfil),
             instituicao=pedido.instituicao,

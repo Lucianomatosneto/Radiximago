@@ -14,18 +14,18 @@ aplicativo de novo.
 from app.core.database import SessionLocal
 from app.modules import mfa
 from app.modules.audit_logs import AuditLog
+from app.modules.conta_por_email import conta_com_email
 from app.modules.sessoes import encerrar_sessoes_do_usuario
-from app.modules.users import User
 
 
 def redefinir() -> None:
     print("=" * 50)
     print("REDEFINIR LOGIN EM DUAS ETAPAS - Radix Imago")
     print("=" * 50)
-    email = input("E-mail da conta: ").strip().lower()
+    email = input("E-mail da conta: ").strip()
     db = SessionLocal()
     try:
-        usuario = db.query(User).filter(User.email == email, User.excluido.is_(False)).first()
+        usuario = conta_com_email(db, email)
         if not usuario:
             print(f"\n[ERRO] Nenhuma conta com o e-mail {email}.")
             return

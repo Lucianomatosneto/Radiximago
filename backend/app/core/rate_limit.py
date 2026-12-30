@@ -34,6 +34,7 @@ da biblioteca, entao `limiter.reset()` zera os dois.
 
 import ipaddress
 import threading
+from typing import Literal
 
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -54,6 +55,7 @@ LIMITE_IMPORTACAO_ORTHANC = "10/hour"   # sincronizacao em lote com o Orthanc (v
 LIMITE_PRANCHA = "60/hour"              # prancha (folha com imagens e informacoes) para baixar/imprimir
 LIMITE_PRANCHA_EMAIL = "5/hour"         # prancha por e-mail (mesmo teto do envio em lote)
 LIMITE_SUGESTAO = "10/hour"             # sugestoes de melhoria enviadas por uma conta
+LIMITE_DESTINATARIO = "5/hour"          # formularios publicos, por endereco de e-mail: um contador dos cadastros, outro de "esqueci a senha"
 
 # --- quantidade ---------------------------------------------------------
 MAX_IMAGENS_EMAIL_LOTE = 10   # anexos por e-mail (servidores de e-mail recusam mensagens grandes)
@@ -96,6 +98,21 @@ limiter = Limiter(key_func=chave_do_pedido)
 
 ROTAS_FORA_DO_LIMITE_GERAL = ("/visualizador/autorizar", "/health")
 _ITEM_GERAL = parse(LIMITE_GERAL)
+_ITEM_DESTINATARIO = parse(LIMITE_DESTINATARIO)
+MENSAGEM_LIMITE_DESTINATARIO = (
+    "Muitos pedidos para este e-mail. Se já recebeu uma mensagem do Rádix Imago, use a mais recente; "
+    "senão, tente de novo daqui a uma hora."
+)
+
+
+def limitar_por_destinatario(email: str, contador: Literal["cadastro", "senha"]) -> None:
+    """Os limites por endereco de rede nao impedem alguem, trocando de rede, de encher a caixa de
+    entrada de outra pessoa (RDX-253). Chamar ANTES de procurar a conta: conta igual para quem
+    tem e para quem nao tem conta, entao a recusa nao revela nada.
+    "Esqueci a senha" tem contador proprio: assim, cadastros feitos por outra pessoa nao impedem a dona de
+    recuperar a senha, e quem esgota este contador ja fez chegar a ela um link que vale 60 minutos."""
+    if limiter.enabled and not limiter.limiter.hit(_ITEM_DESTINATARIO, "destinatario", contador, email.strip().lower()):
+        raise HTTPException(status_code=429, detail=MENSAGEM_LIMITE_DESTINATARIO)
 
 
 def _resposta_429(request: Request) -> JSONResponse:

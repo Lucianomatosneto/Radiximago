@@ -1900,6 +1900,7 @@
   },
   "EsqueciSenha": {
     "erroEmailDesligado": "L’envoi d’e-mails est désactivé pour le moment, et cette demande en dépend. Prévenez l’administrateur.",
+    "erroMuitosPedidos": "Trop de demandes pour cet e-mail. Si vous avez déjà reçu un message de Rádix Imago, utilisez le plus récent ; sinon, réessayez dans une heure.",
     "titulo": "Mot de passe oublié",
     "subtitulo": "Indiquez votre e-mail et nous vous enverrons des instructions pour réinitialiser votre mot de passe",
     "erroEmailObrigatorio": "Indiquez votre e-mail.",
@@ -1933,6 +1934,7 @@
   },
   "SolicitarAcesso": {
     "erroEmailDesligado": "L’envoi d’e-mails est désactivé pour le moment, et cette demande en dépend. Prévenez l’administrateur.",
+    "erroMuitosPedidos": "Trop de demandes pour cet e-mail. Si vous avez déjà reçu un message de Rádix Imago, utilisez le plus récent ; sinon, réessayez dans une heure.",
     "titulo": "Demander l’accès",
     "subtitulo": "Remplissez vos données. Vous recevrez un lien pour confirmer votre e-mail. L’étudiant entre dès la confirmation ; enseignant, curateur et chercheur attendent l’approbation de l’administrateur.",
     "erroCamposObrigatorios": "Renseignez nom, e-mail et mot de passe.",
@@ -4235,6 +4237,7 @@
   },
   "CadastroInstituicao": {
     "erroEmailDesligado": "L’envoi d’e-mails est désactivé pour le moment, et cette demande en dépend. Prévenez l’administrateur.",
+    "erroMuitosPedidos": "Trop de demandes pour cet e-mail. Si vous avez déjà reçu un message de Rádix Imago, utilisez le plus récent ; sinon, réessayez dans une heure.",
     "titulo": "Inscrivez votre institution",
     "subtitulo": "Pour les universités, facultés et centres d’enseignement ou de recherche qui veulent utiliser Rádix Imago. L’équipe de Rádix analyse l’inscription avant de l’activer.",
     "secaoInstituicao": "Institution",

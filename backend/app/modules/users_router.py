@@ -15,6 +15,7 @@ from app.core.limites import Email, Instituicao, InstituicaoLida, Nome, Senha, T
 from app.core.email import enviar_email_acesso_aprovado, enviar_email_acesso_rejeitado
 from app.modules.tentar_email import tentar_email
 from app.modules.users import User, UserRole, perfil_texto
+from app.modules.conta_por_email import conta_com_email, email_para_gravar
 from app.modules.auth import exigir_perfis, obter_usuario_atual, PERFIS_ADMIN
 from app.modules.access_requests import AccessRequest, StatusSolicitacaoAcesso
 from app.modules.audit_logs import AuditLog
@@ -299,7 +300,7 @@ def aprovar_solicitacao_acesso(
             status_code=409, detail="O solicitante ainda não confirmou o e-mail."
         )
 
-    existente = db.query(User).filter(User.email == pedido.email, User.excluido.is_(False)).first()
+    existente = conta_com_email(db, pedido.email)
     if existente:
         raise HTTPException(
             status_code=409,
@@ -308,7 +309,7 @@ def aprovar_solicitacao_acesso(
 
     novo = User(
         nome=pedido.nome,
-        email=pedido.email,
+        email=email_para_gravar(pedido.email),
         senha_hash=pedido.senha_hash,
         perfil=dados.perfil_concedido,
         instituicao=pedido.instituicao,
@@ -440,12 +441,12 @@ def criar_usuario(
     problema = problema_na_senha(dados.senha, dados.email, dados.nome)
     if problema:
         raise HTTPException(status_code=422, detail=problema)
-    existente = db.query(User).filter(User.email == dados.email, User.excluido.is_(False)).first()
+    existente = conta_com_email(db, dados.email)
     if existente:
         raise HTTPException(status_code=400, detail="Email já cadastrado")
     novo = User(
         nome=dados.nome,
-        email=dados.email,
+        email=email_para_gravar(dados.email),
         senha_hash=gerar_hash_senha(dados.senha),
         perfil=dados.perfil,
         instituicao=dados.instituicao

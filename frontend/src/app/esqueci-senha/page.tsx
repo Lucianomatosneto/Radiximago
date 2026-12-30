@@ -7,6 +7,8 @@ import Logo from '../../components/Logo'
 
 // mensagem do servidor quando nao ha servidor de e-mail: repetir nao adianta (tentar_email.py)
 const EMAIL_DESLIGADO = 'O envio de e-mails está desligado neste momento, e esta ação depende dele. Avise o administrador.'
+// limite por e-mail digitado, igual para quem tem e para quem nao tem conta (rate_limit.py)
+const MUITOS_PEDIDOS = 'Muitos pedidos para este e-mail. Se já recebeu uma mensagem do Rádix Imago, use a mais recente; senão, tente de novo daqui a uma hora.'
 
 export default function EsqueciSenhaPage() {
   const t = useTranslations('EsqueciSenha')
@@ -39,7 +41,7 @@ export default function EsqueciSenhaPage() {
 
       if (!response.ok) {
         const { detail } = (await response.json().catch(() => ({}))) as { detail?: unknown }
-        setErro(t(detail === EMAIL_DESLIGADO ? 'erroEmailDesligado' : 'erroGenerico'))
+        setErro(t(detail === EMAIL_DESLIGADO ? 'erroEmailDesligado' : detail === MUITOS_PEDIDOS ? 'erroMuitosPedidos' : 'erroGenerico'))
         return
       }
 

@@ -1900,6 +1900,7 @@
   },
   "EsqueciSenha": {
     "erroEmailDesligado": "E-mail sending is turned off right now, and this request depends on it. Please let the administrator know.",
+    "erroMuitosPedidos": "Too many requests for this e-mail. If you have already received a message from Rádix Imago, use the most recent one; otherwise, try again in an hour.",
     "titulo": "Forgot my password",
     "subtitulo": "Enter your email and we'll send instructions to reset your password",
     "erroEmailObrigatorio": "Enter your email.",
@@ -1933,6 +1934,7 @@
   },
   "SolicitarAcesso": {
     "erroEmailDesligado": "E-mail sending is turned off right now, and this request depends on it. Please let the administrator know.",
+    "erroMuitosPedidos": "Too many requests for this e-mail. If you have already received a message from Rádix Imago, use the most recent one; otherwise, try again in an hour.",
     "titulo": "Request access",
     "subtitulo": "Fill in your details. You will receive a link to confirm your e-mail. Students get in as soon as they confirm; professor, curator and researcher wait for the administrator's approval.",
     "erroCamposObrigatorios": "Fill in your name, email and password.",
@@ -4235,6 +4237,7 @@
   },
   "CadastroInstituicao": {
     "erroEmailDesligado": "E-mail sending is turned off right now, and this request depends on it. Please let the administrator know.",
+    "erroMuitosPedidos": "Too many requests for this e-mail. If you have already received a message from Rádix Imago, use the most recent one; otherwise, try again in an hour.",
     "titulo": "Register your institution",
     "subtitulo": "For universities, colleges and teaching or research centres that want to use Rádix Imago. The Rádix team reviews each registration before it is released.",
     "secaoInstituicao": "Institution",
