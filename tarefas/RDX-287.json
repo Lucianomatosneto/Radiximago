@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "npm audit sem aviso alto nas pastas do projeto; verificacao de seguranca verde"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 860,
-  "evidencias": [],
+  "evidencias": [
+    "PR 860 integrado; 7 verificacoes verdes; revisao separada aprovada no sha 82ec2837; npm audit de 1 alto para 0"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T22:47:07+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: pedida revisao separada"
+    },
+    {
+      "quando": "2026-12-30T23:20:02+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: Integrado, nao publicado. Muda dependencia: a versao pede o pode criar."
     }
   ]
 }
