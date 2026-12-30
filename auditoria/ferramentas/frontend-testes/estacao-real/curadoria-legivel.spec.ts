@@ -228,6 +228,7 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
     await page.waitForTimeout(800)
     expect(await page.evaluate(() => window.scrollY)).toBe(posicao)
     await expect(page.getByTestId('visor-nativo-2d')).toBeInViewport({ ratio: 0.5 })
+    if (height > 800) await expect(page.getByRole('button', { name: 'Enviar parecer' })).toBeInViewport({ ratio: 1 })
     await foto(page, `rdx-266-celular-${width}`)
     await sugerirMarcacao(page)
     await expect(page.getByText('1 marcação sugerida')).toBeVisible()

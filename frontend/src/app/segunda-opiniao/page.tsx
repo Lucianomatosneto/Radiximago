@@ -368,7 +368,7 @@ export default function SegundaOpiniaoPage() {
 
   return (
     // em tela baixa a pagina rola: presa na altura da janela, a ficha ficava sem espaco (RDX-266)
-    <div className="flex h-screen min-h-[52rem] flex-col bg-base lg:min-h-0">
+    <div className="flex h-screen min-h-[800px] flex-col bg-base lg:min-h-0">
       <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
         {/* cabecalho compacto (mesmo padrao da Curadoria) */}
         <div className="flex shrink-0 flex-wrap items-center gap-3">
