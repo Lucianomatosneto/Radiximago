@@ -19,5 +19,26 @@
       "IMPEDE: nao da para perceber que ha mais botoes ao lado"
     ],
     "quando": "2026-12-30T23:33:36+00:00"
+  },
+  {
+    "pr": 862,
+    "sha": "015870849943914b1c49889e27fabf017ccbfee9",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 862)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Sobra mais da metade da altura em todos os casos medidos.",
+      "arquitetura": "Mesma funcao e mesmas opcoes dos botoes.",
+      "seguranca": "Toque por engano menos provavel: dois passos.",
+      "desempenho": "Um estado a mais na tela.",
+      "qualidade": "Claro; falta limpar o destino ao trocar de grupo.",
+      "testes": "Os 2 novos falham sem a correcao.",
+      "regressoes": "216 medicoes identicas de 640 px para cima."
+    },
+    "achados": [
+      "Menor: o destino escolhido sobrevive a troca de grupo",
+      "Menor: texto cortado na lista em frances e em 320 px"
+    ],
+    "quando": "2026-12-30T23:46:12+00:00"
   }
 ]
