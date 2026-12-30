@@ -292,4 +292,8 @@ uma frase: é um primeiro sinal, não uma medida de precisão.
   segue com pontuação, outro dente ou palavra-guia. Com ponto no meio ("30. E6") ou outra continuação, a tela pergunta,
   com o botão "Dente 36". "Dente 30 e uma cárie" não vira dente 31. Número de dente errado não sugere mais achados, como "Dente incluso".
 
+- Também (RDX-271): "idade 30 e 6 anos" é 36, e não de 6 a 30; com ponto no meio, a tela pergunta. "Remover", "tirar" e
+  "excluir" antes de "dente 36" valem como "apagar"; antes, acrescentavam o dente. Se o pedido de tirar ou corrigir não for
+  entendido, o dente vira dúvida. Em "dente 36, 25 a 30 anos", o 25 é idade.
+
 Essas transcrições são casos de teste em `frontend/testes/vozCuradoria.teste.ts`.

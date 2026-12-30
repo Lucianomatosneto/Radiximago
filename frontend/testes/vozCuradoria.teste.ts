@@ -247,4 +247,28 @@ caso('nao no meio da descricao e texto', 'não há lesão visível', r => r.coma
   chk('"masculino, periapical" preenche os dois', ler('masculino periapical').ficha.tipo_radiografia === 'periapical' && ler('masculino periapical').ficha.genero === 'masculino')
   chk('"dente. 30 e 6 anos" nao vira dente', !ler('dente. 30 e 6 anos').ficha.dentes.length && !rotulos(ler('dente. 30 e 6 anos')).includes('Dente 36'))
 }
+// RDX-271, da revisao da RDX-268: falas que gravavam errado sem avisar
+{
+  const chk = (nome: string, v: boolean) => { if (!v) falhas++; console.log(v ? 'OK  ' : 'FALHA', nome) }
+  const com = (fala: string, dentes: number[] = [], etapa?: OpcoesInterpretar['etapa']) => interpretar(fala, { ...vazia, dentes }, vocab, { etapa })
+  const idade = (fala: string, etapa?: OpcoesInterpretar['etapa']) => { const f = com(fala, [], etapa).ficha; return `${f.idade_min}-${f.idade_max}` }
+  for (const [fala, certo] of [['idade 30 e 6', '36-36'], ['idade 40 e 5 anos', '45-45'], ['idade 60 e 9, sexo f', '69-69'], ['idade 50 e6 anos', '56-56'], ['idade 30 a 36', '30-36'],
+    ['idade entre 30 e 40 anos', '30-40'], ['idade 8 anos', '8-8'], ['idade trinta e seis', '36-36'], ['idade de 5 a 8 anos', '5-8']])
+    chk(`"${fala}" = ${certo}`, idade(fala) === certo)
+  chk('"30 e 6 anos" com Idade em destaque', idade('30 e 6 anos', 'idade') === '36-36')
+  const d = com('idade 30. E 6')
+  chk('"idade 30. E 6": pergunta', idade('idade 30. E 6') === '-' && d.naoReconhecidos[0]?.sugestoes[0]?.rotulo === 'Idade: 36 anos' && d.naoReconhecidos[0].sugestoes[0].aplicar({ ...vazia }).idade_min === '36')
+  for (const fala of ['remover dente 36', 'remova o dente 36', 'tira o dente 36', 'tirar os dentes 36 e 37', 'excluir dente 30 e 6', 'apagar dente 36'])
+    for (const etapa of [undefined, 'idade', 'dentes', 'tipo'] as const)
+      chk(`"${fala}" tira (${etapa ?? 'sem destaque'})`, com(fala, [11, 36, 37], etapa).ficha.dentes.join() === (fala.includes('37') ? '11' : '11,37'))
+  chk('"tira o dente 36, dente 21": tira um e poe o outro', com('tira o dente 36, dente 21', [36]).ficha.dentes.join() === '21')
+  for (const fala of ['remover também o dente 36', 'corrigir dente 46 para 30. E6']) {
+    const r = com(fala, [11])
+    chk(`"${fala}" nao acrescenta: pergunta`, r.ficha.dentes.join() === '11' && r.naoReconhecidos.length > 0)
+  }
+  chk('"prótese removível. dente 36" acrescenta', com('prótese removível. dente 36').ficha.dentes.join() === '36' && com('prótese removível dente 36').ficha.dentes.join() === '36')
+  chk('"remover dente 36" na Descricao continua texto', com('Remover dente 36 foi indicado', [36], 'descricao').ficha.descricao_didatica.includes('Remover dente 36') && com('Remover dente 36 foi indicado', [36], 'descricao').ficha.dentes.join() === '36')
+  chk('"dente 36, 25 a 30 anos": so o 36', com('dente 36, 25 a 30 anos').ficha.dentes.join() === '36' && com('dente 36, 25 anos').ficha.dentes.join() === '36')
+  chk('"dentes 36, 37 e 38, idade 25": lista inteira', com('dentes 36, 37 e 38, idade 25').ficha.dentes.join() === '36,37,38')
+}
 process.exit(falhas ? 1 : 0)

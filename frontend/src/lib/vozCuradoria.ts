@@ -461,6 +461,17 @@ function casarGuia(tokens: Token[], i: number): [Guia, number] | null {
   return null
 }
 
+const VERBO_DE_TIRAR = /^(apag(a|ar|ue)|remov(a|e|er)|tir(a|ar|e)|exclu(a|i|ir))$/
+const VERBO_DE_MUDAR = /^(corrig(e|ir)|corrija|desfa(z|zer|ca))$/
+
+/** "remover (o) dente 36", "tira os dentes 36 e 37": o mesmo que "apagar"; antes, acrescentava o dente (RDX-271) */
+function casarRemocao(tokens: Token[], i: number): [Guia, number] | null {
+  if (!VERBO_DE_TIRAR.test(tokens[i]?.n ?? '')) return null
+  const n = ['o', 'os'].includes(tokens[i + 1]?.n ?? '') ? 2 : 1
+  const dentes = casarGuia(tokens, i + n)
+  return dentes?.[0] === 'dentes' && lerNumero(tokens, i + n + dentes[1]) ? ['apagar', n] : null
+}
+
 /** casa a opcao mais longa a partir de tokens[i] */
 function casarOpcao(tokens: Token[], i: number, opcoes: Opcao[]): { op: Opcao; n: number } | null {
   let melhor: { op: Opcao; n: number } | null = null
@@ -609,7 +620,7 @@ export function interpretar(
   // item de "Dados" em destaque: a fala sem palavra-guia ganha a palavra-guia
   // do item ("35" -> "idade 35", "36 e 37" -> "dentes 36 e 37")
   const guiaEtapa = etapa ? GUIA_DA_ETAPA[etapa] : undefined
-  if (guiaEtapa && tokens.length && !casarGuia(tokens, 0)) {
+  if (guiaEtapa && tokens.length && !casarGuia(tokens, 0) && !casarRemocao(tokens, 0)) {
     texto = `${guiaEtapa} ${texto}`
     tokens = tokenizar(texto)
   }
@@ -802,7 +813,7 @@ export function interpretar(
 
   // "dentino 36", "gente 36": palavra parecida com "dente" antes de um numero de dente.
   // Vira duvida com o botao "Dente 36"; nunca preenche sozinha (RDX-260)
-  const tirandoOuCorrigindo = () => tokens.some((t) => /^(apag|remov|tir|exclu|corrig|desfa)/.test(t.n))
+  const tirandoOuCorrigindo = () => tokens.some((t) => VERBO_DE_TIRAR.test(t.n) || VERBO_DE_MUDAR.test(t.n))
   const sugerirDentes = (trecho: Token[]): Sugestao[] => {
     // "apaga o dentino 36": o botao acrescentaria justamente o que a pessoa quer tirar
     if (tirandoOuCorrigindo()) return []
@@ -956,17 +967,17 @@ export function interpretar(
   // 30 e uma cárie", quem saiu errado foi o numero, e o "uma" ja e outra coisa. Preenche se a fala acaba ali ou segue
   // com pontuacao, outro dente ou palavra-guia. `perguntar`: aceita ponto no meio e outra continuacao; quem chama so
   // oferece o botao
-  const lerDezenaSeparada = (i: number, perguntar = false): [number, number] | null => {
+  const lerDezenaSeparada = (i: number, perguntar = false, idade = false): [number, number] | null => {
     const dezena = lerNumero(tokens, i)
-    if (!dezena || dezena[1] !== 1 || ![20, 30, 40].includes(dezena[0])) return null
+    if (!dezena || dezena[1] !== 1 || !(idade ? [20, 30, 40, 50, 60, 70, 80, 90] : [20, 30, 40]).includes(dezena[0])) return null
     let k = i + 1
     if (perguntar) while (tokens[k]?.pontuacao) k++
-    const junto = /^e([1-8])$/.exec(tokens[k]?.n ?? '')
-    const unidade = junto ? junto[1] : tokens[k]?.n === 'e' && /^[1-8]$/.test(tokens[k + 1]?.n ?? '') ? tokens[++k].n : null
-    if (!unidade) return null
+    const junto = /^e([1-9])$/.exec(tokens[k]?.n ?? '')
+    const unidade = junto ? junto[1] : tokens[k]?.n === 'e' && /^[1-9]$/.test(tokens[k + 1]?.n ?? '') ? tokens[++k].n : null
+    if (!unidade || (!idade && unidade === '9')) return null
     const depois = tokens[k + 1]
-    if (depois && (lerNumero(tokens, k + 1) || /^(anos?|marcac)/.test(depois.n))) return null
-    const segue = !depois || depois.pontuacao || (depois.n === 'e' && /^\d+$/.test(tokens[k + 2]?.n ?? '')) || (!/^dente/.test(depois.n) && casarGuia(tokens, k + 1))
+    if (depois && (lerNumero(tokens, k + 1) || (idade ? /^(marcac|dente)/ : /^(anos?|marcac)/).test(depois.n))) return null
+    const segue = !depois || depois.pontuacao || (idade ? /^anos?$/.test(depois.n) : depois.n === 'e' && /^\d+$/.test(tokens[k + 2]?.n ?? '')) || (!/^dente/.test(depois.n) && casarGuia(tokens, k + 1))
     return segue || perguntar ? [dezena[0] + Number(unidade), k + 1 - i] : null
   }
 
@@ -991,6 +1002,9 @@ export function interpretar(
           usados += 1
         }
       }
+      // "dente 36, 25 a 30 anos": o 25 e idade
+      const seguinte = ['a', 'ate'].includes(tokens[j + usados]?.n ?? '') ? j + usados + 1 + (lerNumero(tokens, j + usados + 1)?.[1] ?? 0) : j + usados
+      if (/^anos?$/.test(tokens[seguinte]?.n ?? '')) break
       if (DENTE_VALIDO(valor)) dentes.push(valor)
       else break
       j += usados
@@ -1016,12 +1030,15 @@ export function interpretar(
   }
 
   // onde comeca a frase atual, para saber se ela ja falou de achado
+  let verboSolto = false
   let inicioFrase = { alteracoes: 0, duvidas: 0 }
   while (i < tokens.length) {
     const tok = tokens[i]
-    const guia = casarGuia(tokens, i)
+    const guia = casarRemocao(tokens, i) ?? casarGuia(tokens, i)
 
     if (guia) {
+      // "remover também o dente 36", "corrigir dente 46 para 30. E6": o pedido nao foi entendido, mas nao e acrescentar
+      if (pendente.some((t) => VERBO_DE_TIRAR.test(t.n) || VERBO_DE_MUDAR.test(t.n))) verboSolto = true
       fecharPendente()
       const [g, n] = guia
       const j = pularPontuacaoEVazias(i + n)
@@ -1042,7 +1059,10 @@ export function interpretar(
       if (g === 'dentes') {
         // "remover dente 30 e 6" (que nao e comando) nao pode acrescentar o 36
         const [dentes, prox] = lerDentes(j, !tirandoOuCorrigindo())
-        if (dentes.length) {
+        if (dentes.length && verboSolto) {
+          naoReconhecidos.push({ texto: texto.slice(tokens[i].inicio, tokens[prox - 1].fim), sugestoes: [] })
+          i = prox
+        } else if (dentes.length) {
           ficha.dentes = Array.from(new Set([...ficha.dentes, ...dentes])).sort((a, b) => a - b)
           anotar('dentes', `Dentes: ${dentes.join(', ')}`)
           i = prox
@@ -1083,8 +1103,23 @@ export function interpretar(
       }
 
       if (g === 'idade') {
+        // "30 e 6 anos" e 36, e nao de 6 a 30; com ponto no meio, pergunta (RDX-271)
+        const separada = lerDezenaSeparada(j, false, true)
+        const duvidosa = separada ? null : lerDezenaSeparada(j, true, true)
         const a = lerNumero(tokens, j)
-        if (a) {
+        if (duvidosa) {
+          const [anos, usados] = [String(duvidosa[0]), duvidosa[1]]
+          naoReconhecidos.push({
+            texto: texto.slice(tokens[i].inicio, tokens[j + usados - 1].fim),
+            sugestoes: [{ rotulo: `Idade: ${anos} anos`, aplicar: (f) => ({ ...f, idade_min: anos, idade_max: anos }), campo: 'idade' }],
+          })
+          i = j + usados
+        } else if (separada) {
+          ficha.idade_min = ficha.idade_max = String(separada[0])
+          anotar('idade', `Idade: ${separada[0]} a ${separada[0]} anos`)
+          i = j + separada[1]
+          if (tokens[i]?.n === 'anos') i++
+        } else if (a) {
           let k = pularPontuacaoEVazias(j + a[1])
           if (tokens[k]?.n === 'ate' || tokens[k]?.n === 'a') k++
           const b = lerNumero(tokens, k)
@@ -1352,6 +1387,7 @@ export function interpretar(
 
     if (tok.pontuacao) {
       fecharPendente()
+      if (tok.n !== ',') verboSolto = false
       if (tok.n !== ',') inicioFrase = { alteracoes: alteracoes.length, duvidas: naoReconhecidos.length }
       i++
       continue
