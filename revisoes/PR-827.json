@@ -21,5 +21,29 @@
       "Fora deste PR: maiusculas e minusculas no endereco."
     ],
     "quando": "2026-12-30T05:19:25+00:00"
+  },
+  {
+    "pr": 827,
+    "sha": "34f21de7b8f2944739906e558c8f41f131452dad",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 827)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende ao criterio nos tres formularios; os impedimentos anteriores foram resolvidos.",
+      "arquitetura": "Regra nos tipos comuns de limites.py; tratador do 422 reaproveita o do FastAPI.",
+      "seguranca": "364 pares de pedidos com e sem conta sem diferenca de codigo ou mensagem, e nenhum erro 500.",
+      "desempenho": "Redefinicao de senha: mediana de 3,9 ms nos dois casos, em maquina local.",
+      "qualidade": "Redefinicao numa funcao so, com sessao propria; a tela compara a mensagem.",
+      "testes": "350 do servidor e 115 das telas passaram; com o codigo anterior, 5 e 1 falham. Suite inteira e navegador nao rodados pelo revisor.",
+      "regressoes": "O validador nao atrapalha dados ja gravados; nas outras rotas troca erro 500 por 422."
+    },
+    "achados": [
+      "Menor: falha do banco depois da resposta da redefinicao nao fica registrada.",
+      "Menor: conta bloqueada recebe sugestao de pedir senha nova.",
+      "Menor: avisos a dona da conta sem limite por destinatario.",
+      "Fora deste PR: maiusculas e minusculas no endereco de e-mail.",
+      "Integracao depende das verificacoes do GitHub."
+    ],
+    "quando": "2026-12-30T05:41:00+00:00"
   }
 ]
