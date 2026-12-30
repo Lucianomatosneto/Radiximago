@@ -6,13 +6,15 @@
 |---|---|
 | Imagem única: Pesquisa, Minhas imagens, Compartilhadas comigo, tela da imagem aprovada, segunda opinião e radiografia na Curadoria | O **visualizador nativo** do Rádix (`VisualizadorNativo2D`, motor Cornerstone3D). Um botão troca para o OHIF, que fica de reserva |
 | Tomografia na Curadoria | A **Estação de trabalho**, embutida na tela |
-| Tomografia nas outras telas | O visualizador nativo, que passa os cortes; a Estação abre pelo botão "Abrir na Estação" |
-| Várias imagens lado a lado, no visualizador em sequência | O nativo, em grades de até 4 quadros com o exame DICOM disponível; nas demais, o OHIF |
+| Tomografia no visualizador em sequência (Pesquisa, Minhas imagens, Compartilhadas comigo) | O visualizador nativo, que passa os cortes; o botão "Estação de trabalho" abre a Estação |
+| Tomografia na tela da imagem aprovada e na segunda opinião | O visualizador nativo, sem botão da Estação |
+| Imagens enviadas ou recebidas (grade de envios) | Radiografia: o nativo. Tomografia: um aviso e um botão que abre o OHIF em outra aba |
+| Várias imagens lado a lado, no visualizador em sequência | O nativo, em grades de até 4 quadros com o exame DICOM disponível; nas maiores, o OHIF; imagem sem exame DICOM aparece como figura parada |
 | Tela "Imagens selecionadas" | O nativo na imagem em foco; as outras aparecem como figura parada |
 
 **Decisão em vigor:** o nativo está substituindo o OHIF. Não criar dependência nova do OHIF, nem removê-lo sem tarefa própria.
 
-As seções abaixo são o registro de cada mudança, com data. As anteriores a 15/12/2026 que dizem "o OHIF continua sendo o visualizador das radiografias" descrevem aquela época: **vale a tabela acima**.
+As seções abaixo são o registro de cada mudança, com data. As anteriores a 15/12/2026 que dizem "o OHIF continua sendo o visualizador das radiografias" ou que a Estação abre sozinha por cima do visualizador descrevem aquela época: **vale a tabela acima**.
 
 ## O OHIF, visualizador de reserva
 

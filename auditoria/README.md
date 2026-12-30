@@ -34,7 +34,7 @@ Como cada ferramenta foi instalada e validada, em novembro de 2026: [`INVENTARIO
 | `imagens-docker.yml` | Falhas conhecidas nas imagens do Docker | semanal, manual, PR que mexe nela | Só se uma imagem deixar de ser verificada |
 | `homologacao.yml` | Duas instalações juntas, para provar que a homologação não toca na produção | PR que mexe na montagem, manual | Não é uma das 7 |
 | `voz.yml` | Serviço de transcrição montado de verdade | PR que mexe na voz, manual | Não é uma das 7 |
-| `vigia.yml` | Abre o site de fora e avisa por e-mail quando cai | a cada 15 minutos, manual | Não |
+| `vigia.yml` | Abre o site de fora e avisa por e-mail quando cai | agendado a cada 15 minutos, mas o GitHub atrasa e pula horários; manual; PR que mexe no vigia | Não |
 | `medir-busca.yml` | Tempo da busca com fichas inventadas | **só manual** | Não |
 | `auditoria-semanal.yml` | Roda tudo, consolida e publica o resumo | segunda 06h, manual | — |
 
@@ -77,7 +77,7 @@ Para auditar o Docker/Orthanc/OHIF em execução, deixe o Docker Desktop ligado 
 2. Importe o repositório `Radiximago` e anote o **nome da organização** e a **chave do projeto**.
 3. No SonarCloud, gere um token (*My Account → Security*).
 4. No GitHub: *Settings → Secrets and variables → Actions → New repository secret* com o nome `SONAR_TOKEN`.
-5. Edite `auditoria/config/sonar-project.properties` trocando os dois `COLOQUE_AQUI`.
+5. Confira se a organização e a chave do projeto em `auditoria/config/sonar-project.properties` são as do passo 2.
 6. Rode o workflow `SonarCloud` na aba Actions.
 
 ## Rodar localmente (com Docker ligado)
