@@ -1,0 +1,27 @@
+{
+  "id": "RDX-281",
+  "titulo": "Ditado: fala na fila nao pode entrar em outra ficha depois que o painel de voz sai da tela",
+  "descricao": "Achado na revisao do PR 852; ja existia antes dele. Reproduzido no componente: desmontar o PainelVoz com falas pendentes ainda chama onAplicar com o formulario antigo inteiro. Se outra imagem foi aberta, a ficha dela pode receber os dados da anterior (nao reproduzido na tela completa). Junto: fala que chega com Aprovar aceso e ignorada sem aviso.",
+  "prioridade": "P1",
+  "categoria": "integridade",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Teste na tela completa que falha sem a correcao; nada entra em outra ficha; a pessoa e avisada da fala nao usada."
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T20:02:30+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
