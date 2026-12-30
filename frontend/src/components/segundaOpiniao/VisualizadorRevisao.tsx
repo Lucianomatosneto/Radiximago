@@ -111,8 +111,8 @@ export default function VisualizadorRevisao({
 
   return (
     // tela-estacao: o quadro e preto nos dois temas; no claro, os textos saiam escuros sobre ele (RDX-259)
-    <div className="tela-estacao relative flex w-full flex-col overflow-hidden rounded-xl lg:h-full border border-base-border bg-black">
-      <div className="relative h-[60vh] min-h-[320px] lg:h-auto lg:flex-1">
+    <div className="tela-estacao relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-base-border bg-black">
+      <div className="relative min-h-0 flex-1">
         {carregando ? (
           <div className="flex h-full items-center justify-center text-sm text-slate-400">{t('carregando')}</div>
         ) : nativo && podeNativo ? (

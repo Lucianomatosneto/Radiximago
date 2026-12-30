@@ -367,8 +367,8 @@ export default function SegundaOpiniaoPage() {
   const etapaEnviar = modoRevisar && !propria && itens.length > 0 && etapa === itens.length + 1
 
   return (
-    // em tela pequena a pagina rola: presa na altura da janela, a ficha ficava sem espaco (RDX-266)
-    <div className="flex min-h-screen flex-col bg-base lg:h-screen">
+    // em tela baixa a pagina rola: presa na altura da janela, a ficha ficava sem espaco (RDX-266)
+    <div className="flex h-screen min-h-[52rem] flex-col bg-base lg:min-h-0">
       <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
         {/* cabecalho compacto (mesmo padrao da Curadoria) */}
         <div className="flex shrink-0 flex-wrap items-center gap-3">
@@ -427,14 +427,14 @@ export default function SegundaOpiniaoPage() {
 
         {/* area de trabalho: fila | OHIF | painel */}
         <div
-          className={`grid min-h-0 flex-1 gap-3 ${
+          className={`grid min-h-0 flex-1 gap-3 max-lg:grid-rows-[auto_minmax(0,3fr)_minmax(0,2fr)] ${
             // o painel da ficha cede largura ao visualizador abaixo de 1280 px (BUG-21)
             filaAberta
               ? 'lg:grid-cols-[220px_minmax(0,1fr)_minmax(320px,380px)] xl:grid-cols-[280px_minmax(0,1fr)_minmax(380px,460px)]'
               : 'lg:grid-cols-[44px_minmax(0,1fr)_minmax(320px,380px)] xl:grid-cols-[44px_minmax(0,1fr)_minmax(380px,460px)]'
           }`}
         >
-          <aside className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-base-border bg-base-surface">
+          <aside className="flex min-h-0 flex-col overflow-hidden max-lg:max-h-48 rounded-xl border border-base-border bg-base-surface">
             <div className="flex items-center justify-between gap-2 border-b border-base-border px-3 py-2">
               {filaAberta && (
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
@@ -458,7 +458,7 @@ export default function SegundaOpiniaoPage() {
             )}
           </aside>
 
-          <section className="min-h-[50vh] lg:min-h-0">
+          <section className="min-h-0">
             {ativo ? (
               <VisualizadorRevisao
                 carregando={carregandoViewer}
@@ -476,7 +476,7 @@ export default function SegundaOpiniaoPage() {
           </section>
 
           <aside className="flex min-h-0 flex-col overflow-hidden">
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+            <div data-painel-rolagem className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
               {erro && (
                 <p role="alert" className="rounded-lg border border-rose-400/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-200">
                   {erro}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
+import { rolarNoPainel } from '../../lib/rolarNoPainel'
 import { useRotularValor } from './useItensFicha'
 import MarcadorAchado from '../curadoria/MarcadorAchado'
 import type { Marcacao } from '../../lib/marcacoes'
@@ -130,7 +131,7 @@ export default function PainelParecer({
   }, [holofote, etapa, itens, rascunho, onEtapa, onRascunho, onClassificacao])
 
   useEffect(() => {
-    if (holofote && etapa === etapaGeral) geralRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    if (holofote && etapa === etapaGeral) rolarNoPainel(geralRef.current)
   }, [holofote, etapa, etapaGeral])
 
   const grupos: { chave: ItemFicha['grupo']; titulo: string }[] = [
@@ -296,7 +297,7 @@ function ItemRevisao({
   const ref = useRef<HTMLLIElement>(null)
   const notaRef = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
-    if (aceso) ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    if (aceso) rolarNoPainel(ref.current)
   }, [aceso])
   // ajustar/discordar no item aceso: o cursor ja vai para a anotacao
   useEffect(() => {
@@ -501,10 +502,26 @@ function EditorMarcacoesSugeridas({
     window.addEventListener('keydown', aoTeclar, true)
     return () => window.removeEventListener('keydown', aoTeclar, true)
   }, [onCancelar])
+  // o resto da tela fica fora do alcance (Tab, clique, leitor de tela) enquanto a janela esta
+  // aberta, e o foco volta ao botao que a abriu
+  const fundoRef = useRef<HTMLDivElement>(null)
+  const janelaRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const antes = document.activeElement as HTMLElement | null
+    const atras = [...document.body.children].filter((e): e is HTMLElement => e instanceof HTMLElement && e !== fundoRef.current && !e.inert)
+    atras.forEach((e) => { e.inert = true })
+    janelaRef.current?.focus()
+    return () => {
+      atras.forEach((e) => { e.inert = false })
+      antes?.focus({ preventScroll: true })
+    }
+  }, [])
   // direto no body: presa ao item, a janela encolhia para dentro dele quando ele perdia a cor (RDX-266)
   return createPortal(
-    <div role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onKeyDown={(e) => e.stopPropagation()}>
+    <div ref={fundoRef} role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onKeyDown={(e) => e.stopPropagation()}>
       <div
+        ref={janelaRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-nova-marcacao"
@@ -512,7 +529,7 @@ function EditorMarcacoesSugeridas({
          * ocupa todo o espaco (como no OHIF), nao mais num cartao pequeno.
          * A <MarcadorAchado> ja ajusta a imagem ao container mantendo a
          * proporcao (object-contain), entao basta dar-lhe uma area grande. */
-        className="flex h-[96vh] w-full max-w-[96vw] flex-col gap-3 rounded-xl border border-pink-400/60 bg-base-surface p-4 shadow-2xl"
+        className="flex h-[96vh] w-full max-w-[96vw] outline-hidden flex-col gap-3 rounded-xl border border-pink-400/60 bg-base-surface p-4 shadow-2xl"
       >
         <h2 id="titulo-nova-marcacao" className="shrink-0 text-sm font-semibold text-ink">
           {t('item.novaMarcacao')}

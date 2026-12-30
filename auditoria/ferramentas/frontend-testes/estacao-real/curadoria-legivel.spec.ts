@@ -213,11 +213,37 @@ for (const tema of ['light', 'dark'] as const) {
   })
 }
 
-test('RDX-266: no celular, o parecer da Segunda opinião fica ao alcance', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 })
+for (const [width, height] of [[390, 844], [320, 568]]) {
+  test(`RDX-266: em ${width} x ${height}, o parecer fica ao alcance sem tirar a imagem da vista`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await abrirSegundaOpiniao(page, 'dark')
+    const itens = page.locator('li:has([role="radiogroup"])')
+    await expect(itens.first()).toBeVisible()
+    await page.waitForTimeout(800) // a rolagem e suave
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    await itens.first().getByRole('radio', { name: 'Concordo' }).click()
+    await page.waitForTimeout(800)
+    const posicao = await page.evaluate(() => window.scrollY)
+    await page.keyboard.press('ArrowDown')
+    await page.waitForTimeout(800)
+    expect(await page.evaluate(() => window.scrollY)).toBe(posicao)
+    await expect(page.getByTestId('visor-nativo-2d')).toBeInViewport({ ratio: 0.5 })
+    await foto(page, `rdx-266-celular-${width}`)
+    await sugerirMarcacao(page)
+    await expect(page.getByText('1 marcação sugerida')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  })
+}
+
+test('RDX-266: na janela de marcar, o Tab não sai para a tela de trás, e o foco volta ao fechar', async ({ page }) => {
   await abrirSegundaOpiniao(page, 'dark')
-  await sugerirMarcacao(page)
-  await expect(page.getByText('1 marcação sugerida')).toBeVisible()
-  await foto(page, 'rdx-266-celular')
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await sugerirMarcacao(page, async (janela) => {
+    await expect(janela).toBeFocused()
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab')
+      expect(await page.evaluate(() => !!document.activeElement?.closest('main'))).toBe(false)
+      if (i === 0) await expect(janela.getByRole('button', { name: 'Oval' })).toBeFocused()
+    }
+  })
+  await expect(page.getByRole('button', { name: 'Fazer nova marcação' })).toBeFocused()
 })

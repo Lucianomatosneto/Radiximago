@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { rolarNoPainel } from '../../lib/rolarNoPainel'
 import { ACESO, APAGADO, COR_AVALIACAO, COR_CLASSIFICACAO, Tecla, digitando } from './PainelParecer'
 import { useRotularValor } from './useItensFicha'
 import { formatarData, iniciais, marcacoesSugeridasDe, type AnotacaoServidor, type DetalheRevisao, type ItemFicha } from './tipos'
@@ -66,7 +67,7 @@ export default function PainelDevolvida({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detalhe])
   useEffect(() => {
-    if (aceso === DECISAO) decisaoRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    if (aceso === DECISAO) rolarNoPainel(decisaoRef.current)
   }, [aceso, DECISAO])
   useEffect(() => {
     if (!podeDecidir) return
@@ -332,7 +333,7 @@ function NotaComHolofote({
 }) {
   const ref = useRef<HTMLLIElement>(null)
   useEffect(() => {
-    if (aceso) ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    if (aceso) rolarNoPainel(ref.current)
   }, [aceso])
   return (
     <li
