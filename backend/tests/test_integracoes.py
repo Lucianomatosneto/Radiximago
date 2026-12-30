@@ -97,6 +97,15 @@ def test_ensaio_de_restauracao_avisa(tmp_path, orthanc_ok, monkeypatch, preparar
     assert (r["status"], r["alertas"]) == (status, [alerta])
 
 
+@pytest.mark.parametrize(("gravado", "lido"), [({}, 0), ({"sem_comparar": 0}, 0), ({"sem_comparar": 5}, 5)])
+def test_ensaio_que_nao_comparou_com_o_sistema_e_dito(tmp_path, orthanc_ok, gravado, lido):
+    """RDX-258: aparecia como um aprovado comum. Resultado gravado antes nao traz o numero."""
+    _ensaio(tmp_path)
+    arquivo = tmp_path / "ensaio" / "ultimo.json"
+    arquivo.write_text(json.dumps({**json.loads(arquivo.read_text()), **gravado}))
+    assert integracoes_router.situacao_armazenamento(tmp_path)["ensaio_restauracao"]["sem_comparar"] == lido
+
+
 def test_backup_vazio_vira_erro(tmp_path, orthanc_ok):
     _arquivo(tmp_path / "postgres" / "antigo-bom.dump", horas_atras=30)
     _arquivo(tmp_path / "postgres" / "novo-vazio.dump", conteudo=b"")

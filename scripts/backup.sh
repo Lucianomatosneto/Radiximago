@@ -19,11 +19,12 @@ PASTA="${BACKUP_PASTA:-/backups}"
 RAIZ_ORTHANC="${BACKUP_RAIZ_ORTHANC:-/}"
 RETENCAO="${BACKUP_RETENCAO:-14}"
 RETENCAO_PUBLICACAO="${BACKUP_RETENCAO_PUBLICACAO:-10}" # copias do atualizar.ps1, feitas antes de cada publicacao
-PRAZO_PUBLICACAO_DIAS=13 # com a rodada diaria, saem antes de completar 14 dias
+PRAZO_DIAS=13 # com a rodada diaria, saem antes de completar 14 dias
 INTERVALO="${BACKUP_INTERVALO_S:-86400}"            # entre uma rodada e outra
 ESPERA_BANCO="${BACKUP_ESPERA_BANCO_S:-300}"        # quanto esperar o banco ligar
 NOVA_TENTATIVA="${BACKUP_NOVA_TENTATIVA_S:-900}"    # entre tentativas depois de falhar
 PASSO="${BACKUP_PASSO_S:-5}"
+SONO_MAXIMO="${BACKUP_SONO_MAXIMO_S:-900}"        # a espera e feita em pedacos deste tamanho
 ENSAIO="${BACKUP_ENSAIO:-/testar-restauracao.sh}"
 ENSAIO_MINUTOS="${BACKUP_ENSAIO_MINUTOS:-9360}"     # 6 dias e meio: na pratica, 1 vez por semana
 ENSAIO_LIMITE="${BACKUP_ENSAIO_LIMITE_S:-1800}"
@@ -42,6 +43,9 @@ desde_que_ligou() {
 # Vale o que terminar primeiro, o relogio ou o contador. So pelo relogio, atrasa-lo no
 # meio da espera empurrava a proxima copia em ate 24 horas (RDX-168); so pelo contador,
 # o tempo com o computador suspenso poderia nao contar.
+#
+# Em pedacos (RDX-258): o sleep usa um contador que pode parar com o computador suspenso. Num
+# sono unico de 24 horas, a copia atrasava tudo o que ele ficou suspenso; assim, no maximo um pedaco.
 dormir() {
   ate=$(($(date +%s) + $1))
   ate_contador=$(($(desde_que_ligou) + $1))
@@ -50,6 +54,7 @@ dormir() {
     resta_contador=$((ate_contador - $(desde_que_ligou)))
     [ "$resta" -le "$resta_contador" ] || resta="$resta_contador"
     [ "$resta" -gt 0 ] || return 0
+    [ "$resta" -le "$SONO_MAXIMO" ] || resta="$SONO_MAXIMO"
     sleep "$resta" || true
   done
 }
@@ -59,11 +64,34 @@ manter_recentes() {
   padrao="$2"
   quantidade="$3"
   fora="${4:-}" # texto no nome que tira o arquivo desta conta
+  # a copia recem-feita ocupa uma vaga e nunca sai: com o relogio atrasado, ela parecia a mais velha
+  nova="${5:-}"
+  [ -z "$nova" ] || quantidade=$((quantidade - 1))
   # shellcheck disable=SC2086
-  arquivos_antigos=$(ls -1t "$diretorio"/$padrao 2>/dev/null | { if [ -n "$fora" ]; then grep -vF -- "$fora"; else cat; fi; } | tail -n "+$((quantidade + 1))")
+  arquivos_antigos=$(ls -1t "$diretorio"/$padrao 2>/dev/null | { if [ -n "$fora" ]; then grep -vF -- "$fora"; else cat; fi; } | { if [ -n "$nova" ]; then grep -vxF -- "$nova"; else cat; fi; } | tail -n "+$((quantidade + 1))")
   if [ -n "$arquivos_antigos" ]; then
     echo "$arquivos_antigos" | xargs rm -f
   fi
+}
+
+# A Politica de Privacidade promete que dado apagado some das copias em ate 14 dias. Contar so os
+# arquivos nao basta: com o computador desligado por dias, as 14 mais recentes ficam mais velhas que
+# isso (RDX-258). So roda depois de uma copia nova dar certo. Se alguma guardada tiver mais que o
+# dobro do tamanho da nova, algo pode ter sumido do sistema: as antigas ficam ate sair pela conta
+# (manter_recentes), e o registro avisa.
+apagar_vencidas() {
+  nova="$1"
+  padrao="$2"
+  diretorio=$(dirname "$nova")
+  # shellcheck disable=SC2086
+  maior=$(stat -c %s "$diretorio"/$padrao 2>/dev/null | sort -n | tail -n 1)
+  tamanho=$(stat -c %s "$nova" 2>/dev/null) || return 0
+  if [ $((tamanho * 2)) -lt "${maior:-0}" ]; then
+    registrar "AVISO: $(basename "$nova") tem menos da metade do tamanho de uma copia guardada. As copias com mais de $PRAZO_DIAS dias foram mantidas: confira" >&2
+    return 0
+  fi
+  vencidas=$(find "$diretorio" -maxdepth 1 -type f -name "$padrao" -mmin "+$((PRAZO_DIAS * 1440))" ! -path "$nova" -print -exec rm -f {} \; 2>/dev/null | wc -l) || true
+  [ "$vencidas" -eq 0 ] || registrar "Apagadas $((vencidas)) copia(s) com mais de $PRAZO_DIAS dias ($padrao)"
 }
 
 # Espera o PostgreSQL aceitar conexoes. Passado o limite, segue assim mesmo: o
@@ -92,13 +120,12 @@ copiar_banco() {
     registrar "Postgres OK: $(basename "$destino") ($(wc -c < "$destino") bytes)"
     # backups vazios (de interrupcoes antigas) nao servem para nada e nao podem
     # ocupar a cota de retencao
-    find "$PASTA/postgres" -name '*.dump' -size 0 -delete 2>/dev/null || true
+    find "$PASTA/postgres" -name '*.dump' -size 0 -exec rm -f {} \; 2>/dev/null || true
     # contas separadas (RDX-165): varias publicacoes num dia empurravam para fora as copias
     # diarias, e os dias seguintes, a copia de antes da publicacao
-    manter_recentes "$PASTA/postgres" '*.dump' "$RETENCAO" '-antes-da-'
+    manter_recentes "$PASTA/postgres" '*.dump' "$RETENCAO" '-antes-da-' "$destino"
     manter_recentes "$PASTA/postgres" '*-antes-da-*.dump' "$RETENCAO_PUBLICACAO"
-    # a Politica de Privacidade promete que dado apagado some das copias em ate 14 dias
-    find "$PASTA/postgres" -name '*-antes-da-*.dump' -mmin "+$((PRAZO_PUBLICACAO_DIAS * 1440))" -delete 2>/dev/null || true
+    apagar_vencidas "$destino" '*.dump'
     return 0
   fi
   rm -f "$provisorio"
@@ -112,7 +139,9 @@ copiar_imagens() {
   imagens="$PASTA/orthanc/orthanc-dados-$(date +%Y%m%d-%H%M%S).tar.gz"
   if tar -czf "$imagens.parcial" -C "$RAIZ_ORTHANC" orthanc_data && mv "$imagens.parcial" "$imagens"; then
     registrar "Orthanc OK: $(basename "$imagens")"
-    manter_recentes "$PASTA/orthanc" '*.tar.gz' "$RETENCAO"
+    manter_recentes "$PASTA/orthanc" '*.tar.gz' "$RETENCAO" '' "$imagens"
+    apagar_vencidas "$imagens" '*.tar.gz'
+    find "$PASTA/orthanc" -maxdepth 1 -name '*.incompleto' -mmin "+$((PRAZO_DIAS * 1440))" -exec rm -f {} \; 2>/dev/null || true
     return 0
   fi
   mv "$imagens.parcial" "$imagens.incompleto" 2>/dev/null || true
@@ -203,7 +232,7 @@ while true; do
   inicio=$(date +%s)
   inicio_contador=$(desde_que_ligou)
   registrar "Iniciando backup"
-  find "$PASTA/postgres" "$PASTA/orthanc" -name '*.parcial' -mmin +120 -delete 2>/dev/null || true
+  find "$PASTA/postgres" "$PASTA/orthanc" -name '*.parcial' -mmin +120 -exec rm -f {} \; 2>/dev/null || true
 
   banco_ok=0
   if copiar_banco; then banco_ok=1; fi

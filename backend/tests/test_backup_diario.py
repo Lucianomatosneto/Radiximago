@@ -156,11 +156,17 @@ def test_copias_de_antes_de_publicar_tem_conta_propria(tmp_path):
     assert len(novas) == 2 and diarias[2] in novas  # a de hoje e a mais nova das antigas
 
 
+COPIAS = ["postgres/radix-imago-20261201-000000-antes-da-producao200.dump", "postgres/radix-imago-20261201-000000.dump",
+          "orthanc/orthanc-dados-20261201-000000.tar.gz", "orthanc/orthanc-dados-20261201-000000.tar.gz.incompleto"]
+
+
+@pytest.mark.parametrize("nome", COPIAS)
 @pytest.mark.parametrize("dias, fica", [(12.5, True), (13.5, False), (60, False)])
-def test_copia_de_antes_de_publicar_respeita_o_prazo_da_politica(tmp_path, dias, fica):
-    """A Politica de Privacidade promete que dado apagado some das copias em ate 14 dias."""
+def test_copia_respeita_o_prazo_da_politica(tmp_path, nome, dias, fica):
+    """A Politica de Privacidade promete que dado apagado some das copias em ate 14 dias. So pela
+    quantidade, as diarias passavam disso com o computador desligado por dias (RDX-258)."""
     ensaio = Ensaio(tmp_path)
-    copia = ensaio.backups / "postgres" / "radix-imago-20261201-000000-antes-da-producao200.dump"
+    copia = ensaio.backups / nome
     copia.parent.mkdir(parents=True)
     copia.write_text("copia boa")
     os.utime(copia, (time.time() - dias * 86400,) * 2)
@@ -170,11 +176,83 @@ def test_copia_de_antes_de_publicar_respeita_o_prazo_da_politica(tmp_path, dias,
     assert copia.exists() is fica
 
 
+def antiga(ensaio: Ensaio, nome: str, texto: str = "copia boa", dias: float = 30) -> Path:
+    copia = ensaio.backups / nome
+    copia.parent.mkdir(parents=True, exist_ok=True)
+    copia.write_text(texto)
+    os.utime(copia, (time.time() - dias * 86400,) * 2)
+    return copia
+
+
+def test_sem_copia_nova_a_vencida_fica(tmp_path):
+    ensaio = Ensaio(tmp_path)
+    banco = antiga(ensaio, "postgres/radix-imago-20261201-000000.dump")
+    with ensaio:  # o banco nunca responde
+        assert ensaio.esperar(lambda: ensaio.texto().count("ERRO no backup do Postgres") >= 2), ensaio.texto()
+    assert banco.exists()
+
+
+def test_copia_nova_bem_menor_nao_apaga_as_vencidas(tmp_path):
+    """O sistema pode ter perdido dados com o computador parado: a copia velha seria a unica com eles."""
+    ensaio = Ensaio(tmp_path, BACKUP_INTERVALO_S="1")
+    banco = antiga(ensaio, "postgres/radix-imago-20261201-000000.dump", "x" * 1000)
+    ensaio.ligar_banco()
+    with ensaio:  # na segunda rodada ja ha outra copia pequena, e a grande continua
+        assert ensaio.esperar(lambda: ensaio.texto().count("Backup concluido") >= 2), ensaio.texto()
+    assert banco.exists() and "menos da metade do tamanho" in ensaio.texto()
+
+
 def test_banco_parado_por_muito_tempo_nao_impede_as_imagens(tmp_path):
     with Ensaio(tmp_path, BACKUP_INTERVALO_S="4") as ensaio:
         assert ensaio.esperar(lambda: len(ensaio.copias("orthanc", "*.tar.gz")) >= 2, 25), ensaio.texto()
         assert ensaio.copias("postgres", "*.dump") == []
         assert "Backup concluido" not in ensaio.texto()
+
+
+@pytest.mark.parametrize("interpretador", [("sh",), ("busybox", "sh")], ids=["sh", "busybox"])
+@pytest.mark.parametrize("quantas, retencao", [(14, "14"), (1, "1")])
+def test_copias_com_data_futura_nao_expulsam_a_nova(tmp_path, interpretador, quantas, retencao):
+    """Relogio que voltou para tras: a copia recem-feita parecia a mais velha e era apagada na hora."""
+    if not shutil.which(interpretador[0]):
+        pytest.skip("sem BusyBox neste ambiente")
+    ensaio = Ensaio(tmp_path, interpretador, BACKUP_RETENCAO=retencao, BACKUP_INTERVALO_S="1")
+    for n in range(quantas):
+        antiga(ensaio, f"postgres/radix-imago-20270101-0000{n:02}.dump", dias=-5)
+        antiga(ensaio, f"orthanc/orthanc-dados-20270101-0000{n:02}.tar.gz", dias=-5)
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: ensaio.texto().count("Backup concluido") >= 2), ensaio.texto()
+        assert ensaio.processo.poll() is None
+    for tipo, padrao in (("postgres", "*.dump"), ("orthanc", "*.tar.gz")):
+        nomes = [c.name for c in ensaio.copias(tipo, padrao)]
+        assert any("20270101" not in n for n in nomes) and int(retencao) <= len(nomes) <= int(retencao) + 1  # +1: parou no meio
+
+
+@pytest.mark.parametrize("interpretador", [("sh",), ("busybox", "sh")], ids=["sh", "busybox"])
+def test_sem_saber_o_tamanho_nao_apaga_nem_para(tmp_path, interpretador):
+    if not shutil.which(interpretador[0]):
+        pytest.skip("sem BusyBox neste ambiente")
+    ensaio = Ensaio(tmp_path, interpretador, BACKUP_INTERVALO_S="1")
+    velha = antiga(ensaio, "postgres/radix-imago-20261201-000000.dump")
+    programa(ensaio, "stat", "#!/bin/sh\nexit 1\n")
+    if interpretador[0] == "busybox":  # o dele e embutido: vale a funcao
+        preparo = tmp_path / "preparo.sh"
+        preparo.write_text('stat() { return 1; }\n. "$1"\n')
+        ensaio.interpretador = (*interpretador, str(preparo))
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: ensaio.texto().count("Backup concluido") >= 2), ensaio.texto()
+    assert velha.exists()
+
+
+def test_copia_guardada_a_mao_numa_subpasta_fica(tmp_path):
+    ensaio = Ensaio(tmp_path)
+    guardada = antiga(ensaio, "postgres/guardar/especial.dump")
+    vencida = antiga(ensaio, "postgres/radix-imago-20261201-000000.dump")
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+    assert guardada.exists() and not vencida.exists() and "Apagadas 1 copia(s) com mais de 13 dias" in ensaio.texto()
 
 
 def programa(ensaio: Ensaio, nome: str, texto: str) -> None:
@@ -332,18 +410,31 @@ def test_ensaio_rodando_a_mao_nao_e_dado_como_interrompido(tmp_path, interpretad
         a_mao.wait()
 
 
-@pytest.mark.parametrize("interpretador", [("sh",), ("busybox", "sh")], ids=["sh", "busybox"])
+RELOGIO = '''#!/bin/sh
+if [ "$1" = "+%s" ]; then echo $(($({data} +%s) + $(cat "$ESTADO/acerto" 2>/dev/null || echo 0))); else exec {data} "$@"; fi
+'''
+
+
+def com_relogio_falso(tmp_path: Path, interpretador: str, **ajustes: str) -> Ensaio:
+    """O BusyBox usa o proprio date, e nao o da pasta de programas: sem a funcao, o relogio dele nao mudava (RDX-258)."""
+    if not shutil.which(interpretador):
+        pytest.skip("sem BusyBox neste ambiente")
+    partes = ("sh",)
+    if interpretador == "busybox":
+        preparo = tmp_path / "preparo.sh"
+        preparo.write_text(f'date() {{ "{tmp_path}/programas/date" "$@"; }}\n. "$1"\n')
+        partes = ("busybox", "sh", str(preparo))
+    ensaio = Ensaio(tmp_path, partes, **ajustes)
+    programa(ensaio, "date", RELOGIO.format(data=shutil.which("date")))
+    ensaio.ligar_banco()
+    return ensaio
+
+
+@pytest.mark.parametrize("interpretador", ["sh", "busybox"])
 @pytest.mark.parametrize("acerto_s", [-3, -7200])
 def test_atrasar_o_relogio_no_meio_da_espera_nao_atrasa_a_proxima_copia(tmp_path, interpretador, acerto_s):
     """RDX-168: a espera recomecava, e a proxima copia podia demorar ate 48 horas."""
-    if not shutil.which(interpretador[0]):
-        pytest.skip("sem BusyBox neste ambiente")
-    ensaio = Ensaio(tmp_path, interpretador, BACKUP_INTERVALO_S="5")
-    ensaio.ligar_banco()
-    data = shutil.which("date")
-    programa(ensaio, "date", f'''#!/bin/sh
-if [ "$1" = "+%s" ]; then echo $(($({data} +%s) + $(cat "$ESTADO/acerto" 2>/dev/null || echo 0))); else exec {data} "$@"; fi
-''')
+    ensaio = com_relogio_falso(tmp_path, interpretador, BACKUP_INTERVALO_S="5")
     with ensaio:
         assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
         comeco = time.monotonic()
@@ -352,3 +443,26 @@ if [ "$1" = "+%s" ]; then echo $(($({data} +%s) + $(cat "$ESTADO/acerto" 2>/dev/
         os.kill(ensaio.processo.pid, signal.SIGCHLD)
         assert ensaio.esperar(lambda: ensaio.texto().count("Iniciando backup") == 2, 20), ensaio.texto()
         assert 3 < time.monotonic() - comeco < 6.5
+
+
+@pytest.mark.parametrize("interpretador", ["sh", "busybox"])
+def test_atrasar_o_relogio_durante_a_rodada_nao_atrasa_a_proxima_copia(tmp_path, interpretador):
+    ensaio = com_relogio_falso(tmp_path, interpretador, BACKUP_INTERVALO_S="5")
+    programa(ensaio, "pg_restore", '#!/bin/sh\nsleep 1\necho -7200 > "$ESTADO/acerto"\n')  # no meio da copia do banco
+    with ensaio:
+        assert ensaio.esperar(lambda: "Iniciando backup" in ensaio.texto()), ensaio.texto()
+        comeco = time.monotonic()
+        assert ensaio.esperar(lambda: ensaio.texto().count("Iniciando backup") == 2, 20), ensaio.texto()
+        assert (ensaio.estado / "acerto").exists() and 3 < time.monotonic() - comeco < 7.5
+
+
+@pytest.mark.parametrize("interpretador", ["sh", "busybox"])
+def test_computador_suspenso_na_espera_atrasa_no_maximo_um_pedaco(tmp_path, interpretador):
+    """RDX-258: ao acordar, o relogio ja passou da hora, mas o sleep em curso nao sabe disso. Aqui o
+    relogio salta 1 dia no meio de um sono que duraria 60 s."""
+    ensaio = com_relogio_falso(tmp_path, interpretador, BACKUP_INTERVALO_S="60", BACKUP_SONO_MAXIMO_S="2")
+    with ensaio:
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+        time.sleep(0.5)
+        (ensaio.estado / "acerto").write_text("86400")
+        assert ensaio.esperar(lambda: ensaio.texto().count("Iniciando backup") == 2, 8), ensaio.texto()

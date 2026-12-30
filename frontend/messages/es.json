@@ -1817,6 +1817,7 @@
     "backupBanco": "de la base de datos",
     "backupImagens": "de las imágenes",
     "linhaEnsaio": "Restauración probada el {data}: la copia de la base de datos se abrió y los datos volvieron.",
+    "linhaEnsaioSemComparar": "Restauración probada el {data}: la copia de la base de datos se abrió, pero no fue posible comparar los datos con los del sistema. La prueba se repite sola en una semana.",
     "alertas": {
       "backup_banco_ausente": "No se encontró ninguna copia de seguridad de la base de datos.",
       "backup_banco_vazio": "La última copia de seguridad de la base de datos está VACÍA (0 bytes).",

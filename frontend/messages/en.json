@@ -1817,6 +1817,7 @@
     "backupBanco": "database",
     "backupImagens": "images",
     "linhaEnsaio": "Restore tested on {data}: the database copy opened and the data came back.",
+    "linhaEnsaioSemComparar": "Restore tested on {data}: the database copy opened, but its data could not be compared with the system’s. The test repeats by itself in a week.",
     "alertas": {
       "backup_banco_ausente": "No database backup found.",
       "backup_banco_vazio": "The latest database backup is EMPTY (0 bytes).",

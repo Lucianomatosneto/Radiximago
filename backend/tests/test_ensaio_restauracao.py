@@ -209,9 +209,23 @@ def test_banco_do_sistema_ilegivel_na_contagem_avisa(ambiente):
     copiar(ambiente)
     r, resultado = ensaiar({**ambiente, "PGDATABASE": "banco_que_nao_existe_teste"})
     assert r.returncode == 0 and resultado["aprovado"] is True  # a copia restaura; so a comparacao faltou
+    assert resultado["sem_comparar"] == 5
     assert r.stdout.count("no banco do sistema: so sei que ela voltou com") == 5
     assert "ATENCAO: 5 tabela(s) nao foram comparadas" in r.stdout
     historico = Path(ambiente["BACKUP_PASTA"]) / "ensaio" / "historico.txt"
     assert historico.read_text().strip().endswith("tabelas-sem-comparar=5")
-    r, _ = ensaiar(ambiente)
+    r, resultado = ensaiar(ambiente)
+    assert resultado["sem_comparar"] == 0
     assert "ATENCAO" not in r.stdout and "sem-comparar" not in historico.read_text().splitlines()[-1]
+
+
+def test_dois_ensaios_de_verdade_ao_mesmo_tempo(ambiente):
+    """RDX-258: o da semana e um rodado a mao, os dois restaurando."""
+    copia = copiar(ambiente)
+    juntos = [subprocess.Popen(["sh", str(SCRIPT)], env=ambiente, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for _ in range(2)]
+    saidas = [p.communicate(timeout=180)[0] for p in juntos]
+    assert [p.returncode for p in juntos] == [0, 0], "\n".join(saidas)
+    pasta = Path(ambiente["BACKUP_PASTA"]) / "ensaio"
+    assert json.loads((pasta / "ultimo.json").read_text())["arquivo"] == copia.name
+    assert (pasta / "historico.txt").read_text().count("aprovado=true") == 2
+    assert not marcas(pasta) and not list(pasta.glob("*.parcial*"))
