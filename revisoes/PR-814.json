@@ -43,5 +43,26 @@
       "Integracao depende das verificacoes do GitHub."
     ],
     "quando": "2026-12-30T02:53:20+00:00"
+  },
+  {
+    "pr": 814,
+    "sha": "44b11a239c1b1eb0b82c3341351b9d693e3dda66",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 814)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Continua atendido; a diferenca so mexe nos 4 idiomas e em duas linhas da tela de Usuarios.",
+      "arquitetura": "Duas mensagens simples no lugar do select; nenhuma sobra da chave antiga.",
+      "seguranca": "Sem efeito: so texto de tela.",
+      "desempenho": "Sem efeito, por leitura.",
+      "qualidade": "As 8 mensagens lidas, com concordancia certa.",
+      "testes": "88 passaram e tsc sem erros; com o codigo de 5a6c5afe, i18n falha em es e fr; trocando as chaves, os 2 testes da tarefa falham. Suite inteira e servidor nao repetidos.",
+      "regressoes": "So usuarios/page.tsx usa as chaves."
+    },
+    "achados": [
+      "Depende das verificacoes do GitHub.",
+      "Menor: o texto afirma que o e-mail nao saiu, embora em caso raro possa ter sido aceito."
+    ],
+    "quando": "2026-12-30T03:43:40+00:00"
   }
 ]
