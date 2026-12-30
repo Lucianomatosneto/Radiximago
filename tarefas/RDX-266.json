@@ -1,0 +1,27 @@
+{
+  "id": "RDX-266",
+  "titulo": "Segunda opiniao: botao OHIF cobre a regua e outras ferramentas do visualizador",
+  "descricao": "Visto nas fotos da RDX-259 (30/12), com a janela em 1400 px: o alternador OHIF fica por cima do fim da barra de ferramentas do visualizador nativo em VisualizadorRevisao.tsx.",
+  "prioridade": "P2",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "na Segunda opiniao, nenhum botao da barra fica coberto, em 1400 px e em tela menor"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T11:55:45+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
