@@ -515,7 +515,7 @@ export default function UsuariosPage() {
 
       const { aviso_enviado, ...novoUsuario }: Usuario & { aviso_enviado?: boolean } = await response.json()
       // a decisao valeu; so o e-mail falhou (RDX-244)
-      setAvisoNaoEnviado(aviso_enviado === false ? t('avisoNaoEnviado', { nome: novoUsuario.nome, decisao: 'aprovado' }) : '')
+      setAvisoNaoEnviado(aviso_enviado === false ? t('avisoNaoEnviadoAprovado', { nome: novoUsuario.nome }) : '')
       setUsuarios((prev) => [...prev, novoUsuario])
       setSolicitacoes((prev) => prev.filter((s) => s.id !== aprovacao.solicitacao.id))
       setAprovacao(null)
@@ -564,7 +564,7 @@ export default function UsuariosPage() {
       }
 
       const { aviso_enviado }: { aviso_enviado?: boolean } = await response.json()
-      setAvisoNaoEnviado(aviso_enviado === false ? t('avisoNaoEnviado', { nome: rejeicao.solicitacao.nome, decisao: 'rejeitado' }) : '')
+      setAvisoNaoEnviado(aviso_enviado === false ? t('avisoNaoEnviadoRejeitado', { nome: rejeicao.solicitacao.nome }) : '')
       setSolicitacoes((prev) => prev.filter((s) => s.id !== rejeicao.solicitacao.id))
       setRejeicao(null)
     } catch {
