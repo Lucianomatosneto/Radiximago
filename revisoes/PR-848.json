@@ -23,5 +23,29 @@
       "Ja existia: a resposta do descarte da 501 mexe na janela de motivo da 502"
     ],
     "quando": "2026-12-30T17:22:42+00:00"
+  },
+  {
+    "pr": 848,
+    "sha": "ab524c64f972c6d4b62c98ed1dad637b8abcccc7",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 848)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "aprovar, concluirSugestao e trocarModo avisam com o numero do clique; o descarte ainda perde a recusa que chega durante a abertura.",
+      "arquitetura": "A janela de motivo nao guarda de qual ficha e.",
+      "seguranca": "Integridade: um segundo Confirmar na janela que ficou aberta descarta a 502 com o motivo da 501.",
+      "desempenho": "Sem pedido novo ao servidor.",
+      "qualidade": "avisarNoMotivo nao trata a abertura em andamento.",
+      "testes": "99 de 99; 12 falham com a base; as mutacoes que passavam agora falham.",
+      "regressoes": "Antes o descarte aceito fechava a janela da 501; agora ela fica sobre a 502."
+    },
+    "achados": [
+      "IMPEDE: janela de motivo da 501 fica sobre a 502, e Confirmar descarta a 502",
+      "IMPEDE: descarte recusado durante a abertura some",
+      "Ja existia: janela aberta e nao confirmada passa a valer para a 502",
+      "Menor: recusa durante a busca da pagina seguinte da fila some",
+      "Menor: duas recusas na mesma abertura viram uma janela"
+    ],
+    "quando": "2026-12-30T17:32:14+00:00"
   }
 ]
