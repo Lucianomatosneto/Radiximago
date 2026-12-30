@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "com a abertura lenta, nenhuma acao, tecla ou fala vale para a ficha anterior; se a abertura falha, imagem, numero e ficha voltam a ser da mesma imagem; cada caso com teste"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 849,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T17:49:38+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_testes: PR 849; numero, imagem e ficha passam a trocar juntos, entao a acao vale para o que se ve. Proxima acao: revisao separada"
+    },
+    {
+      "quando": "2026-12-30T17:49:40+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_revisao: pedida revisao separada"
     }
   ]
 }
