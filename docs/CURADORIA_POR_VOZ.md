@@ -211,6 +211,9 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
 - **Giro e saída (RDX-272):** o giro espera 0,6 s para juntar os cliques. Sair da imagem, salvar ou aprovar antes disso grava
   o giro na hora; se ele falhar, a pessoa fica na imagem e vê o motivo. "Desfazer" da voz depois de um giro devolve as
   marcações já na posição nova. Uma gravação que cai sem resposta com outra ficha aberta avisa numa janela, e não na ficha errada.
+- **Troca de imagem (RDX-277):** número, imagem e ficha trocam juntos, quando a ficha nova chega. Até lá, a tela continua
+  inteira na anterior, com "Abrindo a imagem 2…". Se a abertura falha, nada muda, e a tela diz. A ficha nunca salva só é solta
+  depois que a outra abriu.
 - **Humano no controle**: a voz só gera rascunho; aprovar continua manual; termos só viram oficiais com aprovação.
 - Teto de memória do container (1,6 GB) e descarregamento do modelo quando ocioso.
 

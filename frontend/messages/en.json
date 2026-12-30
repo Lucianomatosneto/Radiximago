@@ -1028,6 +1028,7 @@
       "imagemAnterior": "Previous image",
       "proximaImagem": "Next image",
       "imagemXdeY": "Image {atual} of {total}",
+      "abrindo": "{numero, plural, =0 {Opening the image…} other {Opening image #…}}",
       "salvar": "Save",
       "salvando": "Saving...",
       "aprovar": "✓ Approve",
