@@ -445,16 +445,16 @@ describe('erro que chega depois de trocar de imagem', () => {
     'GET /curation/professor/fila': { corpo: { itens: [IMAGEM(301), IMAGEM(302)], total_pendentes: 2 } },
   }
   /** o servidor demora 500 ms no pedido `lento`, e nesse meio tempo a pessoa vai para a imagem 2 */
-  async function sairNoMeio(lento: string, extra: Record<string, Rota>, clicar: () => void) {
+  async function sairNoMeio(lento: string, extra: Record<string, Rota>, clicar: () => void | Promise<void>, abrirDemora = 0) {
     const avisar = vi.fn()
     vi.stubGlobal('alert', avisar)
     const servidor = await abrirComFicha(rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, PRONTA) }, ...extra }))
     const direto = globalThis.fetch
-    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (i?.method === 'POST' && u.endsWith(lento)) await esperar(500); return direto(u, i) }))
-    clicar()
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (u.endsWith(lento) && i?.method !== undefined && i.method !== 'GET') await esperar(500); if (abrirDemora && u.endsWith('/curation/302')) await esperar(abrirDemora); return direto(u, i) }))
+    await clicar()
     await waitFor(() => expect((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.some(([u]) => String(u).endsWith(lento))).toBe(true))
     fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
-    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy(), { timeout: 3000 })
     await waitFor(() => expect(avisar).toHaveBeenCalledTimes(1), { timeout: 3000 })
     expect(within(ficha_()).queryByRole('alert')).toBeNull()
     return { aviso: avisar.mock.calls[0][0] as string, servidor }
@@ -477,7 +477,70 @@ describe('erro que chega depois de trocar de imagem', () => {
 
   it.each([['recusada', { status: 500, corpo: {} } as Rota], ['sem resposta', 'SEM_CONEXAO' as Rota]])('sugestao do professor %s', async (_nome, rota) => {
     const { aviso } = await sairNoMeio('/501/enviar-sugestao', { ...PROFESSOR, 'POST /curation/501/enviar-sugestao': rota }, () => fireEvent.click(botao('Enviar ao curador')))
-    expect(aviso).toBe('Sobre a imagem 1: Não foi possível concluir. Tente de novo. Abra essa imagem de novo e confira.')
+    expect(aviso).toBe('Sobre a imagem 1: Não foi possível concluir. Tente de novo. ' + (rota === 'SEM_CONEXAO' ? 'O pedido pode ter sido concluído mesmo assim: confira antes de repetir. ' : '') + 'Abra essa imagem de novo e confira.')
+  })
+
+  it('a recusa que chega enquanto a outra imagem ainda abre nao some', async () => {
+    const { aviso } = await sairNoMeio('/501/approve', { 'POST /curation/501/approve': { status: 409, corpo: { detail: 'Recusada.' } } }, aprovar, 1200)
+    expect(aviso).toBe('Sobre a imagem 1: Recusada. Abra essa imagem de novo e confira.')
+  })
+
+  it('modo de curadoria recusado', async () => {
+    const { aviso } = await sairNoMeio('/curation/501', { 'PATCH /curation/501': { status: 422, corpo: { detail: 'Modo recusado.' } } }, () => fireEvent.click(screen.getByRole('button', { name: 'Só anonimização e região' })))
+    expect(aviso).toBe('Sobre a imagem 1: Modo recusado. Abra essa imagem de novo e confira.')
+  })
+
+  const descartar = async () => {
+    const usuario = userEvent.setup()
+    await usuario.click(screen.getAllByRole('button', { name: 'Descartar' })[0])
+    const janela = await screen.findByRole('dialog')
+    await usuario.type(within(janela).getByRole('textbox'), 'Da 501.')
+    fireEvent.click(within(janela).getByRole('button', { name: 'Confirmar' }))
+    fireEvent.click(within(janela).getByRole('button', { name: 'Cancelar' }))
+  }
+  it('descarte recusado depois de cancelar a janela e trocar de imagem', async () => {
+    const { aviso } = await sairNoMeio('/501/discard', { 'POST /curation/501/discard': { status: 403, corpo: { detail: 'Descarte recusado.' } } }, descartar)
+    expect(aviso).toBe('Sobre a imagem 1: Descarte recusado. Abra essa imagem de novo e confira.')
+  })
+
+  it('descarte da 501 que termina com a janela da 502 aberta: a janela e o motivo da 502 ficam', async () => {
+    await abrirComFicha(rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, PRONTA) }, 'POST /curation/501/discard': { corpo: {} } }))
+    const direto = globalThis.fetch
+    let respondeu = false
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (u.endsWith('/discard')) { await esperar(1000); respondeu = true } return direto(u, i) }))
+    await descartar()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    fireEvent.click(screen.getAllByRole('button', { name: 'Descartar' })[0])
+    fireEvent.change(within(await screen.findByRole('dialog')).getByRole('textbox'), { target: { value: 'Da 502.' } })
+    await waitFor(() => expect(respondeu).toBe(true), { timeout: 3000 })
+    await esperar(100)
+    expect((within(screen.getByRole('dialog')).getByRole('textbox') as HTMLTextAreaElement).value).toBe('Da 502.')
+  })
+
+  it('o numero e o do clique, mesmo que o filtro mude a fila antes da recusa', async () => {
+    const avisar = vi.fn()
+    vi.stubGlobal('alert', avisar)
+    const por_tipo = { panoramica: 2, periapical: 1 }
+    await abrir(rotasPadrao({
+      [FILA]: { corpo: { itens: [IMAGEM(301), IMAGEM(302)], total_pendentes: 2, por_tipo } },
+      'GET /curation/pending?skip=0&limit=50&tipo=panoramica': { corpo: { itens: [IMAGEM(302), IMAGEM(301)], total_pendentes: 2, por_tipo } },
+      'GET /curation/501': { corpo: ficha(501, PRONTA) },
+      'POST /curation/501/approve': { status: 409, corpo: { detail: 'Recusada.' } },
+    }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Todas/ }))
+    await screen.findByRole('region', { name: 'ficha simplificada' })
+    const direto = globalThis.fetch
+    const filtro = vi.fn()
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (u.endsWith('/approve')) await esperar(1500); if (u.includes('tipo=panoramica')) filtro(); return direto(u, i) }))
+    aprovar()
+    await esperar(200)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    fireEvent.change(screen.getByRole('combobox', { name: 'Modalidade' }), { target: { value: 'panoramica' } })
+    await waitFor(() => expect(filtro).toHaveBeenCalled())
+    await waitFor(() => expect(avisar).toHaveBeenCalledWith('Sobre a imagem 1: Recusada. Abra essa imagem de novo e confira.'), { timeout: 3000 })
+    window.history.replaceState(null, '', '/curadoria')
   })
 
   it('aprovacao recusada sem sair: continua na ficha, sem janela', async () => {
@@ -499,12 +562,12 @@ describe('erro que chega depois de trocar de imagem', () => {
     expect(servidor.alteracoes().filter((p) => /enviar-sugestao|guardar-para-mim/.test(p.caminho)).map((p) => p.caminho)).toEqual(['/curation/501/enviar-sugestao'])
   })
 
-  it('aprovar tem limite de tempo: sem ele, os botoes ficavam presos', async () => {
-    await abrirComFicha(rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, PRONTA) }, 'POST /curation/501/approve': { corpo: {} } }))
+  it.each([['aprovar', '/approve', aprovar], ['enviar a sugestao', '/enviar-sugestao', () => fireEvent.click(botao('Enviar ao curador'))], ['descartar', '/discard', descartar]] as const)('%s tem limite de tempo: sem ele, os botoes ficavam presos', async (_nome, caminho, clicar) => {
+    await abrirComFicha(rotasPadrao({ ...(caminho === '/enviar-sugestao' ? PROFESSOR : {}), 'GET /curation/501': { corpo: ficha(501, PRONTA) }, [`POST /curation/501${caminho}`]: { corpo: {} } }))
     const direto = globalThis.fetch
     const sinais: unknown[] = []
-    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (u.endsWith('/approve')) sinais.push(i?.signal); return direto(u, i) }))
-    aprovar()
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (u.endsWith(caminho)) sinais.push(i?.signal); return direto(u, i) }))
+    await clicar()
     await waitFor(() => expect(sinais).toHaveLength(1))
     expect(sinais[0]).toBeInstanceOf(AbortSignal)
   })

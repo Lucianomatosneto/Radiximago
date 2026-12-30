@@ -229,6 +229,7 @@ export default function CuradoriaPage() {
   const saidaAvisadaRef = useRef<string | null>(null)
   const saindoRef = useRef(false)
   const abrindoRef = useRef(false)
+  const erroDeQuemSaiRef = useRef<string | null>(null)
   const filaDeGravacaoRef = useRef<Promise<unknown>>(Promise.resolve())
   const editavelRef = useRef(true) // em segunda opiniao, o servidor recusa edicao
   const giroRef = useRef<AcoesDoGiro | null>(null)
@@ -935,6 +936,8 @@ export default function CuradoriaPage() {
     // o que foi mexido na ficha anterior enquanto esta carregava
     if (faltaGuardar() && saidaAvisadaRef.current !== retrato(formRef.current) && !(await salvarRascunho({ silencioso: true }))) window.alert(perdidaRef.current)
     setErroFormulario('') // o aviso era da ficha que saiu
+    const erroDeQuemSai = erroDeQuemSaiRef.current
+    erroDeQuemSaiRef.current = null
     setFichaAtiva({ curationId: ficha.id, orthancReferenceId })
     // item 5: ficha ja salva antes (rascunho) fica reservada; ficha recem-aberta
     // (salvo_em vazio) e solta se o curador sair sem salvar. Escrevo os refs de
@@ -985,6 +988,7 @@ export default function CuradoriaPage() {
     }
     editavelRef.current = ['pendente', 'em_analise'].includes(ficha.status ?? 'em_analise')
     formRef.current = carregado
+    if (erroDeQuemSai) setTimeout(() => window.alert(erroDeQuemSai), 0) // depois de a ficha nova aparecer
     guardadoRef.current = retrato(carregado)
     recusadoRef.current = null
     saidaAvisadaRef.current = null
@@ -1012,6 +1016,7 @@ export default function CuradoriaPage() {
   async function abrirImagem(imagem: ImagemPendente, indiceNavegacao?: number) {
     if (abrindoRef.current) return
     abrindoRef.current = true
+    erroDeQuemSaiRef.current = null
     try {
       await abrirUmaImagem(imagem, indiceNavegacao)
     } finally {
@@ -1148,6 +1153,7 @@ export default function CuradoriaPage() {
   // P7 (13/12/2026): troca o modo de curadoria (completa / metadados) e persiste.
   async function trocarModo(novo: 'completa' | 'metadados') {
     if (!fichaAtiva || !autenticado || novo === modo) return
+    const numero = posicaoNaFila(fichaAtiva)
     setModo(novo) // responde na hora; o PATCH guarda no servidor
     // ao entrar em "Só anonimização e região", fecha a marcação de achados
     if (novo === 'metadados') setMarcacaoAberta(false)
@@ -1158,9 +1164,9 @@ export default function CuradoriaPage() {
         credentials: 'include',
         body: JSON.stringify({ modo_curadoria: novo }),
       })
-      if (!r.ok) avisarErroDaFicha(fichaAtiva, await extrairErro(r, t('ficha.erroSalvarRascunho')))
+      if (!r.ok) avisarErroDaFicha(fichaAtiva, numero, await extrairErro(r, t('ficha.erroSalvarRascunho')))
     } catch {
-      avisarErroDaFicha(fichaAtiva, t('ficha.erroSalvarRascunho'))
+      avisarErroDaFicha(fichaAtiva, numero, t('ficha.erroSalvarRascunho'))
     }
   }
 
@@ -1191,10 +1197,14 @@ export default function CuradoriaPage() {
     filaDeGravacaoRef.current = vez.catch(() => {})
     return vez
   }
+  /** a posicao que a pessoa ve agora ("Imagem 1 de 2"): guardar no clique, porque o filtro pode mudar a fila depois */
+  const posicaoNaFila = (ficha: FichaAtiva) => ordemInicialRef.current.findIndex((i) => i.orthanc_reference_id === ficha.orthancReferenceId) + 1
   /** o erro vai para a ficha dele; se a pessoa ja abriu outra, vira uma janela que diz de qual imagem e (RDX-274) */
-  function avisarErroDaFicha(ficha: FichaAtiva, motivo: string) {
-    if (aindaNa(ficha.curationId)) setErroFormulario(motivo)
-    else window.alert(t('ficha.erroDeOutraImagem', { numero: ordemInicialRef.current.findIndex((i) => i.orthanc_reference_id === ficha.orthancReferenceId) + 1, motivo }))
+  function avisarErroDaFicha(ficha: FichaAtiva, numero: number, motivo: string) {
+    const janela = t('ficha.erroDeOutraImagem', { numero, motivo })
+    if (!aindaNa(ficha.curationId)) return window.alert(janela)
+    setErroFormulario(motivo)
+    if (abrindoRef.current) erroDeQuemSaiRef.current = janela // a outra ja esta abrindo, e apagaria este aviso
   }
   const aindaNa = (curationId: number) => fichaAtivaRef.current?.curationId === curationId
 
@@ -1312,6 +1322,7 @@ export default function CuradoriaPage() {
   async function concluirSugestao(acao: 'enviar-sugestao' | 'guardar-para-mim') {
     if (!fichaAtiva || !autenticado || concluindoRef.current) return
     concluindoRef.current = true
+    const numero = posicaoNaFila(fichaAtiva)
     setEnviandoSugestao(true)
     try {
       if (!(await guardarTudo())) return
@@ -1321,7 +1332,7 @@ export default function CuradoriaPage() {
         { method: 'POST', credentials: 'include', signal: AbortSignal.timeout?.(LIMITE_CONCLUIR_MS) }
       )
       if (!resposta.ok) {
-        avisarErroDaFicha(fichaAtiva, await extrairErro(resposta, t('ficha.erroSugestao')))
+        avisarErroDaFicha(fichaAtiva, numero, await extrairErro(resposta, t('ficha.erroSugestao')))
         return
       }
       setAvisoSugestao(t(acao === 'enviar-sugestao' ? 'ficha.sugestaoEnviada' : 'ficha.sugestaoGuardada'))
@@ -1330,7 +1341,7 @@ export default function CuradoriaPage() {
       editavelRef.current = false // enviada: nao ha mais o que guardar nela
       await irParaProxima()
     } catch {
-      avisarErroDaFicha(fichaAtiva, t('ficha.erroSugestao'))
+      avisarErroDaFicha(fichaAtiva, numero, `${t('ficha.erroSugestao')} ${t('ficha.podeTerConcluido')}`)
     } finally {
       concluindoRef.current = false
       setEnviandoSugestao(false)
@@ -1340,6 +1351,7 @@ export default function CuradoriaPage() {
   async function aprovar() {
     if (!fichaAtiva || !autenticado || ehProfessorRef.current || concluindoRef.current) return
     concluindoRef.current = true
+    const numero = posicaoNaFila(fichaAtiva)
     setAprovando(true)
     try {
       if (!(await guardarTudo())) return
@@ -1359,14 +1371,14 @@ export default function CuradoriaPage() {
         return
       }
       if (!resposta.ok) {
-        avisarErroDaFicha(fichaAtiva, await extrairErro(resposta, t('ficha.erroAprovar')))
+        avisarErroDaFicha(fichaAtiva, numero, await extrairErro(resposta, t('ficha.erroAprovar')))
         return
       }
       if (!aindaNa(fichaAtiva.curationId)) return // a pessoa ja abriu outra
       editavelRef.current = false
       await irParaProxima()
     } catch {
-      avisarErroDaFicha(fichaAtiva, `${t('ficha.erroAprovar')} ${t('ficha.erroSemResposta')}`)
+      avisarErroDaFicha(fichaAtiva, numero, `${t('ficha.erroAprovar')} ${t('ficha.erroSemResposta')} ${t('ficha.podeTerConcluido')}`)
     } finally {
       concluindoRef.current = false
       setAprovando(false)
@@ -1381,6 +1393,9 @@ export default function CuradoriaPage() {
       return
     }
 
+    const numero = posicaoNaFila(fichaAtiva)
+    // "Cancelar" e ir para outra imagem nao cancela o pedido: a janela que estiver aberta depois e da outra ficha
+    const avisarNoMotivo = (motivo: string) => (aindaNa(fichaAtiva.curationId) ? setErroMotivo(motivo) : avisarErroDaFicha(fichaAtiva, numero, motivo))
     setEnviandoMotivo(true)
     setErroMotivo('')
     const caminho = modalMotivo === 'descartar' ? 'discard' : 'request-review'
@@ -1411,19 +1426,19 @@ export default function CuradoriaPage() {
         return
       }
       if (!resposta.ok) {
-        setErroMotivo(await extrairErro(resposta, t('modalMotivo.erroConcluirAcao')))
+        avisarNoMotivo(await extrairErro(resposta, t('modalMotivo.erroConcluirAcao')))
         return
       }
+      if (!aindaNa(fichaAtiva.curationId)) return
       setModalMotivo(null)
       setMotivoTexto('')
       // item 5: ficha processada (descarte/acao) - nao deve ser "solta" ao
       // avancar para a proxima
-      if (!aindaNa(fichaAtiva.curationId)) return
       fichaSalvaRef.current = true
       editavelRef.current = false
       await irParaProxima()
     } catch {
-      setErroMotivo(t('modalMotivo.erroConcluirAcao'))
+      avisarNoMotivo(`${t('modalMotivo.erroConcluirAcao')} ${t('ficha.podeTerConcluido')}`)
     } finally {
       setEnviandoMotivo(false)
     }

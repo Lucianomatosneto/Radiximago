@@ -1068,6 +1068,7 @@
       "sairSemGuardar": "A última mudança não foi guardada. Para sair assim mesmo, repita o comando.",
       "mudancaPerdida": "A última mudança na ficha não foi guardada. Abra a imagem de novo e confira.",
       "erroDeOutraImagem": "{numero, plural, =0 {Sobre a imagem anterior} other {Sobre a imagem #}}: {motivo} Abra essa imagem de novo e confira.",
+      "podeTerConcluido": "O pedido pode ter sido concluído mesmo assim: confira antes de repetir.",
       "indice": "Índice da ficha",
       "recolherFicha": "Recolher ficha",
       "expandirFicha": "Expandir ficha"
