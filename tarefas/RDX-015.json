@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "coordenacao",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-002",
     "RDX-006"
@@ -18,7 +18,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
-  "evidencias": [],
+  "evidencias": [
+    "Rodadas de 22 a 29/12 com PRs integrados e registro na fila (762 a 803)"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -45,6 +47,11 @@
       "quando": "2026-12-30T04:09:44+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_revisao: sem codigo"
+    },
+    {
+      "quando": "2026-12-30T04:09:46+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "concluida: Encerrada sem codigo (sem PR: Ja atendida: a rodada agendada roda de hora em hora desde 22/12/2026, com avisos ao Luciano)"
     }
   ]
 }
