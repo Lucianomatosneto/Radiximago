@@ -20,5 +20,25 @@
       "Menor: fuso com zero a esquerda; comando da documentacao"
     ],
     "quando": "2026-12-30T23:01:08+00:00"
+  },
+  {
+    "pr": 861,
+    "sha": "d40bac85e5a003770271b76702c299acf018418c",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 861)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os tres itens atendidos, com teste em sh e BusyBox.",
+      "arquitetura": "Segue o script atual.",
+      "seguranca": "Nao expoe dado; o aviso ajuda a cumprir o prazo.",
+      "desempenho": "Sem efeito relevante.",
+      "qualidade": "Claro; se o awk falhar, nada e apagado.",
+      "testes": "84 e 62 passam; 10 de 15 novos falham com o script anterior.",
+      "regressoes": "Nenhuma encontrada."
+    },
+    "achados": [
+      "Menor: com o relogio mais de 24 h atrasado e varias publicacoes nesse periodo, so a mais nova fica protegida"
+    ],
+    "quando": "2026-12-30T23:33:33+00:00"
   }
 ]
