@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 833,
+    "sha": "801ae8bae1e8c220bfe35a8c3946ca22d53d4787",
+    "autor": "Rodada Radix 2026-12-30 03h",
+    "revisor": "Agente revisor separado (PR 833)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Nas tres telas e tres larguras a barra para embaixo da do topo; na Triagem continua sem prender.",
+      "arquitetura": "Altura do topo num lugar so; o z-index 30 empata com o do cartao ampliado.",
+      "seguranca": "So CSS, classes e teste com dados sinteticos.",
+      "desempenho": "Uma leitura de estilo ao criar o observador.",
+      "qualidade": "Curto e comentado; a descricao da Triagem nao corresponde a tela.",
+      "testes": "9 casos passam e falham com a base; falta o cartao ampliado contra a barra.",
+      "regressoes": "O cartao ampliado passou a cobrir a barra e a janela de segunda opiniao; trilha, Estacao, temas e menus sem problema."
+    },
+    "achados": [
+      "Media, impede: cartao ampliado cobre a barra e recebe os cliques",
+      "Media, mesma causa: cobre parte da janela de segunda opiniao",
+      "Baixa, anterior: na Triagem a barra nao prende",
+      "Baixa: margem do observador lida uma vez"
+    ],
+    "quando": "2026-12-30T09:27:55+00:00"
+  }
+]
