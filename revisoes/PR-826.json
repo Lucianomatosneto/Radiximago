@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 826,
+    "sha": "686573d9bff6d807ea0d2017856bb7bbe43804ba",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 826)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os tres casos foram tratados; o terceiro trouxe um efeito novo nos formularios publicos.",
+      "arquitetura": "Segue tentar_email; excecao como EmailSemCriptografia.",
+      "seguranca": "Os formularios publicos precisam responder igual para todos quando nao ha servidor de e-mail.",
+      "desempenho": "Sem efeito no envio normal, por leitura.",
+      "qualidade": "Codigo claro; um estado da tela nao e zerado em todos os caminhos.",
+      "testes": "109 do servidor e 59 das telas passaram; com o codigo antigo, 5 e 2 falham. Nenhum cobre os formularios publicos sem servidor de e-mail.",
+      "regressoes": "Todos os chamadores tratam a excecao; nenhum erro 500 nas sondas."
+    },
+    "achados": [
+      "IMPEDE: os formularios publicos precisam responder igual para todos quando nao ha servidor de e-mail.",
+      "Menor: vincularNomes nao zera a cor do aviso.",
+      "Menor: texto com uma pessoa so em /prancha/enviar.",
+      "Menor, ja existia: dois avisos da confirmacao do cadastro sem auditoria."
+    ],
+    "quando": "2026-12-30T04:58:39+00:00"
+  }
+]
