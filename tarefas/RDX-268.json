@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "as 5 transcricoes do relatorio dao tipo periapical e dente 36, ou o botao Dente 36; nenhum achado inventado"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 841,
-  "evidencias": [],
+  "evidencias": [
+    "PR 841 integrado: 7 verificacoes verdes; as transcricoes reais do teste da v219 viraram casos; revisao separada aprovada no sha 3b456e90"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T14:12:55+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_revisao: pedida revisao do sha 0f6bedd8"
+    },
+    {
+      "quando": "2026-12-30T14:54:00+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "concluida: Integrado, ainda nao publicado"
     }
   ]
 }
