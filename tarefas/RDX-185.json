@@ -5,16 +5,16 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Giro e salvar origem ou triagem ao mesmo tempo terminam os dois sem erro; teste automatico que falha sem a correcao"
   ],
   "responsavel": "Conversa viva 2026-12-29",
-  "reservada_em": "2026-12-30T00:15:57+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 809,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -32,6 +32,11 @@
       "quando": "2026-12-30T00:15:57+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T00:39:38+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "em_testes: PR aberto. A causa era geral: 217 combinacoes gravavam a auditoria antes do resto; agora 0"
     }
   ]
 }
