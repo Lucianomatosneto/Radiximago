@@ -1,0 +1,27 @@
+{
+  "id": "RDX-289",
+  "titulo": "Triagem no celular: sobras da revisao do PR 862",
+  "descricao": "(1) Limpar o destino escolhido ao trocar de grupo. (2) Lista cortada em 320 px e em frances: por o texto Mover para acima. (3) Foco depois de Aplicar e de Selecionar todas. (4) Celular deitado com 640 px ou mais: a barra deixa 50 px para as imagens.",
+  "prioridade": "P4",
+  "categoria": "frontend",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "cada item com teste, no navegador quando for de tamanho"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T23:46:15+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
