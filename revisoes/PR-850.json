@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 850,
+    "sha": "e86c801051f23f488977580b3532741d36d90135",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 850)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Item 4 tira a pessoa da ficha aprovada, mas a deixa numa tela sem imagem para escolher; os outros atendidos.",
+      "arquitetura": "Posicao procurada na lista na hora da troca; usa os refs existentes.",
+      "seguranca": "Nenhuma rota, permissao ou dado novo.",
+      "desempenho": "Espera o soltar so quando a troca e recusada.",
+      "qualidade": "setErroFila esconde a lista e troca o motivo do servidor por texto generico.",
+      "testes": "183 passam; os 6 novos falham com o codigo anterior; o do item 4 nao confere que da para continuar.",
+      "regressoes": "Antes havia Proxima para tentar de novo; agora nao ha o que clicar."
+    },
+    "achados": [
+      "IMPEDE: depois de aprovar, se a proxima nao abre, a selecao mostra so o erro e nenhuma imagem",
+      "Motivo do servidor trocado por mensagem generica",
+      "Menor: Salvar na ultima imagem apaga a falha de giro do Anterior em curso",
+      "Menor: mensagem da voz manual aparece sem fala"
+    ],
+    "quando": "2026-12-30T18:29:54+00:00"
+  }
+]
