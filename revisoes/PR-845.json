@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 845,
+    "sha": "209a65ae6aa9cb8dd3da2224e49e979f1eeb8e0c",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 845)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Itens 2 e 3 funcionam; o item 1 volta por outro caminho: o erro de giro aparece na ficha seguinte.",
+      "arquitetura": "Reaproveita a fila e girarMarcacoes; acoesRef pequeno.",
+      "seguranca": "Nenhuma rota, permissao ou dado novo.",
+      "desempenho": "Um pedido por grupo de cliques; sem giro pendente, sem espera.",
+      "qualidade": "erroFormulario nao e limpo ao trocar de ficha; botoes ativos durante a espera.",
+      "testes": "127 de 127; com a base falham 11 dos 13 novos; falta conferir a ausencia do alerta na imagem 2.",
+      "regressoes": "Nenhuma marcacao errada, giro duplicado nem ficha trocada; regrediram a mensagem e o clique duplo em Aprovar."
+    },
+    "achados": [
+      "IMPEDE: Descartar com giro que falha mostra o erro na ficha seguinte",
+      "IMPEDE: Proxima repetida leva o erro para a ficha seguinte",
+      "Corrigir junto: dois cliques em Aprovar durante o giro enviam duas aprovacoes",
+      "Menor: no pagehide o giro ainda nao enviado se perde, depois da pergunta do navegador"
+    ],
+    "quando": "2026-12-30T16:38:34+00:00"
+  }
+]
