@@ -2459,6 +2459,9 @@
     "transcricaoLenta": "This is taking longer than usual.",
     "demorouDemais": "The voice service took too long and this speech was not used. Please say it again.",
     "falaAtrasada": "You said this before closing the microphone. Is it still valid?",
+    "quantasFalas": "({n} phrases)",
+    "valeParaOAceso": "It applies to the highlighted item.",
+    "acendaOItem": "First click the item it refers to.",
     "usarFala": "Use this speech",
     "entendi": "Got it"
   },

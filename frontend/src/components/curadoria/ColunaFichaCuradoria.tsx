@@ -13,7 +13,7 @@ import { SECOES_OPCIONAIS, estadoSecoes, temConteudo, type EstadoSecao } from '.
 import AjudaSecao from './AjudaSecao'
 import OdontogramaSituacao, { EstruturasExtradentais } from './OdontogramaSituacao'
 import { FichaCompactaContext, useFichaCompacta } from './FichaCompacta'
-import { useAcender } from './useAcender'
+import { useAcender, useCliqueDuplo } from './useAcender'
 import { ESTRUTURAS, TIPOS_COM_ODONTOGRAMA, mostraDeciduos } from '../../lib/situacaoDentaria'
 import { errosParaTipo } from '../../lib/errosTecnicos'
 
@@ -225,6 +225,7 @@ export default function ColunaFichaCuradoria({
   const [recolhido, setRecolhido] = useState(false)
   useEffect(() => setCursor(0), [etapaAtiva])
   const rolagemRef = useRef<HTMLDivElement>(null)
+  const barrarCliqueDuplo = useCliqueDuplo(etapaAtiva)
   const tSecoes = useTranslations('Curadoria.secoes')
   // clique num item so acende (sem pular a rolagem); teclas rolam ate ele
   const porCliqueRef = useRef(false)
@@ -580,7 +581,7 @@ export default function ColunaFichaCuradoria({
       <FichaCompactaContext.Provider value>
         <div className="flex h-full min-h-0 w-full flex-col gap-1">
           {topo && <div className="shrink-0">{topo}</div>}
-          <div ref={rolagemRef} tabIndex={-1} className="flex min-h-0 flex-1 gap-2 outline-none">
+          <div ref={rolagemRef} onClickCapture={barrarCliqueDuplo} tabIndex={-1} className="flex min-h-0 flex-1 gap-2 outline-none">
             {cartoes.map((c, i) => {
               const visivel = i >= inicio && i < inicio + VISIVEIS
               return (
@@ -607,7 +608,7 @@ export default function ColunaFichaCuradoria({
     <div className="flex h-full min-h-0 w-full flex-col gap-2">
       {topo && <div className="shrink-0">{topo}</div>}
 
-      <div ref={rolagemRef} tabIndex={-1} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pr-1 pt-1 outline-none">
+      <div ref={rolagemRef} onClickCapture={barrarCliqueDuplo} tabIndex={-1} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pr-1 pt-1 outline-none">
         {/* 16/12/2026 (Etapa 3 lote 3b): indice das secoes, fixo no topo. Mostra
             o progresso (✓ = concluida) e, ao clicar, acende/leva ate a secao (a
             mesma acao de clicar na propria secao). Nao usa aria-current="step"

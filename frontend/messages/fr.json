@@ -2459,6 +2459,9 @@
     "transcricaoLenta": "Cela prend plus de temps que d’habitude.",
     "demorouDemais": "Le service vocal a mis trop de temps et ces paroles n’ont pas été utilisées. Répétez.",
     "falaAtrasada": "Vous avez dit cela avant de fermer le micro. Est-ce toujours valable ?",
+    "quantasFalas": "({n} phrases)",
+    "valeParaOAceso": "Cela vaut pour l’élément mis en évidence.",
+    "acendaOItem": "Cliquez d’abord sur l’élément concerné.",
     "usarFala": "Utiliser ces paroles",
     "entendi": "Compris"
   },

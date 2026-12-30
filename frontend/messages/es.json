@@ -2459,6 +2459,9 @@
     "transcricaoLenta": "Está tardando más de lo normal.",
     "demorouDemais": "El servicio de voz tardó demasiado y no se usó lo que dijiste. Repítelo.",
     "falaAtrasada": "Dijiste esto antes de cerrar el micrófono. ¿Sigue siendo válido?",
+    "quantasFalas": "({n} frases)",
+    "valeParaOAceso": "Vale para el elemento resaltado.",
+    "acendaOItem": "Antes, haz clic en el elemento al que se refiere.",
     "usarFala": "Usar lo dicho",
     "entendi": "Entendido"
   },
