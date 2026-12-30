@@ -46,5 +46,28 @@
       "'dentes 30 e 1, 2 marcacoes' preenche 31"
     ],
     "quando": "2026-12-30T14:18:41+00:00"
+  },
+  {
+    "pr": 841,
+    "sha": "3b456e90e6d62c801d28808f0a69d5ffef26c9f7",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado 2, PR 841)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Transcricoes do relatorio dao tipo e dente 36, ou o botao, sem achado inventado; achados 1 a 4 da revisao anterior corrigidos.",
+      "arquitetura": "Concentrada em vozCuradoria.ts; olhar o que a frase ja registrou cobre todos os ramos.",
+      "seguranca": "So regras de texto no navegador.",
+      "desempenho": "Por leitura, nao medido.",
+      "qualidade": "Na duvida, pergunta em vez de preencher; documento acompanha.",
+      "testes": "163 OK; contra a base, 13 falham; tsc sem erro.",
+      "regressoes": "75 falas comparadas; nenhum dente errado, nem achado, sexo ou idade perdidos."
+    },
+    "achados": [
+      "Sem bloqueio: 'cisto. periapical' e 'cisto: periapical' ainda trocam o tipo",
+      "Sem bloqueio: 'exame periapical', 'raio x periapical' viram termo, como na base",
+      "Sem bloqueio: 'dente 30 e 6 dente 37' pergunta; descricao nao cita a excecao",
+      "Nao verificado: tela, voz real, suite completa"
+    ],
+    "quando": "2026-12-30T14:20:36+00:00"
   }
 ]
