@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "contraste de 4,5 ou mais na lista, nos dois temas, medido no navegador; a janela cabe na tela em 740 x 320"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 854,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T20:41:56+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_testes: testes locais passam"
+    },
+    {
+      "quando": "2026-12-30T20:41:59+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_revisao: pedida revisao separada"
     }
   ]
 }
