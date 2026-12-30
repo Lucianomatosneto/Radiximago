@@ -262,7 +262,22 @@ caso('nao no meio da descricao e texto', 'não há lesão visível', r => r.coma
     for (const etapa of [undefined, 'idade', 'dentes', 'tipo'] as const)
       chk(`"${fala}" tira (${etapa ?? 'sem destaque'})`, com(fala, [11, 36, 37], etapa).ficha.dentes.join() === (fala.includes('37') ? '11' : '11,37'))
   chk('"tira o dente 36, dente 21": tira um e poe o outro', com('tira o dente 36, dente 21', [36]).ficha.dentes.join() === '21')
-  for (const fala of ['remover também o dente 36', 'corrigir dente 46 para 30. E6']) {
+  for (const [fala, certo] of [['idade 30 e 5 a 40 anos', '35-40'], ['idade 30 a 40 e 5 anos', '30-45'], ['idade 5 a 30', '5-30'], ['idade 30 e 40 anos', '30-40'], ['idade 40 a 30', '30-40'], ['idade de 6 e 30 anos', '6-30']])
+    chk(`"${fala}" = ${certo}`, idade(fala) === certo)
+  for (const fala of ['idade 30 e 6 dente 36', 'idade 30 e 6 marcação um cárie em dentina', 'idade 30, 6', 'idade 30. 6', 'idade 30 e seis', 'idade 30. E6'])
+    chk(`"${fala}": pergunta 36, sem gravar faixa`, idade(fala) === '-' && com(fala).naoReconhecidos.some((n) => n.sugestoes[0]?.rotulo === 'Idade: 36 anos'))
+  chk('"idade 30 e 6 dente 46" ainda poe o dente', com('idade 30 e 6 dente 46').ficha.dentes.join() === '46')
+  // negacao e narrativa nao sao pedido
+  for (const fala of ['não remover dente 36', 'não tirar o dente 36', 'paciente vai tirar o dente 36', 'indicação de remover o dente 36', 'não apagar dente 36', 'não corrigir dente 36 para 46'])
+    for (const etapa of [undefined, 'idade', 'dentes'] as const) {
+      const r = com(fala, [11, 36], etapa)
+      chk(`"${fala}" nao mexe nos dentes (${etapa ?? 'sem destaque'})`, r.ficha.dentes.join() === '11,36' && r.naoReconhecidos.length > 0)
+    }
+  chk('"não apagar descrição" nao apaga', interpretar('não apagar descrição', { ...vazia, descricao_didatica: 'Texto.' }, vocab, {}).ficha.descricao_didatica === 'Texto.')
+  chk('"por favor, retirar o dente 36" tira', com('por favor, retirar o dente 36', [36]).ficha.dentes.length === 0 && com('deletar dente 36', [36]).ficha.dentes.length === 0)
+  chk('"corrigir idade 35, dente 46" preenche os dois', com('corrigir idade 35, dente 46').ficha.dentes.join() === '46' && idade('corrigir idade 35, dente 46') === '35-35')
+  chk('"dente 46, 25 e 30 anos": so o 46', com('dente 46, 25 e 30 anos').ficha.dentes.join() === '46')
+  for (const fala of ['remover também o dente 36', 'remover ele, o dente 36', 'corrigir dente 46 para 30. E6']) {
     const r = com(fala, [11])
     chk(`"${fala}" nao acrescenta: pergunta`, r.ficha.dentes.join() === '11' && r.naoReconhecidos.length > 0)
   }

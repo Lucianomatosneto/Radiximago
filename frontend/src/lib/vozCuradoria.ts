@@ -461,7 +461,9 @@ function casarGuia(tokens: Token[], i: number): [Guia, number] | null {
   return null
 }
 
-const VERBO_DE_TIRAR = /^(apag(a|ar|ue)|remov(a|e|er)|tir(a|ar|e)|exclu(a|i|ir))$/
+const VERBO_DE_TIRAR = /^(apag(a|ar|ue)|remov(a|e|er)|(re)?tir(a|ar|e|em)|exclu(a|i|ir)|(delet|elimin)(a|ar|e))$/
+/** antes de um pedido de tirar, nao mudam o sentido dele */
+const CORTESIA = new Set(['por', 'favor', 'agora', 'pode', 'tambem', 'entao'])
 const VERBO_DE_MUDAR = /^(corrig(e|ir)|corrija|desfa(z|zer|ca))$/
 
 /** "remover (o) dente 36", "tira os dentes 36 e 37": o mesmo que "apagar"; antes, acrescentava o dente (RDX-271) */
@@ -958,6 +960,10 @@ export function interpretar(
     return [limparLivre(livre), prox]
   }
 
+  const pularPontuacao = (i: number) => {
+    while (tokens[i]?.pontuacao) i++
+    return i
+  }
   const pularPontuacaoEVazias = (i: number) => {
     while (i < tokens.length && (tokens[i].pontuacao || ['de', 'da', 'do', 'e', 'a', 'o', 'entre'].includes(tokens[i].n))) i++
     return i
@@ -977,7 +983,7 @@ export function interpretar(
     if (!unidade || (!idade && unidade === '9')) return null
     const depois = tokens[k + 1]
     if (depois && (lerNumero(tokens, k + 1) || (idade ? /^(marcac|dente)/ : /^(anos?|marcac)/).test(depois.n))) return null
-    const segue = !depois || depois.pontuacao || (idade ? /^anos?$/.test(depois.n) : depois.n === 'e' && /^\d+$/.test(tokens[k + 2]?.n ?? '')) || (!/^dente/.test(depois.n) && casarGuia(tokens, k + 1))
+    const segue = !depois || depois.pontuacao || (idade ? /^(anos?|a|ate)$/.test(depois.n) : depois.n === 'e' && /^\d+$/.test(tokens[k + 2]?.n ?? '')) || (!/^dente/.test(depois.n) && casarGuia(tokens, k + 1))
     return segue || perguntar ? [dezena[0] + Number(unidade), k + 1 - i] : null
   }
 
@@ -1003,7 +1009,7 @@ export function interpretar(
         }
       }
       // "dente 36, 25 a 30 anos": o 25 e idade
-      const seguinte = ['a', 'ate'].includes(tokens[j + usados]?.n ?? '') ? j + usados + 1 + (lerNumero(tokens, j + usados + 1)?.[1] ?? 0) : j + usados
+      const seguinte = ['a', 'ate', 'e'].includes(tokens[j + usados]?.n ?? '') ? j + usados + 1 + (lerNumero(tokens, j + usados + 1)?.[1] ?? 0) : j + usados
       if (/^anos?$/.test(tokens[seguinte]?.n ?? '')) break
       if (DENTE_VALIDO(valor)) dentes.push(valor)
       else break
@@ -1031,14 +1037,18 @@ export function interpretar(
 
   // onde comeca a frase atual, para saber se ela ja falou de achado
   let verboSolto = false
+  const temVerbo = (trecho: Token[]) => trecho.some((t) => VERBO_DE_TIRAR.test(t.n) || VERBO_DE_MUDAR.test(t.n))
   let inicioFrase = { alteracoes: 0, duvidas: 0 }
   while (i < tokens.length) {
     const tok = tokens[i]
     const guia = casarRemocao(tokens, i) ?? casarGuia(tokens, i)
 
     if (guia) {
+      // "não remover dente 36", "paciente vai tirar o dente 36": nao e um pedido para mudar a ficha
+      const pedidoIncerto = pendente.some((t) => !t.pontuacao && !ehVazia(t.n) && !CORTESIA.has(t.n))
       // "remover também o dente 36", "corrigir dente 46 para 30. E6": o pedido nao foi entendido, mas nao e acrescentar
-      if (pendente.some((t) => VERBO_DE_TIRAR.test(t.n) || VERBO_DE_MUDAR.test(t.n))) verboSolto = true
+      if (temVerbo(pendente)) verboSolto = true
+      if (guia[0] !== 'dentes') verboSolto = false // o pedido era sobre este outro campo
       fecharPendente()
       const [g, n] = guia
       const j = pularPontuacaoEVazias(i + n)
@@ -1103,26 +1113,28 @@ export function interpretar(
       }
 
       if (g === 'idade') {
-        // "30 e 6 anos" e 36, e nao de 6 a 30; com ponto no meio, pergunta (RDX-271)
         const separada = lerDezenaSeparada(j, false, true)
-        const duvidosa = separada ? null : lerDezenaSeparada(j, true, true)
-        const a = lerNumero(tokens, j)
-        if (duvidosa) {
-          const [anos, usados] = [String(duvidosa[0]), duvidosa[1]]
-          naoReconhecidos.push({
-            texto: texto.slice(tokens[i].inicio, tokens[j + usados - 1].fim),
-            sugestoes: [{ rotulo: `Idade: ${anos} anos`, aplicar: (f) => ({ ...f, idade_min: anos, idade_max: anos }), campo: 'idade' }],
-          })
-          i = j + usados
-        } else if (separada) {
-          ficha.idade_min = ficha.idade_max = String(separada[0])
-          anotar('idade', `Idade: ${separada[0]} a ${separada[0]} anos`)
-          i = j + separada[1]
-          if (tokens[i]?.n === 'anos') i++
-        } else if (a) {
+        const a = separada ?? lerNumero(tokens, j)
+        if (a) {
           let k = pularPontuacaoEVazias(j + a[1])
+          const ate = tokens[k - 1]?.n === 'a' || tokens[k]?.n === 'ate' || tokens[k]?.n === 'a'
           if (tokens[k]?.n === 'ate' || tokens[k]?.n === 'a') k++
-          const b = lerNumero(tokens, k)
+          const b = separada && !ate ? null : lerDezenaSeparada(k, false, true) ?? lerNumero(tokens, k)
+          // "30 e 6", "30. E 6": o reconhecimento separou "trinta e seis"; faixa de 6 a 30 ninguem falou. So preenche
+          // na continuacao clara (lerDezenaSeparada); nas outras, pergunta (RDX-271)
+          const colada = /^e([1-9])$/.exec(tokens[pularPontuacao(j + a[1])]?.n ?? '')
+          const unidade = separada || ate || a[0] < 20 || a[0] > 90 || a[0] % 10 ? 0 : colada ? Number(colada[1]) : b && b[0] < 10 ? b[0] : 0
+          if (unidade) {
+            const fim = colada ? pularPontuacao(j + a[1]) + 1 : k + b![1]
+            const anos = String(a[0] + unidade)
+            const faixa = ['a', 'ate'].includes(tokens[fim]?.n ?? '') // "30 e 5 a 40 anos": o botao perderia o 40
+            naoReconhecidos.push({
+              texto: texto.slice(tokens[i].inicio, tokens[fim - 1].fim),
+              sugestoes: faixa ? [] : [{ rotulo: `Idade: ${anos} anos`, aplicar: (f) => ({ ...f, idade_min: anos, idade_max: anos }), campo: 'idade' }],
+            })
+            i = fim
+            continue
+          }
           const min = a[0]
           const max = b ? b[0] : a[0]
           ficha.idade_min = String(Math.min(min, max))
@@ -1339,7 +1351,7 @@ export function interpretar(
       if (g === 'corrigir') {
         // "corrigir dente 36 para 46"
         const gd = casarGuia(tokens, j)
-        if (gd && gd[0] === 'dentes') {
+        if (gd && gd[0] === 'dentes' && !pedidoIncerto) {
           const a = lerDentes(pularPontuacaoEVazias(j + gd[1]))
           let k = a[1]
           if (tokens[k]?.n === 'para' || tokens[k]?.n === 'por') k++
@@ -1358,6 +1370,12 @@ export function interpretar(
 
       if (g === 'apagar') {
         const ga = casarGuia(tokens, j)
+        if (ga && pedidoIncerto) {
+          const prox = ga[0] === 'dentes' ? lerDentes(pularPontuacaoEVazias(j + ga[1]))[1] : j + ga[1]
+          naoReconhecidos.push({ texto: texto.slice(tokens[i].inicio, tokens[prox - 1].fim), sugestoes: [] })
+          i = prox
+          continue
+        }
         const campos: Partial<Record<Guia, keyof FichaVoz>> = {
           descricao: 'descricao_didatica', achados: 'achados_detalhe', observacoes: 'observacoes_internas',
         }
@@ -1386,6 +1404,7 @@ export function interpretar(
     }
 
     if (tok.pontuacao) {
+      if (temVerbo(pendente)) verboSolto = true
       fecharPendente()
       if (tok.n !== ',') verboSolto = false
       if (tok.n !== ',') inicioFrase = { alteracoes: alteracoes.length, duvidas: naoReconhecidos.length }
