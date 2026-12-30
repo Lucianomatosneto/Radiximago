@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 813,
+    "sha": "71643e1372ac72e9d5a9a14cce8aaf876967b6a8",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 813)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Pontos da tarefa atendidos na medição local; o banner da segunda opinião ainda fica abaixo de 4,5 no claro.",
+      "arquitetura": "Reaproveita os tons já convertidos por tema e a classe .tela-estacao.",
+      "seguranca": "Só cores, uma regra de CSS, um teste com dados sintéticos e documentação.",
+      "desempenho": "Sem consulta nem cálculo novo na tela.",
+      "qualidade": "tsc sem erro; o comentário do halo diz mais do que a regra faz.",
+      "testes": "3 rodadas locais verdes e falha na base pelos motivos certos, mas no GitHub o caso do tema escuro falhou nas duas tentativas.",
+      "regressoes": "Cada par de cores medido antes e depois: no claro todas melhoram; no escuro nenhuma fica abaixo de 6,2. 1316 testes de tela passaram."
+    },
+    "achados": [
+      "IMPEDE: teste novo instável no GitHub (foto sem letras ainda com a letra R).",
+      "Integrar o PR 812 antes, por causa da documentação.",
+      "Menor: banner e quadro da segunda opinião com 3,55, rótulos com 1,06.",
+      "Menor: comentário do halo; cobertura das cores só trocadas."
+    ],
+    "quando": "2026-12-30T02:33:45+00:00"
+  }
+]
