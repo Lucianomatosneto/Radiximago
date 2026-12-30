@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "homologacao",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "sobe sem tocar nos dados da producao",
@@ -16,7 +16,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 808,
-  "evidencias": [],
+  "evidencias": [
+    "PR 808. Trabalho 162907849003 no GitHub: duas instalacoes com Docker de verdade, retrato da primeira igual depois de ligar e de apagar a copia; 16 testes de tela na copia. Revisao separada aprovada na 3a versao. Nao verificado: PowerShell 5.1 e o notebook"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -53,6 +55,11 @@
       "quando": "2026-12-30T00:03:44+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_revisao: Revisao de 54acf5d9 reprovou (exame interrompido ficava cortado sem aviso). A prova com duas instalacoes no GitHub passou nesse commit. Corrigido em f1fa3690; nova revisao pedida"
+    },
+    {
+      "quando": "2026-12-30T00:28:48+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "concluida: Integrada; so entra em uso com a proxima versao"
     }
   ]
 }
