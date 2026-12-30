@@ -189,7 +189,7 @@ def confirmar_cadastro(request: Request, dados: ConfirmarCadastro, db: Session =
     pedido = (db.query(PedidoInstituicao)
               .filter(PedidoInstituicao.token_confirmacao_hash == _resumo(dados.token),
                       PedidoInstituicao.situacao == SituacaoPedidoInstituicao.aguardando_email)
-              .first())
+              .with_for_update().first())  # uma confirmacao de cada vez, como em auth.confirmar_email
     if not pedido or not pedido.token_confirmacao_expira_em:
         raise HTTPException(status_code=400, detail=erro_link)
     if pedido.token_confirmacao_expira_em < datetime.now(timezone.utc):

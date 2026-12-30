@@ -314,3 +314,28 @@ def test_confirmacoes_no_mesmo_instante_nao_dao_erro_500(client, db, endereco, e
     from sqlalchemy import func
 
     assert db.query(User).filter(func.lower(User.email) == endereco.lower()).count() == 1
+
+
+@pytest.mark.parametrize("instituicao", [False, True])
+def test_confirmacoes_com_senha_errada_no_mesmo_instante_contam_todas(client, db, endereco, enviados, monkeypatch, instituicao):
+    import re
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    modulo, modelo, coluna, rota = ((instituicoes_router, PedidoInstituicao, PedidoInstituicao.admin_email, "/instituicoes/confirmar-email") if instituicao
+                                    else (auth, AccessRequest, AccessRequest.email, "/auth/confirm-email"))
+    r = (client.post("/instituicoes/cadastro", json={**INSTITUICAO, "admin_email": endereco}) if instituicao
+         else client.post("/auth/request-access", json={**PESSOA, "email": endereco}))
+    assert r.status_code == 201, r.text
+    codigo = re.search(r"#token=([\w-]+)", enviados[-1][1]).group(1)
+
+    def errada(*_args):
+        time.sleep(0.3)  # tempo de sobra para a outra confirmacao chegar
+        return False
+
+    monkeypatch.setattr(modulo, "verificar_senha", errada)
+    with ThreadPoolExecutor(2) as fios:
+        respostas = list(fios.map(lambda _: client.post(rota, json={"token": codigo, "senha": "Outra-Frase-2026"}).status_code, range(2)))
+    assert respostas == [401, 401]
+    db.expire_all()
+    assert db.query(modelo).filter(coluna == email_para_gravar(endereco)).one().tentativas_confirmacao == 2
