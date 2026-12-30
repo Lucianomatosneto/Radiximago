@@ -10,7 +10,7 @@ from app.core.rate_limit import MENSAGEM_LIMITE_DESTINATARIO, limitar_por_destin
 from app.modules import auth, instituicoes_router
 from app.modules.access_requests import AccessRequest
 from app.modules.audit_logs import AuditLog
-from app.modules.conta_por_email import conta_com_email
+from app.modules.conta_por_email import conta_com_email, email_para_gravar
 from app.modules.instituicoes import PedidoInstituicao
 from app.modules.users import User, UserRole
 from tests.conftest import SENHA_TESTE, cabecalho_auth, obter_token
@@ -147,28 +147,87 @@ def test_conta_criada_pelo_administrador_e_gravada_em_minusculas(client, criar_u
     assert r.status_code == 200 and r.json()["email"] == endereco.lower()
 
 
+def test_confirmar_pedido_antigo_nao_cria_segunda_conta(client, db, endereco):
+    from datetime import datetime, timedelta, timezone
+
+    from app.core.security import gerar_hash_senha
+
+    _conta(db, endereco)
+    db.add(AccessRequest(nome="Repetida", email=endereco.lower(), senha_hash=gerar_hash_senha(SENHA), perfil_solicitado="estudante",
+                         token_confirmacao_hash=auth._resumo_token("codigo-" + endereco),
+                         token_confirmacao_expira_em=datetime.now(timezone.utc) + timedelta(hours=1)))
+    db.commit()
+    r = client.post("/auth/confirm-email", json={"token": "codigo-" + endereco, "senha": SENHA})
+    assert r.status_code == 200 and r.json()["aprovado"] is False
+    assert db.query(User).filter(User.email.in_([endereco, endereco.lower()])).count() == 1
+
+
+def _na_rede(n):
+    """Cada pedido de uma rede diferente, para o limite por rede nao esconder o limite por destinatario."""
+    return {"base_url": "http://testserver", "client": (f"10.0.0.{n}", 1)}
+
+
 @pytest.mark.parametrize("tem_conta", [True, False])
-def test_limite_por_destinatario_soma_os_formularios_e_nao_revela_a_conta(client, db, endereco, enviados, tem_conta):
+def test_limite_dos_cadastros_nao_revela_a_conta_nem_impede_recuperar_a_senha(client, db, endereco, enviados, tem_conta):
+    from fastapi.testclient import TestClient
+
     if tem_conta:
         _conta(db, endereco.lower())
-    for rota, corpo in (
-        ("/auth/request-access", {**PESSOA, "email": endereco}),
-        ("/auth/request-access", {**PESSOA, "email": endereco.lower()}),
-        ("/instituicoes/cadastro", {**INSTITUICAO, "admin_email": endereco.upper()}),
-        ("/auth/forgot-password", {"email": endereco}),
-        ("/auth/forgot-password", {"email": endereco.lower()}),
-    ):
-        assert client.post(rota, json=corpo).status_code in (200, 201)
-    antes = len(enviados)
-    for rota, corpo in (
-        ("/auth/request-access", {**PESSOA, "email": endereco}),
-        ("/instituicoes/cadastro", {**INSTITUICAO, "admin_email": endereco}),
-        ("/auth/forgot-password", {"email": endereco}),
-    ):
-        r = client.post(rota, json=corpo)
-        assert (r.status_code, r.json()) == (429, {"detail": MENSAGEM_LIMITE_DESTINATARIO})
-    assert len(enviados) == antes
-    limitar_por_destinatario("outra-pessoa@exemplo-radix.com.br")  # outro endereco nao e afetado
+    pessoa, instituicao = ("/auth/request-access", "email", PESSOA), ("/instituicoes/cadastro", "admin_email", INSTITUICAO)
+    respostas = []
+    for n, (rota, campo, corpo) in enumerate([pessoa, instituicao, pessoa, instituicao, pessoa, pessoa, instituicao]):
+        rede = TestClient(client.app, **_na_rede(n))
+        respostas.append(rede.post(rota, json={**corpo, campo: (endereco, endereco.lower(), endereco.upper())[n % 3]}))
+    assert [r.status_code for r in respostas] == [201] * 5 + [429] * 2
+    assert all(r.json() == {"detail": MENSAGEM_LIMITE_DESTINATARIO} for r in respostas[5:])
+    assert len(enviados) == 5
+    limitar_por_destinatario("outra-pessoa@exemplo-radix.com.br", "cadastro")  # outro endereco nao e afetado
+    enviados.clear()
+    assert client.post("/auth/forgot-password", json={"email": endereco}).status_code == 200
+    assert [p for p, _ in enviados] == ([endereco.lower()] if tem_conta else [])
+
+
+def test_limite_da_redefinicao_vale_para_qualquer_grafia_inclusive_letra_especial(client, db, endereco, enviados):
+    from fastapi.testclient import TestClient
+
+    comum = "vitima." + endereco.lower()
+    conta = _conta(db, comum)
+    try:
+        respostas = [TestClient(client.app, **_na_rede(n)).post(
+            "/auth/forgot-password", json={"email": (comum, comum.upper(), comum.replace("i", "\u0130", 1))[n % 3]}) for n in range(12)]
+        assert {r.status_code for r in respostas} == {200, 429}
+        # a grafia com a letra especial e outro endereco: nao chega a dona
+        assert len(enviados) == 5 and {p for p, _ in enviados} == {comum}
+    finally:
+        from sqlalchemy import text
+        db.execute(text("SET LOCAL session_replication_role = replica"))
+        db.query(AuditLog).filter(AuditLog.usuario_id == conta.id).delete()
+        db.delete(conta)
+        db.commit()
+
+
+def test_letra_especial_entra_com_a_grafia_do_cadastro(client, db, criar_usuario):
+    digitado = f"\u0130nci.{uuid.uuid4().hex[:8]}@exemplo-radix.com.br"
+    usuario = criar_usuario()
+    usuario.email = email_para_gravar(digitado)
+    db.commit()
+    assert _entrar(client, digitado).status_code == 200
+    usuario.email = digitado  # conta antiga, gravada como foi digitada
+    db.commit()
+    assert _entrar(client, digitado).status_code == 200
+
+
+def test_endereco_que_cresce_em_minusculas_e_422(client):
+    longo = "\u0130" * 32 + "a" * 10 + "@" + ".".join(["b" * 50, "c" * 48, "com.br"])
+    assert len(longo) <= 150 < len(longo.lower())
+    r = client.post("/auth/request-access", json={**PESSOA, "email": longo})
+    assert (r.status_code, r.json()["detail"]) == (422, "E-mail com tamanho inválido.")
+
+
+def test_aviso_de_instituicao_vai_para_o_endereco_gravado(client, db, endereco, enviados):
+    _conta(db, endereco)
+    assert client.post("/instituicoes/cadastro", json={**INSTITUICAO, "admin_email": endereco.lower()}).status_code == 201
+    assert [p for p, _ in enviados] == [endereco]
 
 
 def test_falha_do_banco_na_redefinicao_fica_na_auditoria(client, db, monkeypatch, caplog):

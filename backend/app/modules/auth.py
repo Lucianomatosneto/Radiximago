@@ -573,7 +573,7 @@ def solicitar_redefinicao_senha(request: Request, dados: SolicitarRedefinicao, t
     padrao de seguranca pra nao revelar quais e-mails estao cadastrados.
     """
     exigir_servidor_de_email()
-    limitar_por_destinatario(dados.email)
+    limitar_por_destinatario(dados.email, "senha")
     tarefas.add_task(_redefinir_se_houver_conta, dados.email, "en" if dados.idioma == "en" else "pt")
     return {"mensagem": "Se esse e-mail estiver cadastrado, enviamos instruções de redefinição."}
 
@@ -669,7 +669,7 @@ def solicitar_acesso(
 
     exigir_servidor_de_email()
     email = email_para_gravar(dados.email)
-    limitar_por_destinatario(email)
+    limitar_por_destinatario(email, "cadastro")
     # Hash calculado ANTES das verificacoes: assim a resposta leva o mesmo
     # tempo exista ou nao conta com esse e-mail (nao da pista pelo relogio).
     senha_hash = gerar_hash_senha(dados.senha)

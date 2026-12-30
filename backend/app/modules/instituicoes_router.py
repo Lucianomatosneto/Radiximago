@@ -123,7 +123,7 @@ def cadastrar_instituicao(request: Request, dados: CadastroInstituicao, db: Sess
                             "confirme-o para que o pedido siga para análise do Rádix Imago."}
     exigir_servidor_de_email()
     email = email_para_gravar(dados.admin_email)
-    limitar_por_destinatario(email)
+    limitar_por_destinatario(email, "cadastro")
     senha_hash = gerar_hash_senha(dados.admin_senha)  # antes das conferencias: mesmo tempo de resposta
     ja_tem_conta = conta_com_email(db, email)
     pendente = (db.query(PedidoInstituicao)
@@ -133,8 +133,9 @@ def cadastrar_instituicao(request: Request, dados: CadastroInstituicao, db: Sess
     if ja_tem_conta or (pendente and pendente.situacao == SituacaoPedidoInstituicao.pendente):
         # RDX-252: mesma resposta e mesmo caminho de quem nao tem conta
         nome = ja_tem_conta.nome if ja_tem_conta else pendente.admin_nome
+        destino = ja_tem_conta.email if ja_tem_conta else pendente.admin_email
         exigir_email_do_formulario(
-            db, lambda: enviar_email_cadastro_repetido(email, nome, ja_tem_conta is not None),
+            db, lambda: enviar_email_cadastro_repetido(destino, nome, ja_tem_conta is not None),
             "Cadastro de instituição", "pedido_instituicao", None, AVISO_EMAIL_DO_CADASTRO)
         return generica
     token = secrets.token_urlsafe(32)

@@ -268,7 +268,7 @@ aprovada ── pedir 2ª opinião (continua aprovada e na Pesquisa) ─┬─ m
 | **Qualquer rota da API** (limite geral) | 600 por minuto | conta (ou endereço) | `app/core/rate_limit.py` (`limite_geral`) |
 | Login | 5 por minuto | endereço de rede | `auth.py` |
 | Esqueci a senha | 3 por minuto | endereço de rede | `auth.py` |
-| **Formulários públicos, somados** (30/12/2026: pedir acesso, cadastrar instituição e esqueci a senha) | 5 por hora para o mesmo e-mail, tenha conta ou não; a mensagem é própria e não revela se há conta | endereço de e-mail digitado | `app/core/rate_limit.py` (`limitar_por_destinatario`) |
+| **Formulários públicos, para o mesmo e-mail** (30/12/2026) | 5 por hora nos cadastros (pedir acesso e cadastrar instituição, somados) e, à parte, 5 por hora em "Esqueci a senha"; igual para quem tem e para quem não tem conta. Risco aceito: outra pessoa pode gastar o limite de um e-mail, mas a dona já terá recebido um link válido por 60 minutos; com o servidor de e-mail fora do ar, as tentativas também contam | endereço de e-mail digitado | `app/core/rate_limit.py` (`limitar_por_destinatario`) |
 | Redefinir senha | 10 por minuto | endereço de rede | `auth.py` |
 | Pedir acesso | 5 por minuto | endereço de rede | `auth.py` |
 | Confirmar e-mail | 10 por minuto; 5 senhas erradas invalidam o link | endereço de rede / pedido | `auth.py` |
@@ -379,4 +379,4 @@ O teto de **2 ZIPs ao mesmo tempo** (`MAX_ZIPS_SIMULTANEOS`) vale para o servido
 | 1.52 | 15/12/2026 | Campos mínimos para liberar dependem do modo de curadoria: `metadados` ("só anonimização + região") exige idade e gênero no lugar de achado/qualidade/descrição; `completa` segue como antes (regra de aprovação) |
 | 1.53 | 28/12/2026 | Tomografia com cortes de pessoas diferentes: cada ação alcança só os cortes da pessoa, e o corte alheio não esconde o exame; rascunho não enviado do professor não é assumido pelo curador (seção 1.9; RDX-184) |
 | 1.54 | 30/12/2026 | Tomografia como um item só na lista de marcação do professor (seção 1.9; RDX-189) |
-| 1.55 | 30/12/2026 | Um endereço, uma conta: maiúsculas e minúsculas iguais no e-mail (seção 2); 5 formulários públicos por hora para o mesmo e-mail (seção 3; RDX-253) |
+| 1.55 | 30/12/2026 | Um endereço, uma conta: maiúsculas e minúsculas iguais no e-mail (seção 2); limite de formulários públicos por hora para o mesmo e-mail (seção 3; RDX-253) |
