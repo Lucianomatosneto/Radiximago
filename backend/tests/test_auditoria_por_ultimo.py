@@ -158,32 +158,33 @@ def test_se_a_auditoria_falha_a_acao_tambem_falha(db, criar_referencia):
         assert "depois_da_falha" in _acoes(outra, "rdx-185 falha")
 
 
-def _com_savepoint(db, marca):
-    raiz = db.begin()
-    db.add(AuditLog(acao="antes", detalhes=marca))
-    db.flush()
-    savepoint = db.begin_nested()
-    db.add(AuditLog(acao="dentro", detalhes=marca))
-    return raiz, savepoint
+SAVEPOINTS = {
+    # nome: (o que fazer com a transacao de fora, o 1o savepoint e o 2o, aberto dentro dele; o que fica)
+    "de fora confirmada com os dois abertos": (["fora.commit"], ["fora", "um", "dois"]),
+    "um por um, de dentro para fora": (["dois.commit", "um.commit", "fora.commit"], ["fora", "um", "dois"]),
+    "o de dentro vale e o do meio cai": (["dois.commit", "um.rollback", "fora.commit"], ["fora"]),
+    "o de dentro cai e o do meio vale": (["dois.rollback", "um.commit", "fora.commit"], ["fora", "um"]),
+    "os dois caem": (["dois.rollback", "um.rollback", "fora.commit"], ["fora"]),
+    "tudo confirmado dentro e desfeito fora": (["dois.commit", "um.commit", "fora.rollback"], []),
+}
 
 
-@pytest.mark.parametrize("como, ficam", [
-    ("commit de fora com o savepoint aberto", {"antes", "dentro", "depois"}),
-    ("savepoint confirmado", {"antes", "dentro", "depois"}),
-    ("savepoint desfeito", {"antes", "depois"}),
-    ("savepoint confirmado e tudo desfeito", {"depois"}),
-])
-def test_savepoint_nao_perde_nem_inventa_registro(como, ficam):
+@pytest.mark.parametrize("nome", SAVEPOINTS)
+def test_savepoint_nao_perde_inventa_nem_embaralha_registro(nome):
+    passos, ficam = SAVEPOINTS[nome]
     marca = f"rdx-246 {uuid.uuid4()}"
     with SessionLocal() as db:
-        raiz, savepoint = _com_savepoint(db, marca)
-        if como.startswith("savepoint"):
-            savepoint.rollback() if como == "savepoint desfeito" else savepoint.commit()
-        raiz.rollback() if como.endswith("tudo desfeito") else raiz.commit()
+        abertas = {"fora": db.begin()}
+        db.add(AuditLog(acao="fora", detalhes=marca))
+        for savepoint in ("um", "dois"):
+            abertas[savepoint] = db.begin_nested()
+            db.add(AuditLog(acao=savepoint, detalhes=marca))
+        for passo in passos:
+            qual, fazer = passo.split(".")
+            getattr(abertas[qual], fazer)()
         db.add(AuditLog(acao="depois", detalhes=marca))
         db.commit()
-        achados = _acoes(db, marca)
-        assert set(achados) == ficam and len(achados) == len(ficam)
+        assert _acoes(db, marca) == [*ficam, "depois"]
 
 
 def test_girar_e_salvar_a_origem_ao_mesmo_tempo_terminam_os_dois(client, db, criar_usuario, criar_ficha, orthanc, monkeypatch):  # noqa: F811

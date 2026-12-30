@@ -177,8 +177,8 @@ async def acrescentar_anexo(request: Request, curation_id: int, arquivo: UploadF
     dados, mime, ext, largura, altura = _regravar(conteudo)
     nome_disco = f"{uuid.uuid4().hex}.{ext}"
     caminho = pasta_anexos() / nome_disco
-    caminho.write_bytes(dados)
     try:
+        caminho.write_bytes(dados)
         a = AnexoCuradoria(curation_id=ficha.id, nome_original=_nome_limpo(arquivo.filename), arquivo=nome_disco,
                            tipo_mime=mime, tamanho=len(dados), largura=largura, altura=altura, criado_por_id=usuario.id)
         db.add(a)
@@ -188,7 +188,9 @@ async def acrescentar_anexo(request: Request, curation_id: int, arquivo: UploadF
                         detalhes=f"Anexo {a.id} ({mime}, {largura}x{altura}) acrescentado à ficha."))
         db.commit()
     except Exception:
-        # sem o registro ninguem mais acha o arquivo, e ele pode ter dado de paciente (RDX-247)
+        # sem o registro ninguem mais acha o arquivo, e ele pode ter dado de paciente (RDX-247).
+        # Limite: se a conexao cair entre o banco confirmar e responder, o anexo fica sem o arquivo;
+        # quem enviou ve o erro e envia de novo.
         db.rollback()
         try:
             caminho.unlink(missing_ok=True)

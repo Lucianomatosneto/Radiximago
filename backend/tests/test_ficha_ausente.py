@@ -2,16 +2,18 @@
 
 import io
 import threading
+from pathlib import Path
 
 import pytest
 from PIL import Image
 from sqlalchemy import event, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.core.config import settings
 from app.core.database import engine
-from app.core.ficha_ausente import FICHA_AUSENTE, falta_a_ficha
+from app.core.ficha_ausente import FICHA_AUSENTE, falta_a_ficha, sumiu_a_ficha
 from app.modules import segmentacoes_pessoais_router, segmentacoes_router
 from app.modules.achados import Achado
 from app.modules.audit_logs import AuditLog
@@ -78,20 +80,53 @@ def _png_de_anexo() -> bytes:
     return b.getvalue()
 
 
-@pytest.mark.parametrize("pedir", [
-    pytest.param(lambda c, f, h: c.patch(f"/curation/{f}", json={"descricao_didatica": "texto"}, headers=h), id="salvar"),
-    pytest.param(lambda c, f, h: c.post(f"/curation/{f}/request-review", json={"motivo": "duvida"}, headers=h), id="segunda opiniao"),
-    pytest.param(lambda c, f, h: c.post(f"/curation/{f}/anexos", files={"arquivo": ("a.png", _png_de_anexo(), "image/png")}, headers=h), id="anexo"),
+def _opiniao(c, f, h):
+    return c.post(f"/curation/{f}/request-review", json={"motivo": "duvida"}, headers=h)
+
+
+@pytest.mark.parametrize("aprovada, pedir", [
+    pytest.param(False, lambda c, f, h: c.patch(f"/curation/{f}", json={"descricao_didatica": "texto"}, headers=h), id="salvar"),
+    pytest.param(False, _opiniao, id="segunda opiniao"),
+    pytest.param(True, _opiniao, id="segunda opiniao de ficha aprovada"),  # aqui a ficha nao muda: quem falha e a ligacao
+    pytest.param(False, lambda c, f, h: c.post(f"/curation/{f}/anexos", files={"arquivo": ("a.png", _png_de_anexo(), "image/png")}, headers=h), id="anexo"),
 ])
-def test_salvar_pedir_opiniao_e_anexar_numa_ficha_que_sumiu(client, criar_usuario, criar_referencia, soltar_antes_de_gravar, tmp_path, monkeypatch, pedir):
+def test_salvar_pedir_opiniao_e_anexar_numa_ficha_que_sumiu(client, criar_usuario, criar_ficha, soltar_antes_de_gravar, tmp_path, monkeypatch, aprovada, pedir):
     monkeypatch.setattr(settings, "ANEXOS_DIR", str(tmp_path))
-    h = cabecalho_auth(obter_token(client, criar_usuario(perfil=UserRole.curador).email))
-    ficha_id = client.post(f"/curation/{criar_referencia().id}", headers=h, json={"tipo_radiografia": "periapical"}).json()["curation_id"]
+    h = cabecalho_auth(obter_token(client, criar_usuario(perfil=UserRole.administrador).email))
+    ficha_id = criar_ficha(status=(StatusCuradoria.APROVADA if aprovada else StatusCuradoria.EM_ANALISE).value).id
     soltar_antes_de_gravar.append(ficha_id)
     r = pedir(client, ficha_id, h)
     assert not soltar_antes_de_gravar  # a ficha foi mesmo apagada no meio
     assert (r.status_code, r.json()["detail"]) == (404, FICHA_AUSENTE)
     assert list(tmp_path.iterdir()) == []  # nenhum arquivo orfao
+
+
+def test_disco_cheio_no_meio_do_anexo_nao_deixa_pedaco(client, criar_usuario, criar_ficha, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "ANEXOS_DIR", str(tmp_path))
+    h = cabecalho_auth(obter_token(client, criar_usuario(perfil=UserRole.administrador).email))
+    ficha_id = criar_ficha(status=StatusCuradoria.EM_ANALISE.value).id
+
+    def escrever(caminho, dados):
+        with open(caminho, "wb") as f:
+            f.write(dados[:10])
+        raise OSError("disco cheio")
+
+    monkeypatch.setattr(Path, "write_bytes", escrever)
+    try:
+        assert client.post(f"/curation/{ficha_id}/anexos", files={"arquivo": ("a.png", _png_de_anexo(), "image/png")}, headers=h).status_code == 500
+    except OSError:
+        pass  # o cliente de teste repassa o erro 500 como excecao
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("texto, vale", [
+    ("UPDATE statement on table 'curations' expected to update 1 row(s); 0 were matched.", True),
+    ("UPDATE statement on table 'curations' expected to update 3 row(s); 2 were matched.", False),
+    ("UPDATE statement on table 'curation_reviews' expected to update 1 row(s); 0 were matched.", False),
+    ("DELETE statement on table 'curations' expected to delete 1 row(s); 0 were matched.", False),
+])
+def test_so_vale_quando_a_ficha_alterada_sumiu(texto, vale):
+    assert sumiu_a_ficha(StaleDataError(texto)) is vale
 
 
 def test_outro_erro_do_banco_continua_500_e_vai_para_a_auditoria(client, db, criar_usuario, criar_ficha, monkeypatch):
