@@ -9,8 +9,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from app.core.config import settings
 from app.core.database import SessionLocal
+from app.core.ficha_ausente import responder_ficha_ausente
 from app.core.rate_limit import limite_geral, limiter, resposta_limite_excedido
 from app.modules import orthanc_client
 
@@ -112,6 +114,8 @@ app.add_middleware(
 app.state.limiter = limiter
 # o Starlette tipa o tratador com Exception generica; o nosso recebe a subclasse
 app.add_exception_handler(RateLimitExceeded, resposta_limite_excedido)  # type: ignore[arg-type]
+# a ficha foi solta no instante em que algo era gravado nela: 404 com o motivo, e nao 500 (RDX-019)
+app.add_exception_handler(IntegrityError, responder_ficha_ausente)
 
 # sessao renovada enquanto o usuario esta usando (ver app/core/sessao.py)
 app.middleware("http")(renovar_sessao)
