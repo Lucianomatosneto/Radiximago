@@ -48,6 +48,13 @@ def exigir_servidor_de_email() -> None:
         raise HTTPException(status_code=503, detail="O envio de e-mails está desligado neste momento, e esta ação depende dele. Avise o administrador.")
 
 
+def exigir_email_do_formulario(db: Session, enviar: Callable[[], None], o_que: str, entidade: str, entidade_id: int | None, aviso: str) -> None:
+    """Formularios publicos: usar nos DOIS caminhos, com conta e sem conta. Os dois mandam um e-mail e
+    respondem igual quando ele falha; senao, a resposta diz quem ja tem conta (OWASP ASVS 6.3.8)."""
+    if not tentar_email(db, enviar, o_que, None, entidade, entidade_id):
+        raise HTTPException(status_code=503, detail=aviso)
+
+
 def exigir_email(db: Session, enviar: Callable[[], None], o_que: str, usuario_id: int, entidade_id: int | None = None) -> None:
     if not tentar_email(db, enviar, o_que, usuario_id, "curation", entidade_id):
         raise HTTPException(status_code=503, detail=ENVIO_NAO_CONFIRMADO)

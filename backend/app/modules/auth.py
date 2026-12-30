@@ -6,13 +6,13 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated, Literal
 
 import logging
-from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
-from app.core.database import get_db
+from app.core.database import SessionLocal, get_db
 from app.core.config import settings
 from app.core.rate_limit import limiter
 import time
@@ -27,6 +27,7 @@ from app.core.limites import EMAIL_MAX, SENHA_MAX, Codigo, Email, Instituicao, N
 from app.core.email import (
     enviar_email,
     enviar_email_acesso_aprovado,
+    enviar_email_cadastro_repetido,
     enviar_email_confirmacao_cadastro,
     enviar_email_redefinicao_senha,
     enviar_email_solicitacao_recebida,
@@ -34,7 +35,7 @@ from app.core.email import (
 from app.modules.users import User, UserRole, perfil_texto
 from app.modules.access_requests import AccessRequest, IntencaoPerfil, StatusSolicitacaoAcesso
 from app.modules.audit_logs import AuditLog
-from app.modules.tentar_email import exigir_servidor_de_email
+from app.modules.tentar_email import exigir_email_do_formulario, exigir_servidor_de_email, tentar_email
 from app.modules.sessoes import SessaoUsuario
 from app.modules.sessoes import (
     abrir_sessao, encerrar_sessao, encerrar_sessoes_do_usuario, identificador_publico, registrar_uso,
@@ -520,11 +521,19 @@ class SolicitarRedefinicao(BaseModel):
     idioma: str | None = Field(default=None, max_length=10)
 
 
+def _enviar_redefinicao(usuario_id: int, email: str, nome: str, link: str, idioma: str) -> None:
+    """Em segundo plano, com sessao propria do banco. A falha fica na auditoria."""
+    with SessionLocal() as db:
+        tentar_email(db, lambda: enviar_email_redefinicao_senha(email, nome, link, idioma=idioma), "Redefinição de senha",
+                     usuario_id, "user", usuario_id)
+
+
 @router.post("/forgot-password")
 @limiter.limit("3/minute")
 def solicitar_redefinicao_senha(
     request: Request,
     dados: SolicitarRedefinicao,
+    tarefas: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
     """
@@ -557,18 +566,8 @@ def solicitar_redefinicao_senha(
     # frontend/src/lib/codigoDoLink.ts
     link_reset = f"{settings.FRONTEND_URL}/redefinir-senha#token={codigo_reset}"
     idioma_email = dados.idioma if dados.idioma == "en" else "pt"
-    try:
-        enviar_email_redefinicao_senha(usuario.email, usuario.nome, link_reset, idioma=idioma_email)
-    except Exception as erro:
-        # falha do servidor de e-mail (senha de app, rede...): fica no
-        # registro e na auditoria. A resposta continua a mesma de sempre,
-        # para nao revelar quais e-mails existem (OWASP ASVS 6.3.8).
-        logger.exception("Falha ao enviar o e-mail de redefinicao de senha.")
-        db.add(AuditLog(
-            usuario_id=usuario.id, acao="falha_envio_email", entidade="user", entidade_id=usuario.id,
-            resultado="erro", detalhes=f"Redefinição de senha: e-mail não enviado ({type(erro).__name__}).",
-        ))
-        db.commit()
+    # depois da resposta: o tempo do servidor de e-mail nao pode dizer se a conta existe (RDX-252)
+    tarefas.add_task(_enviar_redefinicao, usuario.id, usuario.email, usuario.nome, link_reset, idioma_email)
 
     return mensagem_generica
 
@@ -607,6 +606,11 @@ def redefinir_senha(
     ))
     db.commit()
     return {"mensagem": "Senha redefinida com sucesso. Você já pode entrar."}
+
+
+AVISO_EMAIL_DO_CADASTRO = (
+    "Não foi possível enviar o e-mail de confirmação agora. Tente de novo em alguns minutos; se continuar, avise o administrador."
+)
 
 
 class SolicitarAcesso(BaseModel):
@@ -669,6 +673,12 @@ def solicitar_acesso(
         .first()
     )
     if ja_tem_conta or (pedido_pendente and pedido_pendente.email_confirmado_em):
+        # RDX-252: a dona do e-mail fica sabendo, e a resposta e a mesma do caminho de baixo, tambem se o e-mail falhar
+        ja_no_radix = ja_tem_conta or pedido_pendente
+        destino, nome = ja_no_radix.email, ja_no_radix.nome
+        exigir_email_do_formulario(
+            db, lambda: enviar_email_cadastro_repetido(destino, nome, ja_tem_conta is not None),
+            "Confirmação de cadastro", "access_request", None, AVISO_EMAIL_DO_CADASTRO)
         return mensagem_generica
 
     token = secrets.token_urlsafe(32)
@@ -707,24 +717,11 @@ def solicitar_acesso(
     db.commit()
 
     link = f"{settings.FRONTEND_URL}/confirmar-email#token={token}"
-    try:
-        enviar_email_confirmacao_cadastro(dados.email, dados.nome, link, CONFIRMACAO_VALIDADE_HORAS)
-    except Exception as erro:
-        # antes: a falha do e-mail virava "erro 500" e a tela so dizia
-        # "tente mais tarde". Agora fica registrada (para o administrador ver
-        # em Integracoes / Auditoria) e a pessoa recebe um aviso claro. O
-        # pedido continua gravado: ao tentar de novo, um link novo e enviado.
-        logger.exception("Falha ao enviar o e-mail de confirmacao do cadastro.")
-        db.add(AuditLog(
-            usuario_id=None, acao="falha_envio_email", entidade="access_request", entidade_id=pedido.id,
-            resultado="erro", detalhes=f"Confirmação de cadastro: e-mail não enviado ({type(erro).__name__}).",
-        ))
-        db.commit()
-        raise HTTPException(
-            status_code=503,
-            detail="Não foi possível enviar o e-mail de confirmação agora. Tente de novo em alguns minutos; se continuar, avise o administrador.",
-        ) from erro
-
+    # a falha fica na auditoria (o administrador ve em Integracoes), a pessoa recebe um aviso claro, e o
+    # pedido continua gravado: ao tentar de novo, um link novo e enviado
+    exigir_email_do_formulario(
+        db, lambda: enviar_email_confirmacao_cadastro(dados.email, dados.nome, link, CONFIRMACAO_VALIDADE_HORAS),
+        "Confirmação de cadastro", "access_request", pedido.id, AVISO_EMAIL_DO_CADASTRO)
     return mensagem_generica
 
 

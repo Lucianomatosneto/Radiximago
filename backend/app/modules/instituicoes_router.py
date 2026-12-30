@@ -36,7 +36,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.email import enviar_email
+from app.core.email import enviar_email, enviar_email_cadastro_repetido
 from app.core.limites import Codigo, Email, Nome, Senha, TextoMedio
 from app.core.politica_senha import problema_na_senha
 from app.core.rate_limit import limiter
@@ -53,7 +53,7 @@ from app.modules.instituicoes import (
     TipoInstituicao,
     instituicao_ativa_do_gestor,
 )
-from app.modules.tentar_email import exigir_servidor_de_email, tentar_email
+from app.modules.tentar_email import exigir_email_do_formulario, exigir_servidor_de_email, tentar_email
 from app.modules.users import User, UserRole, perfil_texto
 
 logger = logging.getLogger(__name__)
@@ -86,6 +86,9 @@ def _limpar(texto: Optional[str]) -> Optional[str]:
 
 
 # ------------------------------------------------------------------ publicas
+AVISO_EMAIL_DO_CADASTRO = "Não foi possível enviar o e-mail de confirmação agora. Tente de novo em alguns minutos."
+
+
 class CadastroInstituicao(BaseModel):
     nome: str = Field(min_length=3, max_length=200)
     sigla: Optional[str] = Field(None, max_length=30)
@@ -126,6 +129,11 @@ def cadastrar_instituicao(request: Request, dados: CadastroInstituicao, db: Sess
                         PedidoInstituicao.situacao.in_([SituacaoPedidoInstituicao.aguardando_email, SituacaoPedidoInstituicao.pendente]))
                 .first())
     if ja_tem_conta or (pendente and pendente.situacao == SituacaoPedidoInstituicao.pendente):
+        # RDX-252: mesma resposta e mesmo caminho de quem nao tem conta
+        nome = ja_tem_conta.nome if ja_tem_conta else pendente.admin_nome
+        exigir_email_do_formulario(
+            db, lambda: enviar_email_cadastro_repetido(email, nome, ja_tem_conta is not None),
+            "Cadastro de instituição", "pedido_instituicao", None, AVISO_EMAIL_DO_CADASTRO)
         return generica
     token = secrets.token_urlsafe(32)
     pedido = pendente or PedidoInstituicao(admin_email=email)
@@ -151,20 +159,17 @@ def cadastrar_instituicao(request: Request, dados: CadastroInstituicao, db: Sess
              f"Pedido de cadastro de instituição #{pedido.id} registrado; aguardando confirmação do e-mail.")
     db.commit()
     link = f"{settings.FRONTEND_URL}/instituicao/confirmar#token={token}"
-    try:
-        enviar_email(email, "Confirme o cadastro da instituição - Rádix Imago", f"""
+    corpo = f"""
         <p>Olá, {escape(dados.admin_nome)}.</p>
         <p>Recebemos o cadastro da instituição <strong>{escape(pedido.nome)}</strong> no Rádix Imago, com você como
         primeiro administrador.</p>
         <p>Para continuar, confirme o e-mail e digite a <strong>mesma senha</strong> que você definiu no formulário:</p>
         <p><a href="{escape(link, quote=True)}">Confirmar o cadastro</a></p>
         <p>O link vale por {CONFIRMACAO_VALIDADE_HORAS} horas. Depois da confirmação, o cadastro é analisado pelo
-        administrador do Rádix Imago. Se não foi você, ignore este e-mail.</p>""")
-    except Exception as erro:
-        logger.exception("Falha ao enviar o e-mail de confirmacao do cadastro de instituicao.")
-        _auditar(db, None, "falha_envio_email", pedido.id, f"Cadastro de instituição: e-mail não enviado ({type(erro).__name__}).", "erro")
-        db.commit()
-        raise HTTPException(status_code=503, detail="Não foi possível enviar o e-mail de confirmação agora. Tente de novo em alguns minutos.") from erro
+        administrador do Rádix Imago. Se não foi você, ignore este e-mail.</p>"""
+    exigir_email_do_formulario(
+        db, lambda: enviar_email(email, "Confirme o cadastro da instituição - Rádix Imago", corpo),
+        "Cadastro de instituição", "pedido_instituicao", pedido.id, AVISO_EMAIL_DO_CADASTRO)
     return generica
 
 

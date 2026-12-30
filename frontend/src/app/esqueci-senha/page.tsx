@@ -35,7 +35,8 @@ export default function EsqueciSenhaPage() {
       })
 
       if (!response.ok) {
-        setErro(t('erroGenerico'))
+        // 503: sem servidor de e-mail; repetir nao adianta
+        setErro(t(response.status === 503 ? 'erroEmailDesligado' : 'erroGenerico'))
         return
       }
 

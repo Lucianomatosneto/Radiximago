@@ -179,6 +179,22 @@ def enviar_email_confirmacao_cadastro(
     enviar_email(destinatario, "Confirme seu e-mail - Rádix Imago", corpo_html)
 
 
+def enviar_email_cadastro_repetido(destinatario: str, nome: str, ja_tem_conta: bool) -> None:
+    """Alguem preencheu o cadastro com um e-mail que ja tem conta, ou pedido em analise. `nome` e o do
+    cadastro existente: o que veio no formulario nao entra, porque qualquer pessoa pode te-lo escrito."""
+    if ja_tem_conta:
+        texto = f"""Este e-mail já tem conta. Para entrar, use a senha que você já tem ou
+        <a href="{escape(settings.FRONTEND_URL, quote=True)}/esqueci-senha">peça uma nova</a>. Se não conseguir, fale com o administrador."""
+    else:
+        texto = "O seu pedido anterior já foi confirmado e está em análise. Não é preciso pedir de novo."
+    enviar_email(destinatario, "Cadastro no Rádix Imago", f"""
+    <p>Olá, {escape(nome)}.</p>
+    <p>Recebemos um pedido de cadastro no Rádix Imago com este e-mail. Nada mudou.</p>
+    <p>{texto}</p>
+    <p>Se não foi você quem fez esse pedido, ignore este e-mail.</p>
+    """)
+
+
 def enviar_email_solicitacao_recebida(destinatario: str, nome: str) -> None:
     corpo_html = f"""
     <p>Olá, {escape(nome)}.</p>
