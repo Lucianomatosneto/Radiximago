@@ -640,15 +640,27 @@ html:not(.light) .coluna-nav {
    largura total (encostada no canto superior esquerdo). O conteudo das telas
    (main) desce abaixo dela. Vale so nas telas que montam a Topbar - ela marca
    html[data-topbar] enquanto esta na tela. */
-html[data-topbar] main,
-html[data-topbar] .trilha-navegacao {
-  margin-top: 4rem;
+html {
+  --altura-topo: 0rem;
+}
+html[data-topbar] {
+  --altura-topo: 4rem; /* a mesma do cabecalho em Topbar.tsx (h-16, sm:h-20) */
 }
 @media (min-width: 640px) {
-  html[data-topbar] main,
-  html[data-topbar] .trilha-navegacao {
-    margin-top: 5rem;
+  html[data-topbar] {
+    --altura-topo: 5rem;
   }
+}
+html[data-topbar] main,
+html[data-topbar] .trilha-navegacao {
+  margin-top: var(--altura-topo);
+}
+/* RDX-147: barra de ferramentas que fica presa ao rolar. Para embaixo da barra do topo, e abaixo
+   dela na ordem (z-index 40), para o menu do usuario abrir por cima; e acima do cartao ampliado (30) */
+.barra-presa {
+  position: sticky;
+  top: var(--altura-topo);
+  z-index: 35;
 }
 /* RDX-134: a trilha ("Voltar", "Inicio") vem antes do conteudo e ficava embaixo da barra,
    sem poder ser clicada. Quem desce e ela; o conteudo so a segue, na mesma altura de antes */

@@ -268,7 +268,7 @@ export default function GradeEnvios({
       ) : (
         <>
           {/* barra presa no topo enquanto a grade esta na tela */}
-          <div className="sticky top-0 z-30 -mx-6 mb-2 border-b border-base-border/70 bg-base/90 px-6 py-2 backdrop-blur-md">
+          <div className="barra-presa -mx-6 mb-2 border-b border-base-border/70 bg-base/90 px-6 py-2 backdrop-blur-md">
             <div className="flex flex-wrap items-center gap-2">
               <span className="flex h-8 items-center rounded-full bg-brand/10 px-3 text-xs font-medium text-brand">
                 {tGrade('quantidade', { n: visiveis.length })}

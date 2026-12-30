@@ -44,6 +44,7 @@ import {
   juntarVocabularioAosAchados,
 } from '../../lib/catalogoTermos'
 import { NOMES_PT_ACHADOS_REGIOES } from '../../lib/nomesPtAchados'
+import { margemDaBarraDoTopo } from '../../lib/barraDoTopo'
 
 // `chave` referencia o namespace Pesquisa.opcoes das mensagens de traducao
 // (messages/pt.json e messages/en.json) - o rotulo (label) visivel vem de
@@ -430,7 +431,7 @@ function PesquisaConteudo() {
     }
     // sem calculo a cada pixel de rolagem: o navegador avisa so quando o
     // cabecalho entra ou sai da tela
-    const observador = new IntersectionObserver(([entrada]) => setBarraRolada(!entrada.isIntersecting))
+    const observador = new IntersectionObserver(([entrada]) => setBarraRolada(!entrada.isIntersecting), { rootMargin: margemDaBarraDoTopo() })
     observador.observe(topo)
     return () => observador.disconnect()
   }, [filtrosRecolhidos])
@@ -1281,7 +1282,7 @@ function PesquisaConteudo() {
                   data-barra-grade
                   className={
                     filtrosRecolhidos
-                      ? `sticky top-0 z-40 -mx-6 mb-2 px-6 py-2 transition-[background-color,box-shadow,border-color] duration-200 ${
+                      ? `barra-presa -mx-6 mb-2 px-6 py-2 transition-[background-color,box-shadow,border-color] duration-200 ${
                           barraRolada
                             ? 'border-b border-base-border/70 bg-base/85 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.6)] backdrop-blur-md'
                             : 'border-b border-transparent bg-base'

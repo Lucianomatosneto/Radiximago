@@ -158,7 +158,7 @@ export default function TriagemPage() {
       <Sidebar />
       <div className="flex flex-1 flex-col">
         <Topbar />
-        <main className="flex-1 space-y-5 overflow-y-auto p-6">
+        <main className="min-w-0 flex-1 space-y-5 overflow-x-clip p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 className="titulo-pagina tela-entra">
@@ -173,7 +173,7 @@ export default function TriagemPage() {
           </div>
 
           {/* barra de acoes presa no topo ao rolar */}
-          <div className="sticky top-0 z-20 flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur">
+          <div data-barra-grade className="barra-presa flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur">
             <label className="flex items-center gap-2 text-sm text-ink-2">
               {t('mostrar')}
               <select

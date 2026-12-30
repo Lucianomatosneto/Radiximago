@@ -23,6 +23,7 @@ import GradeEnvios from '../../components/envios/GradeEnvios'
 import FiltroTipoRadiografia from '../../components/FiltroTipoRadiografia'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import { planoPeloMenos } from '../../lib/sessao'
+import { margemDaBarraDoTopo } from '../../lib/barraDoTopo'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import ListaPranchasRecebidas from '../../components/compartilhar/ListaPranchasRecebidas'
 import CabecalhoTela from '../../components/layout/CabecalhoTela'
@@ -234,7 +235,7 @@ export default function CompartilhadasComigoPage() {
   useEffect(() => {
     const topo = topoFixoRef.current
     if (!topo) return
-    const observador = new IntersectionObserver(([entrada]) => setBarraRolada(!entrada.isIntersecting))
+    const observador = new IntersectionObserver(([entrada]) => setBarraRolada(!entrada.isIntersecting), { rootMargin: margemDaBarraDoTopo() })
     observador.observe(topo)
     return () => observador.disconnect()
   }, [carregando])
@@ -348,7 +349,7 @@ export default function CompartilhadasComigoPage() {
             <>
               <div
                 data-barra-grade
-                className={`sticky top-0 z-40 -mx-3 mb-2 mt-3 px-3 py-2 sm:-mx-6 sm:px-6 transition-[background-color,box-shadow,border-color] duration-200 ${
+                className={`barra-presa -mx-3 mb-2 mt-3 px-3 py-2 sm:-mx-6 sm:px-6 transition-[background-color,box-shadow,border-color] duration-200 ${
                   barraRolada
                     ? 'border-b border-base-border/70 bg-base/85 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.6)] backdrop-blur-md'
                     : 'border-b border-transparent bg-base'
