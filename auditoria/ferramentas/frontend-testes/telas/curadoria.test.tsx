@@ -972,6 +972,8 @@ describe('mudanca feita a mao num rascunho ja guardado', () => {
       'GET /curation/501': { corpo: ficha(501, { ...GUARDADA, anonimizacao_validada: true, qualidade_tecnica: 'boa' }) },
       'POST /curation/501/approve': { corpo: {} },
     }))
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (i?.method === 'PATCH') await esperar(100); return direto(u, i) }))
     giroPendente(true)
     const aprovar = () => {
       const comum = within(ficha_()).queryByRole('button', { name: /aprovar/i })
@@ -981,6 +983,7 @@ describe('mudanca feita a mao num rascunho ja guardado', () => {
     }
     aprovar(); aprovar()
     await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy(), { timeout: 3000 })
+    await esperar(1000)
     expect(servidor.alteracoes().filter((p) => p.caminho === '/curation/501/approve')).toHaveLength(1)
   })
 
