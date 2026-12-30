@@ -133,7 +133,7 @@ def no_acervo(corte):
     return and_(corte.ativo.is_(True), corte.destino == DestinoImagem.FILA.value)
 
 
-def filtro_exame_unico(escopo, separar_por_dono: bool = False):
+def filtro_exame_unico(escopo, separar_por_dono: bool = False, rascunho_conta: bool = False):
     """
     Condicao SQL para o exame em volume (tomografia) aparecer UMA vez na
     lista. Fica o corte que ja tem a ficha ou, sem ficha, o primeiro que
@@ -145,13 +145,15 @@ def filtro_exame_unico(escopo, separar_por_dono: bool = False):
     da pessoa, os da fila...). RDX-184: sem isso, um corte de outra pessoa,
     fora da lista, escondia o exame inteiro de quem devia ve-lo.
     `separar_por_dono`: um item para cada pessoa que enviou cortes do exame.
+    `rascunho_conta`: na lista do proprio professor, o corte do rascunho dele e o que representa o exame.
     """
     from app.modules.curations import Curation
 
     corte = aliased(OrthancReference)
     grupo = [corte.series_instance_uid] + ([corte.enviado_por_id] if separar_por_dono else [])
-    tem_ficha = and_(Curation.id.isnot(None),
-                     or_(Curation.sugerida_por_id.is_(None), Curation.sugestao_enviada_em.isnot(None)))
+    tem_ficha = Curation.id.isnot(None)
+    if not rascunho_conta:
+        tem_ficha = and_(tem_ficha, or_(Curation.sugerida_por_id.is_(None), Curation.sugestao_enviada_em.isnot(None)))
     # uma leitura so dos cortes da lista; um EXISTS por corte ficou 13 vezes mais lento
     representantes = (
         select(corte.id)

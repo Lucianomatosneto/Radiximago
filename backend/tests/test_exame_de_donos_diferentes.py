@@ -222,3 +222,57 @@ def test_dados_do_envio_somem_em_todo_corte_que_mudou_e_so_neles(client, pessoa,
     registros = [dp.registro_da_imagem(db, ref.id) for ref in refs]
     assert [reg.identificacao_cifrada is None for reg in registros] == [True, True, False]
     assert registros[0].idade_min == 30   # a faixa etaria fica
+
+
+# --- RDX-189: a lista de marcacao do professor -------------------------------------
+
+def _lista(client, prof, refs):
+    r = client.get("/curation/professor/fila", headers=prof.cab)
+    assert r.status_code == 200, r.text
+    ids = {x.id for x in refs}
+    return [(i["orthanc_reference_id"], i["curation_id"], i.get("cortes")) for i in r.json()["itens"] if i["orthanc_reference_id"] in ids]
+
+
+def _marcar(client, prof, ref):
+    r = client.post(f"/curation/{ref.id}", headers=prof.cab, json={"tipo_radiografia": "tomografia"})
+    assert r.status_code == 200, r.text
+    return r.json()["curation_id"]
+
+
+@pytest.mark.parametrize("qual", [0, 2])
+def test_tomografia_e_um_item_so_na_lista_do_professor_e_sai_depois_de_enviada(client, pessoa, serie, qual):
+    prof = pessoa(UserRole.professor)
+    refs = serie(*[(prof, "fila", {})] * 4)
+    assert _lista(client, prof, refs) == [(refs[0].id, None, 4)]
+    ficha = _marcar(client, prof, refs[qual])
+    assert _lista(client, prof, refs) == [(refs[qual].id, ficha, 4)]  # o corte marcado, e so ele
+    assert client.post(f"/curation/{ficha}/guardar-para-mim", headers=prof.cab).status_code == 200
+    assert _lista(client, prof, refs) == [(refs[qual].id, ficha, 4)]
+    assert client.post(f"/curation/{ficha}/enviar-sugestao", headers=prof.cab).status_code == 200
+    assert _lista(client, prof, refs) == []
+
+
+def test_cortes_de_outro_professor_nao_escondem_os_meus(client, pessoa, serie):
+    a, b = pessoa(UserRole.professor), pessoa(UserRole.professor)
+    refs = serie((a, "fila", {}), (b, "fila", {}), (a, "fila", {}), (b, "fila", {}))
+    assert [i[0] for i in _lista(client, a, refs)] == [refs[0].id]
+    assert [i[0] for i in _lista(client, b, refs)] == [refs[1].id]
+    assert client.post(f"/curation/{_marcar(client, a, refs[0])}/enviar-sugestao", headers=a.cab).status_code == 200
+    assert _lista(client, a, refs) == []
+    assert [i[0] for i in _lista(client, b, refs)] == [refs[1].id]
+
+
+def test_corte_retirado_ou_em_analise_nao_representa_o_exame(client, pessoa, serie):
+    prof = pessoa(UserRole.professor)
+    refs = serie((prof, "fila", {"ativo": False}), (prof, "analise", {}), (prof, "fila", {}), (prof, "pessoal", {}))
+    assert [i[0] for i in _lista(client, prof, refs)] == [refs[2].id]
+
+
+def test_dois_rascunhos_no_mesmo_exame_continuam_na_lista(client, pessoa, serie, db):
+    """de antes da RDX-073: esconder um deles seria sumir com o trabalho"""
+    prof = pessoa(UserRole.professor)
+    refs = serie(*[(prof, "fila", {})] * 3)
+    for ref in refs[1:]:
+        db.add(Curation(orthanc_reference_id=ref.id, marcacoes=[], sugerida_por_id=prof.id, status="em_analise", tipo_radiografia="tomografia"))
+    db.commit()
+    assert [i[0] for i in _lista(client, prof, refs)] == [refs[1].id, refs[2].id]
