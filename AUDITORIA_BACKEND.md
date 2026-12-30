@@ -1,5 +1,7 @@
 # Auditoria Completa — Radix Imago (Backend + Frontend)
 
+> **Documento histórico, de julho de 2026.** Rotas, perfis e telas mudaram muito desde então. Para o sistema de hoje, use a tabela do [`README.md`](README.md) e o código.
+
 > Documento gerado por leitura direta do código-fonte em `backend/app/` (core + modules), `backend/alembic/versions/`, scripts de raiz do backend e `frontend/src/`. Nenhum arquivo foi alterado durante esta auditoria.
 >
 > Convenção: tudo que está listado foi **encontrado no código**. Quando algo parecia incompleto, ausente ou ambíguo, isso é dito explicitamente em vez de presumido. As seções "Sugestões de frontend" são exatamente isso — sugestões baseadas no que o backend permite hoje, não requisitos novos.

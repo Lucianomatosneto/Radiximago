@@ -1,13 +1,13 @@
 # Central de Auditoria do Radix Imago
 
 Pasta da auditoria técnica contínua. É **independente** da aplicação: nada aqui é carregado pelo sistema.
-Inventário e validação de cada ferramenta: [`INVENTARIO.md`](INVENTARIO.md).
+Como cada ferramenta foi instalada e validada, em novembro de 2026: [`INVENTARIO.md`](INVENTARIO.md) (histórico).
 
 ## O que há aqui
 
 | Caminho | Para que serve |
 |---|---|
-| `../.github/workflows/` | 9 workflows separados (tabela abaixo) |
+| `../.github/workflows/` | Um arquivo por verificação (tabela abaixo) |
 | `../.github/actions/subir-radix-isolado/` | Peça reutilizável: sobe API + site isolados, com banco descartável |
 | `../.github/dependabot.yml` | Aviso semanal de bibliotecas desatualizadas ou com falha |
 | `config/` | Regras do Ruff, Mypy e SonarCloud |
@@ -24,13 +24,21 @@ Inventário e validação de cada ferramenta: [`INVENTARIO.md`](INVENTARIO.md).
 |---|---|---|---|
 | `testes-backend.yml` | Suíte do projeto (pytest) + auditoria da API | PR, manual | **Sim** |
 | `testes-frontend.yml` | Testes do projeto, Vitest, build de produção | PR, manual | **Sim** |
-| `testes-e2e.yml` | Playwright (navegador real, telas públicas) | PR, manual | **Sim** |
+| `testes-e2e.yml` | Playwright (navegador real) | PR, manual | **Sim** |
+| `testes-visualizador.yml` | Bancada do visualizador, com o motor de imagem de verdade | PR, manual | **Sim** |
 | `qualidade.yml` | Ruff, Mypy, ESLint, TypeScript | PR, manual | Só o TypeScript |
 | `seguranca.yml` | Gitleaks, pip-audit, npm audit, Semgrep | PR, manual | **Sim**, nas falhas graves (`scripts/barrar_falhas_graves.py`; exceções com motivo e prazo em `config/excecoes_seguranca.json`) |
 | `desempenho.yml` | k6 (carga gradual) e Lighthouse | manual | Não |
 | `zap-passivo.yml` | OWASP ZAP, só observação | **só manual** | Não |
-| `sonarcloud.yml` | SonarCloud (opcional) | manual, semanal | Não |
+| `sonarcloud.yml` | SonarCloud | semanal, manual | Não |
+| `imagens-docker.yml` | Falhas conhecidas nas imagens do Docker | semanal, manual, PR que mexe nela | Só se uma imagem deixar de ser verificada |
+| `homologacao.yml` | Duas instalações juntas, para provar que a homologação não toca na produção | PR que mexe na montagem, manual | Não é uma das 7 |
+| `voz.yml` | Serviço de transcrição montado de verdade | PR que mexe na voz, manual | Não é uma das 7 |
+| `vigia.yml` | Abre o site de fora e avisa por e-mail quando cai | a cada 15 minutos, manual | Não |
+| `medir-busca.yml` | Tempo da busca com fichas inventadas | **só manual** | Não |
 | `auditoria-semanal.yml` | Roda tudo, consolida e publica o resumo | segunda 06h, manual | — |
+
+As 7 verificações que o GitHub exige antes de integrar são as de `testes-backend`, `testes-frontend`, `testes-e2e`, `testes-visualizador`, `seguranca` e as duas de `qualidade` (a de Python só informa).
 
 Os workflows usam banco descartável e senhas inventadas na hora. **Nunca** dados clínicos reais nem credenciais reais.
 Testes de carga e ZAP rodam só contra um Radix criado dentro do GitHub, nunca contra produção.
@@ -51,7 +59,7 @@ Neste chat, escreva o pedido com o escopo. Exemplos:
 - "Reteste os itens A-01 e M-02 do último relatório."
 - "Compare a semana atual com a anterior."
 
-O Claude então: identifica o escopo → confere o estado do repositório → vê o que mudou desde a última auditoria → roda os testes autorizados em ambiente isolado → classifica (CRÍTICO / ALTO / MÉDIO / BAIXO, separando **confirmado**, **suspeita** e **não verificável**) → apresenta evidências e recomendações → **aguarda sua autorização antes de qualquer alteração**.
+O Claude então: identifica o escopo → confere o estado do repositório → vê o que mudou desde a última auditoria → roda os testes autorizados em ambiente isolado → classifica (CRÍTICO / ALTO / MÉDIO / BAIXO, separando **confirmado**, **suspeita** e **não verificável**) → apresenta evidências e recomendações → o que precisar de correção **vira tarefa na fila**.
 
 Para o Claude enxergar o trabalho mais recente, faça `git push` antes. O GitHub é a fonte da verdade.
 Para auditar o Docker/Orthanc/OHIF em execução, deixe o Docker Desktop ligado e a pasta do projeto conectada ao app.
@@ -59,11 +67,11 @@ Para auditar o Docker/Orthanc/OHIF em execução, deixe o Docker Desktop ligado 
 ## Regras
 
 1. A auditoria não altera código da aplicação, banco de dados nem regras de negócio.
-2. Correções vão em branches isoladas, com revisão humana. Nada é publicado automaticamente.
+2. Correções seguem o fluxo de [`desenvolvimento/README.md`](../desenvolvimento/README.md): ramo isolado, revisão de um agente que não escreveu o código e as 7 verificações. Quem publica é o Luciano.
 3. Uma falha só é considerada resolvida depois de um novo teste (reteste) que a confirme.
 4. Nenhum teste invasivo ou de carga contra produção sem autorização expressa.
 
-## Ativar o SonarCloud (opcional, gratuito para repositório público)
+## Religar o SonarCloud, se o acesso vencer (gratuito para repositório público)
 
 1. Acesse https://sonarcloud.io e entre com a sua conta do GitHub.
 2. Importe o repositório `Radiximago` e anote o **nome da organização** e a **chave do projeto**.
