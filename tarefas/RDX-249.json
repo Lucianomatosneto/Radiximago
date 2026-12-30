@@ -1,0 +1,27 @@
+{
+  "id": "RDX-249",
+  "titulo": "Dente rapido em exame real: coroa aberta e superficie irregular no dente 15",
+  "descricao": "Teste do Luciano de 30/12/2026 (relatorio no Projeto: claude/auditoria/RELATORIO_teste_dente15_2026-12-30.md). Pre-molar de cima, 6 pontos e linha escudo: esmalte das cuspides sem tinta (2 pontos Dentro levaram de 17.782 a 20.550), coroa aberta embaixo, reentrancias na raiz e na coroa, nervuras no 3D. Ja descartado: a falta de calibracao (0,25 mm ou 1 mm por ponto dao o mesmo resultado em 6 casos artificiais). O exame artificial da 91 a 99% de coincidencia, e o real sai ruim: os testes sao faceis demais. Ver tambem RDX-176 (superficie, PR 756) e RDX-240.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "o defeito e reproduzido num teste que falha antes da correcao; a coroa sai fechada so com os 6 pontos; o Luciano confere no mesmo dente 15"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T03:45:09+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
