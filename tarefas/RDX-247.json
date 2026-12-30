@@ -5,14 +5,14 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "as duas rotas respondem 404 com o motivo; nenhum arquivo orfao; testes que falham sem a correcao"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Conversa viva 2026-12-29",
+  "reservada_em": "2026-12-30T01:33:05+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-30T01:32:51+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "planejada: Feita no mesmo PR 811 da RDX-246"
+    },
+    {
+      "quando": "2026-12-30T01:33:05+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
