@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
 
 from app.core.database import get_db
+from app.core.ficha_ausente import falta_a_ficha
 from app.core.limites import MAX_ACHADOS, MAX_MARCACOES, TEXTO_LONGO_MAX
 from app.modules.auth import exigir_perfis, PERFIS_CURADORIA, PERFIS_CURADORIA_ESCRITA
 from app.modules.users import User, UserRole
@@ -203,6 +204,8 @@ def solicitar_segunda_opiniao(
         # solicitacao concorrente ja criou uma review aberta para esta
         # ficha entre a checagem acima e este flush.
         db.rollback()
+        if falta_a_ficha(causa):
+            raise  # a ficha foi solta no meio: a resposta e outra (core/ficha_ausente.py)
         raise HTTPException(
             status_code=409,
             detail="Ja existe uma solicitacao de segunda opiniao em aberto para esta ficha.",

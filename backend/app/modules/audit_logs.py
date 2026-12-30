@@ -92,11 +92,9 @@ def _segurar_auditoria(sessao, _contexto, _objetos):
         sessao.info.setdefault(_A_ESPERA, []).append(registro)
 
 
-@event.listens_for(Session, "before_commit")
-def _gravar_auditoria_por_ultimo(sessao):
-    if sessao.in_nested_transaction():
-        return
-    sessao.flush()  # tudo o que nao e auditoria
+def gravar_auditoria_a_espera(sessao) -> None:
+    """Tudo o que nao e auditoria e, por ultimo, os registros a espera."""
+    sessao.flush()
     registros = sessao.info.pop(_A_ESPERA, None)
     if not registros:
         return
@@ -106,6 +104,13 @@ def _gravar_auditoria_por_ultimo(sessao):
         sessao.flush()  # se falhar, a gravacao inteira falha: nada fica sem auditoria
     finally:
         del sessao.info[_GRAVANDO]
+
+
+@event.listens_for(Session, "before_commit")
+def _gravar_auditoria_por_ultimo(sessao):
+    # com um savepoint aberto nao ha ninguem a espera: core/database.py grava todos antes de abri-lo
+    if not sessao.in_nested_transaction():
+        gravar_auditoria_a_espera(sessao)
 
 
 @event.listens_for(Session, "after_transaction_end")

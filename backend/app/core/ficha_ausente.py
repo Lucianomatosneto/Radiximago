@@ -5,7 +5,8 @@ Quem abre uma imagem na Curadoria e sai sem salvar solta a ficha, e o servidor a
 (POST /curation/{id}/soltar). Um traco, um achado ou um anexo que estava a caminho passa
 pela conferencia "a ficha existe" e so descobre que ela sumiu ao gravar: o banco recusa a
 ligacao, e a pessoa via um erro 500, que a tela ficava repetindo. Aqui a recusa do banco
-vira um 404 com o motivo, em qualquer rota que grave numa ficha.
+vira um 404 com o motivo, tanto ao ligar algo novo a ficha quanto ao alterar a propria ficha
+(Salvar, pedir segunda opiniao - RDX-247). As rotas que ja tratam o erro do banco nao passam por aqui.
 
 O texto so aparece para quem ja passou pela conferencia de permissao. Quem nao pode ver a
 ficha continua recebendo "Ficha não encontrada.", igual a de uma ficha que nunca existiu.
@@ -14,6 +15,7 @@ ficha continua recebendo "Ficha não encontrada.", igual a de uma ficha que nunc
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.core.database import Base
 
@@ -34,7 +36,12 @@ def falta_a_ficha(erro: IntegrityError) -> bool:
     )
 
 
+def sumiu_a_ficha(erro: StaleDataError) -> bool:
+    """O UPDATE da propria ficha nao achou a linha? (o SQLAlchemy so diz a tabela no texto do erro)"""
+    return str(erro).startswith("UPDATE statement on table 'curations' ") and str(erro).endswith("0 were matched.")
+
+
 def responder_ficha_ausente(_pedido: Request, erro: Exception) -> JSONResponse:
-    if isinstance(erro, IntegrityError) and falta_a_ficha(erro):
+    if (isinstance(erro, IntegrityError) and falta_a_ficha(erro)) or (isinstance(erro, StaleDataError) and sumiu_a_ficha(erro)):
         return JSONResponse(status_code=404, content={"detail": FICHA_AUSENTE})
     raise erro

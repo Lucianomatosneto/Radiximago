@@ -46,9 +46,9 @@ def ordem():
     event.remove(engine, "commit", fim)
 
 
-def test_girar_e_triar_ao_mesmo_tempo_terminam_os_dois(client, db, criar_usuario, criar_referencia, orthanc, monkeypatch):  # noqa: F811
-    ref = criar_referencia()
-    orthanc.guardar(ref.orthanc_id, _dicom(_radiografia(40, 60)))
+def _enquanto_gira(client, db, criar_usuario, orthanc, monkeypatch, ref_id, outra):  # noqa: F811
+    """pede o giro, para no ponto em que ele ja prendeu a imagem, e pede `outra`; devolve as duas respostas"""
+    orthanc.guardar(db.get(OrthancReference, ref_id).orthanc_id, _dicom(_radiografia(40, 60)))
     h = _token(client, criar_usuario)
     enviar = substituir_instancia.orthanc_client.enviar_instancia
     respostas: dict[str, object] = {}
@@ -61,32 +61,40 @@ def test_girar_e_triar_ao_mesmo_tempo_terminam_os_dois(client, db, criar_usuario
 
     monkeypatch.setattr(substituir_instancia.orthanc_client, "enviar_instancia", enviar_devagar)
 
-    def pedir(nome, url, corpo):
+    def pedir(nome, fazer):
         try:
-            respostas[nome] = client.post(url, json=corpo, headers=h).status_code
+            respostas[nome] = fazer(client, h).status_code
         except Exception as erro:  # o cliente de teste repassa o erro 500 como excecao
             respostas[nome] = f"{type(erro).__name__}: {str(erro)[:150]}"
 
-    giro = threading.Thread(target=pedir, args=("giro", f"/curation/imagem/{ref.id}/girar", {"graus": 90}))
+    giro = threading.Thread(target=pedir, args=("giro", lambda c, h: c.post(f"/curation/imagem/{ref_id}/girar", json={"graus": 90}, headers=h)))
+    segunda = threading.Thread(target=pedir, args=("outra", outra))
     giro.start()
     assert girando.wait(20)
-    triagem = threading.Thread(target=pedir, args=("triagem", "/curation/triagem", {"orthanc_reference_ids": [ref.id], "tipo": "periapical"}))
-    triagem.start()
-    with engine.connect() as conexao:  # a triagem precisa estar mesmo esperando a imagem
-        for _ in range(100):
-            if conexao.execute(text("select count(*) from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()")).scalar():
-                break
-            conexao.rollback()
-            triagem.join(0.1)
-        else:
-            continuar.set()
-            pytest.fail("a triagem nao chegou a esperar o giro")
-    continuar.set()
-    giro.join(30)
-    triagem.join(30)
-    assert respostas == {"giro": 200, "triagem": 200}
+    segunda.start()
+    try:
+        with engine.connect() as conexao:  # a segunda precisa estar mesmo esperando a imagem
+            for _ in range(100):
+                if conexao.execute(text("select count(*) from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()")).scalar():
+                    break
+                conexao.rollback()
+                segunda.join(0.1)
+            else:
+                pytest.fail("o segundo pedido nao chegou a esperar o giro")
+    finally:
+        continuar.set()
+        giro.join(30)
+        segunda.join(30)
+    return respostas
+
+
+def test_girar_e_triar_ao_mesmo_tempo_terminam_os_dois(client, db, criar_usuario, criar_referencia, orthanc, monkeypatch):  # noqa: F811
+    ref_id = criar_referencia().id
+    respostas = _enquanto_gira(client, db, criar_usuario, orthanc, monkeypatch, ref_id,
+                               lambda c, h: c.post("/curation/triagem", json={"orthanc_reference_ids": [ref_id], "tipo": "periapical"}, headers=h))
+    assert respostas == {"giro": 200, "outra": 200}
     db.expire_all()
-    ref = db.get(OrthancReference, ref.id)
+    ref = db.get(OrthancReference, ref_id)
     assert (ref.giro_graus, ref.tipo_preliminar) == (90, "periapical")
 
 
@@ -148,3 +156,42 @@ def test_se_a_auditoria_falha_a_acao_tambem_falha(db, criar_referencia):
         outra.add(AuditLog(acao="depois_da_falha", detalhes="rdx-185 falha"))
         outra.commit()
         assert "depois_da_falha" in _acoes(outra, "rdx-185 falha")
+
+
+SAVEPOINTS = {
+    # nome: (o que fazer com a transacao de fora, o 1o savepoint e o 2o, aberto dentro dele; o que fica)
+    "de fora confirmada com os dois abertos": (["fora.commit"], ["fora", "um", "dois"]),
+    "um por um, de dentro para fora": (["dois.commit", "um.commit", "fora.commit"], ["fora", "um", "dois"]),
+    "o de dentro vale e o do meio cai": (["dois.commit", "um.rollback", "fora.commit"], ["fora"]),
+    "o de dentro cai e o do meio vale": (["dois.rollback", "um.commit", "fora.commit"], ["fora", "um"]),
+    "os dois caem": (["dois.rollback", "um.rollback", "fora.commit"], ["fora"]),
+    "tudo confirmado dentro e desfeito fora": (["dois.commit", "um.commit", "fora.rollback"], []),
+}
+
+
+@pytest.mark.parametrize("nome", SAVEPOINTS)
+def test_savepoint_nao_perde_inventa_nem_embaralha_registro(nome):
+    passos, ficam = SAVEPOINTS[nome]
+    marca = f"rdx-246 {uuid.uuid4()}"
+    with SessionLocal() as db:
+        abertas = {"fora": db.begin()}
+        db.add(AuditLog(acao="fora", detalhes=marca))
+        for savepoint in ("um", "dois"):
+            abertas[savepoint] = db.begin_nested()
+            db.add(AuditLog(acao=savepoint, detalhes=marca))
+        for passo in passos:
+            qual, fazer = passo.split(".")
+            getattr(abertas[qual], fazer)()
+        db.add(AuditLog(acao="depois", detalhes=marca))
+        db.commit()
+        assert _acoes(db, marca) == [*ficam, "depois"]
+
+
+def test_girar_e_salvar_a_origem_ao_mesmo_tempo_terminam_os_dois(client, db, criar_usuario, criar_ficha, orthanc, monkeypatch):  # noqa: F811
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value)
+    respostas = _enquanto_gira(client, db, criar_usuario, orthanc, monkeypatch, ficha.orthanc_reference_id,
+                               lambda c, h: c.patch(f"/curation/{ficha.id}", json={"origem": "aparelho"}, headers=h))
+    assert respostas == {"giro": 200, "outra": 200}
+    db.expire_all()
+    ref = db.get(OrthancReference, ficha.orthanc_reference_id)
+    assert (ref.giro_graus, ref.origem) == (90, "aparelho")

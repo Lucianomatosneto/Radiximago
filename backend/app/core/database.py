@@ -1,10 +1,23 @@
 from sqlalchemy import create_engine
-from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.orm import Session, declarative_base, sessionmaker
 from app.core.config import settings
 
 engine = create_engine(settings.DATABASE_URL)
 
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+class SessaoDoRadix(Session):
+    def begin(self, nested: bool = False):
+        """Antes de abrir um savepoint, grava os registros de auditoria que esperam o commit
+        (app/modules/audit_logs.py). Eles sao da transacao de fora: gravados dentro do savepoint,
+        sumiriam com ele, sem erro (RDX-246). `begin_nested()` tambem passa por aqui."""
+        if nested:
+            from app.modules.audit_logs import gravar_auditoria_a_espera  # audit_logs importa este modulo
+
+            gravar_auditoria_a_espera(self)
+        return super().begin(nested=nested)
+
+
+SessionLocal = sessionmaker(class_=SessaoDoRadix, autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()
 
