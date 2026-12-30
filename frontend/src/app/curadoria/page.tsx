@@ -121,9 +121,10 @@ function construirPayloadEdicao(form: FormularioFicha): Record<string, unknown> 
     informacoes_adicionais: form.informacoes_adicionais ?? '',
     anonimizacao_validada: form.anonimizacao_validada,
   }
-  if (form.idade_min !== '') payload.idade_min = Number(form.idade_min)
-  if (form.idade_max !== '') payload.idade_max = Number(form.idade_max)
-  if (form.genero !== '') payload.genero = form.genero
+  // vazio vai como null: sem isso, o servidor guardava o valor de antes (RDX-269)
+  payload.idade_min = form.idade_min !== '' ? Number(form.idade_min) : null
+  payload.idade_max = form.idade_max !== '' ? Number(form.idade_max) : null
+  payload.genero = form.genero || null
   // secao unica "Achados": as marcacoes ligadas a um achado recebem o
   // rotulo dele; o backend deriva alteracoes_observadas e dentes
   const marcacoes = marcacoesSincronizadas(form.marcacoes, form.achados)
@@ -134,15 +135,21 @@ function construirPayloadEdicao(form: FormularioFicha): Record<string, unknown> 
   payload.sem_alteracoes = form.sem_alteracoes && form.achados.length === 0
   payload.erros_tecnicos = form.erros_tecnicos
   payload.termos = form.termos
-  if (form.qualidade_tecnica !== '') payload.qualidade_tecnica = form.qualidade_tecnica
+  payload.qualidade_tecnica = form.qualidade_tecnica || null
   if (form.origem) payload.origem = form.origem
   // 23/11/2026: denticao, odontograma de situacao e estruturas (as
   // estruturas so valem na panoramica: nos outros tipos vao vazias)
-  if (form.denticao) payload.denticao = form.denticao
+  payload.denticao = form.denticao || null
   payload.situacao_dentes = form.situacao_dentes
   payload.estruturas_extradentais = TIPOS_COM_ODONTOGRAMA.includes(form.tipo_radiografia) ? form.estruturas_extradentais : []
   return payload
 }
+
+/** o que da ficha vai para o servidor, para saber se ha mudanca ainda nao guardada */
+const retrato = (form: FormularioFicha) => JSON.stringify(construirPayloadEdicao(form))
+/** espera a pessoa parar de mexer antes de guardar sozinho; sem resposta do servidor, tenta de novo mais tarde */
+const ESPERA_GUARDAR_MS = 2000
+const ESPERA_REPETIR_MS = 15000
 
 export default function CuradoriaPage() {
   const router = useRouter()
@@ -204,6 +211,16 @@ export default function CuradoriaPage() {
   const fichaSalvaRef = useRef(false)
   useEffect(() => { fichaAtivaRef.current = fichaAtiva }, [fichaAtiva])
   useEffect(() => { fichaSalvaRef.current = fichaSalva }, [fichaSalva])
+  // RDX-269 (teste do Luciano na v219): o ditado guarda o rascunho na hora, mas a correcao feita a mao depois dele so
+  // valia com o Salvar, e o erro voltava ao reabrir. Agora, com rascunho ja guardado, a mudanca a mao tambem e guardada
+  // sozinha. A ficha nunca salva continua como antes: so o Salvar (ou a voz) a reserva.
+  const formRef = useRef<FormularioFicha>(FORM_VAZIO)
+  const guardadoRef = useRef<string | null>(null)
+  const recusadoRef = useRef<{ retrato: string; definitivo: boolean } | null>(null)
+  const saidaAvisadaRef = useRef<string | null>(null)
+  const filaDeGravacaoRef = useRef<Promise<unknown>>(Promise.resolve())
+  const editavelRef = useRef(true) // em segunda opiniao, o servidor recusa edicao
+  const faltaGuardar = () => !!fichaAtivaRef.current && fichaSalvaRef.current && editavelRef.current && guardadoRef.current !== retrato(formRef.current)
   // item 5: soltar a ficha nao salva quando o curador fecha a aba/recarrega
   // (pagehide -> sendBeacon; nao no beforeunload, porque o aviso de pintura
   // pendente deixa a pessoa desistir de sair - RDX-059) ou sai da tela de curadoria (desmontagem ->
@@ -215,10 +232,25 @@ export default function CuradoriaPage() {
       if (atual && !fichaSalvaRef.current) {
         navigator.sendBeacon?.(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}/soltar`)
       }
+      guardarAoSair()
     }
+    // a mudanca dos ultimos segundos ainda vai para o servidor, mesmo com a pagina fechando
+    const guardarAoSair = () => {
+      const atual = fichaAtivaRef.current
+      if (!atual || !faltaGuardar()) return
+      const corpo = retrato(formRef.current)
+      guardadoRef.current = corpo
+      fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, credentials: 'include', keepalive: true, body: corpo,
+      }).catch(() => { guardadoRef.current = null })
+    }
+    const aoTentarSair = (e: BeforeUnloadEvent) => { if (faltaGuardar()) e.preventDefault() }
+    window.addEventListener('beforeunload', aoTentarSair)
     window.addEventListener('pagehide', aoFechar)
     return () => {
+      window.removeEventListener('beforeunload', aoTentarSair)
       window.removeEventListener('pagehide', aoFechar)
+      guardarAoSair()
       const atual = fichaAtivaRef.current
       if (atual && !fichaSalvaRef.current) {
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}/soltar`, {
@@ -334,6 +366,7 @@ export default function CuradoriaPage() {
   }, [])
 
   const [form, setForm] = useState<FormularioFicha>(FORM_VAZIO)
+  useEffect(() => { formRef.current = form }, [form])
   // P7 (13/12/2026): modo da curadoria — 'completa' ou 'metadados' (só
   // anonimização + metadados, sem patologia curada).
   const [modo, setModo] = useState<'completa' | 'metadados'>('completa')
@@ -341,6 +374,7 @@ export default function CuradoriaPage() {
   const modoSemMarcacao = modo === 'metadados'
 
   const [salvandoRascunho, setSalvandoRascunho] = useState(false)
+  const [guardandoSozinha, setGuardandoSozinha] = useState(false)
   const [rascunhoSalvo, setRascunhoSalvo] = useState(false)
   // 15/12/2026 (Etapa 3 lote 3): quando foi o ultimo salvamento, para o
   // indicador "Salvo ha N s" ao lado das acoes da ficha
@@ -665,7 +699,12 @@ export default function CuradoriaPage() {
   // giram com a mesma conta do servidor; o OHIF ja mostra a imagem girada.
   function aoGirarImagem(graus: Giro, mostradoNaTela: boolean) {
     if (!fichaAtiva) return
-    setForm((atual) => ({ ...atual, marcacoes: girarMarcacoes(atual.marcacoes, graus) }))
+    // o servidor ja girou o que estava guardado: girar aqui nao e mudanca a guardar
+    const estavaGuardado = !faltaGuardar()
+    const girado = { ...formRef.current, marcacoes: girarMarcacoes(formRef.current.marcacoes, graus) }
+    formRef.current = girado
+    if (estavaGuardado) guardadoRef.current = retrato(girado)
+    setForm(girado)
     setMarcadorPronto(false)
     setVersaoMarcador((v) => v + 1)
     if (!mostradoNaTela) {
@@ -889,7 +928,7 @@ export default function CuradoriaPage() {
     if (ficha.status === 'segunda_opiniao') {
       void carregarReviewSegundaOpiniao(curationId)
     }
-    setForm({
+    const carregado: FormularioFicha = {
       tipo_radiografia: ficha.tipo_radiografia ?? 'periapical',
       dentes: ficha.dentes ?? [],
       idade_min: ficha.idade_min !== null && ficha.idade_min !== undefined ? String(ficha.idade_min) : '',
@@ -919,7 +958,13 @@ export default function CuradoriaPage() {
       denticao: ficha.denticao ?? '',
       situacao_dentes: ficha.situacao_dentes && typeof ficha.situacao_dentes === 'object' ? ficha.situacao_dentes : {},
       estruturas_extradentais: Array.isArray(ficha.estruturas_extradentais) ? ficha.estruturas_extradentais : [],
-    })
+    }
+    editavelRef.current = ['pendente', 'em_analise'].includes(ficha.status ?? 'em_analise')
+    formRef.current = carregado
+    guardadoRef.current = retrato(carregado)
+    recusadoRef.current = null
+    saidaAvisadaRef.current = null
+    setForm(carregado)
     setModo(ficha.modo_curadoria === 'metadados' ? 'metadados' : 'completa')
   }
 
@@ -943,6 +988,7 @@ export default function CuradoriaPage() {
     if (!autenticado || criandoId !== null) return
     // trocar de imagem sem ter salvo a atual: solta a ficha anterior para ela
     // voltar a fila antes de abrir a proxima
+    if (!(await guardarAntesDeSair())) return
     const anterior = fichaAtivaRef.current
     if (anterior && !fichaSalvaRef.current) {
       await soltarFicha(anterior.curationId)
@@ -1035,7 +1081,7 @@ export default function CuradoriaPage() {
       i = indiceDisponivel(1)
     }
     if (i === null) {
-      finalizarFichaAtiva()
+      if (await guardarAntesDeSair()) finalizarFichaAtiva()
       return
     }
     await abrirImagem(ordemInicialRef.current[i], i)
@@ -1082,15 +1128,41 @@ export default function CuradoriaPage() {
     }
   }
 
-  async function salvarRascunho(opcoes?: {
+  /** guarda o que falta antes de trocar de ficha. Se o servidor recusar, fica na ficha e avisa; um segundo pedido sai */
+  async function guardarAntesDeSair(): Promise<boolean> {
+    await filaDeGravacaoRef.current
+    if (!faltaGuardar()) return true
+    const agora = retrato(formRef.current)
+    if (saidaAvisadaRef.current === agora) return true
+    if (await salvarRascunho({ silencioso: true, formulario: formRef.current })) return true
+    saidaAvisadaRef.current = agora
+    setErroFormulario((motivo) => `${motivo} ${t('ficha.sairSemGuardar')}`)
+    return false
+  }
+
+  // uma gravacao de cada vez: a da voz e a sozinha nao podem chegar fora de ordem
+  function salvarRascunho(opcoes?: Parameters<typeof gravarRascunho>[0]): Promise<boolean> {
+    const vez = filaDeGravacaoRef.current.then(() => gravarRascunho(opcoes))
+    filaDeGravacaoRef.current = vez
+    return vez
+  }
+
+  async function gravarRascunho(opcoes?: {
     silencioso?: boolean
     /** salvar este formulario (em vez do estado atual, que pode nao ter atualizado ainda) */
     formulario?: FormularioFicha
     /** a edicao veio da curadoria por voz (vai para a auditoria) */
     origemVoz?: boolean
+    /** guardada sozinha: nao trava os botoes */
+    sozinha?: boolean
   }): Promise<boolean> {
     if (!fichaAtiva || !autenticado) return false
-    setSalvandoRascunho(true)
+    // na sozinha vale o que esta na tela agora; se nao falta nada, ou a ficha mudou enquanto esperava, nao grava
+    if (opcoes?.sozinha && (!faltaGuardar() || fichaAtivaRef.current?.curationId !== fichaAtiva.curationId)) return true
+    const corpo = construirPayloadEdicao(opcoes?.sozinha ? formRef.current : opcoes?.formulario ?? form)
+    const enviado = JSON.stringify(corpo)
+    if (opcoes?.sozinha) setGuardandoSozinha(true)
+    else setSalvandoRascunho(true)
     setErroFormulario('')
     try {
       const resposta = await fetch(
@@ -1100,11 +1172,12 @@ export default function CuradoriaPage() {
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           body: JSON.stringify({
-            ...construirPayloadEdicao(opcoes?.formulario ?? form),
+            ...corpo,
             ...(opcoes?.origemVoz ? { origem_voz: true } : {}),
           }),
         }
       )
+      if (!resposta.ok) recusadoRef.current = { retrato: enviado, definitivo: resposta.status < 500 }
       if (resposta.status === 401) {
         router.push('/login')
         return false
@@ -1113,6 +1186,8 @@ export default function CuradoriaPage() {
         setErroFormulario(await extrairErro(resposta, t('ficha.erroSalvarRascunho')))
         return false
       }
+      recusadoRef.current = null
+      if (fichaAtivaRef.current?.curationId === fichaAtiva.curationId) guardadoRef.current = enviado
       // item 5: salvou (mesmo auto-save silencioso) -> a ficha fica reservada e
       // nao e mais solta ao sair. O servidor fixou o salvo_em no mesmo PATCH.
       setFichaSalva(true)
@@ -1125,12 +1200,27 @@ export default function CuradoriaPage() {
       return true
     } catch {
       // sem resposta legivel: servidor fora do ar ou erro interno (500)
+      recusadoRef.current = { retrato: enviado, definitivo: false }
       setErroFormulario(`${t('ficha.erroSalvarRascunho')} ${t('ficha.erroSemResposta')}`)
       return false
     } finally {
-      setSalvandoRascunho(false)
+      if (opcoes?.sozinha) setGuardandoSozinha(false)
+      else setSalvandoRascunho(false)
     }
   }
+
+  // o ref evita recomecar a espera a cada desenho da tela
+  const guardarSozinhaRef = useRef<() => void>(() => {})
+  useEffect(() => { guardarSozinhaRef.current = () => void salvarRascunho({ silencioso: true, sozinha: true }) })
+  useEffect(() => {
+    if (!fichaAtiva || !fichaSalva || salvandoRascunho || guardandoSozinha || !editavelRef.current) return
+    const agora = retrato(form)
+    if (agora === guardadoRef.current) return
+    const recusado = recusadoRef.current?.retrato === agora ? recusadoRef.current : null
+    if (recusado?.definitivo) return // o servidor nao aceita isto: espera a pessoa corrigir
+    const espera = setTimeout(() => guardarSozinhaRef.current(), recusado ? ESPERA_REPETIR_MS : ESPERA_GUARDAR_MS)
+    return () => clearTimeout(espera)
+  }, [form, fichaAtiva, fichaSalva, salvandoRascunho, guardandoSozinha])
 
   // Salvar/Aprovar/Descartar/Segunda opiniao agora avancam sozinhos pro
   // proximo estudo pendente (irParaProxima ja cai de volta pra tela de
@@ -1212,6 +1302,12 @@ export default function CuradoriaPage() {
     setErroMotivo('')
     const caminho = modalMotivo === 'descartar' ? 'discard' : 'request-review'
     try {
+      // quem da a segunda opiniao precisa ver a ficha como esta na tela
+      if (modalMotivo === 'segunda_opiniao' && fichaSalvaRef.current && !(await guardarAntesDeSair())) {
+        setErroMotivo(t('ficha.erroSalvarRascunho'))
+        return
+      }
+      await filaDeGravacaoRef.current
       const resposta = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/curation/${fichaAtiva.curationId}/${caminho}`,
         {
@@ -1234,6 +1330,7 @@ export default function CuradoriaPage() {
       // item 5: ficha processada (descarte/acao) - nao deve ser "solta" ao
       // avancar para a proxima
       fichaSalvaRef.current = true
+      guardadoRef.current = retrato(formRef.current)
       await irParaProxima()
     } catch {
       setErroMotivo(t('modalMotivo.erroConcluirAcao'))
@@ -1631,7 +1728,9 @@ export default function CuradoriaPage() {
   const indicadoresFicha = (
     <span className="flex items-center gap-2 whitespace-nowrap text-xs text-ink-3" data-teste="indicadores-ficha">
       <span>{t('ficha.progresso', { feitas: concluidasFicha, total: SECOES_FICHA.length })}</span>
-      {salvoTexto && <span className="text-emerald-400">· {salvoTexto}</span>}
+      {fichaAtiva && guardadoRef.current !== null && guardadoRef.current !== retrato(form)
+        ? <span className="text-amber-400">· {t('ficha.naoGuardado')}</span>
+        : salvoTexto && <span className="text-emerald-400">· {salvoTexto}</span>}
     </span>
   )
   const acoesFicha = fichaAtiva ? (

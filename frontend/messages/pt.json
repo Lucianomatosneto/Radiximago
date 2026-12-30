@@ -1064,6 +1064,8 @@
       "progresso": "{feitas} de {total}",
       "salvoHaSegundos": "Salvo há {s} s",
       "salvoHaMinutos": "Salvo há {min} min",
+      "naoGuardado": "Mudança ainda não guardada",
+      "sairSemGuardar": "A última mudança não foi guardada. Para sair assim mesmo, repita o comando.",
       "indice": "Índice da ficha",
       "recolherFicha": "Recolher ficha",
       "expandirFicha": "Expandir ficha"

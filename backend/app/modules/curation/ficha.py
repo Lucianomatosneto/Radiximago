@@ -342,7 +342,7 @@ def editar_curadoria(
     exigir_dentes_validos(dados.dentes)
     situacao_nova = normalizar_situacao(dados.situacao_dentes) if dados.situacao_dentes is not None else ficha.situacao_dentes
     exigir_deciduos_coerentes(
-        dados.denticao.value if dados.denticao is not None else ficha.denticao,
+        (dados.denticao.value if dados.denticao else None) if "denticao" in dados.model_fields_set else ficha.denticao,
         dados.dentes if dados.dentes is not None else ficha.dentes,
         situacao_nova,
     )
@@ -352,8 +352,10 @@ def editar_curadoria(
             dados.tipo_radiografia.value if dados.tipo_radiografia is not None else ficha.tipo_radiografia,
         )
 
-    idade_min_final = dados.idade_min if dados.idade_min is not None else ficha.idade_min
-    idade_max_final = dados.idade_max if dados.idade_max is not None else ficha.idade_max
+    # nestes campos, null enviado de proposito esvazia; campo ausente continua sem mudar nada (RDX-269)
+    enviados = dados.model_fields_set
+    idade_min_final = dados.idade_min if "idade_min" in enviados else ficha.idade_min
+    idade_max_final = dados.idade_max if "idade_max" in enviados else ficha.idade_max
     for rotulo, valor in (("idade_min", idade_min_final), ("idade_max", idade_max_final)):
         if valor is not None and not (0 <= valor <= 120):
             raise HTTPException(status_code=422, detail=f"{rotulo} deve estar entre 0 e 120.")
@@ -378,18 +380,15 @@ def editar_curadoria(
         ficha.tipo_radiografia = dados.tipo_radiografia.value
     if dados.dentes is not None:
         ficha.dentes = dados.dentes
-    if dados.denticao is not None:
-        ficha.denticao = dados.denticao.value
+    if "denticao" in enviados:
+        ficha.denticao = dados.denticao.value if dados.denticao else None
     if dados.situacao_dentes is not None:
         ficha.situacao_dentes = situacao_nova
     if dados.estruturas_extradentais is not None:
         ficha.estruturas_extradentais = list(dict.fromkeys(e.value for e in dados.estruturas_extradentais)) or None
-    if dados.idade_min is not None:
-        ficha.idade_min = dados.idade_min
-    if dados.idade_max is not None:
-        ficha.idade_max = dados.idade_max
-    if dados.genero is not None:
-        ficha.genero = dados.genero.value
+    ficha.idade_min, ficha.idade_max = idade_min_final, idade_max_final
+    if "genero" in enviados:
+        ficha.genero = dados.genero.value if dados.genero else None
     if dados.achado_principal is not None:
         ficha.achado_principal = dados.achado_principal.value
     if dados.marcacoes is not None:
@@ -402,8 +401,8 @@ def editar_curadoria(
         ficha.alteracoes_observadas = [a.value for a in dados.alteracoes_observadas]
     if dados.regioes_imagem is not None:
         ficha.regioes_imagem = _regioes_unicas(dados.regioes_imagem)
-    if dados.qualidade_tecnica is not None:
-        ficha.qualidade_tecnica = dados.qualidade_tecnica.value
+    if "qualidade_tecnica" in enviados:
+        ficha.qualidade_tecnica = dados.qualidade_tecnica.value if dados.qualidade_tecnica else None
     if dados.dificuldade is not None:
         ficha.dificuldade = dados.dificuldade.value
     if dados.descricao_didatica is not None:

@@ -264,7 +264,7 @@ describe('salvar e aprovar', () => {
     const patch = servidor.alteracoes().find((p) => p.metodo === 'PATCH')
     expect(patch?.caminho).toBe('/curation/501')
     expect(patch?.corpo).toMatchObject({ tipo_radiografia: 'periapical', descricao_didatica: 'Texto de teste.', anonimizacao_validada: true, marcacoes: [], achados: [] })
-    expect(patch?.corpo).not.toHaveProperty('genero') // vazio nao vai
+    expect(patch?.corpo).toMatchObject({ genero: null, idade_min: null, qualidade_tecnica: null }) // vazio vai como null: e assim que se apaga (RDX-269)
     expect(servidor.alteracoes().some((p) => p.metodo === 'POST' && p.caminho === '/curation/302')).toBe(true)
   })
 
@@ -285,7 +285,7 @@ describe('salvar e aprovar', () => {
     await waitFor(() => expect(servidor.alteracoes().some((p) => p.metodo === 'PATCH')).toBe(true))
     const patch = servidor.alteracoes().find((p) => p.metodo === 'PATCH')
     expect(patch?.corpo).toMatchObject({ estruturas_extradentais: [], situacao_dentes: {} })
-    expect(patch?.corpo).not.toHaveProperty('denticao') // vazia nao vai
+    expect(patch?.corpo).toMatchObject({ denticao: null })
   })
 
   it('erro de validacao (422) ao salvar: mostra o campo recusado e fica na mesma imagem', async () => {
@@ -805,4 +805,79 @@ it('a ficha não salva é solta ao sair da página, e não quando o aviso aparec
   expect(enviar).not.toHaveBeenCalled()
   window.dispatchEvent(new Event('pagehide'))
   expect(enviar).toHaveBeenCalledWith('http://api.teste/curation/501/soltar')
+})
+
+// RDX-269, teste do Luciano na v219: o ditado guardava o rascunho na hora, mas a correcao feita a mao
+// depois dele sumia sem aviso ao reabrir.
+describe('mudanca feita a mao num rascunho ja guardado', () => {
+  const GUARDADA = { salvo_em: '2026-12-30T13:54:22Z', genero: 'feminino', descricao_didatica: 'Do ditado.' }
+  const rotas = (extra: Record<string, Rota> = {}) => rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, GUARDADA) }, ...extra })
+  const patches = (s: { alteracoes: () => { metodo: string; caminho: string; corpo: unknown }[] }) => s.alteracoes().filter((p) => p.metodo === 'PATCH' && p.caminho === '/curation/501')
+  const tirarSexo = () => fireEvent.change(within(ficha_()).getByRole('combobox', { name: 'Gênero' }), { target: { value: '' } })
+  const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
+
+  it('e guardada sozinha, uma vez so, e a tela avisa enquanto falta', async () => {
+    const servidor = await abrirComFicha(rotas())
+    expect(screen.queryByText(/Mudança ainda não guardada/)).toBeNull()
+    tirarSexo()
+    expect(screen.getByText(/Mudança ainda não guardada/)).toBeTruthy()
+    await waitFor(() => expect(patches(servidor)).toHaveLength(1), { timeout: 4000 })
+    expect(patches(servidor)[0].corpo).toMatchObject({ genero: null, descricao_didatica: 'Do ditado.' })
+    await waitFor(() => expect(screen.queryByText(/Mudança ainda não guardada/)).toBeNull())
+    await esperar(2500)
+    expect(patches(servidor)).toHaveLength(1)
+    expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+  }, 12_000)
+
+  it('trocar de imagem logo depois guarda antes de sair', async () => {
+    const servidor = await abrirComFicha(rotas())
+    tirarSexo()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    const ordem = servidor.alteracoes().map((p) => `${p.metodo} ${p.caminho}`)
+    expect(ordem.indexOf('PATCH /curation/501')).toBeGreaterThan(-1)
+    expect(ordem.indexOf('PATCH /curation/501')).toBeLessThan(ordem.indexOf('POST /curation/302'))
+  })
+
+  it('se a gravacao falha ao trocar de imagem, fica e avisa; repetir sai', async () => {
+    await abrirComFicha(rotas({ 'PATCH /curation/501': 'SEM_CONEXAO' }))
+    tirarSexo()
+    const proxima = () => fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    proxima()
+    expect((await within(ficha_()).findByRole('alert')).textContent).toMatch(/A última mudança não foi guardada/)
+    expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+    proxima()
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+  })
+
+  it('recusada pelo servidor (422): avisa e nao fica repetindo', async () => {
+    const servidor = await abrirComFicha(rotas({ 'PATCH /curation/501': { status: 422, corpo: { detail: 'recusado' } } }))
+    tirarSexo()
+    expect((await within(ficha_()).findByRole('alert', {}, { timeout: 4000 })).textContent).toMatch(/recusado/)
+    await esperar(3000)
+    expect(patches(servidor)).toHaveLength(1)
+    expect(screen.getByText(/Mudança ainda não guardada/)).toBeTruthy()
+  }, 12_000)
+
+  it('fechar a pagina com mudanca pendente: o navegador pergunta, e ela ainda e enviada', async () => {
+    const servidor = await abrirComFicha(rotas())
+    const antes = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(antes)
+    expect(antes.defaultPrevented).toBe(false) // nada pendente
+    tirarSexo()
+    const depois = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(depois)
+    expect(depois.defaultPrevented).toBe(true)
+    window.dispatchEvent(new Event('pagehide'))
+    await waitFor(() => expect(patches(servidor)).toHaveLength(1))
+    expect(patches(servidor)[0].corpo).toMatchObject({ genero: null })
+  })
+
+  it('ficha nunca salva continua sem ser guardada sozinha, mas a tela diz', async () => {
+    const servidor = await abrirComFicha(rotasPadrao())
+    fireEvent.change(within(ficha_()).getByRole('combobox', { name: 'Gênero' }), { target: { value: 'feminino' } })
+    expect(screen.getByText(/Mudança ainda não guardada/)).toBeTruthy()
+    await esperar(2600)
+    expect(patches(servidor)).toHaveLength(0)
+  }, 10_000)
 })
