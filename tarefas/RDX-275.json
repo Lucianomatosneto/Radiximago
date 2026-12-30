@@ -1,0 +1,27 @@
+{
+  "id": "RDX-275",
+  "titulo": "Conferir de novo o aviso do pillow (CVE-2026-137940) e do eslint sem suporte",
+  "descricao": "Em 30/12 o pip-audit ainda acusa o pillow 13.0.0 sem versao corrigida publicada; conferir a cada semana e atualizar quando sair. Junto: o npm avisa que o eslint 9 das ferramentas de auditoria nao tem mais suporte.",
+  "prioridade": "P3",
+  "categoria": "seguranca",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "pillow na versao corrigida quando existir, com os testes de imagem passando; eslint em versao com suporte"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T17:12:56+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
