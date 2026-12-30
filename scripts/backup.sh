@@ -36,6 +36,8 @@ case "$HORA" in
 esac
 case "$FUSO" in
   -[0-9] | -1[0-2] | [0-9] | 1[0-4]) ;;
+  0[0-9]) FUSO="${FUSO#0}" ;;
+  -0[0-9]) FUSO="-${FUSO#-0}" ;;
   *)
     echo "AVISO: BACKUP_FUSO_H=$FUSO nao e um fuso em horas cheias. Usando -3" >&2
     FUSO=-3
@@ -88,14 +90,15 @@ manter_recentes() {
   nova="${5:-}"
   [ -z "$nova" ] || quantidade=$((quantidade - 1))
   # com data futura (relogio que ja foi acertado), a copia vai para o fim da lista: na frente, ela segurava a
-  # vaga das de verdade, e nunca vencia (RDX-276)
+  # vaga das de verdade, e nunca vencia. Menos a mais nova de todas: se quem esta errado e o relogio de
+  # agora, atrasado, ela e a copia boa (RDX-276)
   # shellcheck disable=SC2086
-  arquivos_antigos=$(stat -c '%Y %n' "$diretorio"/$padrao 2>/dev/null \
-    | awk -v limite=$(($(date +%s) + 86400)) '{ t = $1; sub(/^[0-9]+ /, ""); print (t > limite ? 0 : t) " " $0 }' \
-    | sort -rn | sed 's/^[0-9]* //' \
-    | { if [ -n "$fora" ]; then grep -vF -- "$fora"; else cat; fi; } \
-    | { if [ -n "$nova" ]; then grep -vxF -- "$nova"; else cat; fi; } \
-    | tail -n "+$((quantidade + 1))")
+  arquivos_antigos=$(stat -c '%Y %n' "$diretorio"/$padrao 2>/dev/null | sort -rn \
+    | awk -v limite=$(($(date +%s) + 86400)) -v fora="$fora" -v nova="$nova" '
+        { data = $1; sub(/^[0-9]+ /, "") }
+        $0 == nova || (fora != "" && index($0, fora)) { next }
+        { print (ficam++ && data > limite ? 0 : data) " " $0 }' \
+    | sort -rn | sed 's/^[0-9]* //' | tail -n "+$((quantidade + 1))")
   if [ -n "$arquivos_antigos" ]; then
     echo "$arquivos_antigos" | xargs rm -f
   fi
