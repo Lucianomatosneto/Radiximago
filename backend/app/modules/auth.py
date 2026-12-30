@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy import func, text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
 from app.core.database import SessionLocal, get_db
@@ -763,6 +764,16 @@ def confirmar_email(
     de proposito: alguns servicos de e-mail abrem os links sozinhos para
     checar virus, e isso nao pode confirmar nada sem a pessoa.
     """
+    try:
+        return _confirmar_email(dados, db)
+    except IntegrityError:
+        # outra confirmacao do mesmo endereco, no mesmo instante, criou a conta primeiro: confere de novo, e a
+        # pessoa recebe a resposta certa em vez de erro 500 (RDX-255)
+        db.rollback()
+        return _confirmar_email(dados, db)
+
+
+def _confirmar_email(dados: ConfirmarEmail, db: Session) -> dict:
     erro_link = "Link de confirmação inválido ou já utilizado."
     if not dados.token or len(dados.token) > 200:
         raise HTTPException(status_code=400, detail=erro_link)
@@ -773,6 +784,7 @@ def confirmar_email(
             AccessRequest.token_confirmacao_hash == _resumo_token(dados.token),
             AccessRequest.status == StatusSolicitacaoAcesso.pendente,
         )
+        .with_for_update()  # dois cliques no mesmo link: o segundo espera, e ve que ja foi usado
         .first()
     )
     if not pedido or pedido.email_confirmado_em or not pedido.token_confirmacao_expira_em:

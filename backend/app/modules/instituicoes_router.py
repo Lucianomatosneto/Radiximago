@@ -125,7 +125,8 @@ def cadastrar_instituicao(request: Request, dados: CadastroInstituicao, db: Sess
     email = email_para_gravar(dados.admin_email)
     limitar_por_destinatario(email, "cadastro")
     senha_hash = gerar_hash_senha(dados.admin_senha)  # antes das conferencias: mesmo tempo de resposta
-    ja_tem_conta = conta_com_email(db, email)
+    # o endereco como foi digitado: a grafia exata acha a conta antiga que o banco poe em minusculas de outro jeito (RDX-255)
+    ja_tem_conta = conta_com_email(db, dados.admin_email.strip())
     pendente = (db.query(PedidoInstituicao)
                 .filter(func.lower(PedidoInstituicao.admin_email) == email,
                         PedidoInstituicao.situacao.in_([SituacaoPedidoInstituicao.aguardando_email, SituacaoPedidoInstituicao.pendente]))
