@@ -1,0 +1,27 @@
+{
+  "id": "RDX-283",
+  "titulo": "Ditado e ficha: sobras da revisao do PR 852",
+  "descricao": "(1) Falas rapidas em sequencia e todas atrasadas recebem o mesmo destino: com outra fala na fila, usar o item aceso no clique ou perguntar. (2) Nao guardar 'aprovar' como item da fala. (3) Clique duplo em item ja aceso cai no item seguinte: em Origem marcou o erro tecnico Distorcao. Valer a protecao de 400 ms quando o destaque anda. (4) Aviso de fala perdida deve dizer quantas.",
+  "prioridade": "P2",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Um teste por item, que falha sem a correcao."
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T20:15:08+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
