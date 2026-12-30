@@ -32,7 +32,16 @@ vi.mock('../../../../frontend/src/components/curadoria/PainelVisualizador', () =
     </>
   ),
 }))
-vi.mock('../../../../frontend/src/components/curadoria/MarcadorAchado', () => ({ default: () => null }))
+// guarda, como o de verdade, as marcacoes de quando foi montado, para o "Desfazer"
+vi.mock('../../../../frontend/src/components/curadoria/MarcadorAchado', async () => {
+  const { useState } = await import('react')
+  return {
+    default: ({ marcacoes, onMarcar }: { marcacoes: unknown[]; onMarcar: (m: unknown[]) => void }) => {
+      const [antes] = useState(marcacoes)
+      return <button type="button" onClick={() => onMarcar(antes)}>desfazer do marcador</button>
+    },
+  }
+})
 // 05/12/2026: tomografia na Curadoria abre na Estacao (motor 3D real nao roda aqui)
 vi.mock('../../../../frontend/src/components/estacao/EstacaoTrabalho', () => ({
   default: (p: { estudo: string; serieInicial: string | null; embutida?: boolean; curationId?: number; podeGerarSerie?: boolean }) => (
@@ -627,6 +636,161 @@ describe('erro que chega depois de trocar de imagem', () => {
   })
 })
 
+// RDX-277: a imagem e o numero trocavam antes da ficha, e Descartar nesse intervalo valia para a imagem que ja nao se via
+describe('enquanto a proxima imagem abre', () => {
+  const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
+  const atrasar = (demora: (u: string, metodo: string) => number) => {
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { const ms = demora(u, i?.method ?? 'GET'); if (ms) await esperar(ms); return direto(u, i) }))
+  }
+  const proxima = () => fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+  const imagem = () => screen.getByTestId('visualizador').textContent
+  const DUAS = {
+    'GET /curation/501': { corpo: ficha(501, { descricao_didatica: 'Da 501.' }) },
+    'GET /curation/502': { corpo: ficha(502, { descricao_didatica: 'Da 502.' }) },
+    'POST /curation/501/soltar': { status: 204 },
+  } as Record<string, Rota>
+
+  it('numero, imagem e ficha continuam os da 501, e trocam juntos', async () => {
+    await abrirComFicha(rotasPadrao(DUAS))
+    await waitFor(() => expect(imagem()).toMatch(/1\.1$/))
+    atrasar((u) => (u.endsWith('/curation/502') ? 800 : 0))
+    proxima()
+    await screen.findByText('Abrindo a imagem 2…')
+    await esperar(400)
+    expect([screen.queryByText('Imagem 1 de 2') !== null, /1\.1$/.test(imagem()!), within(ficha_()).queryByText('Da 501.') !== null]).toEqual([true, true, true])
+    await waitFor(() => expect(within(ficha_()).getByText('Da 502.')).toBeTruthy())
+    expect(screen.getByText('Imagem 2 de 2')).toBeTruthy()
+    await waitFor(() => expect(imagem()).toMatch(/2\.2$/))
+    expect(screen.queryByText(/Abrindo a imagem/)).toBeNull()
+  })
+
+  it.each([['POST', '/curation/302'], ['GET', '/curation/502']])('se a abertura falha (%s %s), a 501 continua inteira, nao e solta, e a tela diz', async (metodo, caminho) => {
+    const servidor = await abrirComFicha(rotasPadrao({ ...DUAS, [`${metodo} ${caminho}`]: { status: 500, corpo: {} } }))
+    await waitFor(() => expect(imagem()).toMatch(/1\.1$/))
+    proxima()
+    expect((await screen.findAllByRole('alert')).some((a) => /Não foi possível (abrir|carregar)/.test(a.textContent ?? ''))).toBe(true)
+    expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+    expect(imagem()).toMatch(/1\.1$/)
+    expect(within(ficha_()).getByText('Da 501.')).toBeTruthy()
+    expect(servidor.alteracoes().some((p) => p.caminho.endsWith('/soltar'))).toBe(false)
+    expect((screen.getAllByRole('button', { name: 'Próxima imagem' })[0] as HTMLButtonElement).disabled).toBe(false) // da para tentar de novo
+  })
+
+  it('ficha nunca salva: e solta quando a outra abre', async () => {
+    const servidor = await abrirComFicha(rotasPadrao(DUAS))
+    proxima()
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    await waitFor(() => expect(servidor.alteracoes().map((p) => p.caminho)).toContain('/curation/501/soltar'))
+  })
+
+  it('nunca salva, e o Salvar falha enquanto a outra abre: fica nela, e quem volta para a fila e a outra', async () => {
+    const servidor = await abrirComFicha(rotasPadrao({ ...DUAS, 'PATCH /curation/501': { status: 503, corpo: {} }, 'POST /curation/502/soltar': { status: 204 } }))
+    atrasar((u) => (u.endsWith('/curation/302') ? 400 : 0))
+    proxima()
+    await screen.findByText('Abrindo a imagem 2…')
+    fireEvent.change(within(ficha_()).getByRole('textbox', { name: 'Descrição didática' }), { target: { value: 'Trabalho.' } })
+    fireEvent.click(botao('Salvar'))
+    await waitFor(() => expect(servidor.alteracoes().map((p) => p.caminho)).toContain('/curation/502/soltar'), { timeout: 3000 })
+    expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+    expect(within(ficha_()).getByText('Trabalho.')).toBeTruthy()
+    expect(within(ficha_()).getByRole('alert').textContent).toMatch(/Para sair assim mesmo, repita/)
+    expect(servidor.alteracoes().map((p) => p.caminho)).not.toContain('/curation/501/soltar')
+  })
+
+  it('giro que falha enquanto a outra abre: fica na imagem e diz; repetir sai', async () => {
+    await abrirComFicha(rotasPadrao(DUAS))
+    atrasar((u) => (u.endsWith('/curation/302') ? 300 : 0))
+    proxima()
+    await screen.findByText('Abrindo a imagem 2…')
+    void filas.at(-1)!(async () => { await esperar(600); return false as unknown as void })
+    expect((await within(ficha_()).findByRole('alert', {}, { timeout: 3000 })).textContent).toMatch(/Não foi possível girar/)
+    expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+    proxima()
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+  })
+
+  it('Salvar que entra atras de um giro, com a outra ja carregada: a ficha nunca salva nao e solta', async () => {
+    const servidor = await abrirComFicha(rotasPadrao(DUAS))
+    atrasar((u) => (u.endsWith('/curation/302') ? 200 : 0))
+    proxima()
+    await screen.findByText('Abrindo a imagem 2…')
+    void filas.at(-1)!(async () => { await esperar(700); return true as unknown as void })
+    await esperar(400)
+    fireEvent.click(botao('Salvar'))
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy(), { timeout: 3000 })
+    await esperar(200)
+    expect(servidor.alteracoes().filter((p) => /501/.test(p.caminho)).map((p) => p.metodo)).toEqual(['PATCH'])
+  })
+
+  it('"Desfazer" do marcador na 502 nao traz as marcacoes da 501', async () => {
+    const marca = (id: string) => [{ id, tipo: 'oval', x: 0.1, y: 0.2, largura: 0.3, altura: 0.1 }]
+    const servidor = await abrirComFicha(rotasPadrao({
+      'GET /curation/501': { corpo: ficha(501, { salvo_em: '2026-12-30T13:54:22Z', marcacoes: marca('da-501') }) },
+      'GET /curation/502': { corpo: ficha(502, { salvo_em: '2026-12-30T13:54:22Z', marcacoes: marca('da-502') }) },
+    }))
+    proxima()
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'desfazer do marcador', hidden: true }))
+    fireEvent.click(botao('Salvar'))
+    await waitFor(() => expect(servidor.alteracoes().some((p) => p.metodo === 'PATCH')).toBe(true))
+    expect(servidor.alteracoes().filter((p) => p.metodo === 'PATCH').map((p) => [p.caminho, (p.corpo as { marcacoes: { id: string }[] }).marcacoes[0].id])).toEqual([['/curation/502', 'da-502']])
+  })
+
+  it('salva enquanto a outra abre: nao e mais solta', async () => {
+    const servidor = await abrirComFicha(rotasPadrao(DUAS))
+    atrasar((u, metodo) => (u.endsWith('/curation/302') ? 400 : metodo === 'PATCH' ? 700 : 0))
+    proxima()
+    await screen.findByText('Abrindo a imagem 2…')
+    fireEvent.click(botao('Salvar'))
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy(), { timeout: 4000 })
+    await esperar(200)
+    expect(servidor.alteracoes().filter((p) => /501/.test(p.caminho)).map((p) => p.metodo)).toEqual(['PATCH'])
+  })
+
+  it('endereco da imagem que chega depois da ficha: a imagem antiga nao fica com a ficha nova', async () => {
+    await abrirComFicha(rotasPadrao(DUAS))
+    await waitFor(() => expect(imagem()).toMatch(/1\.1$/))
+    atrasar((u) => (u.endsWith('/302/viewer-url') ? 700 : 0))
+    proxima()
+    await waitFor(() => expect(within(ficha_()).getByText('Da 502.')).toBeTruthy())
+    expect(imagem()).toBe('sem imagem')
+    await waitFor(() => expect(imagem()).toMatch(/2\.2$/), { timeout: 3000 })
+  })
+
+  it('recusa que chega durante a busca da pagina seguinte da fila nao some', async () => {
+    const avisar = vi.fn()
+    vi.stubGlobal('alert', avisar)
+    await abrirComFicha(rotasPadrao({
+      ...DUAS,
+      [FILA]: { corpo: { itens: [IMAGEM(301)], total_pendentes: 2 } },
+      'GET /curation/pending?skip=1&limit=50': { corpo: { itens: [IMAGEM(302)], total_pendentes: 2 } },
+      'POST /curation/501/discard': { status: 403, corpo: { detail: 'Descarte recusado.' } },
+    }))
+    atrasar((u) => (u.includes('skip=1') ? 1000 : u.endsWith('/discard') ? 500 : 0))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Descartar' })[0])
+    const janela = await screen.findByRole('dialog')
+    fireEvent.change(within(janela).getByRole('textbox'), { target: { value: 'Da 501.' } })
+    fireEvent.click(within(janela).getByRole('button', { name: 'Confirmar' }))
+    fireEvent.click(within(janela).getByRole('button', { name: 'Cancelar' }))
+    proxima()
+    await waitFor(() => expect(avisar).toHaveBeenCalledTimes(1), { timeout: 4000 })
+    expect(avisar.mock.calls[0][0]).toMatch(/^Sobre a imagem 1: Descarte recusado\./)
+  })
+
+  it('segunda opiniao cancelada com o rascunho recusado: a ficha diz que o pedido nao saiu', async () => {
+    await abrirComFicha(rotasPadrao({ 'PATCH /curation/501': { status: 500, corpo: {} } }))
+    atrasar((_u, metodo) => (metodo === 'PATCH' ? 300 : 0))
+    fireEvent.change(within(ficha_()).getByRole('combobox', { name: 'Gênero' }), { target: { value: 'feminino' } })
+    fireEvent.click(botao(/segunda opinião/i))
+    const janela = await screen.findByRole('dialog')
+    fireEvent.change(within(janela).getByRole('textbox'), { target: { value: 'Dúvida.' } })
+    fireEvent.click(within(janela).getByRole('button', { name: 'Confirmar' }))
+    fireEvent.click(within(janela).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(within(ficha_()).getByRole('alert').textContent).toMatch(/Não foi possível concluir.*salvar o rascunho/))
+  })
+})
+
 describe('segundas opinioes "Aguardando sua decisao"', () => {
   const comRespondida = (extra: Record<string, Rota> = {}) =>
     rotasPadrao({
@@ -1195,18 +1359,21 @@ describe('mudanca feita a mao num rascunho ja guardado', () => {
     expect(sair.defaultPrevented).toBe(true)
   })
 
-  it('gravacao da 501 que cai sem resposta com a 502 ja aberta: avisa, e o erro nao aparece na ficha da 502', async () => {
-    const avisar = vi.fn()
-    vi.stubGlobal('alert', avisar)
+  it.each([['Salvar', () => fireEvent.click(botao('Salvar'))], ['mudar um campo', () => tirarSexo()]])('%s na 501 com a 502 abrindo, e a gravacao cai: fica na 501 e diz; repetir sai', async (_nome, mexer) => {
     await abrirComFicha(rotas())
     const direto = globalThis.fetch
-    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (i?.method === 'PATCH') { await esperar(900); throw new Error('rede') } return direto(u, i) }))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
-    fireEvent.click(botao('Salvar'))
-    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
-    await waitFor(() => expect(avisar).toHaveBeenCalledWith('A última mudança na ficha não foi guardada. Abra a imagem de novo e confira.'), { timeout: 3000 })
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (i?.method === 'PATCH') { await esperar(900); throw new Error('rede') } if (u.endsWith('/curation/302')) await esperar(300); return direto(u, i) }))
+    const proxima = () => fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    proxima()
+    await screen.findByText('Abrindo a imagem 2…')
+    mexer()
+    await waitFor(() => expect(screen.queryByText(/Abrindo a imagem/)).toBeNull(), { timeout: 4000 })
+    expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+    expect(within(ficha_()).getByRole('alert').textContent).toMatch(/Não foi possível salvar o rascunho.*Para sair assim mesmo, repita/)
+    proxima()
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy(), { timeout: 4000 })
     expect(within(ficha_()).queryByRole('alert')).toBeNull()
-  })
+  }, 12_000)
 
   it('sair por um link do Radix: envia, e avisa se o servidor recusar', async () => {
     const avisar = vi.fn()

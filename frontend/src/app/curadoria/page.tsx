@@ -229,6 +229,8 @@ export default function CuradoriaPage() {
   const saidaAvisadaRef = useRef<string | null>(null)
   const saindoRef = useRef(false)
   const abrindoRef = useRef(false)
+  const falhouAoAbrirRef = useRef<string | null>(null) // gravacao da ficha atual que falhou com a proxima ja abrindo
+  const buscandoRef = useRef(false) // a pagina seguinte da fila, antes de abrir a proxima
   const erroDeQuemSaiRef = useRef<string | null>(null)
   const filaDeGravacaoRef = useRef<Promise<unknown>>(Promise.resolve())
   const editavelRef = useRef(true) // em segunda opiniao, o servidor recusa edicao
@@ -738,26 +740,34 @@ export default function CuradoriaPage() {
     }
   }
 
-  async function carregarViewerUrl(orthancReferenceId: number) {
-    setCarregandoViewer(true)
-    setViewerInfo(null)
+  /** pede o endereco da imagem, sem mostrar nada; null = nao deu (a coluna central diz que esta indisponivel) */
+  async function pedirViewerUrl(orthancReferenceId: number): Promise<ViewerInfo | null> {
     try {
       const resposta = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/curation/${orthancReferenceId}/viewer-url`,
         { credentials: 'include' }
       )
-      if (resposta.status === 401) {
-        router.push('/login')
-        return
-      }
-      if (!resposta.ok) return
-      const dados: ViewerInfo = await resposta.json()
-      setViewerInfo(dados)
+      if (resposta.status === 401) router.push('/login')
+      return resposta.ok ? await resposta.json() : null
     } catch {
-      // coluna central so mostra a mensagem de indisponibilidade
-    } finally {
-      setCarregandoViewer(false)
+      return null
     }
+  }
+
+  const pedidoViewerRef = useRef(0) // a resposta atrasada de outra imagem nao toma o lugar da atual
+  function mostrarViewer(pedido: Promise<ViewerInfo | null>) {
+    const vez = ++pedidoViewerRef.current
+    setCarregandoViewer(true)
+    setViewerInfo(null)
+    void pedido.then((info) => {
+      if (vez !== pedidoViewerRef.current) return
+      setViewerInfo(info)
+      setCarregandoViewer(false)
+    })
+  }
+
+  async function carregarViewerUrl(orthancReferenceId: number) {
+    mostrarViewer(pedirViewerUrl(orthancReferenceId))
   }
 
   // So e usado quando a ficha em edicao esta com status "segunda_opiniao" -
@@ -912,34 +922,41 @@ export default function CuradoriaPage() {
     }
   }
 
+  /** devolve true se abriu; ate la, a tela continua inteira na ficha anterior. `aoTrocar`: o que muda junto com ela */
   async function carregarFichaCompleta(
     curationId: number,
-    orthancReferenceId: number
-  ) {
+    orthancReferenceId: number,
+    aoTrocar?: () => void
+  ): Promise<boolean> {
     let resposta: Response
     try {
       resposta = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${curationId}`, {
         credentials: 'include',
+        signal: AbortSignal.timeout?.(LIMITE_GRAVAR_MS),
       })
     } catch {
       // sem rede: o mesmo aviso de quando o servidor responde erro
       setErroFila(t('ficha.erroCarregarFichaCriada'))
-      return
+      return false
     }
     if (resposta.status === 401) {
       router.push('/login')
-      return
+      return false
     }
     if (!resposta.ok) {
       setErroFila(t('ficha.erroCarregarFichaCriada'))
-      return
+      return false
     }
     const ficha = await resposta.json()
-    // o que foi mexido na ficha anterior enquanto esta carregava
-    if (faltaGuardar() && saidaAvisadaRef.current !== retrato(formRef.current) && !(await salvarRascunho({ silencioso: true }))) window.alert(perdidaRef.current)
+    if (!(await anteriorGuardada())) {
+      if (!ficha.salvo_em && !aindaNa(ficha.id)) void soltarFicha(ficha.id) // a que ia abrir volta para a fila
+      return false
+    }
+    // sai sem ter salvo: solta a anterior, para ela voltar a fila. So agora, porque a abertura podia falhar
+    const anterior = fichaAtivaRef.current
+    if (anterior && anterior.curationId !== ficha.id && !fichaSalvaRef.current) void soltarFicha(anterior.curationId)
+    aoTrocar?.()
     setErroFormulario('') // o aviso era da ficha que saiu
-    const erroDeQuemSai = erroDeQuemSaiRef.current
-    erroDeQuemSaiRef.current = null
     fecharJanelasDaFicha()
     setFichaAtiva({ curationId: ficha.id, orthancReferenceId })
     // item 5: ficha ja salva antes (rascunho) fica reservada; ficha recem-aberta
@@ -991,12 +1008,13 @@ export default function CuradoriaPage() {
     }
     editavelRef.current = ['pendente', 'em_analise'].includes(ficha.status ?? 'em_analise')
     formRef.current = carregado
-    if (erroDeQuemSai) setTimeout(() => window.alert(erroDeQuemSai), 0) // depois de a ficha nova aparecer
+    dizerErroDeQuemSaiu()
     guardadoRef.current = retrato(carregado)
     recusadoRef.current = null
     saidaAvisadaRef.current = null
     setForm(carregado)
     setModo(ficha.modo_curadoria === 'metadados' ? 'metadados' : 'completa')
+    return true
   }
 
   // item 5: pede ao servidor para soltar a ficha que esta aberta e nunca foi
@@ -1019,40 +1037,25 @@ export default function CuradoriaPage() {
   async function abrirImagem(imagem: ImagemPendente, indiceNavegacao?: number) {
     if (abrindoRef.current) return
     abrindoRef.current = true
-    erroDeQuemSaiRef.current = null
     try {
       await abrirUmaImagem(imagem, indiceNavegacao)
     } finally {
       abrindoRef.current = false
+      falhouAoAbrirRef.current = null
+      erroDeQuemSaiRef.current = null // nao abriu: a pessoa ficou, e o aviso esta na ficha
     }
   }
 
   async function abrirUmaImagem(imagem: ImagemPendente, indiceNavegacao?: number) {
     if (!autenticado || criandoId !== null) return
-    // trocar de imagem sem ter salvo a atual: solta a ficha anterior para ela
-    // voltar a fila antes de abrir a proxima
     if (!(await guardarAntesDeSair())) return
-    const anterior = fichaAtivaRef.current
-    if (anterior && !fichaSalvaRef.current) {
-      await soltarFicha(anterior.curationId)
-    }
     setCriandoId(imagem.orthanc_reference_id)
     setErroFila('')
-    // Toda imagem nova comeca sem nenhum dos dois sinais de "carregou" -
-    // ve-lo comentario grande onde ohifCarregado/marcadorPronto sao
-    // declarados. Precisa ser aqui (INICIO de abrirImagem, antes de
-    // qualquer fetch), nao dentro de carregarFichaCompleta - senao ficaria
-    // tarde demais: a fila so seria travada de novo DEPOIS que a ficha ja
-    // tivesse carregado, deixando escapar a mesma corrida que este ajuste
-    // existe pra fechar.
-    setOhifCarregado(false)
-    setMarcadorPronto(false)
     try {
-      // Viewer-url so precisa do orthanc_reference_id, que ja temos aqui -
-      // disparamos em paralelo com a criacao da ficha, em vez de esperar a
-      // ficha carregar primeiro (essa espera sequencial era uma das causas
-      // da demora ao abrir uma imagem).
-      void carregarViewerUrl(imagem.orthanc_reference_id)
+      // O endereco da imagem so precisa do orthanc_reference_id: pedido em paralelo com a ficha, para nao somar as
+      // esperas. Mas numero, imagem e ficha trocam JUNTOS, quando a ficha nova chega (RDX-277): antes, a tela ja
+      // mostrava a imagem nova enquanto Descartar e Aprovar ainda valiam para a anterior.
+      const viewer = pedirViewerUrl(imagem.orthanc_reference_id)
 
       const respostaCriacao = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/curation/${imagem.orthanc_reference_id}`,
@@ -1061,6 +1064,7 @@ export default function CuradoriaPage() {
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           // sem tipo: o servidor sugere a partir da propria imagem (18/11/2026)
+          signal: AbortSignal.timeout?.(LIMITE_GRAVAR_MS), // sem resposta, a navegacao nao pode ficar presa em "Abrindo"
           body: JSON.stringify({}),
         }
       )
@@ -1073,15 +1077,19 @@ export default function CuradoriaPage() {
         return
       }
       const criada = await respostaCriacao.json()
-      const novaFila = filaRef.current.filter(
-        (item) => item.orthanc_reference_id !== imagem.orthanc_reference_id
-      )
-      filaRef.current = novaFila
-      setFila(novaFila)
-      const indice =
-        indiceNavegacao ?? ordemInicialRef.current.findIndex((i) => i.orthanc_reference_id === imagem.orthanc_reference_id)
-      setIndiceAtual(indice >= 0 ? indice : null)
-      await carregarFichaCompleta(criada.curation_id, imagem.orthanc_reference_id)
+      await carregarFichaCompleta(criada.curation_id, imagem.orthanc_reference_id, () => {
+        const novaFila = filaRef.current.filter((item) => item.orthanc_reference_id !== imagem.orthanc_reference_id)
+        filaRef.current = novaFila
+        setFila(novaFila)
+        const indice =
+          indiceNavegacao ?? ordemInicialRef.current.findIndex((i) => i.orthanc_reference_id === imagem.orthanc_reference_id)
+        setIndiceAtual(indice >= 0 ? indice : null)
+        // imagem nova comeca sem os sinais de "carregou": as miniaturas da fila esperam por eles
+        // (enquanto ela abre, quem segura as miniaturas e o criandoId)
+        setOhifCarregado(false)
+        setMarcadorPronto(false)
+        mostrarViewer(viewer)
+      })
     } catch {
       setErroFila(t('ficha.erroAbrirImagem'))
     } finally {
@@ -1120,7 +1128,12 @@ export default function CuradoriaPage() {
   async function irParaProxima() {
     let i = indiceDisponivel(1)
     if (i === null && ordemInicialRef.current.length < totalPendentes && autenticado) {
-      await carregarFila({ skip: ordemInicialRef.current.length, append: true })
+      buscandoRef.current = true
+      try {
+        await carregarFila({ skip: ordemInicialRef.current.length, append: true })
+      } finally {
+        buscandoRef.current = false
+      }
       i = indiceDisponivel(1)
     }
     if (i === null) {
@@ -1141,7 +1154,10 @@ export default function CuradoriaPage() {
     setFichaSalva(false)
     setErroFormulario('')
     fecharJanelasDaFicha()
+    dizerErroDeQuemSaiu()
     setFichaAtiva(null)
+    pedidoViewerRef.current += 1
+    setCarregandoViewer(false)
     setViewerInfo(null)
     setForm(FORM_VAZIO)
     setModo('completa')
@@ -1195,6 +1211,36 @@ export default function CuradoriaPage() {
     }
   }
 
+  /** o que foi feito na ficha enquanto a outra abria tambem precisa ficar guardado antes da troca. Se algo falhou, a
+   * pessoa fica nela e ve o motivo; repetir sai (RDX-277) */
+  async function anteriorGuardada(): Promise<boolean> {
+    if (!fichaAtivaRef.current) return true
+    for (;;) {
+      const fila = filaDeGravacaoRef.current
+      await fila
+      const falha = falhouAoAbrirRef.current
+      if (falha) {
+        saidaAvisadaRef.current = retrato(formRef.current)
+        setErroFormulario(`${falha} ${t('ficha.sairSemGuardar')}`)
+        return false
+      }
+      if (!(await guardarAntesDeSair())) return false
+      if (fila === filaDeGravacaoRef.current) return true // nada entrou na fila enquanto se esperava
+    }
+  }
+
+  /** o giro na mesma fila das gravacoes; se falha com a outra imagem ja abrindo, segura a troca */
+  function giroNaFila(tarefa: () => Promise<boolean>): Promise<boolean> {
+    return naFila(async () => {
+      const ok = await tarefa()
+      if (!ok) anotarFalhaAoAbrir(t('orientacao.erro'))
+      return ok
+    })
+  }
+  function anotarFalhaAoAbrir(motivo: string) {
+    if (abrindoRef.current || buscandoRef.current) falhouAoAbrirRef.current = motivo
+  }
+
   // uma gravacao de cada vez (ficha e giro da imagem): nao podem chegar ao servidor fora de ordem
   function naFila<T>(tarefa: () => Promise<T>): Promise<T> {
     const vez = filaDeGravacaoRef.current.then(tarefa)
@@ -1208,7 +1254,7 @@ export default function CuradoriaPage() {
     const janela = t('ficha.erroDeOutraImagem', { numero, motivo })
     if (!aindaNa(ficha.curationId)) return window.alert(janela)
     setErroFormulario(motivo)
-    if (abrindoRef.current) erroDeQuemSaiRef.current = [erroDeQuemSaiRef.current, janela].filter(Boolean).join('\n\n') // a outra ja esta abrindo, e apagaria este aviso
+    if (abrindoRef.current || buscandoRef.current) erroDeQuemSaiRef.current = [erroDeQuemSaiRef.current, janela].filter(Boolean).join('\n\n') // a outra ja esta abrindo, e apagaria este aviso
   }
   const aindaNa = (curationId: number) => fichaAtivaRef.current?.curationId === curationId
 
@@ -1268,9 +1314,12 @@ export default function CuradoriaPage() {
         return false
       }
       if (!resposta.ok) {
-        setErroFormulario(await extrairErro(resposta, t('ficha.erroSalvarRascunho')))
+        const motivo = await extrairErro(resposta, t('ficha.erroSalvarRascunho'))
+        setErroFormulario(motivo)
+        anotarFalhaAoAbrir(motivo)
         return false
       }
+      if (falhouAoAbrirRef.current !== t('orientacao.erro')) falhouAoAbrirRef.current = null // tentou de novo e deu certo
       if (!aindaNa(curationId)) return true // gravou, mas a tela ja e de outra ficha
       recusadoRef.current = null
       guardadoRef.current = enviado
@@ -1291,7 +1340,9 @@ export default function CuradoriaPage() {
         return false
       }
       recusadoRef.current = { retrato: enviado, definitivo: false }
-      setErroFormulario(`${t('ficha.erroSalvarRascunho')} ${t('ficha.erroSemResposta')}`)
+      const motivo = `${t('ficha.erroSalvarRascunho')} ${t('ficha.erroSemResposta')}`
+      setErroFormulario(motivo)
+      anotarFalhaAoAbrir(motivo)
       return false
     } finally {
       if (opcoes?.sozinha) setGuardandoSozinha(false)
@@ -1409,13 +1460,13 @@ export default function CuradoriaPage() {
     const caminho = modalMotivo === 'descartar' ? 'discard' : 'request-review'
     try {
       if (!(await gravarGiro()) && modalMotivo === 'segunda_opiniao') {
-        setErroMotivo(t('orientacao.erro'))
+        avisarNoMotivo(`${t('modalMotivo.erroConcluirAcao')} ${t('orientacao.erro')}`)
         return
       }
       // quem da a segunda opiniao precisa ver a ficha como esta na tela
       if (modalMotivo === 'segunda_opiniao' && guardadoRef.current !== retrato(formRef.current)
         && !(await salvarRascunho({ silencioso: true }))) {
-        setErroMotivo(t('ficha.erroSalvarRascunho'))
+        avisarNoMotivo(`${t('modalMotivo.erroConcluirAcao')} ${t('ficha.erroSalvarRascunho')}`)
         return
       }
       await filaDeGravacaoRef.current
@@ -1450,6 +1501,13 @@ export default function CuradoriaPage() {
     } finally {
       setEnviandoMotivo(false)
     }
+  }
+
+  /** a recusa que chegou com a outra ficha ja abrindo: mostra quando a tela troca, porque ela apagou o aviso */
+  function dizerErroDeQuemSaiu() {
+    const erro = erroDeQuemSaiRef.current
+    erroDeQuemSaiRef.current = null
+    if (erro) setTimeout(() => window.alert(erro), 0) // depois de a ficha nova aparecer
   }
 
   /** as janelas "Descartar", "Segunda opiniao" e "Aprovar mesmo assim" sao da ficha que saiu: abertas sobre a outra,
@@ -1639,6 +1697,8 @@ export default function CuradoriaPage() {
     return () => document.removeEventListener('keydown', tecla)
   }, [etapaAtiva, teclasLivres])
 
+  const numeroAbrindo = ordemInicial.findIndex((i) => i.orthanc_reference_id === criandoId) + 1
+
   // Aprovar passa antes pela conferencia automatica
   function pedirAprovacao() {
     if (conferencia.length > 0) {
@@ -1682,7 +1742,7 @@ export default function CuradoriaPage() {
   const viewerPronto = !estudoTomografia && !!(viewerInfo?.abrivel && viewerInfo.viewer_url)
   const ohifResolvido = !carregandoViewer && (!viewerPronto || ohifCarregado)
   const marcadorResolvido = !fichaVisivel || marcadorPronto
-  const imagemPrincipalPronta = ohifResolvido && marcadorResolvido
+  const imagemPrincipalPronta = ohifResolvido && marcadorResolvido && criandoId === null
 
   // Badge + dropdown "Aguardando sua decisao" - ao lado dos botoes de acao
   // (Salvar/Aprovar/Solicitar segunda opiniao/Descartar) na barra superior,
@@ -1929,6 +1989,10 @@ export default function CuradoriaPage() {
                 {indiceAtual !== null ? t('barraSuperior.imagemXdeY', { atual: indiceAtual + 1, total: totalPendentes }) : '—'}
               </span>
             )}
+            {fichaAtiva && criandoId !== null && (
+              <span role="status" className="whitespace-nowrap text-xs text-brand-texto">{t('barraSuperior.abrindo', { numero: numeroAbrindo })}</span>
+            )}
+            {fichaAtiva && fichaVisivel && erroFila && <p role="alert" className="text-xs text-red-400">{erroFila}</p>}
             {/* grupo CENTRO (ferramentas): voz + Como laudar + Macros.
                 BUG-28 (06/12/2026): com "flex-1" este grupo ficava com a sobra da
                 linha (quase nada a 1150 px) e os botoes empilhavam em coluna, uns
@@ -2122,6 +2186,7 @@ export default function CuradoriaPage() {
                   iframeRef={ohifRef}
                   nativoRef={nativoRef}
                   onUsarNativo={setVisualizadorNativo}
+                  chaveImagem={fichaAtiva?.orthancReferenceId}
                 />
                 )}
                 {/* roda de giro: pequena, no canto de baixo a direita da imagem (fora do contador do OHIF) */}
@@ -2135,7 +2200,7 @@ export default function CuradoriaPage() {
                       giroAtual={viewerInfo?.giro_graus ?? null}
                       onGirarNaTela={girarNaTela}
                       onGirou={aoGirarImagem}
-                      naFila={naFila}
+                      naFila={giroNaFila}
                       acoesRef={giroRef}
                       iframeOhifRef={ohifRef}
                     />
@@ -2219,7 +2284,8 @@ export default function CuradoriaPage() {
                   {/* as formas ficam sempre montadas (escondidas na aba Pintura) */}
                   <div className={abaMarcacao === 'pintura' ? 'hidden' : 'min-h-0 flex-1'}>
                     <MarcadorAchado
-                      key={`${versaoImagem}-${versaoMarcador}`}
+                      // com a ficha: a pilha do Desfazer passava para a imagem seguinte e gravava nela as marcacoes desta
+                      key={`${fichaAtiva.curationId}-${versaoImagem}-${versaoMarcador}`}
                       orthancReferenceId={fichaAtiva.orthancReferenceId}
                       marcacoes={form.marcacoes}
                       semAchado

@@ -80,6 +80,8 @@ const PainelVisualizador = forwardRef<HTMLElement, {
   nativoRef?: React.Ref<VisorNativoHandle>
   /** avisa a Curadoria quando o visor nativo liga/desliga (para rotear o giro) */
   onUsarNativo?: (nativo: boolean) => void
+  /** de qual imagem e o visor nativo: outra imagem, outro visor (forma armada, giro e inversao nao passam de uma para a outra) */
+  chaveImagem?: number
 }>(function PainelVisualizador(
   {
     fichaAtiva,
@@ -102,6 +104,7 @@ const PainelVisualizador = forwardRef<HTMLElement, {
     iframeRef,
     nativoRef,
     onUsarNativo,
+    chaveImagem,
   },
   ref
 ) {
@@ -237,6 +240,7 @@ const PainelVisualizador = forwardRef<HTMLElement, {
           </div>
         ) : nativo && podeNativo ? (
           <VisualizadorNativo2D
+            key={chaveImagem}
             ref={nativoRef}
             estudo={viewerInfo!.study_instance_uid!}
             serie={viewerInfo?.series_instance_uid ?? null}
