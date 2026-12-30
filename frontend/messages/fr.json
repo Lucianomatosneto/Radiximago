@@ -2392,7 +2392,7 @@
     "falar": "Parler (Alt+V)",
     "parar": "Arrêter et remplir (Alt+V)",
     "gravando": "Enregistrement…",
-    "transcrevendo": "Transcription sur le serveur local…",
+    "transcrevendo": "Transcription… {s} s",
     "instrucao": "Cliquez sur le micro, parlez et cliquez de nouveau. Pour l’instant, la voix ne comprend que les commandes en portugais.",
     "privacidade": "L’audio est transcrit dans Rádix Imago lui-même et n’est pas conservé.",
     "ouvido": "Entendu",
@@ -2443,7 +2443,12 @@
     "pausadoAprovar": "Micro fermé — appuyez sur Entrée pour approuver",
     "naoEntendi": "Je n’ai pas compris : « {texto} ». Redites l’option.",
     "espacoAudioDica": "Appuyez sur espace pour curer par la voix (outil en test)",
-    "microfoneLigado": "Micro allumé"
+    "microfoneLigado": "Micro allumé",
+    "maisFalas": "({n} de plus en attente)",
+    "transcricaoLenta": "Cela prend plus de temps que d’habitude.",
+    "demorouDemais": "Le service vocal a mis trop de temps et ces paroles n’ont pas été utilisées. Répétez.",
+    "falaAtrasada": "Vous avez dit cela avant de fermer le micro. Est-ce toujours valable ?",
+    "usarFala": "Utiliser ces paroles"
   },
   "Macros": {
     "tituloPrefixo": "Macros de la",

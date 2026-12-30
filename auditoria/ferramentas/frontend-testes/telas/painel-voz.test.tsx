@@ -565,17 +565,98 @@ describe('escuta continua (coluna da ficha)', () => {
     expect(etapa).toHaveBeenLastCalledWith('erro_tecnico') // item resolvido: passa ao proximo
   })
 
-  it('dois trechos seguidos: o segundo vai com a dica "curto"', async () => {
+  it('dois trechos seguidos: um pedido de cada vez, cada um com a dica do item aceso na sua vez (RDX-279)', async () => {
     voz.respostas['dois cárie'] = { alteracoes: [{ campo: 'achados', descricao: '2 × Cárie' }] }
     const { s } = montar()
     await espacoQuandoPronto()
     await waitFor(() => expect(escuta.atual).not.toBeNull())
     await waitFor(() => expect(microfoneBotao().getAttribute('aria-pressed')).toBe('true'))
+    let juntos = 0, maximo = 0
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (!String(url).endsWith('/voz/transcrever')) return direto(url, init)
+      maximo = Math.max(maximo, ++juntos)
+      await new Promise((r) => setTimeout(r, 30))
+      try { return await direto(url, init) } finally { juntos-- }
+    })
     escuta.atual!.onTrecho(new Blob(['a'], { type: 'audio/webm' }))
     escuta.atual!.onTrecho(new Blob(['b'], { type: 'audio/webm' }))
     await waitFor(() => expect(s.alteracoes().filter((p) => p.caminho === '/voz/transcrever')).toHaveLength(2))
     const etapas = s.alteracoes().filter((p) => p.caminho === '/voz/transcrever').map((p) => (p.corpo as { etapa: string }).etapa)
-    expect(etapas).toEqual(['achados', 'curto'])
+    expect(etapas).toEqual(['achados', 'erro_tecnico'])
+    expect(maximo).toBe(1)
+  })
+
+  /** segura a transcricao ate o teste soltar; `soltar(erro)` faz o pedido falhar */
+  function segurarTranscricao() {
+    const presos: ((erro?: Error) => void)[] = []
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (String(url).endsWith('/voz/transcrever')) await new Promise<void>((ok, falha) => presos.push((e) => (e ? falha(e) : ok())))
+      return direto(url, init)
+    })
+    return presos
+  }
+  const falar = (x: string) => act(async () => escuta.atual!.onTrecho(new Blob([x], { type: 'audio/webm' })))
+  const espera = () => document.querySelector('[data-teste="espera-da-voz"]')?.textContent
+
+  it('espera longa: a tela conta os segundos, diz quantas falas faltam e avisa que esta lento (RDX-279)', async () => {
+    const relogio = vi.spyOn(Date, 'now')
+    try {
+      montar()
+      await espacoQuandoPronto()
+      await waitFor(() => expect(microfoneBotao().getAttribute('aria-pressed')).toBe('true'))
+      const presos = segurarTranscricao()
+      expect(espera()).toBeUndefined()
+      const agora = Date.now()
+      relogio.mockReturnValue(agora)
+      await falar('a')
+      await falar('b')
+      expect(espera()).toBe('Transcrevendo… 0 s (mais 1 na fila)')
+      relogio.mockReturnValue(agora + 20_000)
+      await waitFor(() => expect(espera()).toBe('Transcrevendo… 20 s (mais 1 na fila) Está demorando mais que o normal.'), { timeout: 3000 })
+      await act(async () => presos[0](Object.assign(new Error('tempo'), { name: 'TimeoutError' })))
+      expect((await screen.findByRole('alert')).textContent).toMatch(/demorou demais, e essa fala não foi usada/)
+      await waitFor(() => expect(presos).toHaveLength(2))
+      await act(async () => presos[1]())
+      await waitFor(() => expect(espera()).toBeUndefined())
+    } finally {
+      relogio.mockRestore()
+    }
+  })
+
+  it.each([
+    ['microfone fechado e reaberto, resposta depois de 10 s: pergunta', true, 60_000, true],
+    ['microfone fechado e reaberto, resposta rapida: entra', true, 2_000, false],
+    ['microfone sempre aberto, resposta demorada: entra', false, 60_000, false],
+  ])('fala atrasada: %s (RDX-279)', async (_nome, reabrir, demora, pergunta) => {
+    voz.respostas['dois cárie'] = { alteracoes: [{ campo: 'dentes', descricao: 'Dente 36' }] }
+    const relogio = vi.spyOn(Date, 'now')
+    try {
+      const usuario = userEvent.setup()
+      const { aplicar } = montar()
+      await espacoQuandoPronto()
+      await waitFor(() => expect(microfoneBotao().getAttribute('aria-pressed')).toBe('true'))
+      const presos = segurarTranscricao()
+      const agora = Date.now()
+      relogio.mockReturnValue(agora)
+      await falar('a')
+      if (reabrir) for (const aberto of ['false', 'true']) {
+        fireEvent.keyDown(document, { key: ' ' })
+        await waitFor(() => expect(microfoneBotao().getAttribute('aria-pressed')).toBe(aberto))
+      }
+      relogio.mockReturnValue(agora + demora)
+      await act(async () => presos[0]())
+      if (pergunta) {
+        const usar = await screen.findByRole('button', { name: 'Usar esta fala' })
+        expect(aplicar).not.toHaveBeenCalled()
+        await usuario.click(usar)
+        expect(screen.queryByRole('button', { name: 'Usar esta fala' })).toBeNull()
+      }
+      await waitFor(() => expect(aplicar).toHaveBeenCalledTimes(1))
+    } finally {
+      relogio.mockRestore()
+    }
   })
 
   it('espaco de novo pausa; clique no microfone retoma; desmontar desliga a escuta', async () => {
@@ -715,7 +796,7 @@ describe('escuta continua no painel flutuante: o que a barra diz', () => {
     await import('react').then(({ act }) => act(() => escuta.atual!.onFalando?.(true)))
     expect(screen.getByText('🎙️ Ouvindo…')).toBeTruthy()
     await import('react').then(({ act }) => act(() => escuta.atual!.onTrecho(new Blob(['a']))))
-    expect(screen.getByText(/· Transcrevendo no servidor local…/)).toBeTruthy()
+    expect(screen.getByText(/· Transcrevendo… 0 s/)).toBeTruthy()
     liberar()
     altV()
     expect(await screen.findByText('Microfone pausado (Alt+V reabre)')).toBeTruthy()

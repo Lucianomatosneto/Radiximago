@@ -2392,7 +2392,7 @@
     "falar": "Speak (Alt+V)",
     "parar": "Stop and fill in (Alt+V)",
     "gravando": "Recording…",
-    "transcrevendo": "Transcribing on the local server…",
+    "transcrevendo": "Transcribing… {s} s",
     "instrucao": "Click the microphone, speak and click again.",
     "privacidade": "Audio is transcribed inside Rádix Imago and is not stored.",
     "ouvido": "Heard",
@@ -2443,7 +2443,12 @@
     "pausadoAprovar": "Microphone closed — press Enter to approve",
     "naoEntendi": "I did not understand: “{texto}”. Say the option again.",
     "espacoAudioDica": "Press space to curate by voice (tool in testing)",
-    "microfoneLigado": "Microphone on"
+    "microfoneLigado": "Microphone on",
+    "maisFalas": "({n} more waiting)",
+    "transcricaoLenta": "This is taking longer than usual.",
+    "demorouDemais": "The voice service took too long and this speech was not used. Please say it again.",
+    "falaAtrasada": "You said this before closing the microphone. Is it still valid?",
+    "usarFala": "Use this speech"
   },
   "Macros": {
     "tituloPrefixo": "Curation",
