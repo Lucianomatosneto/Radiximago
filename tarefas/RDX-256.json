@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "observacao",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "aguardando_autorizacao",
   "depende_de": [],
   "criterios": [
     "queda percebida em ate 30 minutos, medida em pelo menos um dia de execucoes"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Luciano liga o aviso do tunel na Cloudflare e, se quiser, cria a conta no UptimeRobot",
   "historico": [
     {
       "quando": "2026-12-30T07:41:10+00:00",
@@ -27,6 +27,11 @@
       "quando": "2026-12-30T07:43:24+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "planejada: Pesquisa feita em 30/12: (a) Cloudflare, aviso gratuito 'Tunnel Health Alert' por e-mail, para queda do tunel, do computador ou da internet; (b) UptimeRobot gratuito, a cada 5 minutos, para tela, servidor e /health/geral. Os dois dependem de o Luciano criar o aviso na conta dele"
+    },
+    {
+      "quando": "2026-12-30T07:43:27+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "aguardando_autorizacao: Depende do Luciano ligar os avisos nas contas dele; nada a programar antes"
     }
   ]
 }
