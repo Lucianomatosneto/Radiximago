@@ -1,0 +1,88 @@
+# HOMOLOGACAO: uma segunda instalacao do Radix, para ensaiar uma versao antes de publicar (RDX-014, 29/12/2026).
+#
+# Usar SO pelo script, que cria outra pasta e senhas proprias:   .\scripts\homologacao.ps1 ligar
+# Passo a passo: docs/HOMOLOGACAO.md
+#
+# O que a separa da producao, que roda no mesmo computador:
+# - o nome do projeto ("radix-homologacao"): o Docker da a ela volumes, rede e imagens proprios;
+# - o nome de cada container e cada porta: as da producao sao fixas, e duas iguais nao ligam juntas;
+# - todas as portas so neste computador (127.0.0.1).
+# Ela nao liga sozinha com o Docker (restart 'no'): so gasta memoria quando alguem a liga.
+# Os servicos sao os MESMOS do docker-compose.yml ("extends"): o que muda la vale aqui, e o ensaio continua fiel.
+# Ficam de fora o tunel da internet, a copia de seguranca e o servico de voz. E-mail so vai para a caixa falsa.
+# O teste backend/tests/test_homologacao.py barra servico novo que divida porta, nome ou pasta com a producao.
+name: radix-homologacao
+
+services:
+  radix-postgres:
+    extends: { file: docker-compose.yml, service: radix-postgres }
+    container_name: homologacao-postgres
+    restart: 'no'
+
+  radix-orthanc:
+    extends: { file: docker-compose.yml, service: radix-orthanc }
+    container_name: homologacao-orthanc
+    restart: 'no'
+    ports: !override
+      - '127.0.0.1:4343:4242'
+
+  radix-orthanc-cors:
+    extends: { file: docker-compose.yml, service: radix-orthanc-cors }
+    container_name: homologacao-orthanc-cors
+    restart: 'no'
+    ports: !reset [] # o visualizador chega aqui pela rede interna
+
+  radix-ohif:
+    extends: { file: docker-compose.yml, service: radix-ohif }
+    container_name: homologacao-ohif
+    restart: 'no'
+    environment:
+      - RADIX_ORIGEM_CONFIAVEL=http://localhost:3100
+    ports: !override
+      - '127.0.0.1:3101:80'
+
+  radix-api:
+    extends: { file: docker-compose.yml, service: radix-api }
+    container_name: homologacao-api
+    restart: 'no'
+    # o codigo e o da imagem, como na producao; sem o "--reload" do modo desenvolvimento
+    command: ['uvicorn', 'app.main:app', '--host', '0.0.0.0', '--port', '8000']
+    ports: !override
+      - '127.0.0.1:8100:8000'
+    volumes: !override
+      - uploads:/app/uploads
+      - anexos:/app/anexos_curadoria
+      - ./backend/tests:/app/tests:ro # o exame inventado mora aqui
+
+  radix-frontend:
+    extends: { file: docker-compose.yml, service: radix-frontend }
+    container_name: homologacao-frontend
+    restart: 'no'
+    build:
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8100
+        NEXT_PUBLIC_OHIF_URL: http://localhost:3101
+        NEXT_PUBLIC_RADIX_VERSAO: ${RADIX_VERSAO:-}
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8100
+      - NEXT_PUBLIC_OHIF_URL=http://localhost:3101
+    ports: !override
+      - '127.0.0.1:3100:3000'
+
+  radix-mailpit:
+    extends: { file: docker-compose.yml, service: radix-mailpit }
+    container_name: homologacao-mailpit
+    restart: 'no'
+    profiles: !reset []
+    ports: !override
+      - '127.0.0.1:8125:8025'
+
+volumes:
+  postgres_data:
+  orthanc_data:
+  uploads:
+  anexos:
+
+networks:
+  radix-network:
+    driver: bridge

@@ -1,0 +1,172 @@
+# HOMOLOGAÇÃO (RDX-014): liga DUAS instalações no mesmo computador, com Docker de verdade.
+#
+# A primeira faz o papel da produção (as portas, os nomes e a pasta dela). A segunda é a cópia
+# criada pelo scripts/homologacao.ps1. O trabalho confere que ligar, usar e apagar a cópia não
+# muda nada na primeira, e roda o roteiro de telas na cópia. Tudo é inventado e descartado.
+# Não é uma das 7 verificações: demora, e só importa quando a montagem muda.
+name: Homologação separada da produção
+
+on:
+  pull_request:
+    paths:
+      - "docker-compose*.yml"
+      - "scripts/homologacao.ps1"
+      - "backend/scripts/semear_homologacao.py"
+      - "backend/Dockerfile"
+      - "frontend/Dockerfile.prod"
+      - "orthanc/**"
+      - "ohif/**"
+      - ".github/workflows/homologacao.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  duas-instalacoes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # o ramo que o script baixa do GitHub (de um PR, o ramo dele)
+      RAMO: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: radix
+      - name: Ligar a que faz o papel da produção
+        working-directory: radix
+        run: |
+          senha=$(openssl rand -hex 24)
+          cat > .env <<FIM
+          ENVIRONMENT=development
+          POSTGRES_USER=radix
+          POSTGRES_PASSWORD=$senha
+          POSTGRES_DB=radix_imago
+          DATABASE_URL=postgresql://radix:$senha@radix-postgres:5432/radix_imago
+          JWT_SECRET_KEY=$(openssl rand -hex 32)
+          ORTHANC_PASSWORD=$(openssl rand -hex 24)
+          ANONIMIZACAO_CHAVE_UID=$(openssl rand -hex 32)
+          WHISPER_CHAVE=$(openssl rand -hex 32)
+          FIM
+          sed -i 's/^ *//' .env
+          # sem a voz, que baixa um modelo grande e não tem porta
+          docker compose up -d --build radix-postgres radix-backup radix-orthanc radix-orthanc-cors radix-ohif radix-api radix-frontend
+          docker compose exec -T radix-api alembic upgrade head
+          docker compose exec -T radix-postgres psql -U radix -d radix_imago -c "create table marca_da_producao as select 'intacta' as texto"
+          docker compose exec -T radix-api python - <<'PY'
+          # um exame só dela, direto no servidor de imagens
+          import io, time, httpx
+          from app.core.config import settings
+          from tests.exame_sintetico import cortes_dicom
+          arquivo = io.BytesIO()
+          cortes_dicom()[0].save_as(arquivo, write_like_original=False)
+          for _ in range(30):
+              try:
+                  r = httpx.post(f"{settings.ORTHANC_URL}/instances", content=arquivo.getvalue(), auth=(settings.ORTHANC_USERNAME, settings.ORTHANC_PASSWORD))
+                  r.raise_for_status()
+                  break
+              except httpx.HTTPError:
+                  time.sleep(2)
+          else:
+              raise SystemExit("o servidor de imagens não respondeu")
+          PY
+      - name: Retrato da produção, antes
+        run: |
+          cat > retrato.sh <<'FIM'
+          # o que não pode mudar: containers (e a hora em que ligaram), volumes, banco, imagens e pasta
+          set -euo pipefail
+          for c in radix-postgres radix-backup radix-orthanc radix-orthanc-cors radix-ohif radix-api radix-frontend; do
+            docker inspect -f '{{.Name}} {{.Id}} {{.Image}} {{.State.Status}} {{.State.StartedAt}} {{.RestartCount}}' $c
+          done
+          docker volume ls -q | grep '^radix_' | sort
+          docker exec radix-postgres pg_dump -U radix -d radix_imago | grep -v '^\\\(un\)\?restrict ' | sha256sum
+          docker exec radix-api python -c "import httpx; from app.core.config import settings as s; print(sorted(httpx.get(s.ORTHANC_URL + '/instances', auth=(s.ORTHANC_USERNAME, s.ORTHANC_PASSWORD)).raise_for_status().json()))"
+          git -C radix status --porcelain; git -C radix rev-parse HEAD; sha256sum radix/.env
+          for porta in 3000/login 8000/health 3001/; do curl -fsS -o /dev/null -w "$porta %{http_code}\n" http://localhost:$porta; done
+          FIM
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:3000/login && break; sleep 2; done
+          bash retrato.sh | tee antes.txt
+      - name: Ligar a homologação pelo script
+        working-directory: radix
+        shell: pwsh
+        run: |
+          ./scripts/homologacao.ps1 ligar -Versao $env:RAMO
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          ./scripts/homologacao.ps1 estado
+      - name: A produção não mudou
+        run: bash retrato.sh > depois.txt; diff antes.txt depois.txt && echo "Igual ao retrato de antes."
+      - name: A cópia tem banco, imagens e senhas próprias
+        run: |
+          c() { docker exec homologacao-postgres psql -U radix_homologacao -d radix_homologacao -tAc "$1"; }
+          test "$(c "select count(*) from information_schema.tables where table_name = 'marca_da_producao'")" = 0
+          test "$(c "select count(*) from orthanc_references")" -gt 0
+          # preparar de novo reconhece o que já entrou: é assim que um envio interrompido se completa
+          docker exec homologacao-api python -m scripts.semear_homologacao preparar | tee preparo.txt
+          grep -q "80 cortes (0 enviados agora)" preparo.txt
+          c "select email from users order by email"
+          test "$(grep -c -F -f <(grep -oE '[0-9a-f]{48,}' radix/.env) radix-homologacao/.env)" = 0
+          # cada uma na sua rede: a cópia não enxerga um container que só a produção tem
+          docker exec homologacao-api python -c "import socket; socket.gethostbyname('radix-postgres')"
+          if docker exec homologacao-api python -c "import socket; socket.gethostbyname('radix-backup')" 2>/dev/null; then echo "alcançou a produção"; exit 1; fi
+          for porta in 3100/login 8100/health/geral 3101/ 8125/; do curl -fsS -o /dev/null -w "$porta %{http_code}\n" http://localhost:$porta; done
+      - name: Entrar com as senhas que o script mostra e abrir um corte do exame inventado
+        working-directory: radix
+        run: |
+          export ACESSO="$(pwsh -NoProfile -File scripts/homologacao.ps1 acesso)" CODIGO="$(pwsh -NoProfile -File scripts/homologacao.ps1 codigo)"
+          python3 - <<'PY'
+          import http.cookiejar, json, os, re, urllib.parse, urllib.request
+          senha = re.search(r"admin\s.*senha: (\S+)", os.environ["ACESSO"]).group(1)
+          codigo = re.search(r"admin\s+codigo: (\d{6})", os.environ["CODIGO"]).group(1)
+          site = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+          api, visor = "http://localhost:8100", "http://localhost:3101/dicom-web"
+          def abrir(url, dados=None, tipo="application/json"):
+              return site.open(urllib.request.Request(url, dados, {"Content-Type": tipo, "Origin": "http://localhost:3100"} if dados else {}))
+          form = urllib.parse.urlencode({"username": "admin@e2e.radix.test", "password": senha}).encode()
+          desafio = json.load(abrir(f"{api}/auth/login", form, "application/x-www-form-urlencoded"))["desafio"]
+          json.load(abrir(f"{api}/auth/login/segundo-fator", json.dumps({"desafio": desafio, "codigo": codigo}).encode()))
+          termo = json.load(abrir(f"{api}/auth/termo-ciencia"))  # pedido a cada entrada, como nas telas
+          abrir(f"{api}/auth/termo-ciencia/aceitar", json.dumps({"versao": termo["versao"], "ciente": True}).encode())
+          estudo = json.load(abrir(f"{visor}/studies"))
+          print("estudos no visualizador:", len(estudo))
+          uid = estudo[0]["0020000D"]["Value"][0]
+          cortes = json.load(abrir(f"{visor}/studies/{uid}/instances"))
+          print("cortes do exame:", len(cortes))
+          assert len(cortes) == 80, len(cortes)
+          corte = cortes[0]["00080018"]["Value"][0]
+          serie = cortes[0]["0020000E"]["Value"][0]
+          pixels = abrir(f"{visor}/studies/{uid}/series/{serie}/instances/{corte}/frames/1").read()
+          print("bytes de um corte:", len(pixels))
+          assert len(pixels) >= 120 * 120 * 2
+          PY
+      - name: Contas do roteiro de telas
+        run: |
+          docker exec homologacao-api python -m scripts.semear_usuarios_teste --saida-env /tmp/contas
+          docker exec homologacao-api cat /tmp/contas > contas
+          grep -v _EMAIL contas | cut -d= -f2- | sed 's/^/::add-mask::/'
+          cat contas >> "$GITHUB_ENV"; rm contas
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Roteiro de telas na homologação
+        working-directory: radix/auditoria/ferramentas/frontend-testes
+        env:
+          RADIX_URL: http://localhost:3100
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npx playwright test --config playwright.config.ts
+      - name: Apagar a homologação, e a produção continua igual
+        run: |
+          (cd radix && echo APAGAR | pwsh -NoProfile -File scripts/homologacao.ps1 apagar)
+          test -z "$(docker volume ls -q | grep homologacao)"
+          test -z "$(docker ps -aq --filter name=homologacao)"
+          bash retrato.sh > fim.txt; diff antes.txt fim.txt && echo "Igual ao retrato de antes."
+      - name: Registros, se falhou
+        if: failure()
+        run: for c in $(docker ps -a --format '{{.Names}}'); do echo "=== $c"; docker logs --tail 40 $c 2>&1; done
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: homologacao-telas
+          path: radix/auditoria/ferramentas/frontend-testes/test-results/
+          if-no-files-found: ignore
