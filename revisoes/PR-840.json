@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 840,
+    "sha": "39841d5d93bebab9ff40ea54eb9ba0392bd552f0",
+    "autor": "Rodada Radix 2026-12-30 10h",
+    "revisor": "Agente revisor separado PR 840",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Criterio atendido em 5 larguras e 4 idiomas (sonda propria no navegador), mas com duas regressoes de uso.",
+      "arquitetura": "Faixa unica embaixo e createPortal seguem padroes do projeto; nenhuma dependencia nova.",
+      "seguranca": "So telas e testes; sem mudanca em chamadas, permissao ou dado.",
+      "desempenho": "Um querySelector por tecla; tempo nao medido.",
+      "qualidade": "tsc sem erros; a janela levada ao body nao recebe, prende nem devolve o foco.",
+      "testes": "15 de 15 com a mudanca; os 7 novos falham sem ela; 86 do vitest. Nada cobria o foco nem a rolagem no celular.",
+      "regressoes": "Tab entrava na janela em 1 passo e passou a 15; em 390 x 844 a tela abria no topo e passou a abrir rolada 871 px, sem a imagem."
+    },
+    "achados": [
+      "Reprovacao 1: foco do teclado atras da janela de marcar",
+      "Reprovacao 2: no celular a pagina rola sozinha e tira a imagem da vista",
+      "Menor: Enviar parecer foi para o fim da pagina no celular",
+      "Menor, ja existia: em 320 px o Discordo do item aceso sai cortado",
+      "Nao executado: suite inteira do vitest, OHIF real, aparelho de verdade, leitor de tela"
+    ],
+    "quando": "2026-12-30T14:24:07+00:00"
+  }
+]
