@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "cada item com teste"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 853,
-  "evidencias": [],
+  "evidencias": [
+    "PR 853 integrado; 7 verificacoes verdes; revisao separada aprovada no sha a3840371; 17 testes de tela e 46 de navegador"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T20:06:47+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: pedida revisao separada"
+    },
+    {
+      "quando": "2026-12-30T21:08:55+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: Integrado, nao publicado. Nao verificado em celular de verdade."
     }
   ]
 }
