@@ -31,7 +31,7 @@ Todos os números mostrados no sistema foram conferidos contra a regra "contar s
 |---|---|---|
 | Painel / Relatórios: total de fichas, "Fichas por status", atividade recente, detalhe por curador | contavam também fichas-sugestão do professor em imagens que ele guardou só para si (fora do acervo) | só fichas de imagens **ativas do acervo** (destino "fila") |
 | Painel (administrador): detalhe de cada curador | incluía curadores de demonstração | contas de demonstração fora (igual ao ranking) |
-| Relatórios → "Meus dados" do curador: "curadorias no mês" e posição no ranking | contava toda ficha **criada** no mês (abrir a imagem já cria a ficha) | conta **curadoria concluída** (aprovação) no mês, de imagem ativa do acervo, por pessoa real; a mesma ficha reaprovada conta **uma** vez |
+| Relatórios → "Meus dados" do curador: "curadorias no mês" e posição no ranking | contava toda ficha **criada** no mês (abrir a imagem já cria a ficha) | conta **curadoria concluída** (aprovação) no mês, de imagem ativa do acervo, por pessoa real; a mesma ficha reaprovada conta **uma** vez. Desde 30/12/2026, o mês vira à meia-noite de Brasília |
 | Relatórios → "Meus dados": minhas fichas por situação | incluía fichas fora do acervo | só do acervo (continua mostrando abertas, em análise etc.) |
 | Vocabulário: "fichas ligadas" a cada termo | incluía fichas de imagens desativadas | só imagens ativas |
 | Usuários: cartões "Total de usuários" e por perfil | contavam contas de demonstração (o Painel não contava → números diferentes) | mesma regra do Painel; as contas de demonstração aparecem a parte ("+ N de demonstração") e continuam na lista para gerenciar |

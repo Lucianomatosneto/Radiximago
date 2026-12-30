@@ -8,6 +8,7 @@ import Topbar from '../../components/Topbar'
 import StatusBadge from '../../components/StatusBadge'
 import DashboardCard from '../../components/DashboardCard'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
+import { diaLocal } from '../../lib/diaLocal'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import ModalMotivo from '../../components/curadoria/ModalMotivo'
 import { extrairErro } from '../../components/segundaOpiniao/tipos'
@@ -299,7 +300,7 @@ export default function ImagensPage() {
     const termo = busca.trim().toLowerCase()
     const bateBusca =
       !termo || String(imagem.id) === numeroBuscado(termo) || imagem.orthanc_id.toLowerCase().includes(termo)
-    const bateData = !dataEntrada || (imagem.criado_em ?? '').slice(0, 10) === dataEntrada
+    const bateData = !dataEntrada || (!!imagem.criado_em && diaLocal(new Date(imagem.criado_em)) === dataEntrada)
 
     return bateAnonimizacao && bateCuradoria && bateBusca && bateData
   })

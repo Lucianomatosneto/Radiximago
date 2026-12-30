@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.core import dia_no_brasil
+from tests.test_envios_imagens import orthanc_falso  # noqa: F401 (fixture)
 
 # 29/12, 22h30 em Brasilia = 30/12, 01h30 em UTC
 VINTE_E_DUAS_E_TRINTA = datetime(2026, 12, 30, 1, 30, tzinfo=timezone.utc)
@@ -40,6 +41,54 @@ def test_idade_e_nascimento_usam_o_dia_do_brasil(as_22h30):
     from app.modules.dados_paciente import faixa_etaria
     # faz 30 anos em 30/12: as 22h30 do dia 29 ainda tem 29
     assert faixa_etaria(date(1996, 12, 30)) == (25, 29)
+
+
+@pytest.mark.parametrize("nascimento, codigo, faixa", [
+    ("2026-12-29", 200, [0, 4]), ("2026-12-30", 422, None), ("1996-12-30", 200, [25, 29]), ("1996-12-29", 200, [30, 34]),
+])
+def test_envio_do_estudante_confere_o_nascimento_no_dia_do_brasil(as_22h30, client, criar_usuario, orthanc_falso, monkeypatch, nascimento, codigo, faixa):
+    from app.modules import dados_paciente as dp
+    from tests.test_dados_paciente_envio import _cab, _cenario, _informar
+
+    monkeypatch.setattr(dp, "agora", lambda: VINTE_E_DUAS_E_TRINTA)
+    aluno, *_outros, ref_id = _cenario(client, criar_usuario)
+    r = _informar(client, _cab(client, aluno), ref_id, nascimento=nascimento)
+    assert r.status_code == codigo, r.text
+    if faixa:
+        assert r.json()["faixa_etaria"] == faixa
+
+
+def test_anotacao_da_segunda_opiniao_leva_o_dia_do_brasil(as_22h30, client, criar_usuario, criar_ficha, db):
+    from app.modules.curations import Curation
+    from tests.conftest import cabecalho_auth
+    from tests.test_segunda_opiniao_itens import _preparar, _responder
+
+    _sol, _rev, t_sol, t_rev, ficha, review_id = _preparar(client, criar_usuario, criar_ficha)
+    assert _responder(client, t_rev, review_id).status_code == 200
+    h = cabecalho_auth(t_sol)
+    notas = {a["item"]: a["id"] for a in client.get(f"/curation/reviews/{review_id}/detalhe", headers=h).json()["anotacoes"]}
+    assert client.post(f"/curation/reviews/{review_id}/anotacoes/{notas['achado_principal']}/incorporar", headers=h).status_code == 200
+    db.expire_all()
+    assert "[Segunda opinião, 29/12/2026 - " in db.get(Curation, ficha.id).observacoes_internas
+
+
+def test_o_mes_das_estatisticas_vira_a_meia_noite_de_brasilia(client, criar_usuario, criar_ficha, db, monkeypatch):
+    from app.modules.curations import CurationHistory
+    from app.modules.users import UserRole
+    from tests.conftest import cabecalho_auth, obter_token
+
+    class Relogio(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2027, 1, 1, 1, 30, tzinfo=timezone.utc).astimezone(tz)  # 22h30 de 31/12 em Brasilia
+
+    curador = criar_usuario(perfil=UserRole.curador)
+    cab = cabecalho_auth(obter_token(client, curador.email))
+    for quando in (datetime(2026, 12, 15, tzinfo=timezone.utc), datetime(2026, 12, 1, 1, 0, tzinfo=timezone.utc)):  # a 2a: 22h de 30/11
+        db.add(CurationHistory(curation_id=criar_ficha().id, usuario_id=curador.id, acao="aprovacao", status_novo="aprovada", criado_em=quando))
+    db.commit()
+    monkeypatch.setattr(dia_no_brasil, "datetime", Relogio)
+    assert client.get("/curation/minhas-estatisticas", headers=cab).json()["aprovadas_no_mes"] == 1
 
 
 def test_foto_enviada_e_serie_gerada_levam_o_dia_do_brasil(as_22h30):
@@ -84,8 +133,17 @@ def test_a_folha_impressa_leva_o_dia_do_brasil(as_22h30, monkeypatch, modulo):
 
 
 def test_nenhum_modulo_usa_o_dia_do_relogio_do_servidor():
-    """`datetime.now()` sem fuso e `date.today()` dao o dia do servidor."""
+    """`datetime.now()` sem fuso, `date.today()` e o dia tirado de um instante em UTC. Le o codigo, e nao os comentarios."""
+    import ast
+
+    achados = []
     app = Path(dia_no_brasil.__file__).resolve().parents[1]
-    achados = [f"{p.relative_to(app)}: {linha.strip()}" for p in app.rglob("*.py") for linha in p.read_text(encoding="utf-8-sig").splitlines()
-               if re.search(r"datetime\.now\(\)|date\.today\(\)|datetime\.today\(\)|now\(timezone\.utc\)\)?\.(date|strftime)\(", linha.split("#")[0])]
+    for arquivo in app.rglob("*.py"):
+        for no in ast.walk(ast.parse(arquivo.read_text(encoding="utf-8-sig"))):
+            if not isinstance(no, ast.Call):
+                continue
+            chamada = ast.unparse(no)
+            if re.fullmatch(r"(datetime\.)?(datetime\.now\(\)|datetime\.utcnow\(\)|date\.today\(\)|datetime\.today\(\))", chamada) or re.search(
+                r"(\bagora\(\)|now\((tz=)?(timezone\.utc|UTC)\))\.(date|strftime)\(", chamada):
+                achados.append(f"{arquivo.relative_to(app)}:{no.lineno}: {chamada[:80]}")
     assert achados == []

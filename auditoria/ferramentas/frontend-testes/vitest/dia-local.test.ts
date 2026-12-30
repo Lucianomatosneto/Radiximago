@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
-import { diaDeHoje } from '../../../../frontend/src/lib/diaDeHoje'
+import { diaLocal } from '../../../../frontend/src/lib/diaLocal'
 
 const FUSO = process.env.TZ
 afterEach(() => {
@@ -16,11 +16,11 @@ it.each([
   ['UTC', '2026-01-05T12:00:00Z', '2026-01-05'],
 ])('em %s, %s é o dia %s', (fuso, instante, dia) => {
   process.env.TZ = fuso
-  expect(diaDeHoje(new Date(instante))).toBe(dia)
+  expect(diaLocal(new Date(instante))).toBe(dia)
 })
 
 it('o limite da data de nascimento usa o dia da pessoa', () => {
   const tela = readFileSync(join(__dirname, '../../../../frontend/src/components/envios/DadosPaciente.tsx'), 'utf-8')
-  expect(tela).toContain('const hoje = diaDeHoje()')
+  expect(tela).toContain('const hoje = diaLocal()')
   expect(tela).not.toContain('toISOString')
 })
