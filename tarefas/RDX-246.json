@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "commit com registro a espera falha em vez de perder; teste de giro com salvar origem"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 811,
-  "evidencias": [],
+  "evidencias": [
+    "PR 811: registro a espera e gravado antes de abrir um savepoint; 6 combinacoes no teste e 600 sorteadas pelo revisor; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T01:32:49+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_revisao: Revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-30T02:07:39+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "concluida: Integrada"
     }
   ]
 }
