@@ -333,6 +333,8 @@ Testes: `tests/test_anonimizacao_regras.py`. Teste de ponta a ponta com Orthanc 
 
 **Verificação:** `pip-audit -r backend/requirements.txt`, `pip-audit -r whisper/requirements.txt` e `npm audit --omit=dev` (pasta `frontend`) — **mensalmente** e **antes de cada entrega**.
 
+**Imagens do Docker (RDX-016):** toda segunda-feira, `.github/workflows/imagens-docker.yml` verifica cada imagem dos arquivos `docker-compose` com o Grype: as prontas (banco, Orthanc, OHIF, nginx, cloudflared, caddy, mailpit) e as montadas aqui (servidor, telas e voz). A página da execução mostra só números, porque o repositório é público; o nome de cada falha fica em Security, Code scanning. Ela não impede integrações: conta. Falha crítica ou alta com correção segue os prazos abaixo.
+
 | Gravidade da falha (pela base de vulnerabilidades) | Prazo máximo para corrigir |
 |---|---|
 | Crítica | 7 dias |
