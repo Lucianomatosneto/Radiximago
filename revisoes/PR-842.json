@@ -25,5 +25,29 @@
       "Menor: edicao enquanto a proxima carrega"
     ],
     "quando": "2026-12-30T14:32:31+00:00"
+  },
+  {
+    "pr": 842,
+    "sha": "fca7dcdc00a831a58e1d52f1efe8bb5c1a4f93b2",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 842)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O pedido funciona, mas a gravacao pode ir para a ficha errada ou guardar marcacoes deslocadas em outra imagem.",
+      "arquitetura": "Destino vem do desenho antigo da tela e conteudo do valor atual: nao combinam quando a ficha troca.",
+      "seguranca": "Servidor sem mudanca desde a revisao anterior.",
+      "desempenho": "Uma gravacao por pausa de 2 s; sem laco.",
+      "qualidade": "Travas liberadas em finally; mensagem nos 4 idiomas.",
+      "testes": "75 de 75 na ponta; os casos novos falham com a versao anterior; 14 do servidor passam.",
+      "regressoes": "Achados 1 e 2 sao regressoes."
+    },
+    "achados": [
+      "Bloqueia: Proxima e logo Salvar grava o conteudo da 502 na 501",
+      "Bloqueia: giro da 501 respondido com a 502 aberta desloca as marcacoes da 502",
+      "Importante: aprovar com a proxima ja aberta marca a ficha nova como nao editavel",
+      "Menor: marcacoes antigas depois do giro ao sair",
+      "Menor: falha ao gravar durante a abertura e ignorada"
+    ],
+    "quando": "2026-12-30T14:38:07+00:00"
   }
 ]
