@@ -193,7 +193,7 @@ def test_prancha_a_pessoas_diz_a_quantas_o_aviso_nao_saiu(client, db, criar_usua
     r = client.post("/prancha/enviar", headers=cabecalho_auth(obter_token(client, aluno.email)),
                     json={"curation_ids": [ficha.id], "pessoas": [colega.id, prof.id]})
     assert r.status_code == 200, r.text
-    assert r.json()["avisos_que_falharam"] == 1 and "não saiu para 1" in r.json()["mensagem"]
+    assert r.json()["avisos_que_falharam"] == 1 and "não saíram: 1." in r.json()["mensagem"]
     assert "Cada uma recebe" not in r.json()["mensagem"]
     assert db.query(AuditLog).filter(AuditLog.acao == "falha_envio_email", AuditLog.usuario_id == aluno.id).count() == 1
 
@@ -206,3 +206,20 @@ def test_producao_sem_servidor_de_email_nao_diz_que_enviou(client, criar_usuario
     monkeypatch.setattr(orthanc_client, "obter_preview_instancia", lambda _i: _png())
     r = client.post("/prancha/email", headers=cabecalho_auth(obter_token(client, usuario.email)), json={"curation_ids": [ficha.id]})
     assert r.status_code == 503 and r.json()["detail"] == ENVIO_NAO_CONFIRMADO
+
+
+@pytest.mark.parametrize("rota, campo, corpo", [
+    ("/auth/request-access", "email", {"nome": "Pessoa Teste", "senha": "Frase-Bem-Forte-2026", "perfil_solicitado": "estudante"}),
+    ("/auth/forgot-password", "email", {}),
+    ("/instituicoes/cadastro", "admin_email", {
+        "nome": "Faculdade Exemplo", "tipo": "universidade_publica", "admin_nome": "Pessoa Teste", "admin_senha": "Frase-Bem-Forte-2026",
+        "declara_representar": True, "aceita_termo_adesao": True}),
+])
+def test_formulario_publico_sem_servidor_de_email_responde_igual_para_todos(client, criar_usuario, monkeypatch, rota, campo, corpo):
+    from app.main import app
+    app.state.limiter.reset()
+    monkeypatch.setattr(modulo_email.settings, "SMTP_HOST", "")
+    monkeypatch.setattr(modulo_email.settings, "ENVIRONMENT", "production")
+    respostas = [client.post(rota, json={**corpo, campo: e}) for e in (criar_usuario().email, f"novo-{uuid.uuid4().hex[:8]}@teste.example")]
+    assert [r.status_code for r in respostas] == [503, 503]
+    assert respostas[0].json() == respostas[1].json()

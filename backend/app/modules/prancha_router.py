@@ -379,7 +379,7 @@ def enviar_prancha_a_pessoas(
             "Aviso de prancha recebida", usuario.id, "prancha_enviada", envio.id)
         falhas += not saiu
     if falhas:
-        aviso = (f"O e-mail de aviso não saiu para {falhas} delas: avise por outro meio. "
+        aviso = (f"Avisos por e-mail que não saíram: {falhas}. Avise por outro meio. "
                  "A prancha está em Compartilhadas comigo, no Rádix.")
     else:
         aviso = "Cada uma recebe um e-mail com o link (é preciso entrar no Rádix para ver)."

@@ -17,6 +17,7 @@ from collections.abc import Callable
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.modules.audit_logs import AuditLog
 
 logger = logging.getLogger(__name__)
@@ -38,6 +39,13 @@ def tentar_email(db: Session, enviar: Callable[[], None], o_que: str, usuario_id
                         resultado="erro", detalhes=f"{o_que}: e-mail não enviado ({type(erro).__name__})."))
         db.commit()
         return False
+
+
+def exigir_servidor_de_email() -> None:
+    """Formularios publicos: chamar ANTES de procurar a conta, para a resposta ser a mesma para todos."""
+    if settings.ENVIRONMENT == "production" and not settings.SMTP_HOST:
+        logger.error("SMTP_HOST nao configurado em producao: formulario publico recusado.")
+        raise HTTPException(status_code=503, detail="O envio de e-mails está desligado neste momento, e esta ação depende dele. Avise o administrador.")
 
 
 def exigir_email(db: Session, enviar: Callable[[], None], o_que: str, usuario_id: int, entidade_id: int | None = None) -> None:

@@ -34,6 +34,7 @@ from app.core.email import (
 from app.modules.users import User, UserRole, perfil_texto
 from app.modules.access_requests import AccessRequest, IntencaoPerfil, StatusSolicitacaoAcesso
 from app.modules.audit_logs import AuditLog
+from app.modules.tentar_email import exigir_servidor_de_email
 from app.modules.sessoes import SessaoUsuario
 from app.modules.sessoes import (
     abrir_sessao, encerrar_sessao, encerrar_sessoes_do_usuario, identificador_publico, registrar_uso,
@@ -531,6 +532,7 @@ def solicitar_redefinicao_senha(
     Sempre devolve a mesma mensagem generica, exista ou nao o e-mail -
     padrao de seguranca pra nao revelar quais e-mails estao cadastrados.
     """
+    exigir_servidor_de_email()
     mensagem_generica = {
         "mensagem": "Se esse e-mail estiver cadastrado, enviamos instruções de redefinição."
     }
@@ -655,6 +657,7 @@ def solicitar_acesso(
         )
     }
 
+    exigir_servidor_de_email()
     # Hash calculado ANTES das verificacoes: assim a resposta leva o mesmo
     # tempo exista ou nao conta com esse e-mail (nao da pista pelo relogio).
     senha_hash = gerar_hash_senha(dados.senha)

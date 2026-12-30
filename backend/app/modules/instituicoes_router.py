@@ -53,7 +53,7 @@ from app.modules.instituicoes import (
     TipoInstituicao,
     instituicao_ativa_do_gestor,
 )
-from app.modules.tentar_email import tentar_email
+from app.modules.tentar_email import exigir_servidor_de_email, tentar_email
 from app.modules.users import User, UserRole, perfil_texto
 
 logger = logging.getLogger(__name__)
@@ -117,6 +117,7 @@ def cadastrar_instituicao(request: Request, dados: CadastroInstituicao, db: Sess
         raise HTTPException(status_code=422, detail=problema)
     generica = {"mensagem": "Cadastro registrado. Enviamos um link de confirmação para o e-mail do administrador; "
                             "confirme-o para que o pedido siga para análise do Rádix Imago."}
+    exigir_servidor_de_email()
     senha_hash = gerar_hash_senha(dados.admin_senha)  # antes das conferencias: mesmo tempo de resposta
     email = dados.admin_email.lower()
     ja_tem_conta = db.query(User).filter(func.lower(User.email) == email, User.excluido.is_(False)).first()

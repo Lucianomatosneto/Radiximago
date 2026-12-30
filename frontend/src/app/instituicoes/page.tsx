@@ -295,6 +295,7 @@ export default function InstituicoesPage() {
     }
     const d = await r.json().catch(() => ({}))
     setErro('')
+    setAvisoFalhou(false)
     setAviso(t('vinculadas', { n: Number(d?.vinculadas) || 0 }))
     setNomesEscolhidos([])
     await carregarTudo()
