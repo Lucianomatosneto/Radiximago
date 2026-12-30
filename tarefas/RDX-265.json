@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "contraste de 4,5 ou mais na lista, nos dois temas, medido no navegador; a janela cabe na tela em 740 x 320"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 854,
-  "evidencias": [],
+  "evidencias": [
+    "PR 854 integrado; 7 verificacoes verdes; revisao separada aprovada no sha 465d96d1; contraste medido no navegador nos dois temas; janela cabe em 740 x 320"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T20:41:59+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: pedida revisao separada"
+    },
+    {
+      "quando": "2026-12-30T21:15:20+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: Integrado, nao publicado. Nao verificado em celular de verdade."
     }
   ]
 }
