@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-080"
   ],
@@ -17,8 +17,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 832,
-  "evidencias": [],
-  "proxima_acao": "integrar o PR 832 quando verde; depois RDX-147, ramo tarefa/rdx-147-barra-ao-rolar",
+  "evidencias": [
+    "PR 832, sha 7b798ff8, 7 verificacoes verdes e 2a revisao aprovada"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-24T04:51:39+00:00",
@@ -44,6 +46,11 @@
       "quando": "2026-12-30T08:59:45+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_revisao: 2a revisao aprovada (7b798ff8); esperando as verificacoes"
+    },
+    {
+      "quando": "2026-12-30T09:23:08+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "concluida: integrado, nao publicado"
     }
   ]
 }
