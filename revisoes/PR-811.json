@@ -20,5 +20,26 @@
       "Menor: escrita do anexo fora do try; conexão que cai depois de confirmar; falta teste do outro erro."
     ],
     "quando": "2026-12-30T01:38:47+00:00"
+  },
+  {
+    "pr": 811,
+    "sha": "2c396b30439e27567404b7b02b3773ef87123325",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 811)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "600 sequências sorteadas de savepoints e registros, comparadas com o banco: nenhuma diferença. Salvar, segunda opinião e anexo respondem 404 com o motivo, sem arquivo órfão.",
+      "arquitetura": "SessaoDoRadix.begin é ponto único: na versão instalada, begin_nested passa por ele; só há um sessionmaker.",
+      "seguranca": "Permissões não mudam; cada registro valeu ou caiu com a transação em que foi criado.",
+      "desempenho": "Commit comum sem consulta nova; nenhum código abre savepoint hoje.",
+      "qualidade": "Assinatura igual à da biblioteca; retorno, uso com with, autobegin e begin repetido conferidos por execução.",
+      "testes": "27 passaram; na base, 9 falham; cada parte retirada separadamente fez algum teste falhar, menos a condição redundante do before_commit.",
+      "regressoes": "345 testes ligados ao tema passaram; a suíte inteira roda no GitHub."
+    },
+    "achados": [
+      "Menor: condição redundante em before_commit, inofensiva.",
+      "Menor: a proteção vale para sessões criadas por SessionLocal; não há outra hoje."
+    ],
+    "quando": "2026-12-30T01:44:13+00:00"
   }
 ]
