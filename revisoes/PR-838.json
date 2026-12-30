@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 838,
+    "sha": "9f89c0204be413924b25d56a1ffffaa069ffdb9b",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 838)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "A frase do teste melhora (5 de 6, antes 0), mas a dica nova puxa o numero do exemplo: trinta e oito virou 48 nas 3 vozes.",
+      "arquitetura": "Segue a organizacao atual, sem dependencia nova.",
+      "seguranca": "Sem acesso novo; pausa melhora a privacidade. Risco de integridade: dente errado e tipo inventado entram sem confirmacao.",
+      "desempenho": "Lido, nao medido.",
+      "qualidade": "Regras claras; a medicao que sustenta a dica esta errada, porque ignora numero por extenso.",
+      "testes": "118, 49 e 5 aprovados; com o codigo antigo falham 6, 2 e 1. O teste da dica nao impede os defeitos.",
+      "regressoes": "49 falas sem mudanca indevida nas regras; a dica tipo passou a inventar Oclusal no ruido."
+    },
+    "achados": [
+      "IMPEDE: dente errado preenchido sozinho, puxado pelo exemplo.",
+      "IMPEDE: tabela do documento e descricao com medicao errada.",
+      "IMPEDE: a dica tipo inventa tipo a partir de ruido.",
+      "Menor: duvida Dente 36 pode ser aceita pela fala seguinte.",
+      "Menor: botao oferecido depois de apagar/corrigir e antes de anos.",
+      "Menor: Adiografia so e ignorada sozinha no trecho."
+    ],
+    "quando": "2026-12-30T11:21:57+00:00"
+  }
+]
