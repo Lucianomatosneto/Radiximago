@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 814,
+    "sha": "1965e5749f2eb45677e0eb2cae893b53300e62bb",
+    "autor": "Claude (conversa viva 2026-12-29)",
+    "revisor": "Claude (revisor separado, PR 814)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendido nos 5 chamadores da tarefa; os demais já tratavam a exceção.",
+      "arquitetura": "Auxiliar num módulo só, com a ação de auditoria que o Painel já conta.",
+      "seguranca": "Auditoria e resposta só com o tipo do erro; o rastro técnico na saída do servidor pode trazer o e-mail do destinatário.",
+      "desempenho": "Sem consulta nova no caminho normal.",
+      "qualidade": "Conteúdo montado fora do lambda; 8 casos do texto nos 4 idiomas formatados sem erro.",
+      "testes": "40 e 34 do servidor e 54 da tela passaram; com as rotas de antes, 7 falham; com a tela de antes, 2 falham.",
+      "regressoes": "Campo novo só nas duas respostas, e só a tela de Usuários chama essas rotas."
+    },
+    "achados": [
+      "Menor: aprovar e recusar instituição engolem a falha sem avisar.",
+      "Menor: Nada foi enviado pode ser falso se a falha vier depois da entrega.",
+      "Menor: rastro técnico com o e-mail do destinatário.",
+      "Menor: sem servidor de e-mail configurado, a resposta diz que enviou.",
+      "Menor: /prancha/enviar não diz na mensagem que avisos falharam."
+    ],
+    "quando": "2026-12-30T02:51:31+00:00"
+  }
+]
