@@ -1,0 +1,27 @@
+{
+  "id": "RDX-261",
+  "titulo": "Curadoria: a tela diz que a ficha e um rascunho guardado sozinho, e como desistir dele",
+  "descricao": "Teste da v218 (30/12); relatorio no Projeto: claude/auditoria/RELATORIO_teste_v218_2026-12-30.md. O que a voz preenche e guardado na hora como rascunho; a tela diz so 'Salvo ha 0 s', e nao ha como desistir e devolver a imagem a fila.",
+  "prioridade": "P2",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "o texto diz rascunho; desistir pede confirmacao, apaga so o rascunho da propria pessoa e devolve a imagem a fila"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T10:23:54+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
