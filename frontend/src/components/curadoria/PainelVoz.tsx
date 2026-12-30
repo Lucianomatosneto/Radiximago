@@ -277,8 +277,8 @@ export default function PainelVoz({
     // a fala pode ESCOLHER a opcao ("dentina", "dois") sem clicar
     const pendente = duvidasRef.current[duvidasRef.current.length - 1]
     // menos na duvida de dente: "36" ou "um" pode ser a idade ou outro item, e o dente entraria errado (RDX-260).
-    // Ali vale o botao, ou falar de novo "dente 36"
-    if (!usada && pendente?.sugestoes.length && pendente.sugestoes[0].campo !== 'dentes') {
+    // Ali vale o botao, ou falar de novo "dente 36". Na de qualidade tambem: a fala seguinte e do item aceso (RDX-282)
+    if (!usada && pendente?.sugestoes.length && !['dentes', 'qualidade_tecnica'].includes(pendente.sugestoes[0].campo ?? '')) {
       const escolha = escolherSugestaoPorVoz(texto, pendente.sugestoes.map((s) => s.rotulo))
       if (escolha !== null) {
         void aceitarSugestao(pendente, pendente.sugestoes[escolha])
@@ -311,8 +311,9 @@ export default function PainelVoz({
     }
     // "dentino 36" na lista e a pessoa repetiu "dente 36": a duvida esta respondida (RDX-267)
     const falados = r.alteracoes.flatMap((a) => a.dentes ?? [])
-    if (falados.length) {
-      const respondida = (d: Duvida) => !!d.dentes?.some((x) => falados.includes(x)) && d.dentes.every((x) => formRef.current.dentes.includes(x))
+    const disseQualidade = r.alteracoes.some((a) => a.campo === 'qualidade_tecnica')
+    if (falados.length || disseQualidade) {
+      const respondida = (d: Duvida) => (disseQualidade && d.sugestoes[0]?.campo === 'qualidade_tecnica') || !!d.dentes?.some((x) => falados.includes(x)) && d.dentes.every((x) => formRef.current.dentes.includes(x))
       duvidasRef.current = duvidasRef.current.filter((d) => !respondida(d))
       setDuvidas(duvidasRef.current)
     }
