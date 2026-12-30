@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "data certa entre 21h e meia-noite no fuso do Brasil, com teste"
@@ -14,9 +14,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 831,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "integrar o PR 831 quando as 7 verificacoes ficarem verdes",
   "historico": [
     {
       "quando": "2026-12-23T18:37:19+00:00",
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T08:44:12+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_testes: PR 831 aberto"
+    },
+    {
+      "quando": "2026-12-30T08:44:15+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "em_revisao: 2a revisao aprovada (9305a145); esperando as verificacoes"
     }
   ]
 }
