@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "npm audit sem aviso alto nas pastas do projeto; verificacao de seguranca verde"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 860,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-30T22:47:05+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_testes: npm audit 0"
+    },
+    {
+      "quando": "2026-12-30T22:47:07+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_revisao: pedida revisao separada"
     }
   ]
 }
