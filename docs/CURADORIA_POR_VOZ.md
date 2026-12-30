@@ -275,10 +275,15 @@ quando ninguém falava. Outras cinco variações foram medidas só nas falas var
 precisão do sistema, e a diferença entre 1 e 2 dentes errados em 126 não permite dizer qual dica é mais segura nesse ponto.
 A dica `curto` ainda pode errar o dente: a pessoa precisa conferir a ficha. Falta medir com vozes reais.
 
+A tabela vale **sem item em destaque**. Com **Dentes** em destaque, todo número solto vira dente, e a dica `curto` erra 25 das
+126 falas sintéticas (24 com a dica anterior). Essa dica entra quando a fala anterior ainda está sendo processada; nos outros
+casos, com Dentes em destaque, vale a dica própria do item `dentes`, que **não foi medida**.
+
 Regras que acompanham:
 
 - palavra parecida com "dente" antes de um número de dente vira dúvida com o botão "Dente 36"; nada é preenchido sozinho;
-- essa dúvida se responde pelo botão ou repetindo "dente 36". Falar só "36" ou "um" não a aceita: pode ser a idade;
+- essa dúvida se responde pelo botão ou repetindo "dente 36", que a tira da lista quando ela é só sobre o dente ("fratura no
+  dentino 36" continua lá, por causa da fratura; RDX-267). Falar só "36" ou "um" não a aceita: pode ser a idade;
 - o botão não aparece em frase de apagar ou corrigir, nem quando o número é de anos;
 - palavra parecida com "radiografia", quando é tudo o que sobrou da fala, é ignorada, em vez de sugerir tomografia;
 - ao despausar, o que foi dito durante a pausa é descartado.
@@ -300,5 +305,8 @@ uma frase: é um primeiro sinal, não uma medida de precisão.
   pergunta. "Remover", "tirar", "excluir" e parecidos antes de "dente 36" valem como "apagar"; antes, acrescentavam o
   dente. "Não remover" e "o paciente vai tirar" não são pedido: viram dúvida, e os dentes ficam como estão. Vale para a frase inteira, até o ponto. Se o pedido de tirar ou corrigir não for
   entendido, o dente vira dúvida. Em "dente 36, 25 a 30 anos", o 25 é idade.
+
+- E (RDX-267): "exame periapical", "raio x periapical" e "radiografia digital periapical" são o tipo, e não um termo. "Dentes
+  46, 47 e 30 anos" guarda os dois dentes. Em "dente 46, 25 e 30 anos", só o 46: 25 e 30 podem ser uma faixa de idade.
 
 Essas transcrições são casos de teste em `frontend/testes/vozCuradoria.teste.ts`.
