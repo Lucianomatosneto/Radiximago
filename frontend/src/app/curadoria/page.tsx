@@ -1303,7 +1303,8 @@ export default function CuradoriaPage() {
     const caminho = modalMotivo === 'descartar' ? 'discard' : 'request-review'
     try {
       // quem da a segunda opiniao precisa ver a ficha como esta na tela
-      if (modalMotivo === 'segunda_opiniao' && fichaSalvaRef.current && !(await guardarAntesDeSair())) {
+      if (modalMotivo === 'segunda_opiniao' && guardadoRef.current !== retrato(formRef.current)
+        && !(await salvarRascunho({ silencioso: true, formulario: formRef.current }))) {
         setErroMotivo(t('ficha.erroSalvarRascunho'))
         return
       }

@@ -873,6 +873,20 @@ describe('mudanca feita a mao num rascunho ja guardado', () => {
     expect(patches(servidor)[0].corpo).toMatchObject({ genero: null })
   })
 
+  it('pedir segunda opiniao grava antes o que esta na tela, mesmo na ficha nunca salva', async () => {
+    const usuario = userEvent.setup()
+    const servidor = await abrirComFicha(rotasPadrao({ 'POST /curation/501/request-review': { corpo: {} } }))
+    fireEvent.change(within(ficha_()).getByRole('combobox', { name: 'Gênero' }), { target: { value: 'feminino' } })
+    await usuario.click(botao(/segunda opinião/i))
+    const janela = await screen.findByRole('dialog')
+    await usuario.type(within(janela).getByRole('textbox'), 'Dúvida.')
+    await usuario.click(within(janela).getAllByRole('button').at(-1)!)
+    await waitFor(() => expect(servidor.alteracoes().some((p) => p.caminho === '/curation/501/request-review')).toBe(true))
+    const ordem = servidor.alteracoes().map((p) => `${p.metodo} ${p.caminho}`)
+    expect(ordem.indexOf('PATCH /curation/501')).toBeGreaterThan(-1)
+    expect(ordem.indexOf('PATCH /curation/501')).toBeLessThan(ordem.indexOf('POST /curation/501/request-review'))
+  })
+
   it('ficha nunca salva continua sem ser guardada sozinha, mas a tela diz', async () => {
     const servidor = await abrirComFicha(rotasPadrao())
     fireEvent.change(within(ficha_()).getByRole('combobox', { name: 'Gênero' }), { target: { value: 'feminino' } })
