@@ -229,6 +229,7 @@ export default function CuradoriaPage() {
   const saidaAvisadaRef = useRef<string | null>(null)
   const saindoRef = useRef(false)
   const abrindoRef = useRef(false)
+  const falhouAoAbrirRef = useRef<string | null>(null) // gravacao da ficha atual que falhou com a proxima ja abrindo
   const buscandoRef = useRef(false) // a pagina seguinte da fila, antes de abrir a proxima
   const erroDeQuemSaiRef = useRef<string | null>(null)
   const filaDeGravacaoRef = useRef<Promise<unknown>>(Promise.resolve())
@@ -931,6 +932,7 @@ export default function CuradoriaPage() {
     try {
       resposta = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${curationId}`, {
         credentials: 'include',
+        signal: AbortSignal.timeout?.(LIMITE_GRAVAR_MS),
       })
     } catch {
       // sem rede: o mesmo aviso de quando o servidor responde erro
@@ -946,9 +948,10 @@ export default function CuradoriaPage() {
       return false
     }
     const ficha = await resposta.json()
-    await filaDeGravacaoRef.current // um Salvar dado enquanto esta abria decide se a anterior fica ou volta para a fila
-    // o que foi mexido na ficha anterior enquanto esta carregava
-    if (faltaGuardar() && saidaAvisadaRef.current !== retrato(formRef.current) && !(await salvarRascunho({ silencioso: true }))) window.alert(perdidaRef.current)
+    if (!(await anteriorGuardada())) {
+      if (!ficha.salvo_em && !aindaNa(ficha.id)) void soltarFicha(ficha.id) // a que ia abrir volta para a fila
+      return false
+    }
     // sai sem ter salvo: solta a anterior, para ela voltar a fila. So agora, porque a abertura podia falhar
     const anterior = fichaAtivaRef.current
     if (anterior && anterior.curationId !== ficha.id && !fichaSalvaRef.current) void soltarFicha(anterior.curationId)
@@ -1038,6 +1041,7 @@ export default function CuradoriaPage() {
       await abrirUmaImagem(imagem, indiceNavegacao)
     } finally {
       abrindoRef.current = false
+      falhouAoAbrirRef.current = null
       erroDeQuemSaiRef.current = null // nao abriu: a pessoa ficou, e o aviso esta na ficha
     }
   }
@@ -1060,6 +1064,7 @@ export default function CuradoriaPage() {
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           // sem tipo: o servidor sugere a partir da propria imagem (18/11/2026)
+          signal: AbortSignal.timeout?.(LIMITE_GRAVAR_MS), // sem resposta, a navegacao nao pode ficar presa em "Abrindo"
           body: JSON.stringify({}),
         }
       )
@@ -1206,6 +1211,36 @@ export default function CuradoriaPage() {
     }
   }
 
+  /** o que foi feito na ficha enquanto a outra abria tambem precisa ficar guardado antes da troca. Se algo falhou, a
+   * pessoa fica nela e ve o motivo; repetir sai (RDX-277) */
+  async function anteriorGuardada(): Promise<boolean> {
+    if (!fichaAtivaRef.current) return true
+    for (;;) {
+      const fila = filaDeGravacaoRef.current
+      await fila
+      const falha = falhouAoAbrirRef.current
+      if (falha) {
+        saidaAvisadaRef.current = retrato(formRef.current)
+        setErroFormulario(`${falha} ${t('ficha.sairSemGuardar')}`)
+        return false
+      }
+      if (!(await guardarAntesDeSair())) return false
+      if (fila === filaDeGravacaoRef.current) return true // nada entrou na fila enquanto se esperava
+    }
+  }
+
+  /** o giro na mesma fila das gravacoes; se falha com a outra imagem ja abrindo, segura a troca */
+  function giroNaFila(tarefa: () => Promise<boolean>): Promise<boolean> {
+    return naFila(async () => {
+      const ok = await tarefa()
+      if (!ok) anotarFalhaAoAbrir(t('orientacao.erro'))
+      return ok
+    })
+  }
+  function anotarFalhaAoAbrir(motivo: string) {
+    if (abrindoRef.current || buscandoRef.current) falhouAoAbrirRef.current = motivo
+  }
+
   // uma gravacao de cada vez (ficha e giro da imagem): nao podem chegar ao servidor fora de ordem
   function naFila<T>(tarefa: () => Promise<T>): Promise<T> {
     const vez = filaDeGravacaoRef.current.then(tarefa)
@@ -1279,9 +1314,12 @@ export default function CuradoriaPage() {
         return false
       }
       if (!resposta.ok) {
-        setErroFormulario(await extrairErro(resposta, t('ficha.erroSalvarRascunho')))
+        const motivo = await extrairErro(resposta, t('ficha.erroSalvarRascunho'))
+        setErroFormulario(motivo)
+        anotarFalhaAoAbrir(motivo)
         return false
       }
+      if (falhouAoAbrirRef.current !== t('orientacao.erro')) falhouAoAbrirRef.current = null // tentou de novo e deu certo
       if (!aindaNa(curationId)) return true // gravou, mas a tela ja e de outra ficha
       recusadoRef.current = null
       guardadoRef.current = enviado
@@ -1302,7 +1340,9 @@ export default function CuradoriaPage() {
         return false
       }
       recusadoRef.current = { retrato: enviado, definitivo: false }
-      setErroFormulario(`${t('ficha.erroSalvarRascunho')} ${t('ficha.erroSemResposta')}`)
+      const motivo = `${t('ficha.erroSalvarRascunho')} ${t('ficha.erroSemResposta')}`
+      setErroFormulario(motivo)
+      anotarFalhaAoAbrir(motivo)
       return false
     } finally {
       if (opcoes?.sozinha) setGuardandoSozinha(false)
@@ -2146,6 +2186,7 @@ export default function CuradoriaPage() {
                   iframeRef={ohifRef}
                   nativoRef={nativoRef}
                   onUsarNativo={setVisualizadorNativo}
+                  chaveImagem={fichaAtiva?.orthancReferenceId}
                 />
                 )}
                 {/* roda de giro: pequena, no canto de baixo a direita da imagem (fora do contador do OHIF) */}
@@ -2159,7 +2200,7 @@ export default function CuradoriaPage() {
                       giroAtual={viewerInfo?.giro_graus ?? null}
                       onGirarNaTela={girarNaTela}
                       onGirou={aoGirarImagem}
-                      naFila={naFila}
+                      naFila={giroNaFila}
                       acoesRef={giroRef}
                       iframeOhifRef={ohifRef}
                     />
@@ -2243,7 +2284,8 @@ export default function CuradoriaPage() {
                   {/* as formas ficam sempre montadas (escondidas na aba Pintura) */}
                   <div className={abaMarcacao === 'pintura' ? 'hidden' : 'min-h-0 flex-1'}>
                     <MarcadorAchado
-                      key={`${versaoImagem}-${versaoMarcador}`}
+                      // com a ficha: a pilha do Desfazer passava para a imagem seguinte e gravava nela as marcacoes desta
+                      key={`${fichaAtiva.curationId}-${versaoImagem}-${versaoMarcador}`}
                       orthancReferenceId={fichaAtiva.orthancReferenceId}
                       marcacoes={form.marcacoes}
                       semAchado
