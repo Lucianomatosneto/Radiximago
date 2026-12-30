@@ -5,18 +5,18 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "as tres rotas tratam as duas grafias como a mesma conta; teste em cada uma; nenhuma conta existente fica sem entrar"
   ],
   "responsavel": "Rodada Radix 2026-12-30 03h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-30T07:09:55+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 828,
   "evidencias": [],
-  "proxima_acao": "registrar a revisao e integrar se aprovada",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-30T05:41:02+00:00",
@@ -42,6 +42,11 @@
       "quando": "2026-12-30T06:56:20+00:00",
       "quem": "Rodada Radix 2026-12-30 03h",
       "o_que": "em_revisao: Revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-30T07:09:55+00:00",
+      "quem": "Rodada Radix 2026-12-30 03h",
+      "o_que": "em_desenvolvimento: 1a revisao reprovou (letra especial e contador unico); corrigido e enviado"
     }
   ]
 }
