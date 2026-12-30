@@ -1,0 +1,27 @@
+{
+  "id": "RDX-246",
+  "titulo": "Auditoria por ultimo: recusar commit que deixaria registro para tras",
+  "descricao": "Achados menores da revisao do PR 809, sem uso hoje. (1) Se alguem fizer commit pela transacao raiz com um savepoint aberto, os registros a espera se perdem sem erro: dar erro nesse caso, com teste. (2) Teste de giro junto com salvar a origem (PATCH /curation/{id} com origem diferente da atual); o revisor confirmou o resultado, mas o teste nao ficou no repositorio.",
+  "prioridade": "P2",
+  "categoria": "seguranca",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "commit com registro a espera falha em vez de perder; teste de giro com salvar origem"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T00:58:50+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
