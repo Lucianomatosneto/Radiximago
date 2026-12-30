@@ -1,0 +1,27 @@
+{
+  "id": "RDX-253",
+  "titulo": "Endereco de e-mail: tratar maiusculas e minusculas como iguais no cadastro e na redefinicao de senha",
+  "descricao": "Achado da revisao do PR 827. Cadastro de pessoa, entrada e redefinicao comparam o endereco letra por letra; o cadastro de instituicao, nao. Quem digita com outra grafia nao recebe a redefinicao e poderia acabar com duas contas (nao executado ate o fim). Conferir antes se ja existem contas que so diferem nisso. Junto: registrar a falha do banco na redefinicao em segundo plano, e limite de avisos por destinatario.",
+  "prioridade": "P2",
+  "categoria": "seguranca",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "as tres rotas tratam as duas grafias como a mesma conta; teste em cada uma; nenhuma conta existente fica sem entrar"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-30T05:41:02+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
