@@ -48,6 +48,7 @@ Textos livres ("Outro", achados detalhados, descrição) ──► busca por pal
 
 A imagem fica à esquerda (mesmo tamanho) e **todas as seções da ficha** ficam numa coluna à direita, com rolagem (`ColunaFichaCuradoria.tsx`, ordem em `lib/secoesCuradoria.ts`): Dados da imagem → Marcações → Alterações observadas → Achados detalhados → Achados por dente/região → Erro técnico → Descrição didática → Observações internas.
 
+- No celular, a imagem fica em cima e a ficha embaixo, e a página rola (RDX-285). O microfone fica sempre na linha do título, também com a imagem ampliada: não há mais um segundo painel flutuante (RDX-284).
 - Uma seção fica **em destaque** (borda teal). Setas **↓/↑** do teclado (fora de campos de texto), botões **▼/▲** ou clique trocam o destaque; a coluna rola sozinha.
 - O painel de voz fica no topo da coluna e mostra **"A fala vai para: …"** — o curador vê o destino antes de falar. Depois de preencher, a coluna rola até a seção que recebeu o dado.
 - Palavra-guia sempre vence o destaque ("dente 36" vai para Dados mesmo com Descrição em destaque).
@@ -149,8 +150,7 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
   com o ruído de fundo da sala. Cada fala separada por uma pausa curta
   (~0,55 s) vira um trecho, transcrito pelo Whisper local em **modo rápido**
   (busca gulosa, beam 1). Trechos só com ruído são descartados no navegador.
-- Se o painel de voz sai da tela (ficha apagada, volta à lista, fim do modo
-  ampliado) ou a imagem muda com uma pergunta "Usar esta fala" sem resposta, ou
+- Se o painel de voz sai da tela (ficha apagada, volta à lista) ou a imagem muda com uma pergunta "Usar esta fala" sem resposta, ou
   com falas por entender, elas não entram em ficha nenhuma, e a tela diz
   quantas eram (RDX-281). Antes, a fala atrasada levava a ficha inteira da
   imagem anterior para a que estivesse aberta.
