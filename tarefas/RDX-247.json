@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "as duas rotas respondem 404 com o motivo; nenhum arquivo orfao; testes que falham sem a correcao"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 811,
-  "evidencias": [],
+  "evidencias": [
+    "PR 811: Salvar, segunda opiniao e anexo com a ficha solta no meio respondem 404 com o motivo, sem arquivo orfao; revisao separada aprovada; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T01:33:10+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "em_revisao: Revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-30T02:07:41+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "concluida: Integrada"
     }
   ]
 }
