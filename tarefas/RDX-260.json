@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "as tres frases do teste viram o esperado; teste em cada uma; nada parecido e preenchido sozinho"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Conversa viva 2026-12-29",
+  "reservada_em": "2026-12-30T10:24:12+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-30T10:24:10+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "planejada: defeito do teste da v218"
+    },
+    {
+      "quando": "2026-12-30T10:24:12+00:00",
+      "quem": "Conversa viva 2026-12-29",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
