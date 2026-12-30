@@ -5,18 +5,18 @@
   "prioridade": "P4",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "em 600 x 360 todas as opcoes do menu ficam ao alcance, com teste"
   ],
   "responsavel": "Rodada Radix 2026-12-30 12h",
-  "reservada_em": "2026-12-30T15:41:33+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "encerrar com --pr 836; nao ha codigo a fazer",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-28T14:20:45+00:00",
@@ -42,6 +42,11 @@
       "quando": "2026-12-30T15:41:33+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-30T15:41:35+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_testes: trabalho ja feito e integrado no PR 836"
     }
   ]
 }
