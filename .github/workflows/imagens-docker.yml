@@ -1,0 +1,85 @@
+# IMAGENS DO DOCKER (RDX-016): toda semana, procura falhas de segurança conhecidas em cada imagem
+# que o Radix usa, prontas e montadas aqui. Não reprova por causa das falhas: conta e guarda.
+# Reprova se alguma imagem deixou de ser verificada.
+#
+# Resumo (só números): na página da execução.
+# Detalhe (nome de cada falha): Security, Code scanning. O repositório é público; os detalhes, não.
+#
+# A ferramenta é o Grype, fixado pelo digest. Não usar o Trivy sem rever: em 2026 as etiquetas da
+# action dele foram trocadas por código malicioso (GHSA-69fq-xp46-6x23).
+name: Imagens do Docker
+
+on:
+  schedule:
+    - cron: "0 7 * * 1" # segunda-feira, 04:00 em Brasília, antes da auditoria semanal
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/imagens-docker.yml"
+      - "auditoria/scripts/imagens_docker.py"
+
+permissions:
+  contents: read
+
+env:
+  GRYPE: anchore/grype:v0.124.0@sha256:bb0b4784870fe47d6afaab78d5e52627e03378d65eedefa7ec66267025586efe
+
+jobs:
+  imagens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write # só para guardar os detalhes em Security
+    steps:
+      - uses: actions/checkout@v7
+      - name: Listar as imagens
+        run: |
+          pip install -q pyyaml
+          python auditoria/scripts/imagens_docker.py listar | tee imagens.txt
+          test -s imagens.txt
+      - name: Verificar uma por uma
+        run: |
+          mkdir -p json sarif base
+          docker run --rm -v "$PWD/base:/base" -e GRYPE_DB_CACHE_DIR=/base "$GRYPE" db update
+          while IFS=$'\t' read -r nome origem; do
+            echo "::group::$nome"
+            if [[ "$origem" == montar:* ]]; then
+              IFS=: read -r _ pasta arquivo <<< "$origem"
+              # o modelo da voz não muda as bibliotecas: o menor basta
+              docker build -q -t "$nome" --build-arg MODELO=tiny -f "$pasta/$arquivo" "$pasta" || { echo "::error::$nome não montou"; continue; }
+              imagem=$nome
+            else
+              docker pull -q "$origem" || { echo "::error::$nome não baixou"; continue; }
+              imagem=$origem
+            fi
+            docker save "$imagem" -o imagem.tar || { echo "::error::$nome não foi gravada"; continue; }
+            # sem rede e sem acesso ao Docker: a ferramenta só lê o arquivo. O detalhe vai para arquivo, e não para o registro
+            docker run --rm --network none -v "$PWD:/trabalho" -w /trabalho \
+              -e GRYPE_DB_CACHE_DIR=/trabalho/base -e GRYPE_DB_AUTO_UPDATE=false -e GRYPE_CHECK_FOR_APP_UPDATE=false \
+              "$GRYPE" "docker-archive:imagem.tar" -q -o "json=json/$nome.json" -o "sarif=sarif/$nome.sarif" \
+              || { echo "::error::$nome: a verificação falhou"; sudo rm -f "json/$nome.json" "sarif/$nome.sarif"; }
+            sudo rm -f imagem.tar
+            docker image rm -f "$imagem" > /dev/null || true
+            echo "::endgroup::"
+          done < imagens.txt
+          sudo chown -R "$USER" json sarif
+          # sem o relatório, o resumo reprova: é assim que uma falha acima aparece
+          # cada imagem é uma categoria própria em Security
+          python3 - <<'PY'
+          import json, pathlib
+          for p in pathlib.Path("sarif").glob("*.sarif"):
+              s = json.loads(p.read_text())
+              for r in s["runs"]:
+                  r["automationDetails"] = {"id": f"imagem-{p.stem}/"}
+              p.write_text(json.dumps(s))
+          PY
+      - name: Resumo, só com números
+        run: |
+          set -o pipefail
+          python auditoria/scripts/imagens_docker.py resumir json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Guardar os detalhes em Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: sarif
