@@ -991,6 +991,15 @@
     }
   },
   "Curadoria": {
+    "desistir": {
+      "botao": "Desistir do rascunho",
+      "titulo": "Apagar este rascunho?",
+      "texto": "Tudo o que está nesta ficha será apagado, e a imagem volta para a fila. Isto não pode ser desfeito. O giro da imagem continua como está.",
+      "confirmar": "Apagar o rascunho",
+      "cancelar": "Continuar na ficha",
+      "erro": "Não foi possível apagar o rascunho.",
+      "feito": "Rascunho apagado. A imagem voltou para a fila."
+    },
     "inicio": "Início",
     "titulo": "Curadoria",
     "fila": {
@@ -1063,8 +1072,9 @@
       "faixaAnonimizacao": "Valide a anonimização para liberar a ficha",
       "faixaAnonimizacaoAcao": "Ir para anonimização",
       "progresso": "{feitas} de {total}",
-      "salvoHaSegundos": "Salvo há {s} s",
-      "salvoHaMinutos": "Salvo há {min} min",
+      "salvoHaSegundos": "Rascunho guardado há {s} s",
+      "salvoHaMinutos": "Rascunho guardado há {min} min",
+      "rascunhoDica": "A ficha é guardada sozinha como rascunho. Nada foi publicado: só Aprovar publica.",
       "naoGuardado": "Mudança ainda não guardada",
       "sairSemGuardar": "A última mudança não foi guardada. Para sair assim mesmo, repita o comando.",
       "mudancaPerdida": "A última mudança na ficha não foi guardada. Abra a imagem de novo e confira.",

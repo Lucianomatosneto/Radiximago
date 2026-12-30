@@ -991,6 +991,15 @@
     }
   },
   "Curadoria": {
+    "desistir": {
+      "botao": "Desistir del borrador",
+      "titulo": "¿Eliminar este borrador?",
+      "texto": "Se eliminará todo lo que hay en esta ficha y la imagen volverá a la cola. No se puede deshacer. El giro de la imagen se mantiene.",
+      "confirmar": "Eliminar el borrador",
+      "cancelar": "Seguir en la ficha",
+      "erro": "No fue posible eliminar el borrador.",
+      "feito": "Borrador eliminado. La imagen volvió a la cola."
+    },
     "inicio": "Inicio",
     "titulo": "Curaduría",
     "fila": {
@@ -1063,8 +1072,9 @@
       "faixaAnonimizacao": "Valida la anonimización para desbloquear la ficha",
       "faixaAnonimizacaoAcao": "Ir a anonimización",
       "progresso": "{feitas} de {total}",
-      "salvoHaSegundos": "Guardado hace {s} s",
-      "salvoHaMinutos": "Guardado hace {min} min",
+      "salvoHaSegundos": "Borrador guardado hace {s} s",
+      "salvoHaMinutos": "Borrador guardado hace {min} min",
+      "rascunhoDica": "La ficha se guarda sola como borrador. No se ha publicado nada: solo Aprobar publica.",
       "naoGuardado": "Cambio aún no guardado",
       "sairSemGuardar": "El último cambio no se guardó. Para salir de todos modos, repite la acción.",
       "mudancaPerdida": "El último cambio en la ficha no se guardó. Abre la imagen de nuevo y revísala.",

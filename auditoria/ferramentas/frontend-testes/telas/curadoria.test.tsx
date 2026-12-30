@@ -952,6 +952,134 @@ describe('enquanto a proxima imagem abre', () => {
   })
 })
 
+// RDX-261: a tela dizia so "Salvo há 0 s", e nao havia como voltar atras sem descartar a imagem
+describe('rascunho: dizer que e, e desistir dele', () => {
+  const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
+  const GUARDADO = { salvo_em: new Date().toISOString(), descricao_didatica: 'Do ditado.' }
+  const rotas = (extra: Record<string, Rota> = {}) => rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, GUARDADO) }, 'POST /curation/501/desistir': { status: 204 }, ...extra })
+  const pedir = async () => {
+    fireEvent.click(botao('Desistir do rascunho'))
+    return screen.findByRole('button', { name: 'Apagar o rascunho' })
+  }
+  const caminhos = (s: { alteracoes: () => { caminho: string }[] }) => s.alteracoes().map((p) => p.caminho)
+
+  it('ficha nunca salva nao tem do que desistir; a guardada diz que e rascunho', async () => {
+    await abrirComFicha(rotasPadrao())
+    expect(within(ficha_()).queryByRole('button', { name: 'Desistir do rascunho' })).toBeNull()
+    cleanup()
+    await abrirComFicha(rotas())
+    expect(within(ficha_()).getByText(/Rascunho guardado há \d+ (s|min)/)).toBeTruthy()
+    expect(botao('Desistir do rascunho')).toBeTruthy()
+  })
+
+  it('pergunta antes; "Continuar na ficha" nao apaga nada', async () => {
+    const servidor = await abrirComFicha(rotas())
+    await pedir()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Continuar na ficha' }).at(-1)!)
+    await esperar(100)
+    expect(caminhos(servidor)).not.toContain('/curation/501/desistir')
+    expect(within(ficha_()).getByText('Do ditado.')).toBeTruthy()
+  })
+
+  it('confirmado: apaga, avisa e abre a proxima, sem gravar nem soltar a apagada', async () => {
+    const servidor = await abrirComFicha(rotas())
+    fireEvent.change(within(ficha_()).getByRole('textbox', { name: 'Descrição didática' }), { target: { value: 'Mudei e desisti.' } })
+    fireEvent.click(await pedir())
+    expect((await screen.findByRole('status')).textContent).toMatch(/Rascunho apagado\. A imagem voltou para a fila\./)
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    await esperar(2500)
+    expect(caminhos(servidor).filter((c) => /501/.test(c))).toEqual(['/curation/501/desistir'])
+  }, 10_000)
+
+  it.each([
+    ['recusado', { status: 409, corpo: { detail: 'Esta ficha tem pintura.' } } as Rota, /^Esta ficha tem pintura\.$/],
+    ['sem resposta', 'SEM_CONEXAO' as Rota, /Não foi possível apagar o rascunho.*confira antes de repetir/],
+  ])('%s: continua na ficha, com o motivo, e o que se muda depois ainda e guardado', async (_nome, rota, motivo) => {
+    const servidor = await abrirComFicha(rotas({ 'POST /curation/501/desistir': rota }))
+    fireEvent.click(await pedir())
+    expect((await within(ficha_()).findByRole('alert')).textContent).toMatch(motivo)
+    expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+    fireEvent.change(within(ficha_()).getByRole('textbox', { name: 'Descrição didática' }), { target: { value: 'Segue.' } })
+    await waitFor(() => expect(caminhos(servidor)).toContain('/curation/501'), { timeout: 4000 })
+  }, 10_000)
+
+  it('recusado com uma mudanca ainda por guardar: ela e guardada, sem precisar mexer de novo', async () => {
+    const servidor = await abrirComFicha(rotas({ 'POST /curation/501/desistir': { status: 409, corpo: { detail: 'Esta ficha tem pintura.' } } }))
+    const direto = globalThis.fetch // a resposta demora mais que a espera do salvamento automatico
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (u.endsWith('/desistir')) await esperar(2500); return direto(u, i) }))
+    fireEvent.change(within(ficha_()).getByRole('textbox', { name: 'Descrição didática' }), { target: { value: 'Mudei antes.' } })
+    fireEvent.click(await pedir())
+    await within(ficha_()).findByRole('alert', {}, { timeout: 4000 })
+    await waitFor(() => expect(servidor.alteracoes().filter((p) => p.caminho === '/curation/501').at(-1)?.corpo).toMatchObject({ descricao_didatica: 'Mudei antes.' }), { timeout: 4000 })
+  }, 10_000)
+
+  it('com a pergunta aberta, a tecla M nao troca a tela por tras', async () => {
+    await abrirComFicha(rotas())
+    const marcando = () => screen.getByTestId('visualizador').closest('.opacity-0') !== null
+    await pedir()
+    fireEvent.keyDown(document, { key: 'm' })
+    await esperar(50)
+    expect(marcando()).toBe(false)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Continuar na ficha' }).at(-1)!)
+    await esperar(50)
+    fireEvent.keyDown(document, { key: 'm' })
+    await waitFor(() => expect(marcando()).toBe(true))
+  })
+
+  it('ficha que o servidor diz que nao pode ser apagada: o botao nem aparece', async () => {
+    await abrirComFicha(rotas({ 'GET /curation/501': { corpo: ficha(501, { ...GUARDADO, pode_desistir: false }) } }))
+    expect(within(ficha_()).getByText(/Rascunho guardado há/)).toBeTruthy()
+    expect(within(ficha_()).queryByRole('button', { name: 'Desistir do rascunho' })).toBeNull()
+  })
+
+  it('apagado, e a proxima nao abre: volta a lista, sem a ficha apagada', async () => {
+    await abrirComFicha(rotas({ 'POST /curation/302': { status: 500, corpo: {} } }))
+    fireEvent.click(await pedir())
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'ficha simplificada' })).toBeNull())
+    expect(await screen.findByText('Não foi possível abrir esta imagem para curadoria.')).toBeTruthy()
+  })
+
+  it('a pergunta aberta na 501 nao apaga a 502, se ela abrir no meio', async () => {
+    const servidor = await abrirComFicha(rotas({ 'GET /curation/502': { corpo: ficha(502, GUARDADO) } }))
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (u.endsWith('/curation/302')) await esperar(400); return direto(u, i) }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    const apagar = await pedir()
+    await waitFor(() => expect(screen.getByText('Imagem 2 de 2')).toBeTruthy())
+    if (apagar.isConnected) fireEvent.click(apagar)
+    await esperar(200)
+    expect(caminhos(servidor).some((c) => c.endsWith('/desistir'))).toBe(false)
+  })
+
+  it('apagado, e a rede cai por completo: os avisos aparecem e as imagens da lista continuam', async () => {
+    await abrirComFicha(rotas())
+    const direto = globalThis.fetch
+    let caiu = false
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => { if (caiu) throw new Error('rede'); const r = await direto(u, i); if (u.endsWith('/desistir')) caiu = true; return r }))
+    fireEvent.click(await pedir())
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'ficha simplificada' })).toBeNull())
+    const lista = await screen.findByRole('region', { name: 'Fila de curadoria' })
+    expect((await within(lista).findByRole('alert')).textContent).toMatch(/conectar ao servidor/)
+    expect(lista.querySelectorAll('button[style*="height"]:not([aria-label])')).toHaveLength(1) // a 302, que faltava abrir
+  })
+
+  it('trocar a modalidade tira o aviso de uma imagem que nao abriu', async () => {
+    const por_tipo = { panoramica: 1, periapical: 1 }
+    await abrir(rotas({
+      [FILA]: { corpo: { itens: [IMAGEM(301), IMAGEM(302)], total_pendentes: 2, por_tipo } },
+      'GET /curation/pending?skip=0&limit=50&tipo=oclusal': { corpo: { itens: [], total_pendentes: 0, por_tipo } },
+      'POST /curation/302': { status: 409, corpo: { detail: 'Reservada.' } },
+    }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Todas/ }))
+    await screen.findByRole('region', { name: 'ficha simplificada' })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima imagem' })[0])
+    await screen.findByText('Reservada.')
+    fireEvent.change(screen.getByRole('combobox', { name: 'Modalidade' }), { target: { value: 'oclusal' } })
+    await waitFor(() => expect(screen.queryByText('Reservada.')).toBeNull())
+    window.history.replaceState(null, '', '/curadoria')
+  })
+})
+
 describe('segundas opinioes "Aguardando sua decisao"', () => {
   const comRespondida = (extra: Record<string, Rota> = {}) =>
     rotasPadrao({

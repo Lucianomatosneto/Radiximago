@@ -19,6 +19,8 @@ import MarcadorAchado from '../../components/curadoria/MarcadorAchado'
 import MarcadorTomografia from '../../components/curadoria/MarcadorTomografia'
 import PintorSegmentacao from '../../components/segmentacao/PintorSegmentacao'
 import AvisoTextoNaImagem from '../../components/curadoria/AvisoTextoNaImagem'
+import { janelaPorCima } from '../../lib/digitando'
+import { useConfirmacao } from '../../components/useConfirmacao'
 import ControleOrientacao, { type AcoesDoGiro } from '../../components/curadoria/ControleOrientacao'
 import { girarMarcacoes, type Giro } from '../../lib/orientacao'
 import ColunaFichaCuradoria from '../../components/curadoria/ColunaFichaCuradoria'
@@ -158,6 +160,7 @@ const retrato = (form: FormularioFicha) => JSON.stringify(construirPayloadEdicao
 const ESPERA_GUARDAR_MS = 2000
 const ESPERA_REPETIR_MS = 15000
 const LIMITE_GRAVAR_MS = 30000
+const STATUS_EDITAVEIS = ['pendente', 'em_analise']
 const LIMITE_CONCLUIR_MS = 60000 // aprovar, enviar, descartar: sem resposta, os botoes nao podem ficar presos para sempre
 
 export default function CuradoriaPage() {
@@ -408,6 +411,9 @@ export default function CuradoriaPage() {
   // indicador "Salvo ha N s" ao lado das acoes da ficha
   const [ultimoSalvoEm, setUltimoSalvoEm] = useState<number | null>(null)
   const [aprovando, setAprovando] = useState(false)
+  const [desistindo, setDesistindo] = useState(false)
+  const [podeDesistir, setPodeDesistir] = useState(true)
+  const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
   const [erroFormulario, setErroFormulario] = useState('')
 
   const [modalMotivo, setModalMotivo] = useState<'descartar' | 'segunda_opiniao' | null>(null)
@@ -584,6 +590,7 @@ export default function CuradoriaPage() {
     tipoFiltroRef.current = tipo
     modalidadeDecididaRef.current = true
     setTipoFiltro(tipo)
+    setErroAbrir('') // era da fila anterior
     setPerguntandoModalidade(false)
     const q = new URLSearchParams(window.location.search)
     if (tipo) q.set('tipo', tipo)
@@ -978,6 +985,7 @@ export default function CuradoriaPage() {
     setUltimoSalvoEm(ficha.salvo_em ? Date.parse(String(ficha.salvo_em)) : null)
     setTextoNaImagem({ situacao: ficha.texto_na_imagem ?? null, regioes: ficha.texto_regioes ?? null, cortes: ficha.cortes ?? 1 })
     setStatusFicha(ficha.status ?? 'em_analise')
+    setPodeDesistir(ficha.pode_desistir !== false)
     setSegundaOpiniaoReview(null)
     setEtapaAtiva(ETAPA_INICIAL)
     setMarcacaoAberta(false)
@@ -1017,7 +1025,7 @@ export default function CuradoriaPage() {
       estruturas_extradentais: Array.isArray(ficha.estruturas_extradentais) ? ficha.estruturas_extradentais : [],
     }
     concluidaRef.current = false
-    editavelRef.current = ['pendente', 'em_analise'].includes(ficha.status ?? 'em_analise')
+    editavelRef.current = STATUS_EDITAVEIS.includes(ficha.status ?? 'em_analise')
     formRef.current = carregado
     dizerErroDeQuemSaiu()
     guardadoRef.current = retrato(carregado)
@@ -1474,6 +1482,49 @@ export default function CuradoriaPage() {
     }
   }
 
+  // RDX-261: o que a voz preenche ja fica guardado como rascunho, e nao havia como voltar atras sem descartar a imagem
+  async function desistirDoRascunho() {
+    if (!fichaAtiva || !autenticado || concluindoRef.current) return
+    const ficha = fichaAtiva
+    const numero = posicaoNaFila(ficha)
+    setDesistindo(true)
+    try {
+      const sim = await pedirConfirmacao({
+        titulo: t('desistir.titulo'), texto: t('desistir.texto'), botao: t('desistir.confirmar'), cancelar: t('desistir.cancelar'),
+      })
+      if (!sim || !aindaNa(ficha.curationId) || concluindoRef.current) return
+      concluindoRef.current = true
+      editavelRef.current = false // nada mais e gravado nela
+      let apagou = false
+      try {
+        await filaDeGravacaoRef.current
+        const resposta = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${ficha.curationId}/desistir`, {
+          method: 'POST', credentials: 'include', signal: AbortSignal.timeout?.(LIMITE_CONCLUIR_MS),
+        })
+        if (resposta.status === 401) return router.push('/login')
+        apagou = resposta.ok
+        if (!apagou) avisarErroDaFicha(ficha, numero, await extrairErro(resposta, t('desistir.erro')))
+      } catch {
+        avisarErroDaFicha(ficha, numero, `${t('desistir.erro')} ${t('ficha.podeTerConcluido')}`)
+      } finally {
+        concluindoRef.current = false
+        if (!apagou && aindaNa(ficha.curationId)) {
+          editavelRef.current = true
+          setForm({ ...formRef.current }) // a mudanca que esperava para ser guardada volta a contar
+        }
+      }
+      if (!apagou) return
+      setAvisoSugestao(t('desistir.feito'))
+      setTimeout(() => setAvisoSugestao(''), 5000)
+      if (!aindaNa(ficha.curationId)) return
+      fichaSalvaRef.current = true // nao ha mais o que soltar
+      concluidaRef.current = true
+      await irParaProxima()
+    } finally {
+      setDesistindo(false)
+    }
+  }
+
   async function confirmarMotivo() {
     if (!fichaAtiva || !autenticado || !modalMotivo) return
     const motivo = motivoTexto.trim()
@@ -1568,7 +1619,7 @@ export default function CuradoriaPage() {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const alvo = document.activeElement
       if (alvo instanceof HTMLElement && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return
-      if (!fichaAtiva || modoAjustado || modoSemMarcacao) return
+      if (!fichaAtiva || modoAjustado || modoSemMarcacao || janelaPorCima(null, true)) return
       e.preventDefault()
       alternarMarcacao()
     }
@@ -1705,7 +1756,7 @@ export default function CuradoriaPage() {
   const [acaoEscolhida, setAcaoEscolhida] = useState<'salvar' | 'aprovar' | 'segunda'>('aprovar')
   const acaoEscolhidaRef = useRef(acaoEscolhida)
   acaoEscolhidaRef.current = acaoEscolhida
-  const teclasLivres = !modalMotivo && !descarteFinalAlvo && !conferenciaAberta && !guiaAberto
+  const teclasLivres = !desistindo && !modalMotivo && !descarteFinalAlvo && !conferenciaAberta && !guiaAberto
   useEffect(() => {
     if (etapaAtiva === 'aprovar') setAcaoEscolhida('aprovar')
   }, [etapaAtiva])
@@ -1950,7 +2001,12 @@ export default function CuradoriaPage() {
       <span>{t('ficha.progresso', { feitas: concluidasFicha, total: SECOES_FICHA.length })}</span>
       {fichaAtiva && guardadoRef.current !== null && guardadoRef.current !== retrato(form)
         ? <span className="text-amber-400">· {t('ficha.naoGuardado')}</span>
-        : salvoTexto && <span className="text-emerald-400">· {salvoTexto}</span>}
+        : salvoTexto && <span className="text-emerald-400" title={t('ficha.rascunhoDica')}>· {salvoTexto}</span>}
+      {fichaAtiva && fichaSalva && podeDesistir && STATUS_EDITAVEIS.includes(statusFicha) && (
+        <button type="button" onClick={() => void desistirDoRascunho()} disabled={desistindo || aprovando || enviandoSugestao} className="underline hover:text-ink disabled:opacity-50">
+          {t('desistir.botao')}
+        </button>
+      )}
     </span>
   )
   const acoesFicha = fichaAtiva ? (
@@ -2377,7 +2433,7 @@ export default function CuradoriaPage() {
                   onEtapa={setEtapaAtiva}
                   marcacaoAberta={marcacaoAberta}
                   onAlternarMarcacao={alternarMarcacao}
-                  teclasAtivas={!modalMotivo && !descarteFinalAlvo && !conferenciaAberta && !guiaAberto}
+                  teclasAtivas={!desistindo && !modalMotivo && !descarteFinalAlvo && !conferenciaAberta && !guiaAberto}
                   destaques={destaques}
                   revisadas={revisadas}
                   onNadaRegistrar={nadaARegistrar}
@@ -2408,6 +2464,7 @@ export default function CuradoriaPage() {
         />
       )}
 
+      {quadroConfirmacao}
       <GuiaLaudo aberto={guiaAberto} onFechar={() => setGuiaAberto(false)} />
 
       {/* CONFERENCIA ANTES DE APROVAR: bloqueios impedem; avisos deixam
