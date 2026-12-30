@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 860,
+    "sha": "82ec2837e706871d86a1ad5c77b79c8fe30d4df3",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 860)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "So o js-yaml muda; npm audit de 1 alto para 0.",
+      "arquitetura": "Cabe nas faixas pedidas; sem dependencia nova.",
+      "seguranca": "Endereco e resumo conferidos com o registro oficial; sem scripts de instalacao.",
+      "desempenho": "Sem impacto esperado.",
+      "qualidade": "Mudanca minima.",
+      "testes": "npm ci, tsc e compilacao passam; a verificacao seguranca ficou verde.",
+      "regressoes": "Risco baixo; o js-yaml vai ao navegador junto do vtk.js, em caminho que o Radix nao usa."
+    },
+    "achados": [
+      "Menor: a lista de componentes (SBOM) ainda diz 4.3.2",
+      "Menor: aviso moderado do glob na ferramenta lighthouse"
+    ],
+    "quando": "2026-12-30T22:50:14+00:00"
+  }
+]
