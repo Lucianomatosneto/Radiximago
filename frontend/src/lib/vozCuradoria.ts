@@ -791,6 +791,12 @@ export function interpretar(
     anotar('achados_detalhe', `Outro: ${valor}`)
   }
 
+  const sugestaoDentes = (novos: number[]): Sugestao => ({
+    rotulo: `${novos.length > 1 ? 'Dentes' : 'Dente'} ${novos.join(', ')}`,
+    aplicar: (f) => ({ ...f, dentes: Array.from(new Set([...f.dentes, ...novos])).sort((a, b) => a - b) }),
+    campo: 'dentes',
+  })
+
   // "dentino 36", "gente 36": palavra parecida com "dente" antes de um numero de dente.
   // Vira duvida com o botao "Dente 36"; nunca preenche sozinha (RDX-260)
   const sugerirDentes = (trecho: Token[]): Sugestao[] => {
@@ -801,11 +807,7 @@ export function interpretar(
       const inicio = tokens.indexOf(trecho[k + 1])
       const [novos, depois] = lerDentes(inicio)
       if (novos.length && !/^anos?$/.test(tokens[depois]?.n ?? ''))
-        return [{
-          rotulo: `${novos.length > 1 ? 'Dentes' : 'Dente'} ${novos.join(', ')}`,
-          aplicar: (f) => ({ ...f, dentes: Array.from(new Set([...f.dentes, ...novos])).sort((a, b) => a - b) }),
-          campo: 'dentes',
-        }]
+        return [sugestaoDentes(novos)]
     }
     return []
   }
@@ -818,7 +820,10 @@ export function interpretar(
       const original = texto.slice(pendente[0].inicio, pendente[pendente.length - 1].fim)
       const limpo = limparLivre(original)
       const n = uteis.map((t) => t.n).join(' ')
-      naoReconhecidos.push({ texto: limpo, sugestoes: [...sugerirDentes(pendente), ...sugerir(n)] })
+      // "dente 30": so o numero saiu errado; "Dente incluso" seria um achado que ninguem falou (RDX-268)
+      const dentes = sugerirDentes(pendente)
+      const soNumeroDeDente = /^dentes?( \d+)+$/.test(n)
+      naoReconhecidos.push({ texto: limpo, sugestoes: soNumeroDeDente ? dentes : [...dentes, ...sugerir(n)] })
     }
     pendente = []
   }
@@ -943,6 +948,20 @@ export function interpretar(
     return i
   }
 
+  // "30 e 6", "30 e6": o reconhecimento separou "trinta e seis". 20, 30 e 40 nao sao dentes, entao so pode ser um.
+  // `comPonto`: aceita tambem o ponto no meio ("30. E6"); ai quem chama pergunta, em vez de preencher (RDX-268)
+  const lerDezenaSeparada = (i: number, comPonto = false): [number, number] | null => {
+    const dezena = lerNumero(tokens, i)
+    if (!dezena || dezena[1] !== 1 || ![20, 30, 40].includes(dezena[0])) return null
+    let k = i + 1
+    if (comPonto) while (tokens[k]?.pontuacao) k++
+    const junto = /^e([1-8])$/.exec(tokens[k]?.n ?? '')
+    const unidade = junto ? ([Number(junto[1]), 0] as const) : tokens[k]?.n === 'e' ? lerNumero(tokens, k + 1) : null
+    if (!unidade || unidade[0] < 1 || unidade[0] > 8) return null
+    const fim = k + 1 + unidade[1]
+    return /^anos?$/.test(tokens[fim]?.n ?? '') ? null : [dezena[0] + unidade[0], fim - i]
+  }
+
   const lerDentes = (i: number): [number[], number] => {
     const dentes: number[] = []
     let j = i
@@ -953,7 +972,7 @@ export function interpretar(
         j++
         continue
       }
-      const num = lerNumero(tokens, j)
+      const num = lerDezenaSeparada(j) ?? lerNumero(tokens, j)
       if (!num) break
       let [valor, usados] = num
       // "tres seis" (digito a digito) -> 36
@@ -1017,8 +1036,11 @@ export function interpretar(
           anotar('dentes', `Dentes: ${dentes.join(', ')}`)
           i = prox
         } else {
-          pendente.push(...tokens.slice(i, j + 1))
-          i = j + 1
+          const separado = lerDezenaSeparada(j, true)
+          const fim = separado ? j + separado[1] : j + 1
+          if (separado) naoReconhecidos.push({ texto: texto.slice(tokens[i].inicio, tokens[fim - 1].fim), sugestoes: [sugestaoDentes([separado[0]])] })
+          else pendente.push(...tokens.slice(i, fim))
+          i = fim
         }
         continue
       }
@@ -1348,7 +1370,11 @@ export function interpretar(
     const ca = casarOpcao(tokens, i, listaAlteracoes)
     const ctp = casarOpcao(tokens, i, TIPOS)
     const cg = casarOpcao(tokens, i, GENEROS)
-    const maior = [ct && { k: 't', n: ct.n }, ca && { k: 'a', n: ca.n }, ctp && { k: 'p', n: ctp.n }, cg && { k: 'g', n: cg.n }]
+    // no empate vale a ordem: "periapical" e o tipo, mesmo havendo um termo com esse nome no vocabulario; com
+    // Achados em destaque, e o termo (RDX-268: na v219, 5 de 5 falas do tipo viraram achado)
+    const daFicha = [ctp && { k: 'p', n: ctp.n }, cg && { k: 'g', n: cg.n }]
+    const deAchados = [ct && { k: 't', n: ct.n }, ca && { k: 'a', n: ca.n }]
+    const maior = (opcoes.secaoAtiva === 'achados' ? [...deAchados, ...daFicha] : [...daFicha, ...deAchados])
       .filter(Boolean)
       .sort((x, y) => y!.n - x!.n)[0]
     if (maior) {
