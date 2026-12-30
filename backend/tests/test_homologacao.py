@@ -100,9 +100,10 @@ exec "$GIT_DE_VERDADE" "$@"
 """
 DOCKER_FALSO = """#!/bin/sh
 echo "docker $*" >> "$ESTADO/chamadas"
-echo "versao $RADIX_VERSAO, banco [$POSTGRES_PASSWORD]" >> "$ESTADO/versao"
+echo "versao $RADIX_VERSAO, banco [${POSTGRES_PASSWORD-ausente}]" >> "$ESTADO/versao"
 case "$*" in
   "volume ls"*) [ ! -e "$ESTADO/docker_fora" ] || exit 1; cat "$ESTADO/sobras" 2>/dev/null; exit 0;;
+  *" down "*) [ ! -e "$ESTADO/down_falha" ];;
   *" up "*) [ ! -e "$ESTADO/up_falha" ];;
   *" ps --quiet"*) echo abc;;
 esac
@@ -260,13 +261,37 @@ def test_senhas_perdidas_com_dados_guardados_mandam_apagar_antes(ensaio):
     assert ensaio.rodar("ligar").returncode == 0
 
 
-def test_valores_do_terminal_nao_entram_na_copia_e_voltam_como_estavam(ensaio):
-    ensaio.ambiente |= {"POSTGRES_PASSWORD": "do-terminal", "RADIX_VERSAO": "producao9@abc"}
-    comando = "& ./scripts/homologacao.ps1 ligar; Write-Output \"depois: $env:POSTGRES_PASSWORD $env:RADIX_VERSAO\""
+@pytest.mark.parametrize("do_terminal", [{}, {"POSTGRES_PASSWORD": "do-terminal", "RADIX_VERSAO": "producao9@abc"}])
+def test_valores_do_terminal_nao_entram_na_copia_e_a_janela_fica_como_estava(ensaio, do_terminal):
+    """Vazia nao e o mesmo que ausente: vazia vale mais que o .env, e a producao atualizada na mesma janela ficaria sem senha."""
+    ensaio.ambiente |= do_terminal
+    comando = "env | sort > $env:ESTADO/a; & ./scripts/homologacao.ps1 ligar; & ./scripts/homologacao.ps1 estado; env | sort > $env:ESTADO/b"
     r = subprocess.run([PWSH, "-NoProfile", "-Command", comando], cwd=ensaio.producao, env=ensaio.ambiente, capture_output=True, text=True, timeout=120)
-    assert "depois: do-terminal producao9@abc" in r.stdout, r.stdout + r.stderr
+    antes, depois = ((ensaio.estado / nome).read_text() for nome in "ab")
+    assert "ESTADO=" in antes and antes == depois, r.stdout + r.stderr
+    assert all(f"{nome}={valor}" in depois for nome, valor in do_terminal.items())
     vistos = [v for v in (ensaio.estado / "versao").read_text().splitlines() if "homologacao/" in v]
-    assert len(vistos) == 4 and all("banco []" in v for v in vistos)
+    assert len(vistos) == 4 and all("banco [ausente]" in v for v in vistos)
+
+
+def test_apagar_que_falhou_nao_deixa_a_copia_sem_senhas(ensaio):
+    ensaio.rodar("ligar")
+    (ensaio.copia / ".env").unlink()
+    (ensaio.estado / "down_falha").touch()
+    assert ensaio.rodar("apagar", resposta="APAGAR").returncode == 1
+    r = ensaio.rodar("ligar")
+    assert r.returncode == 0 and "POSTGRES_PASSWORD=" in (ensaio.copia / ".env").read_text(), r.stdout + r.stderr
+
+
+def test_git_estragado_dentro_da_producao_para_sem_usar_o_de_cima(ensaio):
+    dentro = ensaio.producao / "ensaio"
+    (ensaio.producao / ".git" / "info" / "exclude").write_text("ensaio\n")
+    assert ensaio.rodar("ligar", "-Pasta", str(dentro)).returncode == 0
+    antes = len(ensaio.docker())
+    shutil.rmtree(dentro / ".git")
+    (dentro / ".git").write_text("lixo")
+    r = ensaio.rodar("ligar", "-Pasta", str(dentro))
+    assert r.returncode == 1 and "git estragado" in r.stdout and len(ensaio.docker()) == antes and ensaio.producao_intacta()
 
 
 # ------------------------------------------------------------------ 3. as contas e o exame

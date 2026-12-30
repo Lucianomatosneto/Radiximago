@@ -46,16 +46,21 @@ $versaoNaTela = ""
 # Um valor definido no terminal valeria mais que o do .env: estes saem de cena e voltam como estavam.
 function Compose {
     $nomes = "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "ORTHANC_PASSWORD", "ORTHANC_AET", "RADIX_VERSAO"
+    # so pelo Env: do PowerShell. SetEnvironmentVariable(nome, $null) deixa a variavel VAZIA no
+    # PowerShell 7.5, e a producao, atualizada depois na mesma janela, usaria senhas vazias.
     $antes = @{}
     foreach ($nome in $nomes) {
-        $antes[$nome] = [Environment]::GetEnvironmentVariable($nome)
-        [Environment]::SetEnvironmentVariable($nome, $null)
+        if (Test-Path "Env:$nome") {
+            $antes[$nome] = (Get-Item "Env:$nome").Value
+            Remove-Item "Env:$nome"
+        }
     }
     if ($versaoNaTela) { $env:RADIX_VERSAO = $versaoNaTela }
     try {
         docker compose --project-name $projeto --project-directory $Pasta --env-file $env_ -f (Join-Path $Pasta "docker-compose.homologacao.yml") @args
     } finally {
-        foreach ($nome in $nomes) { [Environment]::SetEnvironmentVariable($nome, $antes[$nome]) }
+        if (Test-Path Env:RADIX_VERSAO) { Remove-Item Env:RADIX_VERSAO }
+        foreach ($nome in $antes.Keys) { Set-Item "Env:$nome" $antes[$nome] }
     }
 }
 function Semear([string]$Pedido) { Compose exec -T radix-api python -m scripts.semear_homologacao $Pedido }
@@ -129,7 +134,7 @@ git -C $Pasta checkout --quiet --force --detach "refs/remotes/origin/$Versao"
 if ($LASTEXITCODE -ne 0) { Parar "Nao consegui trocar o codigo da homologacao para $Versao." }
 
 # 2. Senhas proprias, sorteadas uma vez. Nada vem do .env da producao.
-if (-not (Test-Path -LiteralPath $env_)) {
+if (-not (Test-Path -LiteralPath $env_) -or -not (Select-String -LiteralPath $env_ -Pattern "^POSTGRES_PASSWORD=\S" -Quiet)) {
     $sobras = docker volume ls --quiet --filter "label=com.docker.compose.project=$projeto"
     if ($LASTEXITCODE -ne 0) { Parar "O Docker nao respondeu. Confira se ele esta aberto e rode de novo." }
     if ($sobras) {
