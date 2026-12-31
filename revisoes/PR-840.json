@@ -68,5 +68,29 @@
       "Nao executado: suite inteira do vitest, tela de envios no navegador, aparelho de verdade, leitor de tela"
     ],
     "quando": "2026-12-30T15:00:10+00:00"
+  },
+  {
+    "pr": 840,
+    "sha": "87961c730b4708739976f86ae126442145b76f3f",
+    "autor": "Rodada Radix 2026-12-31 16h",
+    "revisor": "Agente revisor separado do PR 840, 4a revisão",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Sonda propria com tomografia de 80 cortes, nas duas abas e em 7 tamanhos: nada coberto na Segunda opiniao. O motivo da 3a reprovacao sumiu: no mosaico o puxador vai do corte 1 ao 80 em 5 tamanhos.",
+      "arquitetura": "Faixa unica embaixo, createPortal na janela e rolarNoPainel nos dois paineis; sem dependencia nova. A barra muda no componente comum, com o motivo no comentario.",
+      "seguranca": "9 arquivos lidos: so telas e testes, sem mudanca em servidor, permissao, anonimizacao ou dado.",
+      "desempenho": "Posicao e tamanho por CSS; nenhuma consulta nova. Tempo nao medido.",
+      "qualidade": "tsc sem erros; a janela prende e devolve o foco. A barra encolhe sem altura minima: em quadro de ate uns 160 px ela some.",
+      "testes": "36 de 36 no navegador. Com a barra da versao reprovada, os 2 do mosaico falham; com a de redesign-ui, falham os de tomografia em 390 e 320. 298 de 298 no vitest. A juncao manteve todos os testes, sem duplicar.",
+      "regressoes": "Comparado com redesign-ui em 7 tamanhos e 4 telas: em notebook, sem regressao. Perda so em quadros muito baixos no celular, onde a barra ja nao ia de ponta a ponta."
+    },
+    "achados": [
+      "Menor, novo: em quadro de ate uns 160 px a barra de cortes some (mosaico e Curadoria em 844x390, Curadoria em 320x568); pede tarefa propria",
+      "Menor, novo: no Image Studio em 844x390, Proximo estudo cobre a ponta de cima da barra",
+      "Menor, ja existia: na grade de 4 do Image Studio, o botao OHIF cobre Inverter cores",
+      "Menor, ja existia: em 390x844 e 320x568 a barra cobre Inverter cores em outras telas",
+      "'Falhava antes' vale para a versao reprovada, nao para redesign-ui"
+    ],
+    "quando": "2026-12-31T20:06:16+00:00"
   }
 ]
