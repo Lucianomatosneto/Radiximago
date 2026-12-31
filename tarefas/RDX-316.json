@@ -1,0 +1,29 @@
+{
+  "id": "RDX-316",
+  "titulo": "Triagem: nao baixar de novo as miniaturas de um grupo ja visto",
+  "descricao": "Teste da v224 em producao (31/12, Claude in Chrome): a lista aparece em 0,11 a 0,16 s, mas as imagens a vista levam 2,2 a 6,1 s, e ao voltar a um grupo ja visto elas sao pedidas outra vez. Medir primeiro onde o tempo vai (geracao da versao reduzida no servidor, Orthanc ou internet). Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v224_2026-12-31.md",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "voltar a um grupo ja visto na mesma visita nao baixa de novo as miniaturas",
+    "guardar as imagens so enquanto a pagina estiver aberta: sair da conta ou trocar de usuario nao deixa imagem no navegador",
+    "tempo ate as imagens a vista medido antes e depois"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T19:38:01+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
