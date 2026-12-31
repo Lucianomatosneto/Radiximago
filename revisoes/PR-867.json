@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 867,
+    "sha": "70910e79ad65bb31206739240edad6abd6400e8d",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 867)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Achados anteriores corrigidos; um deles criou o impedimento.",
+      "arquitetura": "Usa o que ja existia.",
+      "seguranca": "Impede: microfone aberto sem controle quando o servico responde indisponivel.",
+      "desempenho": "Sem custo relevante.",
+      "qualidade": "Mudancas pequenas, documentacao em dia.",
+      "testes": "Falta o caso do impedimento.",
+      "regressoes": "O microfone que nao fecha."
+    },
+    "achados": [
+      "Impede: microfone aberto antes da resposta 'indisponivel' nao fecha mais",
+      "Menor: Esc no guia fecha tambem a ajuda"
+    ],
+    "quando": "2026-12-31T01:16:33+00:00"
+  }
+]
