@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 894,
+    "sha": "b0dfcb2867377788e79ae5f62348b7ae0e7ef095",
+    "autor": "Rodada Radix 2026-12-31 17h",
+    "revisor": "Agente revisor separado (PR 894)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Com a imagem inativa, reproduzi no servidor antigo a fila e o link abertos com a portaria em 403; no PR, o revisor curador deixa de receber o pedido, o solicitante o ve marcado e a tela diz o motivo. Para curador, fila, link e portaria concordam na imagem isolada; as diferencas (administrador, suporte e estudo misto) estao nos achados.",
+      "arquitetura": "Reaproveita PERFIS_TUDO e PERFIS_LEITURA_TOTAL de acesso_imagens.py e as rotas existentes, sem migracao nem dependencia; a regra do link, porem, foi escrita por imagem, enquanto a portaria decide por estudo.",
+      "seguranca": "Matriz executada com 6 perfis (solicitante, revisor, administrador, suporte, professor, estudante dono), 2 destinos e 5 combinacoes de cortes: nenhum perfil ganhou acesso, a portaria nao foi alterada e a mudanca so restringe.",
+      "desempenho": "Um filtro a mais na consulta da fila, que ja fazia o join com orthanc_references, e uma consulta pequena no detalhe e no parecer; avaliado por leitura, sem medicao.",
+      "qualidade": "Codigo curto, com 409 e motivo claros e chaves iguais nos 4 idiomas (4991 em cada); ha um aviso errado na tela para o revisor com fila desatualizada e comentarios imprecisos, descritos nos achados.",
+      "testes": "Sem o codigo do servidor falham 2 testes e sem o das telas falham 3; retirando uma a uma as 5 partes da regra do servidor (filtro, link, excecao do administrador, parecer, detalhe), sempre falha um teste. Estudo misto, fila do administrador e a ligacao aguardandoParecer na pagina nao tem teste.",
+      "regressoes": "viewer-url so e usado por Curadoria e Segunda opiniao; a Curadoria trata abrivel=false mostrando o motivo, e seus testes passaram (154, com o de traducoes das anotacoes). Paineis ja contavam so imagens ativas e nao mudaram. Muda para administrador e suporte a visao da fila, ver achados."
+    },
+    "achados": [
+      "Media, nova, decisao de produto: administrador e suporte deixam de ver na fila os pedidos de terceiros com imagem retirada, embora o link e a portaria os deixem abrir a imagem; o administrador tambem deixa de poder responder (409). Esta documentado em REGRAS_DE_NEGOCIO.md, mas quem pode reativar a imagem nao ve que ha pedido parado. Confirmar com Luciano.",
+      "Media-baixa, nova: em estudo com uma referencia inativa e outra ativa na fila, a portaria responde 204 ao curador, mas o link diz imagem_retirada e o pedido some da fila do revisor (antes abria). E o lado seguro, mas nao e 'a mesma regra da portaria', como diz o comentario. Em tomografia e raro, pois desativar pela tela de Imagens alcanca a serie inteira. Falta teste.",
+      "Baixa, nova: revisor com a fila carregada antes da retirada que clica no pedido le 'Voce pediu esta segunda opiniao', o que e falso, porque pode_responder=false agora tem dois motivos (page.tsx linha 366, PainelParecer.tsx). Reproduzido na tela com teste temporario. A imagem mostra o motivo certo.",
+      "Baixa, nova: a docstring de listar_reviews_pendentes diz que a portaria nao mostra a imagem retirada a ninguem da curadoria; administrador e suporte abrem.",
+      "Baixa: o motivo do servidor (409 do parecer e aviso na Curadoria) aparece so em portugues nos outros idiomas; padrao que ja existia.",
+      "Ja existia: a portaria decide por estudo, entao uma imagem retirada continua acessivel ao curador se outra do mesmo estudo estiver ativa na fila."
+    ],
+    "quando": "2026-12-31T23:29:03+00:00"
+  }
+]
