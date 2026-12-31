@@ -2,6 +2,7 @@
 import { expect, test, type Locator } from '@playwright/test'
 import { CALIBRADO, abrir, foto, irParaCorte } from './apoio'
 import { abrirEstacao } from './apoio-pintura'
+import { responder } from './simular'
 
 test.use({ actionTimeout: 60_000, viewport: { width: 1278, height: 808 } })
 const caixa = async (l: Locator) => (await l.boundingBox())!
@@ -103,6 +104,50 @@ test('RDX-127: com a Estação em tela cheia, o 3D da estrutura aparece e recebe
   await expect(janela).toHaveCount(0)
 })
 
+// Teste do Luciano na v215: saiu da conta ao fechar o 3D
+for (const nova of [false, true]) {
+  test(`RDX-234: clique repetido no X do 3D não sai da conta, na tela ${nova ? 'nova' : 'antiga'}`, async ({ page }) => {
+    await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('sem tela cheia neste ensaio')) })
+    const dente = { id: 1, nome: 'Dente 11', dente: 11, cor: '#fb923c', plano: 'axial', corte: 3, pixels: 10, largura: 120, altura: 120, mascara: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' }
+    await page.route('**/segmentacoes/ficha/101', (r) => responder(r, { itens: [dente] }))
+    await abrirEstacao(page, `${CALIBRADO}.1`, nova)
+    const saidas: string[] = []
+    page.on('request', (q) => { if (q.url().includes('/auth/logout')) saidas.push(q.url()) })
+    const abrir3d = page.getByRole('button', { name: /^Abrir Dente 11 em 3D/ })
+    const janela = page.getByRole('dialog', { name: 'Dente 11 em 3D' })
+    const fechar = janela.locator('header').getByRole('button')
+    const sair = page.locator('[data-estacao] header').first().getByRole('button', { name: 'Sair da conta' })
+    await page.getByRole('button', { name: nova ? 'Segmentar' : /^Estruturas/ }).first().click()
+    await abrir3d.click()
+    const larguras = [320, 700, 768, 1024, 1920]
+    const doX = []
+    for (const width of larguras) {
+      await page.setViewportSize({ width, height: 800 })
+      await expect.poll(async () => width - (await fechar.boundingBox())!.x).toBeLessThan(80)
+      doX.push((await fechar.boundingBox())!)
+    }
+    // 768: o tablet em pé. Um clique duplo e, passado o meio segundo, mais um no mesmo lugar
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await expect.poll(async () => 768 - (await fechar.boundingBox())!.x).toBeLessThan(80)
+    const x = (await fechar.boundingBox())!
+    const meio: [number, number] = [x.x + x.width / 2, x.y + x.height / 2]
+    await page.mouse.dblclick(...meio)
+    await expect(janela).toHaveCount(0)
+    await page.waitForTimeout(700)
+    await page.mouse.click(...meio)
+    await page.waitForTimeout(700)
+    expect(saidas).toEqual([])
+    // e "Sair" fica à vista, longe do X, em qualquer largura
+    for (const [i, width] of larguras.entries()) {
+      await page.setViewportSize({ width, height: 800 })
+      await expect(sair, `${width}`).toBeInViewport({ ratio: 1 })
+      const s = (await sair.boundingBox())!
+      expect(doX[i].x - (s.x + s.width), `${width}: folga entre "Sair" e o X`).toBeGreaterThan(40)
+    }
+    await foto(page, `rdx-234-${nova ? 'nova' : 'antiga'}`)
+  })
+}
+
 test('a falha do ZIP aparece com o menu Salvar fechado', async ({ page }) => {
   await abrirEstacao(page, `${CALIBRADO}.1`, false)
   await page.route(/zip/i, async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.fulfill({ status: 500, headers: { 'Access-Control-Allow-Origin': new URL(page.url()).origin, 'Access-Control-Allow-Credentials': 'true' }, json: { detail: 'falhou' } }) })
@@ -131,6 +176,9 @@ test('RDX-193: na barra curta, os botões, o menu Salvar e o aviso cabem na tela
     await page.setViewportSize({ width, height })
     // a barra se arruma depois que o tamanho novo e medido
     await expect(barra.getByRole('button', { name: 'Sair' }), `${width}`).toBeInViewport({ ratio: 1 })
+    // RDX-234: longe do canto, onde fica o X do 3D (a 24 pontos da borda, com 32 de largura)
+    const s = (await barra.getByRole('button', { name: 'Sair' }).boundingBox())!
+    expect(width - (s.x + s.width), `${width}: "Sair" longe do X do 3D`).toBeGreaterThan(40)
     for (const b of await barra.getByRole('button').all()) if (await b.isVisible()) await expect(b, `${width}`).toBeInViewport({ ratio: 1 })
     await barra.locator('[data-menu-acoes]').click()
     for (const n of [/Imagens \(ZIP\)/, /DICOM \(ZIP\)/]) await expect(barra.getByRole('button', { name: n }), `${width}`).toBeInViewport({ ratio: 1 })
