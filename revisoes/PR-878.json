@@ -18,5 +18,26 @@
       "menor: limite estreito perto da borda, alca do lado cobre a do canto; corrigir antes de integrar"
     ],
     "quando": "2026-12-31T06:56:32+00:00"
+  },
+  {
+    "pr": 878,
+    "sha": "90a6800c3a76429eae44c1ad8e66a79bda821f96",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (telas)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "atende",
+      "arquitetura": "atende",
+      "seguranca": "atende",
+      "desempenho": "sem risco a vista",
+      "qualidade": "nao atende: aviso vazio em todo quadro",
+      "testes": "suite vermelha, 5 falhas",
+      "regressoes": "5 testes antigos quebrados"
+    },
+    "achados": [
+      "impede: AlcasDoEscudo.tsx:221, lista vazia conta como verdadeira e mostra o role status vazio",
+      "menor: foco perdido quando a alca sai do quadro pelas setas (ja existia)"
+    ],
+    "quando": "2026-12-31T07:17:02+00:00"
   }
 ]
