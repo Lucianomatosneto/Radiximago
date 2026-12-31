@@ -41,12 +41,12 @@ export default function EstruturasApagadas({ curationId, pessoal, aberta, versao
             : itens.length === 0 ? <p className="text-slate-500">{t('nenhuma')}</p>
             : (<>
               <p className="text-[11px] leading-snug text-slate-500">{t('limite')}</p>
-              <ul className="space-y-1">
+              <ul className="max-h-60 space-y-1 overflow-y-auto overscroll-contain">
                 {itens.map((g) => (
                   <li key={g.lote} className="flex items-center gap-1.5">
                     <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.cor }} aria-hidden="true" />
                     <span className="min-w-0 flex-1 text-ink">
-                      {g.nome} <span className="text-slate-500">· {t('detalhe', { total: g.cortes, ate: new Date(g.guardada_ate) })}</span>
+                      {g.nome} <span className="text-slate-500">· {t('detalhe', { total: g.cortes, em: new Date(g.apagada_em), ate: new Date(g.guardada_ate) })}</span>
                     </span>
                     <button type="button" onClick={() => aoRecuperar(g)} disabled={ocupado} aria-label={t('recuperarDica', { nome: g.nome, total: g.cortes })}
                       className="rounded-lg border border-base-border px-1.5 py-0.5 font-semibold text-ink hover:border-brand-hover disabled:opacity-50">

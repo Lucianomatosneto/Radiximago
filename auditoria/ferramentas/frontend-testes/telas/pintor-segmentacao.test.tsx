@@ -3013,6 +3013,8 @@ describe('nos quadros da Estação', () => {
     const apagadas = [{ lote: 'abc', nome: 'Raiz', cor: '#56b4e9', cortes: 3, apagada_em: '2026-12-25T12:00:00Z', guardada_ate: '2027-01-24T12:00:00Z' }]
     await montarQuadros(DO_EXAME, { 'GET /segmentacoes-pessoais/ficha/1/apagadas': { corpo: { itens: apagadas } }, 'POST /segmentacoes-pessoais/ficha/1/apagadas/abc/recuperar': { status: 504, corpo: {} } })
     fireEvent.click(screen.getByRole('button', { name: /^Estruturas apagadas/ }))
+    // RDX-235: com ate 200 na lista, a hora separa as de mesmo nome
+    expect((await screen.findByText(/apagada em/)).textContent).toMatch(/^· 3 cortes, apagada em 25\/12\/(20)?26, \d{2}:00, e guardada até 24\/01\/(20)?27$/)
     fireEvent.click(await screen.findByRole('button', { name: 'Recuperar Raiz: 3 cortes' }))
     await waitFor(() => expect(screen.getByTestId('painel').getAttribute('data-recuperada')).toBe('raiz'))
   })

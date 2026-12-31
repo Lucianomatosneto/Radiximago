@@ -142,3 +142,18 @@ test('RDX-193: na barra curta, os botões, o menu Salvar e o aviso cabem na tela
     await page.getByRole('button', { name: 'Fechar o aviso' }).click()
   }
 })
+
+test('RDX-235: a lista de estruturas apagadas rola dentro dela, e não empurra o resto do painel', async ({ page }) => {
+  await abrirEstacao(page)
+  const itens = Array.from({ length: 200 }, (_, i) => ({ lote: `l${i}`, nome: `Dente ${11 + i}`, cor: '#56b4e9', cortes: 80, apagada_em: '2026-12-25T12:00:00Z', guardada_ate: '2027-01-24T12:00:00Z' }))
+  await page.route('**/ficha/101/apagadas', (r) => r.fulfill({ headers: { 'Access-Control-Allow-Origin': new URL(page.url()).origin, 'Access-Control-Allow-Credentials': 'true' }, json: { itens } }))
+  await page.locator('[data-modo="segmentar"]').click()
+  await page.getByRole('button', { name: 'Estruturas apagadas' }).click()
+  const lista = page.getByRole('group', { name: 'Estruturas apagadas' }).getByRole('list')
+  await expect(lista.getByRole('listitem')).toHaveCount(200)
+  expect((await lista.boundingBox())!.height).toBeLessThan(260)
+  // pelo teclado chega-se a ultima
+  await lista.getByRole('button').last().focus()
+  await expect(lista.getByRole('button').last()).toBeInViewport({ ratio: 1 })
+  await foto(page, 'rdx-235-lista')
+})
