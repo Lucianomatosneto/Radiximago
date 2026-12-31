@@ -218,6 +218,6 @@ export function useAlcasDoEscudo({ escudo, corteTc, largura, altura, area, naTel
   return {
     escudo: mudanca ? { ...escudo!, ...mudanca } : escudo,
     ajustando,
-    alcas: alcas && <>{alcas}<p role="status" className="sr-only">{dito}</p></>,
+    alcas: l && area && <>{alcas}<p role="status" className="sr-only">{dito}</p></>,
   }
 }
