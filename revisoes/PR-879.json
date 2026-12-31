@@ -64,5 +64,25 @@
       "menor: volta impossivel pula ajustes mais antigos"
     ],
     "quando": "2026-12-31T07:50:46+00:00"
+  },
+  {
+    "pr": 879,
+    "sha": "dd48f6c8858976a564ba0d22102fe04c5a1f473e",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (Dente rapido)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "atendido; dente de outra visita sem ajuste nao e tocado",
+      "arquitetura": "reaproveita iguais e pintadoCom",
+      "seguranca": "so telas",
+      "desempenho": "uma comparacao de poucos pontos",
+      "qualidade": "codigo claro; documentacao com linha repetida",
+      "testes": "312 passam; o novo falha com a versao anterior",
+      "regressoes": "nenhuma encontrada"
+    },
+    "achados": [
+      "menor: docs/VISUALIZADOR.md com a linha da RDX-207 repetida; sai no proximo PR"
+    ],
+    "quando": "2026-12-31T08:00:07+00:00"
   }
 ]
