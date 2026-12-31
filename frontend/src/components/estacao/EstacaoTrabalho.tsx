@@ -1683,9 +1683,9 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         )}
         {/* RDX-234: sempre a esquerda. No canto direito fica o X que fecha o 3D, e o segundo clique saia da conta */}
         {!embutida && (
-          <button type="button" onClick={() => void sair()} disabled={saindo} aria-label={t(saindo ? 'saindo' : 'sair')} title={t(saindo ? 'saindo' : 'sair')} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white">
+          <button type="button" onClick={() => void sair()} disabled={saindo} aria-label={t(saindo ? 'saindo' : 'sair')} title={t(saindo ? 'saindo' : 'sair')} className="flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white">
             <LogOut aria-hidden="true" className="h-4 w-4" />
-            <span role="status" className={saindo ? '' : 'hidden xl:inline'}>{t(saindo ? 'saindo' : 'sair')}</span>
+            <span role="status" className={`whitespace-nowrap ${saindo ? '' : 'hidden 2xl:inline'}`}>{t(saindo ? 'saindo' : 'sair')}</span>
           </button>
         )}
         {!compacta && <div className="h-6 w-px bg-white/10" />}
