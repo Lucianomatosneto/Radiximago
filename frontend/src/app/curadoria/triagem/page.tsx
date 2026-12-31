@@ -26,6 +26,7 @@ import { fetchOuNulo } from '../../../lib/fetchSeguro'
 const API = process.env.NEXT_PUBLIC_API_URL
 const PERFIS_PERMITIDOS = ['curador', 'administrador']
 const POR_PAGINA = 60
+const MAXIMO_POR_PEDIDO = 200 // o limite do servidor (GET /curation/pending)
 
 interface Item {
   orthanc_reference_id: number
@@ -62,6 +63,7 @@ export default function TriagemPage() {
   const linhaAviso = useRef<HTMLParagraphElement>(null)
   const botaoUsado = useRef<HTMLElement | null>(null)
   const barra = useRef<HTMLDivElement>(null)
+  const pedidoRef = useRef(0)
   const vizinha = useRef<number | null>(null) // a imagem que fica ao lado das ultimas marcadas: o Tab continua dela (RDX-292)
   const [erro, setErro] = useState('')
   const [ampliada, setAmpliada] = useState<number | null>(null)
@@ -109,20 +111,32 @@ export default function TriagemPage() {
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [ampliada])
 
-  async function carregar(tipo: string, skip = 0) {
+  /** `quantas`: so ao reler a lista depois de marcar, para quem usou "Carregar mais" nao voltar as primeiras (RDX-293) */
+  async function carregar(tipo: string, skip = 0, quantas = POR_PAGINA) {
     setCarregando(true)
     setErro('')
     if (skip) setAviso('')
-    const r = await fetchOuNulo(`${API}/curation/pending?skip=${skip}&limit=${POR_PAGINA}&tipo=${encodeURIComponent(tipo)}`, {
-      credentials: 'include',
-    })
-    if (!r || !r.ok) {
-      setErro(r ? await lerErro(r, t('erroCarregar')) : tComum('semConexao'))
-      setCarregando(false)
-      return
-    }
-    const dados = await r.json()
-    setItens((atuais) => (skip ? [...atuais, ...(dados.itens ?? [])] : dados.itens ?? []))
+    const vez = ++pedidoRef.current // a resposta de um grupo que a pessoa ja deixou nao entra na lista do outro
+    const novos: Item[] = []
+    let dados: { itens?: Item[]; total_pendentes?: number; por_tipo?: Record<string, number> } = {}
+    do {
+      const limite = Math.min(MAXIMO_POR_PEDIDO, quantas - novos.length)
+      const r = await fetchOuNulo(`${API}/curation/pending?skip=${skip + novos.length}&limit=${limite}&tipo=${encodeURIComponent(tipo)}`, {
+        credentials: 'include',
+      })
+      if (!r || !r.ok) {
+        const motivo = r ? await lerErro(r, t('erroCarregar')) : tComum('semConexao')
+        if (vez !== pedidoRef.current) return
+        setErro(motivo)
+        setCarregando(false)
+        return
+      }
+      dados = await r.json()
+      if (vez !== pedidoRef.current) return
+      if (!dados.itens?.length) break
+      novos.push(...dados.itens)
+    } while (novos.length < quantas && skip + novos.length < (dados.total_pendentes ?? 0))
+    setItens((atuais) => (skip ? [...atuais, ...novos] : novos))
     setTotal(dados.total_pendentes ?? 0)
     setPorTipo(dados.por_tipo ?? {})
     setCarregando(false)
@@ -178,7 +192,7 @@ export default function TriagemPage() {
     setAviso(t(grupoEModalidade ? 'movidas' : 'marcadas', { n: d.alteradas, tipo: tm(tipo) }))
     setSelecionadas([])
     setDestino('')
-    void carregar(grupo)
+    void carregar(grupo, 0, Math.max(POR_PAGINA, itens.length))
   }
 
   // pelo teclado, a imagem com foco nao pode ficar atras da barra presa
