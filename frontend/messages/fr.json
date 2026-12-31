@@ -3276,10 +3276,10 @@
       "fechar": "Fermer les structures effacées",
       "carregando": "Chargement…",
       "nenhuma": "Aucune structure effacée à récupérer.",
-      "detalhe": "{total, plural, one {1 coupe} other {# coupes}}, conservée jusqu’au {ate, date, short}",
+      "detalhe": "{total, plural, one {1 coupe} other {# coupes}}, effacée le {em, date, short}, {em, time, short}, et conservée jusqu’au {ate, date, short}",
       "recuperar": "Récupérer",
       "recuperarDica": "Récupérer {nome} : {total, plural, one {1 coupe} other {# coupes}}",
-      "limite": "Les 10 dernières effacées de cet examen restent ici, pendant 30 jours au maximum."
+      "limite": "Chacune reste ici pendant 30 jours, jusqu’à 200 par examen."
     },
     "escudo": {
       "naoSalvaTitulo": "Ligne bouclier non enregistrée",

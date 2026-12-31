@@ -113,6 +113,17 @@ def test_guarda_as_ultimas_e_so_por_30_dias(exame, db, monkeypatch):
     assert [s.nome for s in db.query(SegmentacaoApagada).filter(SegmentacaoApagada.curation_id == exame.ficha_id)] == ["Dente 45"]
 
 
+def test_apagar_muitas_nao_tira_nenhuma_antes_dos_30_dias(exame):
+    """RDX-235: eram so as 10 ultimas, e a decima primeira tirava a mais antiga sem dizer nada."""
+    nomes = [f"Dente {n}" for n in range(11, 25)]
+    for nome in nomes:
+        exame.pintar(1, nome=nome)
+        exame.apagar(nome)
+    guardadas = exame.apagadas()
+    assert sorted(g["nome"] for g in guardadas) == sorted(nomes)
+    assert exame.recuperar(guardadas[-1]["lote"]).status_code == 200  # a mais antiga
+
+
 def test_a_limpeza_diaria_leva_as_vencidas(exame, db):
     exame.pintar(1)
     exame.apagar()

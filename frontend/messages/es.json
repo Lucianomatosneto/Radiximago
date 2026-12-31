@@ -3276,10 +3276,10 @@
       "fechar": "Cerrar estructuras borradas",
       "carregando": "Cargando…",
       "nenhuma": "No hay estructuras borradas para recuperar.",
-      "detalhe": "{total, plural, one {1 corte} other {# cortes}}, guardada hasta el {ate, date, short}",
+      "detalhe": "{total, plural, one {1 corte} other {# cortes}}, borrada el {em, date, short}, {em, time, short}, y guardada hasta el {ate, date, short}",
       "recuperar": "Recuperar",
       "recuperarDica": "Recuperar {nome}: {total, plural, one {1 corte} other {# cortes}}",
-      "limite": "Aquí quedan las 10 últimas borradas de este examen, durante un máximo de 30 días."
+      "limite": "Cada una queda aquí durante 30 días, hasta 200 por examen."
     },
     "escudo": {
       "naoSalvaTitulo": "Línea escudo no guardada",
