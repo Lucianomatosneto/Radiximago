@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "voltar a um grupo ja visto na mesma visita nao baixa de novo as miniaturas",
@@ -18,12 +18,17 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Medir onde vai o tempo das miniaturas antes de mudar",
   "historico": [
     {
       "quando": "2026-12-31T19:38:01+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T19:38:08+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Achado do teste da v224"
     }
   ]
 }
