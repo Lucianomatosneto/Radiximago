@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 3,
-  "estado": "planejada",
+  "estado": "aguardando_autorizacao",
   "depende_de": [],
   "criterios": [
     "nenhuma credencial valida fora do lugar previsto"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Luciano guarda o .env atual em pendrive ou gerenciador de senhas; depois apaga a ultima copia local",
   "historico": [
     {
       "quando": "2026-12-22T16:38:25+00:00",
@@ -42,6 +42,11 @@
       "quando": "2026-12-31T18:16:07+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: 31/12: Luciano apagou 7 das 8 copias antigas; a lista final mostra so o arquivo em uso, a copia identica e o modelo."
+    },
+    {
+      "quando": "2026-12-31T18:16:10+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "aguardando_autorizacao: Falta a copia segura fora do notebook, apagar a ultima copia local e conferir a pasta de videos e as permissoes locais do Claude Code"
     }
   ]
 }
