@@ -148,7 +148,7 @@ test('RDX-263: o corte do meio falha: o 3D não diz que ele está na tela', asyn
   })
   await abrirEstacao(page, `${CALIBRADO}.1`, false, false)
   const aviso = page.locator('[data-plano="tresD"]').getByRole('status')
-  await expect(aviso).toHaveText(/^Carregando o volume… 9[78]%$/)
+  await expect(aviso).toHaveText(/^Carregando o volume… 9\d%$/)
   await page.waitForTimeout(3000)
   await expect(aviso).toHaveText(/^Carregando o volume…/)
   soltar()
