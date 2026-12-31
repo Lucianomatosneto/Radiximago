@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "cada item com teste, no navegador quando for de tamanho"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 866,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-31T00:15:22+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_testes: 10 no navegador e 14 de tela passam"
+    },
+    {
+      "quando": "2026-12-31T00:15:25+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_revisao: pedida revisao separada"
     }
   ]
 }
