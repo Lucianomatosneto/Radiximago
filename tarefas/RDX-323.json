@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Com o motor real, depois de gravar 90, 180 e 270 graus, a marcacao continua sobre o mesmo objeto",
@@ -23,6 +23,11 @@
       "quando": "2026-12-31T23:05:40+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T23:06:00+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "planejada: Clara, nivel 1; o PR 893 mexe no mesmo visor: esperar integrar"
     }
   ]
 }
