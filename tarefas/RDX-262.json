@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "so 'anonimizada' ou 'anonimizacao validada' marcam; teste com 'ok', 'sim' e conversa"
@@ -52,6 +52,11 @@
       "quando": "2026-12-31T18:52:09+00:00",
       "quem": "Rodada Radix 2026-12-31 16h",
       "o_que": "em_testes: Corrigido: lista fechada, trecho proprio, sem negacao nem pergunta. 565 casos da voz passam."
+    },
+    {
+      "quando": "2026-12-31T18:52:11+00:00",
+      "quem": "Rodada Radix 2026-12-31 16h",
+      "o_que": "em_revisao: Segunda revisao pedida ao mesmo revisor separado."
     }
   ]
 }
