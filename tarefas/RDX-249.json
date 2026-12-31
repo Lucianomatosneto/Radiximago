@@ -5,13 +5,13 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "o defeito e reproduzido num teste que falha antes da correcao; a coroa sai fechada so com os 6 pontos; o Luciano confere no mesmo dente 15"
   ],
   "responsavel": "Rodada Radix 2026-12-30 12h",
-  "reservada_em": "2026-12-31T02:50:36+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-31T02:50:36+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T03:20:07+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_testes: 90 testes do Dente rapido e 7 novos passam"
     }
   ]
 }
