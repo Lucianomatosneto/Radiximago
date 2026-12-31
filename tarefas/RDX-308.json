@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "testes",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "backlog",
   "depende_de": [],
   "criterios": [
     "O teste nao depende da velocidade da maquina e continua falhando se a tinta so vier com o pintor"
@@ -27,6 +27,11 @@
       "quando": "2026-12-31T17:14:45+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: x"
+    },
+    {
+      "quando": "2026-12-31T17:14:47+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "backlog: Decisao do Luciano em 31/12: espera a RDX-310 (superficie do 3D) e a RDX-304 (esmalte), da Workstation, que passam na frente. Voltar a planejada quando as duas terminarem."
     }
   ]
 }
