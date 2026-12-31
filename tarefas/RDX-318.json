@@ -5,16 +5,16 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "causa confirmada com dado, e teste que falha sem a correcao",
     "a fila e a portaria usam a mesma regra; se a imagem nao puder abrir, a tela diz o motivo em vez de so 'tentar de novo'",
     "nenhum perfil passa a ver imagem que nao podia"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 17h",
+  "reservada_em": "2026-12-31T23:06:02+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -39,6 +39,11 @@
       "quando": "2026-12-31T22:37:06+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Pronta para desenvolver. Nao afrouxar a portaria."
+    },
+    {
+      "quando": "2026-12-31T23:06:02+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
