@@ -2564,7 +2564,7 @@ describe('RDX-222: Segmentar enquanto o volume carrega', () => {
 
   it('diz o que o painel espera, até o volume chegar', async () => {
     await segmentarCarregando()
-    expect(esperaDoVolume()).toBe('As ferramentas de pintura aparecem aqui quando o volume terminar de carregar. Os cortes já podem ser vistos.Carregando o volume… 0%')
+    expect(esperaDoVolume()).toBe('As ferramentas de pintura aparecem aqui quando o volume terminar de carregar.Carregando o volume… 0%')
     await volumeChegou({ carregado: false, progresso: 40 })
     expect(esperaDoVolume()).toContain('Carregando o volume… 40%')
     // nos outros modos, o painel tem o que mostrar

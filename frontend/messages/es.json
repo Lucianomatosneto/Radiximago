@@ -5280,7 +5280,7 @@
       "semSuporte": "Este navegador no graba video. Use Chrome, Edge o Firefox actualizados.",
       "aviso": "Solo la imagen entra en el video, con la marca \"uso educativo\". Las medidas y los textos de la pantalla no entran."
     },
-    "tresDAguarda": "El 3D aparece cuando el volumen termine de cargar ({pct}%). Los cortes ya se pueden usar.",
+    "tresDAguarda": "El 3D aparece cuando el volumen termine de cargar ({pct}%). El corte del medio ya está en pantalla.",
     "apagarEstaMedida": "Borrar esta medida (Ctrl+Z la recupera)",
     "passarCortes": "Pasar los cortes del cuadro activo",
     "passarDez": "Pasar 10 cortes",
@@ -5403,7 +5403,7 @@
       "voltarDica": "Volver a la pantalla anterior. No se pierde nada de lo que está abierto.",
       "ficha": "Ficha",
       "semFicha": "Este examen se abrió sin ficha. Para pintar y ver estructuras, abra el examen desde la búsqueda o la curaduría.",
-      "esperaVolume": "Las herramientas de pintura aparecen aquí cuando el volumen termine de cargar. Los cortes ya se pueden ver.",
+      "esperaVolume": "Las herramientas de pintura aparecen aquí cuando el volumen termine de cargar.",
       "naoCalibradoDica": "La escala de este examen aún no fue verificada. Los valores en milímetros son aproximados.",
       "situacao": "{plano} · corte {n}/{total} · zoom {zoom}%",
       "ver": {

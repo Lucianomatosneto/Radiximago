@@ -5280,7 +5280,7 @@
       "semSuporte": "This browser cannot record video. Use an up-to-date Chrome, Edge or Firefox.",
       "aviso": "Only the image goes into the video, with the \"educational use\" mark. Measurements and on-screen text are left out."
     },
-    "tresDAguarda": "The 3D appears when the volume finishes loading ({pct}%). The slices can already be used.",
+    "tresDAguarda": "The 3D appears when the volume finishes loading ({pct}%). The middle slice is already on screen.",
     "apagarEstaMedida": "Delete this measurement (Ctrl+Z brings it back)",
     "passarCortes": "Move through the slices of the active viewport",
     "passarDez": "Move 10 slices",
@@ -5403,7 +5403,7 @@
       "voltarDica": "Go back to the previous layout. Nothing you have open is lost.",
       "ficha": "Record",
       "semFicha": "This exam was opened without a record. To paint and view structures, open the exam from search or curation.",
-      "esperaVolume": "The painting tools appear here when the volume finishes loading. You can already look at the slices.",
+      "esperaVolume": "The painting tools appear here when the volume finishes loading.",
       "naoCalibradoDica": "The scale of this exam has not been checked yet. Values in millimeters are approximate.",
       "situacao": "{plano} · slice {n}/{total} · zoom {zoom}%",
       "ver": {
