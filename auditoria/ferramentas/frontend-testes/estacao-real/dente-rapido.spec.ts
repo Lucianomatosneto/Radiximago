@@ -60,7 +60,7 @@ function bloco() {
   return { curation_id: 101, nome: 'Dente 11', dente: 11, cor: '#e69f00', cortes_pintados: { axial: 20 }, interpolado: true, dimensoes: [nx, ny, nz], espacamento_mm: [0.5, 0.5, 0.5], origem_mm: [0, 0, 0], voxels_pintados: 1600, volume_mm3: 200, calibrado: true, dados: bits.toString('base64'), grade_paciente_mm: null }
 }
 
-test('6 pontos e a linha escudo: pintado no lugar certo e o 3D aberto; arrastar refaz; um Ctrl+Z tira tudo', async ({ page }) => {
+test('6 pontos e a linha escudo: pintado no lugar certo e o 3D aberto; arrastar refaz; um Ctrl+Z volta o ajuste, e outro tira tudo', async ({ page }) => {
   const guardadas = await abrirEstacao(page)
   await page.route('**/ficha/101/estrutura3d**', (r) => responder(r, bloco()))
   for (const p of PLANOS) await irParaCorte(page, p, CORTE_DA_ESFERA)
@@ -139,7 +139,16 @@ test('6 pontos e a linha escudo: pintado no lugar certo e o 3D aberto; arrastar 
   await expect(janela).toHaveCount(0)
   expect((await conferir(page, guardadas)).dentro).toBeGreaterThanOrEqual(0.98)
 
-  // um Ctrl+Z: tudo sai, e os 6 pontos ficam
+  // RDX-242: um Ctrl+Z traz o ponto e a pintura de antes de arrastar
+  const doMesial = () => page.locator('[data-quadro-pintura="axial"] [data-ponto-dente="mesial"] circle').boundingBox()
+  pedidos.length = 0
+  await page.keyboard.press('Control+z')
+  await expect.poll(() => pedidos, { timeout: 60_000 }).toEqual(['desfazer', 'lote'])
+  await expect(page.getByText(/^Ajuste desfeito: “Dente 11”/)).toBeVisible()
+  expect(Math.abs((await doMesial())!.x - alvo!.x)).toBeLessThan(1)
+  expect((await conferir(page, guardadas)).coroa).toBeCloseTo(feito.coroa, 5)
+
+  // o seguinte: tudo sai, e os 6 pontos ficam
   await page.keyboard.press('Control+z')
   await expect.poll(() => guardadas.length, { timeout: 60_000 }).toBe(0)
   await expect(painel.getByRole('button', { name: 'Calcular o dente' })).toBeEnabled()
