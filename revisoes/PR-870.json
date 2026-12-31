@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 870,
+    "sha": "eaf180a00f3637225bff1d4e3c39c7e96a771ccd",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 870)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Item 2 nao vale durante o envio.",
+      "arquitetura": "So a tela.",
+      "seguranca": "Risco de reclassificar no grupo errado.",
+      "desempenho": "Aceitavel.",
+      "qualidade": "A parada confia no total.",
+      "testes": "Falta a troca durante o envio.",
+      "regressoes": "11 testes de navegador quebrados."
+    },
+    "achados": [
+      "Impede: 11 testes de navegador da Triagem falham",
+      "Impede: trocar de grupo durante o envio mostra a lista do grupo anterior"
+    ],
+    "quando": "2026-12-31T02:27:40+00:00"
+  }
+]
