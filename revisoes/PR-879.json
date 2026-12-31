@@ -43,5 +43,26 @@
       "menor: teste das raizes nao prova a correcao"
     ],
     "quando": "2026-12-31T07:40:53+00:00"
+  },
+  {
+    "pr": 879,
+    "sha": "95aabe49fbc4e0c09e3c3f5d2747c5dc871c74ba",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (Dente rapido)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "atendido, tambem com troca de nome, falha e linha mudada",
+      "arquitetura": "guarda com que pontos e raizes o dente foi pintado",
+      "seguranca": "so telas",
+      "desempenho": "uma conta por volta, com Cancelar",
+      "qualidade": "clara e comentada",
+      "testes": "75 da tela passam",
+      "regressoes": "so em sequencia rara: dente de outra visita com a linha mudada"
+    },
+    "achados": [
+      "menor: dente de outra visita, linha mudada, tres Ctrl+Z tiram o dente",
+      "menor: volta impossivel pula ajustes mais antigos"
+    ],
+    "quando": "2026-12-31T07:50:46+00:00"
   }
 ]
