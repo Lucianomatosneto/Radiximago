@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Causa medida; tempo antes e depois registrado, com o mesmo numero de imagens"
@@ -22,6 +22,11 @@
       "quando": "2026-12-31T10:50:40+00:00",
       "quem": "Conversa-de-publicacao-2026-12-31",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T16:18:39+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Clara e com criterio"
     }
   ]
 }
