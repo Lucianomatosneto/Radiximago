@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "na Segunda opiniao, nenhum botao da barra fica coberto, em 1400 px e em tela menor"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 840,
-  "evidencias": [],
+  "evidencias": [
+    "PR 840 integrado (87961c73), 4a revisao separada aprovada. 36 de 36 na bancada; revisor sondou a Segunda opiniao em 7 tamanhos, nada coberto."
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -67,6 +69,11 @@
       "quando": "2026-12-31T19:33:47+00:00",
       "quem": "Rodada Radix 2026-12-31 16h",
       "o_que": "em_revisao: Revisao separada pedida."
+    },
+    {
+      "quando": "2026-12-31T20:16:13+00:00",
+      "quem": "Rodada Radix 2026-12-31 16h",
+      "o_que": "concluida: Limite: em quadro muito baixo de celular a barra de cortes some (RDX-317). Nao publicado."
     }
   ]
 }
