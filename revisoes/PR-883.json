@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 883,
+    "sha": "eabc4e8abf4552cb97ac09804a74c6f179839b57",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (telas)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "atende: N e Desenhar a linha largam Linhas, e o traco nao move os cortes",
+      "arquitetura": "usa o caminho que o painel ja usava",
+      "seguranca": "atende",
+      "desempenho": "sem risco a vista",
+      "qualidade": "atende",
+      "testes": "falha sem a correcao nas duas partes; 433 de tela e 5 no motor real",
+      "regressoes": "nenhuma encontrada"
+    },
+    "achados": [
+      "menor: com a lista de atalhos aberta, N troca a ferramenta por tras",
+      "menor: ev.key pode faltar no preenchimento automatico (hipotese)"
+    ],
+    "quando": "2026-12-31T11:28:35+00:00"
+  }
+]
