@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Todo clique recusado diz o motivo, nos 4 idiomas"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 875,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-31T04:14:04+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_testes: telas passam"
+    },
+    {
+      "quando": "2026-12-31T04:14:06+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_revisao: pedida revisao separada"
     }
   ]
 }
