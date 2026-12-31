@@ -436,33 +436,39 @@ const PERTO_DO_FIM = 0.14
 /** buraco de poucos cortes entre dois trechos estimados nao interrompe o trecho */
 const CORTES_DE_FOLGA = 2
 
-/** Marca em `visto` tudo o que se alcanca a partir de `inicio`, de face em face, sem sair de `serve`. */
-function alcancar(inicio: number[], serve: (i: number) => boolean, { colunas: nx, linhas: ny, cortes: nz }: Tamanho3d): Uint8Array {
-  const visto = new Uint8Array(nx * ny * nz)
-  const fila = inicio.filter(serve)
-  for (const i of fila) visto[i] = 1
-  const ir = (k: number) => { if (!visto[k] && serve(k)) { visto[k] = 1; fila.push(k) } }
-  for (let i = fila.pop(); i !== undefined; i = fila.pop()) {
-    const [x, y, z] = [i % nx, Math.floor(i / nx) % ny, Math.floor(i / (nx * ny))]
+/** Marca tudo o que se alcanca a partir de `inicio`, de face em face, sem sair dos voxels de `m` com este valor. */
+function alcancar(inicio: number[], m: Uint8Array, valor: 0 | 1, { colunas: nx, linhas: ny }: Tamanho3d): Uint8Array {
+  const nxy = nx * ny
+  const visto = new Uint8Array(m.length)
+  const fila = new Int32Array(m.length)
+  let total = 0
+  const ir = (k: number) => { if (!visto[k] && m[k] === valor) { visto[k] = 1; fila[total++] = k } }
+  for (const i of inicio) ir(i)
+  while (total > 0) {
+    const i = fila[--total]
+    const x = i % nx
+    const y = Math.floor(i / nx) % ny
     if (x > 0) ir(i - 1)
     if (x < nx - 1) ir(i + 1)
     if (y > 0) ir(i - nx)
     if (y < ny - 1) ir(i + nx)
-    if (z > 0) ir(i - nx * ny)
-    if (z < nz - 1) ir(i + nx * ny)
+    if (i >= nxy) ir(i - nxy)
+    if (i < m.length - nxy) ir(i + nxy)
   }
   return visto
 }
 
 /** So o pedaco ligado ao miolo, sem buraco dentro (a polpa entra): o modelo sai solido. */
 function solido(mascara: Uint8Array, miolo: number[], t: Tamanho3d): Uint8Array {
-  const dente = alcancar(miolo, (i) => mascara[i] === 1, t)
+  const dente = alcancar(miolo, mascara, 1, t)
   const naBeira: number[] = []
-  for (let i = 0; i < dente.length; i++) {
-    const [x, y, z] = [i % t.colunas, Math.floor(i / t.colunas) % t.linhas, Math.floor(i / (t.colunas * t.linhas))]
-    if (x === 0 || y === 0 || z === 0 || x === t.colunas - 1 || y === t.linhas - 1 || z === t.cortes - 1) naBeira.push(i)
+  for (let z = 0, i = 0; z < t.cortes; z++) for (let y = 0; y < t.linhas; y++) {
+    // no meio da caixa, so as duas pontas de cada linha estao na beira
+    const passo = z === 0 || y === 0 || z === t.cortes - 1 || y === t.linhas - 1 ? 1 : Math.max(1, t.colunas - 1)
+    for (let x = 0; x < t.colunas; x += passo) naBeira.push(i + x)
+    i += t.colunas
   }
-  const fora = alcancar(naBeira, (i) => dente[i] === 0, t)
+  const fora = alcancar(naBeira, dente, 0, t)
   return fora.map((v) => 1 - v)
 }
 
@@ -472,16 +478,18 @@ function solido(mascara: Uint8Array, miolo: number[], t: Tamanho3d): Uint8Array 
  *  com este tom, neste lugar, e o encontro de dois esmaltes, e nao um vao. */
 function acertarNaBorda(m: Uint8Array, tons: Uint8Array, sementes: Uint8Array, { colunas: nx, linhas: ny, cortes: nz }: Tamanho3d, noContato: (tom: number, x: number, y: number, z: number) => boolean): Uint8Array {
   let de = m
+  const saltos = [1, -1, nx, -nx, nx * ny, -nx * ny]
   for (let vez = 0; vez < VEZES_NA_BORDA; vez++) {
     const para = Uint8Array.from(de)
     for (let z = 2; z < nz - 2; z++) for (let y = 2; y < ny - 2; y++) for (let x = 2; x < nx - 2; x++) {
       const i = x + nx * (y + ny * z)
       if (sementes[i]) continue
       let votos = 0
-      for (const s of [1, -1, nx, -nx, nx * ny, -nx * ny]) {
+      for (const s of saltos) {
         // `s` aponta para fora do dente
         if (de[i] === de[i + (de[i] ? s : -s)]) continue
-        const [dentro, fora] = [tons[i - 2 * s], Math.min(tons[i + s], tons[i + 2 * s])]
+        const dentro = tons[i - 2 * s]
+        const fora = Math.min(tons[i + s], tons[i + 2 * s])
         if (dentro - fora <= BORDA) continue
         // dois esmaltes encostados: a divisa e o fundo do vale entre eles, e nao o meio da descida
         const noVale = Math.max(tons[i + 2 * s], tons[i + 3 * s] ?? 0) > fora && noContato(fora, x, y, z)
@@ -519,40 +527,49 @@ const VAI_PARA_A_LISA = 0.1
 /** `soltos`: em volta dos pontos a mais vale o que a pessoa pediu, e nada muda */
 const pertoDeUmPonto = (soltos: Voxel[], forma: Forma, x: number, j: number, k: number, c: Caixa3d, e: Mm) =>
   soltos.some((p) => Math.hypot((p.coluna - c.coluna - x) * e[0], (p.linha - c.linha - j) * e[1], (p.corte - c.corte - k) * e[2]) < 2 * forma.raioDoExtra)
-function alisarRaiz(m: Uint8Array, forma: Forma, soltos: Voxel[], c: Caixa3d, e: Mm): Uint8Array {
-  const casas = LADOS_DA_RAIZ * ALTURAS_DA_RAIZ
-  const [pintado, area] = [new Float32Array(casas), new Float32Array(casas)]
-  const [casa, longe] = [new Int32Array(m.length).fill(-1), new Float32Array(m.length)]
+/** em que casa (lado e altura) da raiz cada voxel cai (-1 = nenhuma), quao longe do meio, e quantos cabem em cada uma. Nao
+ *  depende da tinta: a conta alisa duas vezes, e isto se faz uma so */
+interface CasasDaRaiz { casa: Int32Array; longe: Float32Array; area: Float32Array }
+function casasDaRaiz(forma: Forma, soltos: Voxel[], c: Caixa3d, e: Mm): CasasDaRaiz {
+  const n = c.colunas * c.linhas * c.cortes
+  const area = new Float32Array(LADOS_DA_RAIZ * ALTURAS_DA_RAIZ)
+  const [casa, longe] = [new Int32Array(n).fill(-1), new Float32Array(n)]
   for (let k = 0, i = 0; k < c.cortes; k++) for (let j = 0; j < c.linhas; j++) for (let x = 0; x < c.colunas; x++, i++) {
     const aqui = forma.naRaiz([(c.coluna + x) * e[0], (c.linha + j) * e[1], (c.corte + k) * e[2]])
     if (!aqui || pertoDeUmPonto(soltos, forma, x, j, k, c, e) || aqui[0] > LONGE_DA_RAIZ || aqui[2] > ATE_ONDE_ALISA) continue
     casa[i] = Math.floor(aqui[2] * ALTURAS_DA_RAIZ) * LADOS_DA_RAIZ + (Math.floor(((aqui[1] + Math.PI) / (2 * Math.PI)) * LADOS_DA_RAIZ) % LADOS_DA_RAIZ)
     longe[i] = aqui[0]
     if (aqui[0] < 1) area[casa[i]]++
-    pintado[casa[i]] += m[i]
   }
+  return { casa, longe, area }
+}
+function alisarRaiz(m: Uint8Array, { casa, longe, area }: CasasDaRaiz): Uint8Array {
+  const casas = LADOS_DA_RAIZ * ALTURAS_DA_RAIZ
+  const pintado = new Float32Array(casas)
+  for (let i = 0; i < m.length; i++) if (m[i] && casa[i] >= 0) pintado[casa[i]]++
   const espalhar = (de: Float32Array, sigmaLado: number, sigmaAltura: number) => {
     let atual = de
     for (const [sigma, lado] of [[sigmaLado, true], [sigmaAltura, false]] as const) {
       const alcance = Math.ceil(2.5 * sigma)
       const para = new Float32Array(casas)
+      const pesos = Array.from({ length: 2 * alcance + 1 }, (_, k) => Math.exp(-(((k - alcance) / sigma) ** 2) / 2))
       for (let h = 0; h < ALTURAS_DA_RAIZ; h++) for (let l = 0; l < LADOS_DA_RAIZ; l++) for (let d = -alcance; d <= alcance; d++) {
         const h2 = lado ? h : h + d
         if (h2 < 0 || h2 >= ALTURAS_DA_RAIZ) continue
-        para[h * LADOS_DA_RAIZ + l] += atual[h2 * LADOS_DA_RAIZ + (lado ? (l + d + LADOS_DA_RAIZ) % LADOS_DA_RAIZ : l)] * Math.exp(-((d / sigma) ** 2) / 2)
+        para[h * LADOS_DA_RAIZ + l] += atual[h2 * LADOS_DA_RAIZ + (lado ? (l + d + LADOS_DA_RAIZ) % LADOS_DA_RAIZ : l)] * pesos[d + alcance]
       }
       atual = para
     }
     return atual
   }
   // a area pintada de cada casa, em partes da esperada, diz onde a divisa passa: ela cresce com o quadrado da distancia
-  let [parte, peso]: [Float32Array, Float32Array] = [espalhar(pintado, 0.8, 0.8), espalhar(area, 0.8, 0.8)]
+  const [parte, peso] = [espalhar(pintado, 0.8, 0.8), espalhar(area, 0.8, 0.8)]
   const daqui = parte.map((v, i) => (peso[i] > 0 ? Math.sqrt(v / peso[i]) : 0))
   let lisa = new Float32Array(casas)
+  const comRaiz = espalhar(area.map((v) => (v > 0 ? 1 : 0)), VIZINHOS[0], VIZINHOS[1])
   for (let vez = 0; vez < VEZES_LISA; vez++) {
     const usar = daqui.map((v, i) => (vez === 0 ? v : Math.max(lisa[i] - DESTOA, Math.min(lisa[i] + DESTOA, v))))
-    ;[parte, peso] = [espalhar(usar.map((v, i) => (area[i] > 0 ? v : 0)), VIZINHOS[0], VIZINHOS[1]), espalhar(area.map((v) => (v > 0 ? 1 : 0)), VIZINHOS[0], VIZINHOS[1])]
-    lisa = parte.map((v, i) => (peso[i] > 0 ? v / peso[i] : 0))
+    lisa = espalhar(usar.map((v, i) => (area[i] > 0 ? v : 0)), VIZINHOS[0], VIZINHOS[1]).map((v, i) => (comRaiz[i] > 0 ? v / comRaiz[i] : 0))
   }
   const quanto = daqui.map((v, i) => Math.max(0, Math.min(1, (Math.abs(v - lisa[i]) - FICA_COMO_ESTA) / (VAI_PARA_A_LISA - FICA_COMO_ESTA))))
   return m.map((v, i) => (casa[i] < 0 || quanto[casa[i]] === 0 ? v : longe[i] < daqui[casa[i]] + quanto[casa[i]] * (lisa[casa[i]] - daqui[casa[i]]) ? 1 : 0))
@@ -600,7 +617,9 @@ function camadas(m: Uint8Array, { colunas: nx, linhas: ny, cortes: nz }: Tamanho
     const nova: number[] = []
     const ir = (k: number, lado: number) => { if (!d[k] && m[k] === lado) { d[k] = lado ? n : -n; nova.push(k) } }
     for (const i of fila) {
-      const [x, y, lado] = [i % nx, Math.floor(i / nx) % ny, m[i]]
+      const x = i % nx
+      const y = Math.floor(i / nx) % ny
+      const lado = m[i]
       if (x > 0) ir(i - 1, lado)
       if (x < nx - 1) ir(i + 1, lado)
       if (y > 0) ir(i - nx, lado)
@@ -619,7 +638,13 @@ function tomMedio(tons: Float32Array, camada: Int8Array, de: number, ate: number
   const g: Tamanho3d = { colunas: Math.ceil(c.colunas / 2), linhas: Math.ceil(c.linhas / 2), cortes: Math.ceil(c.cortes / 2) }
   const naGrade = (i: number) => ((i % c.colunas) >> 1) + g.colunas * (((Math.floor(i / c.colunas) % c.linhas) >> 1) + g.linhas * (Math.floor(i / (c.colunas * c.linhas)) >> 1))
   let [soma, peso]: Float32Array[] = [new Float32Array(g.colunas * g.linhas * g.cortes), new Float32Array(g.colunas * g.linhas * g.cortes)]
-  for (let i = 0; i < camada.length; i++) if (camada[i] >= de && camada[i] <= ate && camada[i] !== 0) { const k = naGrade(i); soma[k] += tons[i]; peso[k]++ }
+  for (let i = 0; i < camada.length; i++) {
+    const n = camada[i]
+    if (n === 0 || n < de || n > ate) continue
+    const k = naGrade(i)
+    soma[k] += tons[i]
+    peso[k]++
+  }
   ;[soma, peso] = [borrar(soma, g, TOM_EM_VOLTA / 2), borrar(peso, g, TOM_EM_VOLTA / 2)]
   return (i) => { const k = naGrade(i); return peso[k] > 0.008 ? soma[k] / peso[k] : -1 }
 }
@@ -684,8 +709,9 @@ function acertarPeloTom(m: Uint8Array, tons: Uint8Array, daDentina: number, seme
     const nova = Uint8Array.from(atual)
     for (let i = 0; i < nova.length; i++) {
       if (!parte[i] || emVolta[i] === 0 || emVolta[i] === 1) continue // longe da divisa
-      const [aqui, osso] = [dentro(i), fora(i)]
+      const aqui = dentro(i)
       if (aqui < 0) continue
+      const osso = fora(i)
       const contraste = osso < 0 ? 0 : aqui - osso
       let muda = atual[i]
       if (contraste >= (parte[i] === COROA ? CONTRASTE_NA_COROA : CONTRASTE)) {
@@ -704,12 +730,13 @@ function acertarPeloTom(m: Uint8Array, tons: Uint8Array, daDentina: number, seme
 
 /** Em cada corte axial da caixa, a parte do contorno em que ha borda na imagem (null = sem dente). */
 export function bordaPorCorte(m: Uint8Array, tons: Uint8Array, { colunas: nx, linhas: ny, cortes: nz }: Tamanho3d): (number | null)[] {
+  const saltos = [1, -1, nx, -nx]
   return Array.from({ length: nz }, (_, k) => {
     let [faces, comBorda] = [0, 0]
     for (let y = 2; y < ny - 2; y++) for (let x = 2; x < nx - 2; x++) {
       const i = x + nx * (y + ny * k)
       if (!m[i]) continue
-      for (const s of [1, -1, nx, -nx]) {
+      for (const s of saltos) {
         if (m[i + s]) continue
         faces++
         // um voxel de cada lado da divisa: ela fica no meio da borda borrada
@@ -996,7 +1023,8 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
   mascara = acertarNaBorda(mascara, tons, sementes, c, (tom, x, y, z) => marcas.apices.length > 1 && daDentina > 0 && tom >= daDentina - QUEDA_DA_BORDA
     && forma.altura([(c.coluna + x) * e[0], (c.linha + y) * e[1], (c.corte + z) * e[2]]) > 0)
   aoAndar?.(0.9)
-  const lisa = (m: Uint8Array) => alisarRaiz(semPontas(m, c), forma, extras, c, e)
+  const casas = casasDaRaiz(forma, extras, c, e)
+  const lisa = (m: Uint8Array) => alisarRaiz(semPontas(m, c), casas)
   mascara = lisa(mascara)
   const peloTom = acertarPeloTom(mascara, tons, daDentina, sementes, noTubo, forma, extras, c, e)
   mascara = solido(peloTom === mascara ? mascara : lisa(solido(peloTom, miolo, c)), miolo, c)

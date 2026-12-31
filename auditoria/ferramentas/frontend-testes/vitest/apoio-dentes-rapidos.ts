@@ -36,6 +36,8 @@ const GASTA: Tabela = [[0, 0.4], [1, 1.1], [3, 1.8], [7, 2.8], [13, 3.2], [15, 3
 /** incisivo central de cima como no teste do Luciano de 29/12/2026: a raiz e mais espessa da frente para
  *  tras do que a coroa no corte dos lados, e a secao e larga na frente e estreita atras */
 const CENTRAL: Pick<Forma, 'md' | 'vl'> = { md: [[0, 0.4], [1, 1], [3, 1.9], [7.2, 2.7], [11.7, 3], [17.4, 3.75], [22, 3.6], [23, 3.3]], vl: [[0, 0.4], [1, 1.3], [3, 2.6], [7.2, 3.9], [11.7, 4.05], [14, 3.9], [17.4, 2.85], [23, 1.2]] }
+/** o do meio e os dois vizinhos encostados */
+const DENTES_DA_BOCA = [0, -1, 1]
 export type TipoDeDente = keyof typeof FORMAS
 export const TIPOS = Object.keys(FORMAS).filter((t) => t !== 'preMolarSuperior') as TipoDeDente[]
 
@@ -75,7 +77,13 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
     return [meioX + inclina[0] * (h - f.colo) + c, meioY + inclina[1] * (h - f.colo)]
   }
   const zDe = (h: number) => (f.superior ? 30 - base - h : base + h)
-  const parteOval = (x: number, y: number, rx: number, ry: number, n: number) => (((Math.abs(x) / rx) ** n + (Math.abs(y) / ry) ** n) ** (1 / n) - 1) * Math.min(rx, ry)
+  // As potencias so onde contam: a mais de 1 mm do dente, a distancia nao muda nada, e basta saber que e longe (RDX-309)
+  const parteOval = (x: number, y: number, rx: number, ry: number, n: number) => {
+    const u = Math.abs(x) / rx
+    const v = Math.abs(y) / ry
+    const r = Math.min(rx, ry)
+    return (Math.max(u, v) - 1) * r > 1 ? Infinity : ((u ** n + v ** n) ** (1 / n) - 1) * r
+  }
   const parte = (x: number, y: number, rx: number, ry: number, n: number) => {
     if (!triangular) return parteOval(x, y, rx, ry, n)
     // a parte mais larga fica a 70% da meia espessura, para vestibular; dali para lingual, afina ate 40%
@@ -83,15 +91,16 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
     return parteOval(x / (1 - 0.6 * u), y, rx, ry, n)
   }
   /** quanto a face de cima desce entre as cuspides, em mm: o sulco do meio, de mesial a distal, e os dois que o cruzam */
-  const vale = (x: number, y: number) => f.bicuspide ? sulcos * Math.exp(-((y / 1.1) ** 2)) + (y < 0 ? f.bicuspide.lingualMaisBaixa * Math.min(1, -y / 1.5) : 0) : sulcos * Math.max(Math.exp(-((y / 1.1) ** 2)), 0.8 * Math.exp(-(((Math.abs(x) - 1.4) / 0.8) ** 2)))
-  /** distancia aproximada a superficie, em mm (negativa = dentro), no ponto (x, y) a partir do meio do dente */
-  const superficie = (x: number, y: number, h: number) => {
+  const vale = (x: number, y: number) => !f.bicuspide && sulcos === 0 ? 0 : f.bicuspide ? sulcos * Math.exp(-((y / 1.1) ** 2)) + (y < 0 ? f.bicuspide.lingualMaisBaixa * Math.min(1, -y / 1.5) : 0) : sulcos * Math.max(Math.exp(-((y / 1.1) ** 2)), 0.8 * Math.exp(-(((Math.abs(x) - 1.4) / 0.8) ** 2)))
+  /** as meias larguras numa altura: as mesmas para o corte inteiro */
+  const larguras = (h: number) => ({ md: naTabela(f.md, h), vl: naTabela(f.vl, h), raizes: f.raizes.map((r) => ({ r, md: naTabela(r.md, h), vl: naTabela(r.vl, h) })) })
+  /** distancia aproximada a superficie, em mm (negativa = dentro; Infinity = longe), no ponto (x, y) a partir do meio do dente */
+  const superficie = (x: number, y: number, h: number, l: ReturnType<typeof larguras>) => {
     if (h < 0 || h > f.altura - vale(x, y)) return Infinity
-    let d = h >= f.furca ? parte(x, y, naTabela(f.md, h) * (f.bicuspide && h < f.colo ? 1 - f.bicuspide.escavada * Math.exp(-((y / (0.35 * naTabela(f.vl, h))) ** 2)) * Math.min(1, h / 3) : 1), naTabela(f.vl, h), f.quina) : Infinity
-    for (const r of f.raizes) {
-      if (h > f.furca + 0.5) continue
+    let d = h >= f.furca ? parte(x, y, l.md * (f.bicuspide && h < f.colo ? 1 - f.bicuspide.escavada * Math.exp(-((y / (0.35 * l.vl)) ** 2)) * Math.min(1, h / 3) : 1), l.vl, f.quina) : Infinity
+    for (const { r, md, vl } of h > f.furca + 0.5 ? [] : l.raizes) {
       const u = h / f.furca
-      d = Math.min(d, parte(x - r.ate[0] - u * (r.de[0] - r.ate[0]), y - r.ate[1] - u * (r.de[1] - r.ate[1]), naTabela(r.md, h), naTabela(r.vl, h), 2.1))
+      d = Math.min(d, parte(x - r.ate[0] - u * (r.de[0] - r.ate[0]), y - r.ate[1] - u * (r.de[1] - r.ate[1]), md, vl, 2.1))
     }
     return d
   }
@@ -116,17 +125,21 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
   for (let k = 0; k < nz; k++) {
     const h = f.superior ? 30 - base - k * mm : k * mm - base
     const [cx, cy] = eixo(h)
+    const l = larguras(h)
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-      const [x, y, p] = [i * mm - cx, j * mm - cy, i + nx * (j + ny * k)]
+      const x = i * mm - cx
+      const y = j * mm - cy
+      const p = i + nx * (j + ny * k)
       const longe = Math.abs(y)
       let tom = h > f.colo - 1.5 ? (longe < fundo + 2.5 && h < f.colo + 1 ? T.mole : T.ar)
         : y > casca + 1.6 || y < -fundo - 2.6 ? (longe < fundo + 5 ? T.mole : T.ar) : y > casca || y < -fundo - 1 ? T.cortical : T.osso
-      let [d, qual] = [Infinity, 0]
-      for (const q of [0, -1, 1]) { const e = superficie(x - q * contato, y, h); if (e < d) [d, qual] = [e, q] }
+      let d = Infinity
+      let qual = 0
+      for (const q of DENTES_DA_BOCA) { const e = superficie(x - q * contato, y, h, l); if (e < d) { d = e; qual = q } }
       const xd = x - qual * contato
       if (d <= 0) {
         if (qual === 0) { certo[p] = 1; voxels++ }
-        const camara = h > f.furca + 1 && h > f.colo - 4 && h < f.colo + 3 && Math.hypot(xd / (naTabela(f.md, h) * polpa), y / (naTabela(f.vl, h) * polpa)) < 1
+        const camara = h > f.furca + 1 && h > f.colo - 4 && h < f.colo + 3 && Math.hypot(xd / (l.md * polpa), y / (l.vl * polpa)) < 1
         const u = f.furca > 0 ? Math.min(1, h / f.furca) : 0
         const canal = h > 1 && h < Math.max(f.furca + 1.5, f.colo - 3) && canais.some(([a, b], q) => {
           const r = f.raizes[q]
@@ -145,9 +158,9 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
   let de = valores
   for (const [passo, total] of [[1, nx], [nx, ny], [nx * ny, nz]]) {
     const para = new Float32Array(de.length)
-    for (let i = 0; i < de.length; i++) {
-      const l = Math.floor(i / passo) % total
-      para[i] = (2 * de[i] + de[l > 0 ? i - passo : i] + de[l < total - 1 ? i + passo : i]) / 4
+    for (let i = 0, lugar = 0; i < de.length; lugar = lugar === total - 1 ? 0 : lugar + 1) {
+      const [antes, depois] = [lugar > 0 ? passo : 0, lugar < total - 1 ? passo : 0]
+      for (const ate = i + passo; i < ate; i++) para[i] = (2 * de[i] + de[i - antes] + de[i + depois]) / 4
     }
     de = para
   }
