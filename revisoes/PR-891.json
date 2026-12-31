@@ -22,5 +22,30 @@
       "Menor: dica do servico de voz sem a frase; medir com audio em tarefa propria"
     ],
     "quando": "2026-12-31T18:49:48+00:00"
+  },
+  {
+    "pr": 891,
+    "sha": "69979e2fff60633df1ab9020b51df366ce782afe",
+    "autor": "Rodada Radix 2026-12-31 16h",
+    "revisor": "Agente revisor separado do PR 891",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Em parte: os dois impedimentos anteriores sumiram, mas 'anonimização confirmada... Não.' e 'anonimização confirmada, acho que não' marcam em todos os itens.",
+      "arquitetura": "A regra ficou numa funcao so, casarConfirmacao.",
+      "seguranca": "Nao expoe dado. A marca obrigatoria ainda pode ser posta por fala que se nega em seguida; risco bem menor que antes.",
+      "desempenho": "Sem efeito relevante.",
+      "qualidade": "Lista fechada, clara e comentada; olha so a palavra vizinha, e 'sem' depois da frase recusa falas certas.",
+      "testes": "565 casos passam; os novos falham em 101 no codigo anterior e 156 na base. Faltam reticencias, negacao que nao e a primeira palavra e 'sem erro técnico' depois.",
+      "regressoes": "60.000 comparacoes com falas aleatorias nos outros itens: zero diferenca. painel-voz 49 de 49."
+    },
+    "achados": [
+      "Reprovacao: negacao no trecho vizinho, quando nao e a palavra colada, ainda deixa marcar",
+      "Menor: 'anonimização confirmada. Sem erro técnico.' deixou de marcar",
+      "Menor: a dica nova descarta o resto de 'ok, anonimizada, panorâmica'",
+      "Menor: 'ok, anonimização confirmada' nao marca com outro item de Dados aceso",
+      "Menor: frase colada em outra, sem virgula, nao marca; medir com audio",
+      "Aceito: a frase exata, como trecho proprio de uma conversa, marca"
+    ],
+    "quando": "2026-12-31T18:59:17+00:00"
   }
 ]
