@@ -304,7 +304,10 @@ function formaEsperada(m: MarcasDoDente, e: Mm, medidas: Medidas | null = null):
     const [x, y, z] = noDente(p)
     const v = -z / maisLonge
     if (varias || v <= 0 || v >= 1) return null
-    const [sx, sy] = naSecao(x - v * pontas[0][0], y - v * pontas[0][1], afina(v, MD_NO_COLO) * a, afina(v, vlNoColo) * b, z)
+    const [px, py] = [x - v * pontas[0][0], y - v * pontas[0][1]]
+    // o que os pontos a mais mudaram na forma vale aqui tambem: senao, alisar desfazia a correcao nos cortes vizinhos
+    const [k, l] = ajustes.length > 0 ? [ajusteEm(0, px < 0 ? -1 : 1, z).largura, ajusteEm(1, py < 0 ? -1 : 1, z).largura] : [1, 1]
+    const [sx, sy] = naSecao(px, py, afina(v, MD_NO_COLO) * a * k, afina(v, vlNoColo) * b * l, z)
     return [redondo(Math.abs(sx), Math.abs(sy)), Math.atan2(sy, sx), v]
   }
   // o que cada ponto a mais pede no lado do dente em que ele esta. Nas raizes ja separadas, ele
