@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "backlog",
   "depende_de": [],
   "criterios": [
     "Angulo entre faces menor que hoje em dente artificial, com volume a no maximo 1% do pintado",
@@ -19,7 +19,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "Teste que falha primeiro; medir sigma 1,2 e 1,6 em varios dentes, com cortes espessos (voxel nao cubico) e estruturas finas",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-31T17:13:35+00:00",
@@ -30,6 +30,11 @@
       "quando": "2026-12-31T17:13:38+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Autorizado pelo Luciano em 31/12, na conversa: passa na frente da RDX-303. Ordem depois da RDX-309: RDX-310, RDX-304, RDX-303."
+    },
+    {
+      "quando": "2026-12-31T17:16:45+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "backlog: Decisao mais recente do Luciano em 31/12: pendencias do sistema primeiro; pintura e Workstation ficam de lado por enquanto. Substitui a ordem anotada antes, no mesmo dia."
     }
   ]
 }
