@@ -21,5 +21,26 @@
       "Menor: celular deitado de 320 px de altura ainda abaixo da metade"
     ],
     "quando": "2026-12-31T00:25:31+00:00"
+  },
+  {
+    "pr": 866,
+    "sha": "9a7b8a51abbff7c757a8b10f85def0ecc6bf83ab",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 866)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os quatro itens atendidos; altura vale nos 4 idiomas.",
+      "arquitetura": "Contida na Triagem e numa variante de estilo.",
+      "seguranca": "Nao muda acesso; menos risco de reclassificar por engano.",
+      "desempenho": "Sem consulta nova.",
+      "qualidade": "Curto e explicado; trata sucesso, erro e envio lento.",
+      "testes": "Altura em frances e foco falham com a versao anterior.",
+      "regressoes": "Nenhuma; computador com altura normal igual."
+    },
+    "achados": [
+      "Menor: com a pagina rolada o aviso fica fora da vista",
+      "Menor: texto da caixa do grupo cortado em tela estreita"
+    ],
+    "quando": "2026-12-31T00:35:50+00:00"
   }
 ]
