@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Testes da passagem gradual e do ponto a mais com a regra ligada",
@@ -24,6 +24,11 @@
       "quando": "2026-12-31T16:06:35+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T17:07:14+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: v223 no exame real: raiz mais lisa que na v222. A conferir: ponta vestibular perto do corte 159 e reentrancia no 168; tinta encostando na tabua ossea vestibular do 175 ao 195, onde raiz e osso tem quase o mesmo tom (falta o Luciano confirmar)."
     }
   ]
 }
