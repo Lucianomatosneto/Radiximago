@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "com 120 imagens carregadas, aplicar na 100 mantem o lugar, com teste"
@@ -22,6 +22,11 @@
       "quando": "2026-12-31T01:55:18+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T02:15:36+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: clara"
     }
   ]
 }
