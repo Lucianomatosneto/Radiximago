@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Desenhar a linha escudo e a tecla N largam a ferramenta Linhas; o traco nao move as linhas; teste falha sem a correcao"
@@ -22,6 +22,11 @@
       "quando": "2026-12-31T10:50:36+00:00",
       "quem": "Conversa-de-publicacao-2026-12-31",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T11:04:17+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: clara; a RDX-300 mexe no mesmo arquivo do PR 882 e espera ele entrar"
     }
   ]
 }
