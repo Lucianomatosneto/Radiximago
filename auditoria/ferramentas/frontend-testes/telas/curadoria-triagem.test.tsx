@@ -235,6 +235,31 @@ describe('RDX-293: aplicar não perde o lugar de quem usou "Carregar mais"', () 
     expect(servidor.pedidos.filter((p) => p.caminho.startsWith('/curation/pending')).map((p) => p.caminho.split('?')[1].replace('&tipo=intraoral', ''))).toEqual(releitura)
   })
 
+  it('durante o envio não dá para trocar de grupo; se a releitura falha, a imagem movida já saiu da tela', async () => {
+    let soltar = () => {}
+    let enviado = false
+    await abrir(rotas({
+      [LISTA]: () => (enviado ? { status: 500, corpo: { detail: 'Falha de ensaio.' } } : { corpo: { itens: [ITEM(11), ITEM(12), ITEM(13)], total_pendentes: 3, por_tipo: POR_TIPO } }),
+      'POST /curation/triagem': { corpo: { alteradas: 1, ignoradas: 0 } },
+    }))
+    await screen.findByRole('img', { name: 'Imagem 11' })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', async (u: string, i?: RequestInit) => {
+      if (i?.method === 'POST') { await new Promise<void>((ok) => { soltar = ok }); enviado = true }
+      return direto(u, i)
+    })
+    fireEvent.click(cartao(11))
+    const mostrar = screen.getByRole('combobox', { name: 'Mostrar' }) as HTMLSelectElement
+    fireEvent.click(within(screen.getByRole('group', { name: 'Marcar as selecionadas como' })).getByRole('button', { name: 'Oclusal' }))
+    expect(mostrar.disabled).toBe(true)
+    await act(async () => soltar())
+    expect((await screen.findByRole('alert')).textContent).toBe('Falha de ensaio.')
+    vi.unstubAllGlobals()
+    expect(mostrar.disabled).toBe(false)
+    expect(screen.queryByRole('button', { name: 'Imagem 11' })).toBeNull()
+    expect(cartao(12)).toBeTruthy()
+  })
+
   it('a lista de um grupo que a pessoa já deixou não entra na do outro', async () => {
     await abrir(rotas({ 'GET /curation/pending?skip=0&limit=60&tipo=panoramica': { corpo: { itens: [ITEM(31)], total_pendentes: 1, por_tipo: POR_TIPO } } }))
     await screen.findByRole('img', { name: 'Imagem 11' })

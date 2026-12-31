@@ -133,9 +133,9 @@ export default function TriagemPage() {
       }
       dados = await r.json()
       if (vez !== pedidoRef.current) return
-      if (!dados.itens?.length) break
-      novos.push(...dados.itens)
-    } while (novos.length < quantas && skip + novos.length < (dados.total_pendentes ?? 0))
+      novos.push(...(dados.itens ?? []))
+      if ((dados.itens?.length ?? 0) < limite) break // acabou
+    } while (novos.length < quantas)
     setItens((atuais) => (skip ? [...atuais, ...novos] : novos))
     setTotal(dados.total_pendentes ?? 0)
     setPorTipo(dados.por_tipo ?? {})
@@ -192,6 +192,7 @@ export default function TriagemPage() {
     setAviso(t(grupoEModalidade ? 'movidas' : 'marcadas', { n: d.alteradas, tipo: tm(tipo) }))
     setSelecionadas([])
     setDestino('')
+    setItens((atuais) => atuais.filter((i) => !ids.includes(i.orthanc_reference_id))) // ja sairam deste grupo
     void carregar(grupo, 0, Math.max(POR_PAGINA, itens.length))
   }
 
@@ -251,6 +252,7 @@ export default function TriagemPage() {
               <span className="compacta:sr-only">{t('mostrar')}</span>
               <select
                 value={grupo}
+                disabled={marcando} // trocar no meio do envio trazia a lista do grupo de antes
                 onChange={(e) => trocarGrupo(e.target.value)}
                 className="min-w-0 rounded-lg border border-base-border bg-base-surface2 px-2 py-1 text-sm max-[420px]:px-1 max-[420px]:text-[13px] text-ink"
               >
@@ -368,7 +370,7 @@ export default function TriagemPage() {
           {itens.length < total && (
             <button
               type="button"
-              disabled={carregando}
+              disabled={carregando || marcando}
               onClick={() => void carregar(grupo, itens.length)}
               className="rounded-lg border border-base-border px-4 py-2 text-sm text-ink hover:bg-white/5"
             >

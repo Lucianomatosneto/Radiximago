@@ -227,7 +227,7 @@ test('RDX-289: Triagem, foco do teclado: com erro volta ao bot√£o usado; quem j√
   })
   await page.goto('/curadoria/triagem?tipo=periapical')
   await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(24)
-  await page.getByRole('button', { name: 'Selecionar todas' }).press('Enter')
+  await page.getByRole('button', { name: 'Imagem 1', exact: true }).press('Enter') // so ela sai da lista; a 4 continua
   const oclusal = page.locator('[data-barra-grade]').getByRole('button', { name: 'Oclusal' })
   await oclusal.press('Enter')
   await expect(page.getByRole('alert').filter({ hasText: 'Falha de ensaio.' })).toBeVisible()
