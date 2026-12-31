@@ -18,12 +18,21 @@ Quando rodar: a cada mudanca de biblioteca e antes de cada entrega
 
 import datetime
 import json
+import re
 import subprocess
 import sys
 import uuid
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
+
+
+def imagens_docker() -> str:
+    """As imagens prontas citadas nos docker-compose*.yml, para a lista nao envelhecer num texto fixo."""
+    imagens = set()
+    for arquivo in RAIZ.glob("docker-compose*.yml"):
+        imagens |= set(re.findall(r"^\s+image:\s*(\S+)", arquivo.read_text(encoding="utf-8"), re.M))
+    return ", ".join(sorted(imagens)) + " (ver os docker-compose*.yml)"
 
 
 def componentes_python(requirements: Path, grupo: str) -> list[dict]:
@@ -100,7 +109,7 @@ def main() -> None:
             "timestamp": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat(),
             "component": {"type": "application", "name": "Radix Imago", "version": "redesign-ui"},
             "properties": [{"name": "radix:servicos-externos-em-imagens-docker",
-                            "value": "postgres:16, orthancteam/orthanc:latest, nginx:alpine, ohif/app:v3.9.2 (ver docker-compose.yml)"}],
+                            "value": imagens_docker()}],
         },
         "components": componentes,
     }
