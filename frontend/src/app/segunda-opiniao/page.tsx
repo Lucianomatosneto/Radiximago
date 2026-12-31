@@ -516,8 +516,12 @@ export default function SegundaOpiniaoPage() {
                   parecer={parecer}
                   onParecer={setParecer}
                   somenteLeitura={propria}
-                  // a imagem foi retirada depois de a fila chegar: nao foi a pessoa que pediu
-                  avisoLeitura={propria && ativo.pode_responder !== false ? t('visualizador.retirada') : undefined}
+                  // a fila dizia que podia, e o pedido mudou depois: nao foi a pessoa que pediu
+                  avisoLeitura={
+                    !propria || ativo.pode_responder === false ? undefined
+                      : detalhe.status !== 'solicitada' ? t('parecer.jaRespondida')
+                        : viewer?.codigo === 'imagem_retirada' ? t('visualizador.retirada') : t('fila.soLeitura')
+                  }
                   etapa={etapa}
                   onEtapa={setEtapa}
                   orthancReferenceId={detalhe.orthanc_reference_id}

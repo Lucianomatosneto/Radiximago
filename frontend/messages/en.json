@@ -2778,6 +2778,7 @@
     "parecer": {
       "tituloItens": "Curator's record — rate each item",
       "contagem": "{anotados} of {total} with notes",
+      "jaRespondida": "Someone else has already answered this request.",
       "propriaSolicitacao": "You requested this second opinion: another curator must give the opinion. Here you can only follow it.",
       "instrucaoItens": "Everything starts as ✓ Agree. Mark ✎ Adjust or ✕ Disagree where you have something to say and write your note — it goes back to the curator, who can add it to the curation.",
       "tituloGeral": "Overall rating",

@@ -2778,6 +2778,7 @@
     "parecer": {
       "tituloItens": "Ficha del curador — evalúe cada ítem",
       "contagem": "{anotados} de {total} con anotación",
+      "jaRespondida": "Otra persona ya respondió a esta solicitud.",
       "propriaSolicitacao": "Usted pidió esta segunda opinión: otro curador debe dar el dictamen. Aquí usted solo hace seguimiento.",
       "instrucaoItens": "Todo empieza como ✓ De acuerdo. Marque ✎ Ajustar o ✕ En desacuerdo en los ítems sobre los que tenga algo que decir y escriba su anotación — vuelve al curador, que podrá agregarla a la curaduría.",
       "tituloGeral": "Evaluación general",

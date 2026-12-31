@@ -2778,6 +2778,7 @@
     "parecer": {
       "tituloItens": "Fiche du curateur — évaluez chaque élément",
       "contagem": "{anotados} sur {total} avec annotation",
+      "jaRespondida": "Une autre personne a déjà répondu à cette demande.",
       "propriaSolicitacao": "Vous avez demandé ce second avis : un autre curateur doit donner l’avis. Ici, vous suivez seulement.",
       "instrucaoItens": "Tout commence comme ✓ D’accord. Marquez ✎ Ajuster ou ✕ En désaccord sur les éléments où vous avez quelque chose à dire et écrivez votre annotation — elle retourne au curateur, qui pourra l’ajouter à la curation.",
       "tituloGeral": "Évaluation générale",
