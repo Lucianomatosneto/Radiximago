@@ -366,7 +366,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
       if (!duplo) setRecusa(null)
       if (parado) return !duplo && recusado('denteRapido.recusa.esperaConta')
       if (!dente) return recusado('denteRapido.faltaDente')
-      if (!escudo) return recusado('denteRapido.faltaEscudo')
+      if (!escudo) return recusado('denteRapido.recusa.semLinha')
       if (!lido) return recusado('sementes3d.semExame')
       setExame(lido)
       const [colunas, linhas] = lados(plano, lido)
@@ -416,6 +416,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
       }
       if (!a?.andou) return
       if (cancelou) { trocarPontos(a.antes); return }
+      setRecusa(null) // o ponto que estava fora da linha pode ter entrado; se nao, o painel lembra
       setRecado(null)
       if (!falta) void calcular(false)
     },

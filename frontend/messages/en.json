@@ -3196,6 +3196,7 @@
       "linhaNoComprimento": "Tip: draw the line on the {plano} view too, on the slice through the middle of the tooth. It follows the tilt of the root and marks its tip.",
       "linhaNoAxial": "Tip: draw the line on the {plano} view too. It separates the tooth from its neighbours.",
       "recusa": {
+        "semLinha": "First, draw the shield line.",
         "esperaConta": "The click did not count: wait for the calculation to finish.",
         "foraDaImagem": "The click did not count: it was outside the exam image.",
         "trocandoCorte": "The click did not count: the panel was still changing slices. Click again.",

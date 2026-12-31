@@ -1819,7 +1819,7 @@ function PintorSegmentacaoImpl({
       const mesma = corteTc ? gruposTc.find((g) => g.chave === chaveDaEstrutura(nome)) : undefined
       const nova = await criarComAviso(aqui, () => apiSeg.criar(curationId, {
         nome,
-        dente,
+        dente: mesma?.dente ?? dente,
         cor: continuarDe?.cor ?? mesma?.cor ?? proximaCor(coresDoExame()),
         mascara: pngDaMascara(m),
         ...(corteTc ? { plano: corteTc.plano, corte: corteTc.corte } : {}),

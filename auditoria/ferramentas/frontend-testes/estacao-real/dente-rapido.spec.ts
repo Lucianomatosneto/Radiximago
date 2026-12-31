@@ -1,6 +1,8 @@
 // RDX-178: o dente rapido no motor de imagem real. A esfera do exame sintetico faz o papel
 // do dente: 6 cliques nos quadros e a linha escudo tem de pintar no lugar certo, de uma
 // ponta a outra, e abrir o 3D. A qualidade da conta esta em vitest/dente-rapido.test.ts. Arrastar um ponto refaz; um Ctrl+Z tira tudo.
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { foto, irParaCorte, medir } from './apoio'
 import { abrirEstacao, CENTRO, CORTES, CORTE_DA_ESFERA, LADO, type Guardada, type P2d } from './apoio-pintura'
@@ -208,4 +210,51 @@ test('RDX-233: clique em cima de um ponto já marcado, num corte vizinho: o avis
   expect(c.y).toBeGreaterThanOrEqual(q.y)
   expect(c.y + c.height).toBeLessThanOrEqual(q.y + q.height)
   await foto(page, 'rdx-298-celular')
+  // nos 4 idiomas, em pe e deitado
+  const frases = ['pt', 'en', 'es', 'fr'].flatMap((l) => {
+    const { recusa, foraDaLinha, faltaDente, ponto } = JSON.parse(readFileSync(path.join(__dirname, `../../../../frontend/messages/${l}.json`), 'utf8')).Segmentacao.denteRapido
+    const nome = ponto.apiceDe.replace('{n}', '1').replace('{total}', '3')
+    return [...Object.values<string>(recusa), foraDaLinha, faltaDente].map((f: string) => f.replace('{nome}', nome).split(/(?<=\.) /)[0])
+  })
+  for (const [width, height] of [[390, 844], [844, 390], [360, 740]]) {
+    await page.setViewportSize({ width, height })
+    await expect.poll(async () => (await quadro.boundingBox())!.width).toBeLessThan(300)
+    await page.waitForTimeout(700)
+    const b = (await quadro.boundingBox())!
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.8)
+    await page.waitForTimeout(700)
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.8) // em cima do que acabou de entrar
+    await expect(aviso).toBeVisible()
+    const passam = await aviso.evaluate((el, lista) => {
+      const q = el.parentElement!.getBoundingClientRect()
+      return lista.filter((f) => { el.textContent = f; const c = el.getBoundingClientRect(); return c.top < q.top || c.bottom > q.bottom })
+    }, frases)
+    expect(passam, `${width}x${height}`).toEqual([])
+  }
+})
+
+test('RDX-298: em quadro inclinado, o aviso não fica atrás da faixa que o explica', async ({ page }) => {
+  await abrirEstacao(page)
+  for (const p of PLANOS) await irParaCorte(page, p, CORTE_DA_ESFERA)
+  await page.locator('[data-modo="segmentar"]').click()
+  await expect(page.locator('[data-quadro-pintura="axial"] [data-pintura]')).toBeVisible()
+  const painel = page.locator('[data-painel-pintura]')
+  await painel.getByRole('combobox', { name: 'Dente (FDI)' }).selectOption('11')
+  await painel.getByRole('button', { name: /^\+ Criar/ }).click()
+  await page.keyboard.press('n')
+  await page.locator('[data-plano="axial"]').click({ position: { x: 60, y: 120 } })
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press('}')
+  const sagital = page.locator('[data-quadro-pintura="sagital"]')
+  await expect(page.locator('[data-plano="axial"]').getByText(/∠/)).toBeVisible()
+  const q = (await sagital.boundingBox())!
+  // logo depois de girar, o quadro ainda se arruma: o clique nao pode se perder calado
+  await page.mouse.click(q.x + q.width / 2, q.y + q.height * 0.3)
+  await expect(sagital.locator('[data-recusa-do-dente]')).toContainText('O clique não valeu')
+  await page.waitForTimeout(1200)
+  await page.mouse.click(q.x + q.width / 2, q.y + q.height * 0.3)
+  const [aviso, faixa] = [sagital.locator('[data-recusa-do-dente]'), sagital.getByText(/^Este quadro está inclinado/)]
+  await expect(aviso).toContainText('este quadro está inclinado')
+  await expect(faixa).toBeVisible()
+  const [a, f] = [(await aviso.boundingBox())!, (await faixa.boundingBox())!]
+  expect(a.y + a.height).toBeLessThanOrEqual(f.y)
 })

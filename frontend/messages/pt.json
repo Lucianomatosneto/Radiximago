@@ -3196,6 +3196,7 @@
       "linhaNoComprimento": "Dica: desenhe a linha também no {plano}, no corte do meio do dente. Ela acompanha a inclinação da raiz e marca a ponta.",
       "linhaNoAxial": "Dica: desenhe a linha também no {plano}. Ela separa o dente dos vizinhos.",
       "recusa": {
+        "semLinha": "Antes, desenhe a linha escudo.",
         "esperaConta": "O clique não valeu: espere a conta terminar.",
         "foraDaImagem": "O clique não valeu: foi fora da imagem do exame.",
         "trocandoCorte": "O clique não valeu: o quadro ainda estava trocando de corte. Clique de novo.",

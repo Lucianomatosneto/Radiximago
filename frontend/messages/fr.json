@@ -3196,6 +3196,7 @@
       "linhaNoComprimento": "Conseil : tracez la ligne aussi dans le plan {plano}, sur la coupe au milieu de la dent. Elle suit l’inclinaison de la racine et marque son extrémité.",
       "linhaNoAxial": "Conseil : tracez la ligne aussi dans le plan {plano}. Elle sépare la dent des voisines.",
       "recusa": {
+        "semLinha": "D’abord, tracez la ligne bouclier.",
         "esperaConta": "Le clic n’a pas compté : attendez la fin du calcul.",
         "foraDaImagem": "Le clic n’a pas compté : il était hors de l’image de l’examen.",
         "trocandoCorte": "Le clic n’a pas compté : le cadre changeait encore de coupe. Cliquez de nouveau.",
