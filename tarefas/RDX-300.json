@@ -5,16 +5,16 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Um exame artificial com ruido e osso irregular reproduz os nodulos e sulcos, e o teste falha antes da correcao",
     "Medido quanto da irregularidade vem da tinta e quanto do 3D, com numero antes e depois",
     "O Luciano confere o 3D do mesmo dente 15, com os mesmos pontos"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-30 12h",
+  "reservada_em": "2026-12-31T11:29:01+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -29,6 +29,11 @@
       "quando": "2026-12-31T11:07:24+00:00",
       "quem": "Conversa-de-publicacao-2026-12-31",
       "o_que": "planejada: Medido em 12 dentes reais de 3 tomografias publicas (Projeto: claude/auditoria/MEDICAO_dente_rapido_dentes_reais_2026-12-31.md): coincidencia 0,89; 16% do dente sem tinta; com mais ruido na imagem aparecem nodulos e sulcos parecidos com os do dente 15"
+    },
+    {
+      "quando": "2026-12-31T11:29:01+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
