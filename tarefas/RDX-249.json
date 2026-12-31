@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "o defeito e reproduzido num teste que falha antes da correcao; a coroa sai fechada so com os 6 pontos; o Luciano confere no mesmo dente 15"
@@ -22,6 +22,11 @@
       "quando": "2026-12-30T03:45:09+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T02:50:34+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: clara, com criterio"
     }
   ]
 }
