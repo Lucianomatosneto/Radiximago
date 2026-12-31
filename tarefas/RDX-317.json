@@ -1,0 +1,27 @@
+{
+  "id": "RDX-317",
+  "titulo": "Tomografia no visualizador 2D em celular: a barra de cortes some em quadro baixo",
+  "descricao": "Revisao do PR 840: em quadro de ate uns 160 px de altura (mosaico e Curadoria em 844x390, Curadoria em 320x568) a barra de VisualizadorNativo2D.tsx encolhe ate sumir, e no toque nao ha outro jeito de passar os cortes. Antes ela transbordava e alcancava so parte. Junto: Proximo estudo cobre a ponta da barra no Image Studio, e a barra cobre Inverter cores em 390x844 fora da Segunda opiniao.",
+  "prioridade": "P3",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Em 844x390, 390x844 e 320x568, do primeiro ao ultimo corte pelo toque, sem cobrir ferramentas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T20:06:19+00:00",
+      "quem": "Rodada Radix 2026-12-31 16h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
