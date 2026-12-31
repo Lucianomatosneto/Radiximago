@@ -1,0 +1,31 @@
+{
+  "id": "RDX-312",
+  "titulo": "Tirar o OHIF, etapa 2: remover das telas (botoes, molduras e 'Ver no OHIF')",
+  "descricao": "Decisao do Luciano em 31/12/2026: 'ja pode eliminar o ohif deixando somente o nativo'. Telas: Curadoria (PainelVisualizador), Segunda opiniao (VisualizadorRevisao), Ver imagem (visualizar/[id]), Imagens selecionadas, Compartilhadas (VisorEnviosNativo, que ainda manda volume para o OHIF) e Integracoes. Onde o erro oferecia 'Ver no OHIF', oferecer 'Tentar de novo'. Tomografia com menos de 10 cortes: folhear no nativo. O StudyInstanceUID hoje e tirado do viewer_url (link do OHIF): passar a vir da API. O contêiner fica ligado nesta etapa, para poder voltar.",
+  "prioridade": "P2",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-311"
+  ],
+  "criterios": [
+    "Nenhuma tela abre ou cita o OHIF, nos 4 idiomas",
+    "Radiografia, tomografia de poucos cortes, exame recebido e segunda opiniao abrem no nativo, com o motor real",
+    "Falha ao abrir mostra o motivo e 'Tentar de novo'"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T17:29:52+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
