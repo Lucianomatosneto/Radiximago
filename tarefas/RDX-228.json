@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "O aviso cobre ate a ponta quando ela e estimada, com teste que falha antes; se der, falta menor na ponta sem piorar as outras formas"
@@ -22,6 +22,11 @@
       "quando": "2026-12-29T08:49:41+00:00",
       "quem": "Rodada Radix 2026-12-29 01h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T09:08:11+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: clara, nivel 1"
     }
   ]
 }
