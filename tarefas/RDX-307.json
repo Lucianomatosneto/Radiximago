@@ -1,0 +1,29 @@
+{
+  "id": "RDX-307",
+  "titulo": "Dente rapido: resto da tinta que falta na raiz e testes da regra nova",
+  "descricao": "Sequencia da RDX-306 (PR 885). Dos 17,4% que faltavam, 8,4 tem tom de dente e a regra recupera so 1 a 2. Faltam testes proprios da passagem gradual (osso de tom parecido) e do ponto a mais com a regra ligada. Casos ruins: casca clara de osso pinta ate 3 pontos a mais; 002-19c fica com mais falta; 004-103b com cliques 2 pontos fora entra no vizinho; molar com casca, ponto dentro reduz 4% a 5 cortes. Ideia nao testada: a forma esperada seguir a curva da raiz. Medicao no Projeto.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Testes da passagem gradual e do ponto a mais com a regra ligada",
+    "Nos dentes 001 a 005 falta menos tinta, sem aumentar a que passa",
+    "Prova final em tomografia nunca usada (ROI_L_006 em diante)"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T16:06:35+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
