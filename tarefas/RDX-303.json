@@ -1,0 +1,27 @@
+{
+  "id": "RDX-303",
+  "titulo": "Triagem: lista de imagens demora de 3,7 a mais de 6 s para aparecer",
+  "descricao": "Teste da v222: panoramicas em 3,7 s e periapicais em mais de 6 s; as miniaturas demoram mais. Medir onde esta o tempo (servidor, internet ou miniaturas) antes de mudar. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v222_2026-12-31.md.",
+  "prioridade": "P3",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Causa medida; tempo antes e depois registrado, com o mesmo numero de imagens"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T10:50:40+00:00",
+      "quem": "Conversa-de-publicacao-2026-12-31",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
