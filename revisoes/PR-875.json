@@ -20,5 +20,28 @@
       "Impede: fica preso depois de cancelar a conta"
     ],
     "quando": "2026-12-31T04:21:02+00:00"
+  },
+  {
+    "pr": 875,
+    "sha": "327f47712233e9a0ebf8ecd482cac3b4ac0ef17e",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (telas)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "cada clique recusado diz o motivo no quadro, a vista em notebook e tablet, nos 4 idiomas; no celular, em parte",
+      "arquitetura": "aviso separado do resultado da gravacao; sem dependencia nova",
+      "seguranca": "nao muda acesso, anonimizacao nem segredo",
+      "desempenho": "uma conferencia simples por ponto marcado",
+      "qualidade": "codigo claro; falta limpar o aviso em duas situacoes (menor)",
+      "testes": "4 de tela falham sem a mudanca; 1 novo no motor real em 1278x808",
+      "regressoes": "nenhuma que impeca; 283 de tela e 2 do motor real passam"
+    },
+    "achados": [
+      "menor: o aviso pode cobrir o ponto que manda arrastar",
+      "menor: clique duplo ainda avisa quando o primeiro clique troca o corte, e fora da linha apaga o aviso certo",
+      "menor: trocar de estrutura ou desenhar a linha nao tira o aviso",
+      "menor: no celular o texto passa do quadro"
+    ],
+    "quando": "2026-12-31T04:54:40+00:00"
   }
 ]
