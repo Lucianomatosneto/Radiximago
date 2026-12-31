@@ -5279,7 +5279,7 @@
       "semSuporte": "Este navegador não grava vídeo. Use o Chrome, o Edge ou o Firefox atualizados.",
       "aviso": "Só a imagem entra no vídeo, com a marca \"uso educacional\". Medidas e textos da tela não entram."
     },
-    "tresDAguarda": "O 3D aparece quando o volume terminar de carregar ({pct}%). Os cortes já podem ser usados.",
+    "tresDAguarda": "O 3D aparece quando o volume terminar de carregar ({pct}%). O corte do meio já está na tela.",
     "apagarEstaMedida": "Apagar esta medida (Ctrl+Z traz de volta)",
     "passarCortes": "Passar os cortes do quadro ativo",
     "passarDez": "Passar 10 cortes",

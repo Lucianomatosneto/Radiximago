@@ -21,11 +21,15 @@ import { montarVisor2d, type Visor2d } from '../../lib/estacao/motor2d'
 
 const ESPERA_MS = 300
 
-export default function PreviaCorte2d({ estudo, serie, className }: { estudo: string; serie?: string | null; className?: string }) {
+export default function PreviaCorte2d({ estudo, serie, className, aoMostrar }: { estudo: string; serie?: string | null; className?: string
+  /** o corte apareceu: ate ali, o quadro esta preto (RDX-263) */
+  aoMostrar?: () => void }) {
   const t = useTranslations('Estacao')
   const areaRef = useRef<HTMLDivElement | null>(null)
   const visorRef = useRef<Visor2d | null>(null)
   const [erro, setErro] = useState(false)
+  const avisar = useRef(aoMostrar)
+  avisar.current = aoMostrar
 
   useEffect(() => {
     let cancelado = false
@@ -44,6 +48,7 @@ export default function PreviaCorte2d({ estudo, serie, className }: { estudo: st
         const visor = await montarVisor2d(area, ids, meio, '', { sinal: saida.signal, aoPerderImagem: () => { if (!cancelado) setErro(true) } })
         if (cancelado) { visor.destruir(); return }
         visorRef.current = visor
+        avisar.current?.()
       } catch {
         if (!cancelado) setErro(true)
       }

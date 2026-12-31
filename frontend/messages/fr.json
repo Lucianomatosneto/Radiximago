@@ -5279,7 +5279,7 @@
       "semSuporte": "Ce navigateur n’enregistre pas de vidéo. Utilisez Chrome, Edge ou Firefox à jour.",
       "aviso": "Seule l’image entre dans la vidéo, avec la mention « usage éducatif ». Les mesures et les textes de l’écran n’y entrent pas."
     },
-    "tresDAguarda": "La 3D apparaît quand le volume a fini de charger ({pct} %). Les coupes sont déjà utilisables.",
+    "tresDAguarda": "La 3D apparaît quand le volume a fini de charger ({pct} %). La coupe du milieu est déjà à l’écran.",
     "apagarEstaMedida": "Effacer cette mesure (Ctrl+Z la récupère)",
     "passarCortes": "Faire défiler les coupes du cadre actif",
     "passarDez": "Avancer de 10 coupes",
