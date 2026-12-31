@@ -5,15 +5,15 @@
   "prioridade": "P1",
   "categoria": "testes",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Os 4 testes terminam com folga de pelo menos 30% do prazo no GitHub",
     "Tinta igual a de antes nos dentes artificiais, ou diferenca medida e revisada"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 16h",
+  "reservada_em": "2026-12-31T16:23:07+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -28,6 +28,11 @@
       "quando": "2026-12-31T16:21:22+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Clara; passa na frente da RDX-303"
+    },
+    {
+      "quando": "2026-12-31T16:23:07+00:00",
+      "quem": "Rodada Radix 2026-12-31 16h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
