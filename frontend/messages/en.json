@@ -4169,6 +4169,8 @@
     "marcarComoCurto": "Mark as:",
     "explicaCorrigir": "To fix a modality: in \"Show\" pick the modality (for example, Bitewing), select the images that do not belong to it and move them to the right one.",
     "moverPara": "Move to:",
+    "aplicar": "Apply",
+    "escolha": "Choose…",
     "movidas": "{n, plural, one {1 image moved} other {# images moved}} to {tipo}."
   },
   "Reconstrucao": {

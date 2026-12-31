@@ -4169,6 +4169,8 @@
     "marcarComoCurto": "Marquer comme :",
     "explicaCorrigir": "Pour corriger une modalité : dans « Afficher », choisissez la modalité (par exemple, Rétro-coronaire), sélectionnez celles qui n’en font pas partie et déplacez-les vers la bonne modalité.",
     "moverPara": "Déplacer vers :",
+    "aplicar": "Appliquer",
+    "escolha": "Choisir…",
     "movidas": "{n, plural, one {1 image déplacée} other {# images déplacées}} vers {tipo}."
   },
   "Reconstrucao": {

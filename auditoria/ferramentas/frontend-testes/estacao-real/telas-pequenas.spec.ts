@@ -160,3 +160,30 @@ for (const [tela, rota, endereco, corpo] of [...GRADES, PESQUISA]) {
     })
   }
 }
+
+for (const [width, height] of [[320, 568], [390, 844]]) {
+  test(`RDX-264: Triagem em ${width} x ${height}, com imagens selecionadas: a barra presa deixa mais da metade da tela, e mover pede "Aplicar"`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const enviados: unknown[] = []
+    await page.route('**/curation/pending?*', (r) => responder(r, { itens: IMAGENS, total_pendentes: 24, por_tipo: { periapical: 24 } }))
+    await page.route('**/curation/triagem', (r) => { if (r.request().method() === 'POST') enviados.push(r.request().postDataJSON()); return responder(r, { alteradas: 24 }) })
+    await page.goto('/curadoria/triagem?tipo=periapical')
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(24)
+    await page.getByRole('button', { name: 'Selecionar todas' }).click()
+    await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }))
+    const barra = page.locator('[data-barra-grade]')
+    await expect.poll(async () => { const b = (await barra.boundingBox())!; return height - b.y - b.height }).toBeGreaterThanOrEqual(height / 2)
+    await expect(barra.getByText('Mover para:')).toBeInViewport({ ratio: 1 })
+    await foto(page, `rdx-264-triagem-${width}`)
+    const lista = barra.getByRole('group').getByRole('combobox')
+    expect(await lista.locator('option').allTextContents()).toEqual(['Escolha…', 'Interproximal', 'Oclusal', 'Panorâmica', 'Tomografia'])
+    const aplicar = barra.getByRole('button', { name: 'Aplicar' })
+    await expect(aplicar).toBeDisabled()
+    await lista.selectOption({ label: 'Oclusal' })
+    expect(enviados, 'escolher na lista ainda não muda nada').toEqual([])
+    for (const e of [lista, aplicar, barra.getByRole('button', { name: /Limpar/ })]) await expect(e).toBeInViewport({ ratio: 1 })
+    await aplicar.click()
+    await expect(page.getByRole('status').filter({ hasText: 'Oclusal' })).toBeVisible()
+    expect(enviados).toEqual([{ orthanc_reference_ids: IMAGENS.map((i) => i.orthanc_reference_id), tipo: 'oclusal' }])
+  })
+}

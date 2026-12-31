@@ -4169,6 +4169,8 @@
     "marcarComoCurto": "Marcar como:",
     "explicaCorrigir": "Para corrigir uma modalidade: em \"Mostrar\" escolha a modalidade (por exemplo, Interproximal), selecione as que não são dela e mova para a modalidade certa.",
     "moverPara": "Mover para:",
+    "aplicar": "Aplicar",
+    "escolha": "Escolha…",
     "movidas": "{n, plural, one {1 imagem movida} other {# imagens movidas}} para {tipo}."
   },
   "Reconstrucao": {
