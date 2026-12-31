@@ -1,0 +1,27 @@
+{
+  "id": "RDX-304",
+  "titulo": "Dente rapido: falta uma faixa de esmalte na borda mesiovestibular da coroa (dente 15)",
+  "descricao": "Separada da RDX-300. Teste da v222 no exame real: cortes 127, 129 e 132, faixa fina na borda mesiovestibular, e um ponto distal no 138. Pontos no relatorio claude/auditoria/RELATORIO_teste_v222_2026-12-31.md. Junto: bordas recortadas na coroa, na foto do 3D.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Reproduzido em exame artificial, com teste que falha antes; Dice da coroa sem perda nos outros dentes"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T11:36:07+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
