@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 890,
+    "sha": "eda24396b1b70028622563485161f0cd0a89c77e",
+    "autor": "Rodada Radix 2026-12-31 16h",
+    "revisor": "Agente revisor separado do PR 890",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Causa medida e tempos antes e depois com o mesmo numero de imagens. Medicao refeita com banco proprio: em 10 Mbit/s, lista de cerca de 2,7 para 0,55 s e imagens a vista de 21,3 para 1,9 s; em 30 Mbit/s, lista igual e imagens de 6,9 para 1,5 s.",
+      "arquitetura": "Reaproveita reduzir_para_miniatura, TAMANHOS_REDUZIDOS e devolver_conexao, com os nomes de tamanho de /search. Sem import circular, conferido em processos novos.",
+      "seguranca": "Mesma regra de perfil e mesma busca da imagem. Estudante 403, sem login 401, tamanho invalido 422. Nenhum dado novo exposto.",
+      "desempenho": "Imagem sintetica de 647 KB passou a 24 KB. A lista responde em 43 a 66 ms: o banco nao e a causa. Custo: reduzir cada imagem, cerca de 57 ms por pedido contra 21 ms.",
+      "qualidade": "Curto e claro. orthanc_id e lido antes de devolver a conexao; o cancelamento nao aparece como erro.",
+      "testes": "Revertendo o codigo, falham 2 dos 3 testes do servidor (o de permissao e guarda) e 3 na tela. Sem devolver_conexao, falha exatamente o teste da conexao.",
+      "regressoes": "As outras 4 telas que usam MiniaturaFila nao passam tamanho: endereco igual. 91 testes do servidor e 94 de telas relacionadas passaram. Sem o parametro, a rota devolve a imagem inteira."
+    },
+    "achados": [
+      "Menor: nenhum teste garante que Ampliar pede a imagem inteira; conferido no codigo.",
+      "Menor: caminho e tamanho juntos em MiniaturaFila iriam para uma rota sem a opcao; hoje ninguem usa.",
+      "Menor: panoramica em 400 pixels pode ficar menos nitida em tela de alta densidade; falta conferir com radiografia real.",
+      "Menor: o PR nao diz que a lista tem 60 cartoes nem que o Next rodou em modo de desenvolvimento."
+    ],
+    "quando": "2026-12-31T18:12:38+00:00"
+  }
+]
