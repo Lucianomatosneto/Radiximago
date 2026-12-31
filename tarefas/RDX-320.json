@@ -1,0 +1,27 @@
+{
+  "id": "RDX-320",
+  "titulo": "Mosaico de Imagens selecionadas: os botoes amarelos cobrem parte das ferramentas da tomografia",
+  "descricao": "v225, 1046x661 (foto 3 do relatorio, so com o Luciano). Cobre, por exemplo, brilho e contraste.",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "todas as ferramentas do quadro clicaveis em 1366x768 e 1046x661"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T22:24:21+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
