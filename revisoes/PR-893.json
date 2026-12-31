@@ -26,5 +26,28 @@
       "MENOR: em 2x2, e com uma imagem e o quadro ampliado aberto, o botao OHIF cobre parte do botao de inverter cores. Nao comparei com a versao anterior."
     ],
     "quando": "2026-12-31T22:50:35+00:00"
+  },
+  {
+    "pr": 893,
+    "sha": "7e55465a829e08681c5e536bf885126331ddf5c0",
+    "autor": "Rodada Radix 2026-12-31 17h",
+    "revisor": "Agente revisor separado (PR 893)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os dois criterios da tarefa foram atendidos: 10 e 20 imagens abrem no motor real sem perder area de desenho, e o giro com R (90, 180 e 270 graus) fica ao mudar o tamanho com 1, 4 e 10 imagens, com e sem zoom, com as marcacoes no lugar.",
+      "arquitetura": "As correcoes ficam onde estava a causa: o giro volta no reenquadramento de motor2d.ts, e a tela pergunta ao visor se ha imagem por pronto(), no mesmo contrato de girar(); sem dependencia nova.",
+      "seguranca": "So muda telas: nenhuma rota, permissao ou segredo no diff; R nao grava mais quando o quadro ainda carrega ou esta com erro, o que evita giro gravado sem ninguem ver.",
+      "desempenho": "As correcoes so acrescentam uma leitura do giro e, se houver, uma reaplicacao a cada mudanca de tamanho; o motor dividido nao mudou desde a revisao anterior. O tempo de tela com 20 imagens nao foi medido.",
+      "qualidade": "O codigo e claro e os comentarios dizem o motivo; a recusa do servidor so desfaz o giro no visor que girou, e o clique duplo so vale dentro da celula.",
+      "testes": "Com os tres arquivos principais de antes da correcao, 10 testes de tela e de motor falham; com a correcao, 495 pertinentes passam e o tsc fica limpo. A bancada agora confere a orientacao, e nao so a marcacao sobre a esfera.",
+      "regressoes": "No motor real, a Segunda opiniao reenquadra certo e a Curadoria mantem o giro ao mudar a janela, o que antes se perdia; calibracao guiada e mosaico de 4 passaram. O erro das marcacoes da Curadoria depois do giro e igual na versao anterior a este PR."
+    },
+    "achados": [
+      "JA EXISTIA, IMPORTANTE, pede tarefa propria com prioridade: na Curadoria com o visualizador nativo, depois de gravar um giro, as marcacoes aparecem fora do lugar (giram duas vezes). Motor real, corte com a esfera em (98,-99): a marcacao dela aparece em (101,101). O resultado e o mesmo no codigo anterior ao PR (eeb0bba3). O visor continua com o arquivo antigo girado na tela e recebe as marcacoes ja na posicao do arquivo novo. Risco: o curador redesenhar a marcacao na posicao errada e grava-la.",
+      "MENOR, so pelo codigo: se o proprio visor recarregar (por exemplo, quando chega a lista de series) entre o giro e a recusa do servidor, a referencia dele e a mesma, e a imagem ainda gira -90 graus sem precisar. Janela de cerca de 1 segundo.",
+      "MENOR: R num quadro que ainda carrega nao faz nada e nao avisa.",
+      "Ficaram para tarefas proprias, conforme a coordenadora: botao OHIF sobre 'inverter cores' (RDX-312) e a mesma regua com valores diferentes quando o mesmo exame esta em dois quadros (ja existia)."
+    ],
+    "quando": "2026-12-31T23:05:38+00:00"
   }
 ]
