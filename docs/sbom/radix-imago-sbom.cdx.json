@@ -2,9 +2,9 @@
  "bomFormat": "CycloneDX",
  "specVersion": "1.5",
  "version": 1,
- "serialNumber": "urn:uuid:fed0b8b7-615c-4a90-9442-2771128fff3e",
+ "serialNumber": "urn:uuid:2238aaf5-9dd1-46ed-8966-54c95a01bb8c",
  "metadata": {
-  "timestamp": "2026-11-30T23:58:28+00:00",
+  "timestamp": "2026-12-31T00:07:42+00:00",
   "component": {
    "type": "application",
    "name": "Radix Imago",
@@ -13,7 +13,7 @@
   "properties": [
    {
     "name": "radix:servicos-externos-em-imagens-docker",
-    "value": "postgres:16, orthancteam/orthanc:latest, nginx:alpine, ohif/app:v3.9.2 (ver docker-compose.yml)"
+    "value": "axllent/mailpit:v1.35, caddy:2, cloudflare/cloudflared:2026.12.0, nginx:alpine, ohif/app:v3.9.3@sha256:923bd7badd4b727adf4fea4d1fc02f825b005bc91e0e3715868c24695ba9dfc6, orthancteam/orthanc@sha256:50c85939a9b4f5755d09f298e54cba420ec208cd21a5d95e1cb8adc76f181d86, postgres:16, postgres:16-alpine (ver os docker-compose*.yml)"
    }
   ]
  },
@@ -21,8 +21,8 @@
   {
    "type": "library",
    "name": "fastapi",
-   "version": "0.165.0",
-   "purl": "pkg:pypi/fastapi@0.165.0",
+   "version": "0.168.4",
+   "purl": "pkg:pypi/fastapi@0.168.4",
    "properties": [
     {
      "name": "radix:parte",
@@ -33,13 +33,30 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/fastapi@0.165.0|backend"
+   "bom-ref": "pkg:pypi/fastapi@0.168.4|backend"
+  },
+  {
+   "type": "library",
+   "name": "opentelemetry-api",
+   "version": "1.46.2",
+   "purl": "pkg:pypi/opentelemetry-api@1.46.2",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "backend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "direta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/opentelemetry-api@1.46.2|backend"
   },
   {
    "type": "library",
    "name": "uvicorn",
-   "version": "0.55.0",
-   "purl": "pkg:pypi/uvicorn@0.55.0",
+   "version": "0.58.0",
+   "purl": "pkg:pypi/uvicorn@0.58.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -50,13 +67,13 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/uvicorn@0.55.0|backend"
+   "bom-ref": "pkg:pypi/uvicorn@0.58.0|backend"
   },
   {
    "type": "library",
    "name": "SQLAlchemy",
-   "version": "2.1.9",
-   "purl": "pkg:pypi/sqlalchemy@2.1.9",
+   "version": "2.1.10",
+   "purl": "pkg:pypi/sqlalchemy@2.1.10",
    "properties": [
     {
      "name": "radix:parte",
@@ -67,7 +84,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/sqlalchemy@2.1.9|backend"
+   "bom-ref": "pkg:pypi/sqlalchemy@2.1.10|backend"
   },
   {
    "type": "library",
@@ -123,8 +140,8 @@
   {
    "type": "library",
    "name": "passlib",
-   "version": "1.9.5",
-   "purl": "pkg:pypi/passlib@1.9.5",
+   "version": "1.9.6",
+   "purl": "pkg:pypi/passlib@1.9.6",
    "properties": [
     {
      "name": "radix:parte",
@@ -135,7 +152,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/passlib@1.9.5|backend"
+   "bom-ref": "pkg:pypi/passlib@1.9.6|backend"
   },
   {
    "type": "library",
@@ -157,8 +174,8 @@
   {
    "type": "library",
    "name": "PyOTP",
-   "version": "2.12.2",
-   "purl": "pkg:pypi/pyotp@2.12.2",
+   "version": "2.12.5",
+   "purl": "pkg:pypi/pyotp@2.12.5",
    "properties": [
     {
      "name": "radix:parte",
@@ -169,7 +186,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/pyotp@2.12.2|backend"
+   "bom-ref": "pkg:pypi/pyotp@2.12.5|backend"
   },
   {
    "type": "library",
@@ -191,8 +208,8 @@
   {
    "type": "library",
    "name": "cryptography",
-   "version": "50.0.2",
-   "purl": "pkg:pypi/cryptography@50.0.2",
+   "version": "51.0.1",
+   "purl": "pkg:pypi/cryptography@51.0.1",
    "properties": [
     {
      "name": "radix:parte",
@@ -203,13 +220,13 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/cryptography@50.0.2|backend"
+   "bom-ref": "pkg:pypi/cryptography@51.0.1|backend"
   },
   {
    "type": "library",
    "name": "python-multipart",
-   "version": "0.0.34",
-   "purl": "pkg:pypi/python-multipart@0.0.34",
+   "version": "0.0.37",
+   "purl": "pkg:pypi/python-multipart@0.0.37",
    "properties": [
     {
      "name": "radix:parte",
@@ -220,7 +237,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/python-multipart@0.0.34|backend"
+   "bom-ref": "pkg:pypi/python-multipart@0.0.37|backend"
   },
   {
    "type": "library",
@@ -259,8 +276,8 @@
   {
    "type": "library",
    "name": "pydantic-settings",
-   "version": "2.16.3",
-   "purl": "pkg:pypi/pydantic-settings@2.16.3",
+   "version": "2.16.4",
+   "purl": "pkg:pypi/pydantic-settings@2.16.4",
    "properties": [
     {
      "name": "radix:parte",
@@ -271,7 +288,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/pydantic-settings@2.16.3|backend"
+   "bom-ref": "pkg:pypi/pydantic-settings@2.16.4|backend"
   },
   {
    "type": "library",
@@ -309,7 +326,7 @@
   },
   {
    "type": "library",
-   "name": "email_validator",
+   "name": "email-validator",
    "version": "2.4.0",
    "purl": "pkg:pypi/email-validator@2.4.0",
    "properties": [
@@ -479,23 +496,6 @@
   },
   {
    "type": "library",
-   "name": "pluggy",
-   "version": "1.7.0",
-   "purl": "pkg:pypi/pluggy@1.7.0",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "backend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/pluggy@1.7.0|backend"
-  },
-  {
-   "type": "library",
    "name": "annotated-doc",
    "version": "0.0.7",
    "purl": "pkg:pypi/annotated-doc@0.0.7",
@@ -510,6 +510,23 @@
     }
    ],
    "bom-ref": "pkg:pypi/annotated-doc@0.0.7|backend"
+  },
+  {
+   "type": "library",
+   "name": "anyio",
+   "version": "4.17.0",
+   "purl": "pkg:pypi/anyio@4.17.0",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "backend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/anyio@4.17.0|backend"
   },
   {
    "type": "library",
@@ -564,23 +581,6 @@
   },
   {
    "type": "library",
-   "name": "greenlet",
-   "version": "3.5.6",
-   "purl": "pkg:pypi/greenlet@3.5.6",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "backend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/greenlet@3.5.6|backend"
-  },
-  {
-   "type": "library",
    "name": "h11",
    "version": "0.16.0",
    "purl": "pkg:pypi/h11@0.16.0",
@@ -616,8 +616,8 @@
   {
    "type": "library",
    "name": "idna",
-   "version": "3.20",
-   "purl": "pkg:pypi/idna@3.20",
+   "version": "3.22",
+   "purl": "pkg:pypi/idna@3.22",
    "properties": [
     {
      "name": "radix:parte",
@@ -628,7 +628,7 @@
      "value": "indireta"
     }
    ],
-   "bom-ref": "pkg:pypi/idna@3.20|backend"
+   "bom-ref": "pkg:pypi/idna@3.22|backend"
   },
   {
    "type": "library",
@@ -666,57 +666,6 @@
   },
   {
    "type": "library",
-   "name": "Deprecated",
-   "version": "1.3.1",
-   "purl": "pkg:pypi/deprecated@1.3.1",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "backend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/deprecated@1.3.1|backend"
-  },
-  {
-   "type": "library",
-   "name": "wrapt",
-   "version": "2.5.2",
-   "purl": "pkg:pypi/wrapt@2.5.2",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "backend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/wrapt@2.5.2|backend"
-  },
-  {
-   "type": "library",
-   "name": "opentelemetry-api",
-   "version": "1.45.3",
-   "purl": "pkg:pypi/opentelemetry-api@1.45.3",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "backend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "direta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/opentelemetry-api@1.45.3|backend"
-  },
-  {
-   "type": "library",
    "name": "packaging",
    "version": "26.4",
    "purl": "pkg:pypi/packaging@26.4",
@@ -731,6 +680,23 @@
     }
    ],
    "bom-ref": "pkg:pypi/packaging@26.4|backend"
+  },
+  {
+   "type": "library",
+   "name": "pluggy",
+   "version": "1.7.0",
+   "purl": "pkg:pypi/pluggy@1.7.0",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "backend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/pluggy@1.7.0|backend"
   },
   {
    "type": "library",
@@ -768,26 +734,9 @@
   },
   {
    "type": "library",
-   "name": "annotated-types",
-   "version": "0.8.0",
-   "purl": "pkg:pypi/annotated-types@0.8.0",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "backend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/annotated-types@0.8.0|backend"
-  },
-  {
-   "type": "library",
    "name": "Pygments",
-   "version": "2.21.0",
-   "purl": "pkg:pypi/pygments@2.21.0",
+   "version": "2.21.1",
+   "purl": "pkg:pypi/pygments@2.21.1",
    "properties": [
     {
      "name": "radix:parte",
@@ -798,13 +747,13 @@
      "value": "indireta"
     }
    ],
-   "bom-ref": "pkg:pypi/pygments@2.21.0|backend"
+   "bom-ref": "pkg:pypi/pygments@2.21.1|backend"
   },
   {
    "type": "library",
    "name": "PyYAML",
-   "version": "6.0.4",
-   "purl": "pkg:pypi/pyyaml@6.0.4",
+   "version": "6.0.5",
+   "purl": "pkg:pypi/pyyaml@6.0.5",
    "properties": [
     {
      "name": "radix:parte",
@@ -815,13 +764,13 @@
      "value": "indireta"
     }
    ],
-   "bom-ref": "pkg:pypi/pyyaml@6.0.4|backend"
+   "bom-ref": "pkg:pypi/pyyaml@6.0.5|backend"
   },
   {
    "type": "library",
    "name": "starlette",
-   "version": "1.10.0",
-   "purl": "pkg:pypi/starlette@1.10.0",
+   "version": "1.11.2",
+   "purl": "pkg:pypi/starlette@1.11.2",
    "properties": [
     {
      "name": "radix:parte",
@@ -832,24 +781,7 @@
      "value": "indireta"
     }
    ],
-   "bom-ref": "pkg:pypi/starlette@1.10.0|backend"
-  },
-  {
-   "type": "library",
-   "name": "anyio",
-   "version": "4.16.0",
-   "purl": "pkg:pypi/anyio@4.16.0",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "backend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/anyio@4.16.0|backend"
+   "bom-ref": "pkg:pypi/starlette@1.11.2|backend"
   },
   {
    "type": "library",
@@ -888,8 +820,8 @@
   {
    "type": "library",
    "name": "uvloop",
-   "version": "0.23.0",
-   "purl": "pkg:pypi/uvloop@0.23.0",
+   "version": "0.24.0",
+   "purl": "pkg:pypi/uvloop@0.24.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -900,7 +832,7 @@
      "value": "indireta"
     }
    ],
-   "bom-ref": "pkg:pypi/uvloop@0.23.0|backend"
+   "bom-ref": "pkg:pypi/uvloop@0.24.0|backend"
   },
   {
    "type": "library",
@@ -989,6 +921,40 @@
   },
   {
    "type": "library",
+   "name": "annotated-types",
+   "version": "0.9.0",
+   "purl": "pkg:pypi/annotated-types@0.9.0",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "backend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/annotated-types@0.9.0|backend"
+  },
+  {
+   "type": "library",
+   "name": "Deprecated",
+   "version": "1.3.1",
+   "purl": "pkg:pypi/deprecated@1.3.1",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "backend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/deprecated@1.3.1|backend"
+  },
+  {
+   "type": "library",
    "name": "MarkupSafe",
    "version": "3.0.4",
    "purl": "pkg:pypi/markupsafe@3.0.4",
@@ -1023,9 +989,9 @@
   },
   {
    "type": "library",
-   "name": "sniffio",
-   "version": "1.3.1",
-   "purl": "pkg:pypi/sniffio@1.3.1",
+   "name": "wrapt",
+   "version": "2.5.2",
+   "purl": "pkg:pypi/wrapt@2.5.2",
    "properties": [
     {
      "name": "radix:parte",
@@ -1036,13 +1002,13 @@
      "value": "indireta"
     }
    ],
-   "bom-ref": "pkg:pypi/sniffio@1.3.1|backend"
+   "bom-ref": "pkg:pypi/wrapt@2.5.2|backend"
   },
   {
    "type": "library",
    "name": "faster-whisper",
-   "version": "1.0.3",
-   "purl": "pkg:pypi/faster-whisper@1.0.3",
+   "version": "1.2.1",
+   "purl": "pkg:pypi/faster-whisper@1.2.1",
    "properties": [
     {
      "name": "radix:parte",
@@ -1053,13 +1019,13 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/faster-whisper@1.0.3|voz"
+   "bom-ref": "pkg:pypi/faster-whisper@1.2.1|voz"
   },
   {
    "type": "library",
    "name": "ctranslate2",
-   "version": "4.3.1",
-   "purl": "pkg:pypi/ctranslate2@4.3.1",
+   "version": "4.9.1",
+   "purl": "pkg:pypi/ctranslate2@4.9.1",
    "properties": [
     {
      "name": "radix:parte",
@@ -1070,13 +1036,13 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/ctranslate2@4.3.1|voz"
+   "bom-ref": "pkg:pypi/ctranslate2@4.9.1|voz"
   },
   {
    "type": "library",
-   "name": "tokenizers",
-   "version": "0.19.1",
-   "purl": "pkg:pypi/tokenizers@0.19.1",
+   "name": "huggingface_hub",
+   "version": "2.6.0",
+   "purl": "pkg:pypi/huggingface-hub@2.6.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -1087,75 +1053,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/tokenizers@0.19.1|voz"
-  },
-  {
-   "type": "library",
-   "name": "huggingface-hub",
-   "version": "0.24.6",
-   "purl": "pkg:pypi/huggingface-hub@0.24.6",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "voz"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "direta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/huggingface-hub@0.24.6|voz"
-  },
-  {
-   "type": "library",
-   "name": "onnxruntime",
-   "version": "1.18.1",
-   "purl": "pkg:pypi/onnxruntime@1.18.1",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "voz"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "direta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/onnxruntime@1.18.1|voz"
-  },
-  {
-   "type": "library",
-   "name": "av",
-   "version": "12.3.0",
-   "purl": "pkg:pypi/av@12.3.0",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "voz"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "direta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/av@12.3.0|voz"
-  },
-  {
-   "type": "library",
-   "name": "numpy",
-   "version": "1.26.4",
-   "purl": "pkg:pypi/numpy@1.26.4",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "voz"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "direta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/numpy@1.26.4|voz"
+   "bom-ref": "pkg:pypi/huggingface-hub@2.6.0|voz"
   },
   {
    "type": "library",
@@ -1176,9 +1074,9 @@
   },
   {
    "type": "library",
-   "name": "fastapi",
-   "version": "0.143.2",
-   "purl": "pkg:pypi/fastapi@0.143.2",
+   "name": "tokenizers",
+   "version": "0.23.3",
+   "purl": "pkg:pypi/tokenizers@0.23.3",
    "properties": [
     {
      "name": "radix:parte",
@@ -1189,13 +1087,81 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/fastapi@0.143.2|voz"
+   "bom-ref": "pkg:pypi/tokenizers@0.23.3|voz"
+  },
+  {
+   "type": "library",
+   "name": "onnxruntime",
+   "version": "1.32.0",
+   "purl": "pkg:pypi/onnxruntime@1.32.0",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "voz"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "direta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/onnxruntime@1.32.0|voz"
+  },
+  {
+   "type": "library",
+   "name": "av",
+   "version": "18.1.1",
+   "purl": "pkg:pypi/av@18.1.1",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "voz"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "direta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/av@18.1.1|voz"
+  },
+  {
+   "type": "library",
+   "name": "numpy",
+   "version": "1.26.4",
+   "purl": "pkg:pypi/numpy@1.26.4",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "voz"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "direta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/numpy@1.26.4|voz"
+  },
+  {
+   "type": "library",
+   "name": "fastapi",
+   "version": "0.168.4",
+   "purl": "pkg:pypi/fastapi@0.168.4",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "voz"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "direta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/fastapi@0.168.4|voz"
   },
   {
    "type": "library",
    "name": "uvicorn",
-   "version": "0.54.0",
-   "purl": "pkg:pypi/uvicorn@0.54.0",
+   "version": "0.58.0",
+   "purl": "pkg:pypi/uvicorn@0.58.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -1206,13 +1172,13 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/uvicorn@0.54.0|voz"
+   "bom-ref": "pkg:pypi/uvicorn@0.58.0|voz"
   },
   {
    "type": "library",
    "name": "python-multipart",
-   "version": "0.0.33",
-   "purl": "pkg:pypi/python-multipart@0.0.33",
+   "version": "0.0.37",
+   "purl": "pkg:pypi/python-multipart@0.0.37",
    "properties": [
     {
      "name": "radix:parte",
@@ -1223,75 +1189,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/python-multipart@0.0.33|voz"
-  },
-  {
-   "type": "library",
-   "name": "charset-normalizer",
-   "version": "3.5.3",
-   "purl": "pkg:pypi/charset-normalizer@3.5.3",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "voz"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/charset-normalizer@3.5.3|voz"
-  },
-  {
-   "type": "library",
-   "name": "idna",
-   "version": "3.20",
-   "purl": "pkg:pypi/idna@3.20",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "voz"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/idna@3.20|voz"
-  },
-  {
-   "type": "library",
-   "name": "PyYAML",
-   "version": "6.0.4",
-   "purl": "pkg:pypi/pyyaml@6.0.4",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "voz"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/pyyaml@6.0.4|voz"
-  },
-  {
-   "type": "library",
-   "name": "urllib3",
-   "version": "2.8.0",
-   "purl": "pkg:pypi/urllib3@2.8.0",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "voz"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/urllib3@2.8.0|voz"
+   "bom-ref": "pkg:pypi/python-multipart@0.0.37|voz"
   },
   {
    "type": "library",
@@ -1312,6 +1210,23 @@
   },
   {
    "type": "library",
+   "name": "anyio",
+   "version": "4.17.0",
+   "purl": "pkg:pypi/anyio@4.17.0",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "voz"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/anyio@4.17.0|voz"
+  },
+  {
+   "type": "library",
    "name": "certifi",
    "version": "2026.11.20",
    "purl": "pkg:pypi/certifi@2026.11.20",
@@ -1329,6 +1244,23 @@
   },
   {
    "type": "library",
+   "name": "charset-normalizer",
+   "version": "3.5.3",
+   "purl": "pkg:pypi/charset-normalizer@3.5.3",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "voz"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/charset-normalizer@3.5.3|voz"
+  },
+  {
+   "type": "library",
    "name": "click",
    "version": "8.5.1",
    "purl": "pkg:pypi/click@8.5.1",
@@ -1343,6 +1275,23 @@
     }
    ],
    "bom-ref": "pkg:pypi/click@8.5.1|voz"
+  },
+  {
+   "type": "library",
+   "name": "filelock",
+   "version": "4.7.0",
+   "purl": "pkg:pypi/filelock@4.7.0",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "voz"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/filelock@4.7.0|voz"
   },
   {
    "type": "library",
@@ -1380,6 +1329,23 @@
   },
   {
    "type": "library",
+   "name": "hf-xet",
+   "version": "1.8.2",
+   "purl": "pkg:pypi/hf-xet@1.8.2",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "voz"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/hf-xet@1.8.2|voz"
+  },
+  {
+   "type": "library",
    "name": "httptools",
    "version": "0.9.0",
    "purl": "pkg:pypi/httptools@0.9.0",
@@ -1397,9 +1363,9 @@
   },
   {
    "type": "library",
-   "name": "opentelemetry-api",
-   "version": "1.45.2",
-   "purl": "pkg:pypi/opentelemetry-api@1.45.2",
+   "name": "httpx2",
+   "version": "2.18.4",
+   "purl": "pkg:pypi/httpx2@2.18.4",
    "properties": [
     {
      "name": "radix:parte",
@@ -1410,7 +1376,58 @@
      "value": "indireta"
     }
    ],
-   "bom-ref": "pkg:pypi/opentelemetry-api@1.45.2|voz"
+   "bom-ref": "pkg:pypi/httpx2@2.18.4|voz"
+  },
+  {
+   "type": "library",
+   "name": "httpcore2",
+   "version": "2.18.4",
+   "purl": "pkg:pypi/httpcore2@2.18.4",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "voz"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/httpcore2@2.18.4|voz"
+  },
+  {
+   "type": "library",
+   "name": "idna",
+   "version": "3.22",
+   "purl": "pkg:pypi/idna@3.22",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "voz"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/idna@3.22|voz"
+  },
+  {
+   "type": "library",
+   "name": "opentelemetry-api",
+   "version": "1.46.2",
+   "purl": "pkg:pypi/opentelemetry-api@1.46.2",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "voz"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/opentelemetry-api@1.46.2|voz"
   },
   {
    "type": "library",
@@ -1428,6 +1445,23 @@
     }
    ],
    "bom-ref": "pkg:pypi/packaging@26.4|voz"
+  },
+  {
+   "type": "library",
+   "name": "protobuf",
+   "version": "7.37.1",
+   "purl": "pkg:pypi/protobuf@7.37.1",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "voz"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/protobuf@7.37.1|voz"
   },
   {
    "type": "library",
@@ -1465,9 +1499,9 @@
   },
   {
    "type": "library",
-   "name": "annotated-types",
-   "version": "0.8.0",
-   "purl": "pkg:pypi/annotated-types@0.8.0",
+   "name": "python-dotenv",
+   "version": "1.2.5",
+   "purl": "pkg:pypi/python-dotenv@1.2.5",
    "properties": [
     {
      "name": "radix:parte",
@@ -1478,13 +1512,13 @@
      "value": "indireta"
     }
    ],
-   "bom-ref": "pkg:pypi/annotated-types@0.8.0|voz"
+   "bom-ref": "pkg:pypi/python-dotenv@1.2.5|voz"
   },
   {
    "type": "library",
-   "name": "python-dotenv",
-   "version": "1.2.4",
-   "purl": "pkg:pypi/python-dotenv@1.2.4",
+   "name": "PyYAML",
+   "version": "6.0.5",
+   "purl": "pkg:pypi/pyyaml@6.0.5",
    "properties": [
     {
      "name": "radix:parte",
@@ -1495,13 +1529,13 @@
      "value": "indireta"
     }
    ],
-   "bom-ref": "pkg:pypi/python-dotenv@1.2.4|voz"
+   "bom-ref": "pkg:pypi/pyyaml@6.0.5|voz"
   },
   {
    "type": "library",
    "name": "starlette",
-   "version": "1.10.0",
-   "purl": "pkg:pypi/starlette@1.10.0",
+   "version": "1.11.2",
+   "purl": "pkg:pypi/starlette@1.11.2",
    "properties": [
     {
      "name": "radix:parte",
@@ -1512,30 +1546,13 @@
      "value": "indireta"
     }
    ],
-   "bom-ref": "pkg:pypi/starlette@1.10.0|voz"
-  },
-  {
-   "type": "library",
-   "name": "anyio",
-   "version": "4.16.0",
-   "purl": "pkg:pypi/anyio@4.16.0",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "voz"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/anyio@4.16.0|voz"
+   "bom-ref": "pkg:pypi/starlette@1.11.2|voz"
   },
   {
    "type": "library",
    "name": "tqdm",
-   "version": "4.70.1",
-   "purl": "pkg:pypi/tqdm@4.70.1",
+   "version": "4.70.2",
+   "purl": "pkg:pypi/tqdm@4.70.2",
    "properties": [
     {
      "name": "radix:parte",
@@ -1546,7 +1563,7 @@
      "value": "indireta"
     }
    ],
-   "bom-ref": "pkg:pypi/tqdm@4.70.1|voz"
+   "bom-ref": "pkg:pypi/tqdm@4.70.2|voz"
   },
   {
    "type": "library",
@@ -1584,9 +1601,9 @@
   },
   {
    "type": "library",
-   "name": "uvloop",
-   "version": "0.23.0",
-   "purl": "pkg:pypi/uvloop@0.23.0",
+   "name": "urllib3",
+   "version": "2.8.1",
+   "purl": "pkg:pypi/urllib3@2.8.1",
    "properties": [
     {
      "name": "radix:parte",
@@ -1597,7 +1614,24 @@
      "value": "indireta"
     }
    ],
-   "bom-ref": "pkg:pypi/uvloop@0.23.0|voz"
+   "bom-ref": "pkg:pypi/urllib3@2.8.1|voz"
+  },
+  {
+   "type": "library",
+   "name": "uvloop",
+   "version": "0.24.0",
+   "purl": "pkg:pypi/uvloop@0.24.0",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "voz"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    }
+   ],
+   "bom-ref": "pkg:pypi/uvloop@0.24.0|voz"
   },
   {
    "type": "library",
@@ -1635,60 +1669,9 @@
   },
   {
    "type": "library",
-   "name": "coloredlogs",
-   "version": "15.0.1",
-   "purl": "pkg:pypi/coloredlogs@15.0.1",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "voz"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/coloredlogs@15.0.1|voz"
-  },
-  {
-   "type": "library",
-   "name": "humanfriendly",
-   "version": "10.0",
-   "purl": "pkg:pypi/humanfriendly@10.0",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "voz"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/humanfriendly@10.0|voz"
-  },
-  {
-   "type": "library",
-   "name": "filelock",
-   "version": "4.3.2",
-   "purl": "pkg:pypi/filelock@4.3.2",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "voz"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/filelock@4.3.2|voz"
-  },
-  {
-   "type": "library",
    "name": "flatbuffers",
-   "version": "25.12.19",
-   "purl": "pkg:pypi/flatbuffers@25.12.19",
+   "version": "26.12.11",
+   "purl": "pkg:pypi/flatbuffers@26.12.11",
    "properties": [
     {
      "name": "radix:parte",
@@ -1699,13 +1682,13 @@
      "value": "indireta"
     }
    ],
-   "bom-ref": "pkg:pypi/flatbuffers@25.12.19|voz"
+   "bom-ref": "pkg:pypi/flatbuffers@26.12.11|voz"
   },
   {
    "type": "library",
-   "name": "protobuf",
-   "version": "7.36.2",
-   "purl": "pkg:pypi/protobuf@7.36.2",
+   "name": "annotated-types",
+   "version": "0.9.0",
+   "purl": "pkg:pypi/annotated-types@0.9.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -1716,13 +1699,13 @@
      "value": "indireta"
     }
    ],
-   "bom-ref": "pkg:pypi/protobuf@7.36.2|voz"
+   "bom-ref": "pkg:pypi/annotated-types@0.9.0|voz"
   },
   {
    "type": "library",
-   "name": "setuptools",
-   "version": "84.2.1",
-   "purl": "pkg:pypi/setuptools@84.2.1",
+   "name": "truststore",
+   "version": "0.10.5",
+   "purl": "pkg:pypi/truststore@0.10.5",
    "properties": [
     {
      "name": "radix:parte",
@@ -1733,41 +1716,7 @@
      "value": "indireta"
     }
    ],
-   "bom-ref": "pkg:pypi/setuptools@84.2.1|voz"
-  },
-  {
-   "type": "library",
-   "name": "sympy",
-   "version": "1.14.0",
-   "purl": "pkg:pypi/sympy@1.14.0",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "voz"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/sympy@1.14.0|voz"
-  },
-  {
-   "type": "library",
-   "name": "mpmath",
-   "version": "1.3.0",
-   "purl": "pkg:pypi/mpmath@1.3.0",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "voz"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    }
-   ],
-   "bom-ref": "pkg:pypi/mpmath@1.3.0|voz"
+   "bom-ref": "pkg:pypi/truststore@0.10.5|voz"
   },
   {
    "type": "library",
@@ -1789,27 +1738,6 @@
     }
    ],
    "bom-ref": "pkg:npm/%40alloc/quick-lru@5.3.0|frontend"
-  },
-  {
-   "type": "library",
-   "name": "@babel/runtime-corejs3",
-   "version": "7.29.2",
-   "purl": "pkg:npm/%40babel/runtime-corejs3@7.29.2",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "frontend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    },
-    {
-     "name": "radix:uso",
-     "value": "producao"
-    }
-   ],
-   "bom-ref": "pkg:npm/%40babel/runtime-corejs3@7.29.2|frontend"
   },
   {
    "type": "library",
@@ -1940,8 +1868,8 @@
   {
    "type": "library",
    "name": "@cornerstonejs/core",
-   "version": "5.25.0",
-   "purl": "pkg:npm/%40cornerstonejs/core@5.25.0",
+   "version": "5.28.0",
+   "purl": "pkg:npm/%40cornerstonejs/core@5.28.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -1956,13 +1884,13 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40cornerstonejs/core@5.25.0|frontend"
+   "bom-ref": "pkg:npm/%40cornerstonejs/core@5.28.0|frontend"
   },
   {
    "type": "library",
    "name": "@cornerstonejs/dicom-image-loader",
-   "version": "5.25.0",
-   "purl": "pkg:npm/%40cornerstonejs/dicom-image-loader@5.25.0",
+   "version": "5.28.0",
+   "purl": "pkg:npm/%40cornerstonejs/dicom-image-loader@5.28.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -1977,7 +1905,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40cornerstonejs/dicom-image-loader@5.25.0|frontend"
+   "bom-ref": "pkg:npm/%40cornerstonejs/dicom-image-loader@5.28.0|frontend"
   },
   {
    "type": "library",
@@ -2003,8 +1931,8 @@
   {
    "type": "library",
    "name": "@cornerstonejs/metadata",
-   "version": "5.25.0",
-   "purl": "pkg:npm/%40cornerstonejs/metadata@5.25.0",
+   "version": "5.28.0",
+   "purl": "pkg:npm/%40cornerstonejs/metadata@5.28.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -2019,13 +1947,13 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40cornerstonejs/metadata@5.25.0|frontend"
+   "bom-ref": "pkg:npm/%40cornerstonejs/metadata@5.28.0|frontend"
   },
   {
    "type": "library",
    "name": "@cornerstonejs/tools",
-   "version": "5.25.0",
-   "purl": "pkg:npm/%40cornerstonejs/tools@5.25.0",
+   "version": "5.28.0",
+   "purl": "pkg:npm/%40cornerstonejs/tools@5.28.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -2040,13 +1968,13 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40cornerstonejs/tools@5.25.0|frontend"
+   "bom-ref": "pkg:npm/%40cornerstonejs/tools@5.28.0|frontend"
   },
   {
    "type": "library",
    "name": "@cornerstonejs/utils",
-   "version": "5.25.0",
-   "purl": "pkg:npm/%40cornerstonejs/utils@5.25.0",
+   "version": "5.28.0",
+   "purl": "pkg:npm/%40cornerstonejs/utils@5.28.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -2061,7 +1989,49 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40cornerstonejs/utils@5.25.0|frontend"
+   "bom-ref": "pkg:npm/%40cornerstonejs/utils@5.28.0|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@dcmjs-org/core",
+   "version": "1.1.0",
+   "purl": "pkg:npm/%40dcmjs-org/core@1.1.0",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40dcmjs-org/core@1.1.0|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@dcmjs-org/legacy",
+   "version": "1.1.0",
+   "purl": "pkg:npm/%40dcmjs-org/legacy@1.1.0",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40dcmjs-org/legacy@1.1.0|frontend"
   },
   {
    "type": "library",
@@ -2087,8 +2057,8 @@
   {
    "type": "library",
    "name": "@eloqnt/config",
-   "version": "0.1.1",
-   "purl": "pkg:npm/%40eloqnt/config@0.1.1",
+   "version": "0.1.2",
+   "purl": "pkg:npm/%40eloqnt/config@0.1.2",
    "properties": [
     {
      "name": "radix:parte",
@@ -2103,13 +2073,328 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40eloqnt/config@0.1.1|frontend"
+   "bom-ref": "pkg:npm/%40eloqnt/config@0.1.2|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@eloqnt/extractor",
+   "version": "0.1.2",
+   "purl": "pkg:npm/%40eloqnt/extractor@0.1.2",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40eloqnt/extractor@0.1.2|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@swc/core",
+   "version": "1.16.31",
+   "purl": "pkg:npm/%40swc/core@1.16.31",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40swc/core@1.16.31|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@swc/core-darwin-arm64",
+   "version": "1.16.31",
+   "purl": "pkg:npm/%40swc/core-darwin-arm64@1.16.31",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40swc/core-darwin-arm64@1.16.31|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@swc/core-darwin-x64",
+   "version": "1.16.31",
+   "purl": "pkg:npm/%40swc/core-darwin-x64@1.16.31",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40swc/core-darwin-x64@1.16.31|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@swc/core-linux-arm-gnueabihf",
+   "version": "1.16.31",
+   "purl": "pkg:npm/%40swc/core-linux-arm-gnueabihf@1.16.31",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40swc/core-linux-arm-gnueabihf@1.16.31|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@swc/core-linux-arm64-gnu",
+   "version": "1.16.31",
+   "purl": "pkg:npm/%40swc/core-linux-arm64-gnu@1.16.31",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40swc/core-linux-arm64-gnu@1.16.31|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@swc/core-linux-arm64-musl",
+   "version": "1.16.31",
+   "purl": "pkg:npm/%40swc/core-linux-arm64-musl@1.16.31",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40swc/core-linux-arm64-musl@1.16.31|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@swc/core-linux-ppc64-gnu",
+   "version": "1.16.31",
+   "purl": "pkg:npm/%40swc/core-linux-ppc64-gnu@1.16.31",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40swc/core-linux-ppc64-gnu@1.16.31|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@swc/core-linux-s390x-gnu",
+   "version": "1.16.31",
+   "purl": "pkg:npm/%40swc/core-linux-s390x-gnu@1.16.31",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40swc/core-linux-s390x-gnu@1.16.31|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@swc/core-linux-x64-gnu",
+   "version": "1.16.31",
+   "purl": "pkg:npm/%40swc/core-linux-x64-gnu@1.16.31",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40swc/core-linux-x64-gnu@1.16.31|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@swc/core-linux-x64-musl",
+   "version": "1.16.31",
+   "purl": "pkg:npm/%40swc/core-linux-x64-musl@1.16.31",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40swc/core-linux-x64-musl@1.16.31|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@swc/core-win32-arm64-msvc",
+   "version": "1.16.31",
+   "purl": "pkg:npm/%40swc/core-win32-arm64-msvc@1.16.31",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40swc/core-win32-arm64-msvc@1.16.31|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@swc/core-win32-ia32-msvc",
+   "version": "1.16.31",
+   "purl": "pkg:npm/%40swc/core-win32-ia32-msvc@1.16.31",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40swc/core-win32-ia32-msvc@1.16.31|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@swc/core-win32-x64-msvc",
+   "version": "1.16.31",
+   "purl": "pkg:npm/%40swc/core-win32-x64-msvc@1.16.31",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40swc/core-win32-x64-msvc@1.16.31|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@swc/helpers",
+   "version": "0.5.24",
+   "purl": "pkg:npm/%40swc/helpers@0.5.24",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40swc/helpers@0.5.24|frontend"
   },
   {
    "type": "library",
    "name": "@eloqnt/format-json",
-   "version": "0.1.0",
-   "purl": "pkg:npm/%40eloqnt/format-json@0.1.0",
+   "version": "0.1.2",
+   "purl": "pkg:npm/%40eloqnt/format-json@0.1.2",
    "properties": [
     {
      "name": "radix:parte",
@@ -2124,13 +2409,13 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40eloqnt/format-json@0.1.0|frontend"
+   "bom-ref": "pkg:npm/%40eloqnt/format-json@0.1.2|frontend"
   },
   {
    "type": "library",
    "name": "@eloqnt/format-po",
-   "version": "0.1.1",
-   "purl": "pkg:npm/%40eloqnt/format-po@0.1.1",
+   "version": "0.1.3",
+   "purl": "pkg:npm/%40eloqnt/format-po@0.1.3",
    "properties": [
     {
      "name": "radix:parte",
@@ -2145,7 +2430,91 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40eloqnt/format-po@0.1.1|frontend"
+   "bom-ref": "pkg:npm/%40eloqnt/format-po@0.1.3|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@eloqnt/icu-minify",
+   "version": "4.16.1",
+   "purl": "pkg:npm/%40eloqnt/icu-minify@4.16.1",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40eloqnt/icu-minify@4.16.1|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@eloqnt/messages",
+   "version": "0.1.0",
+   "purl": "pkg:npm/%40eloqnt/messages@0.1.0",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40eloqnt/messages@0.1.0|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@eloqnt/po-parser",
+   "version": "2.2.1",
+   "purl": "pkg:npm/%40eloqnt/po-parser@2.2.1",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40eloqnt/po-parser@2.2.1|frontend"
+  },
+  {
+   "type": "library",
+   "name": "@eloqnt/swc-plugin-extractor",
+   "version": "4.15.3",
+   "purl": "pkg:npm/%40eloqnt/swc-plugin-extractor@4.15.3",
+   "properties": [
+    {
+     "name": "radix:parte",
+     "value": "frontend"
+    },
+    {
+     "name": "radix:dependencia",
+     "value": "indireta"
+    },
+    {
+     "name": "radix:uso",
+     "value": "producao"
+    }
+   ],
+   "bom-ref": "pkg:npm/%40eloqnt/swc-plugin-extractor@4.15.3|frontend"
   },
   {
    "type": "library",
@@ -2171,8 +2540,8 @@
   {
    "type": "library",
    "name": "@formatjs/fast-memoize",
-   "version": "3.1.7",
-   "purl": "pkg:npm/%40formatjs/fast-memoize@3.1.7",
+   "version": "3.1.8",
+   "purl": "pkg:npm/%40formatjs/fast-memoize@3.1.8",
    "properties": [
     {
      "name": "radix:parte",
@@ -2187,13 +2556,13 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40formatjs/fast-memoize@3.1.7|frontend"
+   "bom-ref": "pkg:npm/%40formatjs/fast-memoize@3.1.8|frontend"
   },
   {
    "type": "library",
    "name": "@formatjs/icu-messageformat-parser",
-   "version": "3.5.21",
-   "purl": "pkg:npm/%40formatjs/icu-messageformat-parser@3.5.21",
+   "version": "3.5.23",
+   "purl": "pkg:npm/%40formatjs/icu-messageformat-parser@3.5.23",
    "properties": [
     {
      "name": "radix:parte",
@@ -2208,13 +2577,13 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40formatjs/icu-messageformat-parser@3.5.21|frontend"
+   "bom-ref": "pkg:npm/%40formatjs/icu-messageformat-parser@3.5.23|frontend"
   },
   {
    "type": "library",
    "name": "@formatjs/icu-skeleton-parser",
-   "version": "2.1.12",
-   "purl": "pkg:npm/%40formatjs/icu-skeleton-parser@2.1.12",
+   "version": "2.1.13",
+   "purl": "pkg:npm/%40formatjs/icu-skeleton-parser@2.1.13",
    "properties": [
     {
      "name": "radix:parte",
@@ -2229,13 +2598,13 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40formatjs/icu-skeleton-parser@2.1.12|frontend"
+   "bom-ref": "pkg:npm/%40formatjs/icu-skeleton-parser@2.1.13|frontend"
   },
   {
    "type": "library",
    "name": "@formatjs/intl-localematcher",
-   "version": "0.8.14",
-   "purl": "pkg:npm/%40formatjs/intl-localematcher@0.8.14",
+   "version": "0.10.4",
+   "purl": "pkg:npm/%40formatjs/intl-localematcher@0.10.4",
    "properties": [
     {
      "name": "radix:parte",
@@ -2250,7 +2619,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40formatjs/intl-localematcher@0.8.14|frontend"
+   "bom-ref": "pkg:npm/%40formatjs/intl-localematcher@0.10.4|frontend"
   },
   {
    "type": "library",
@@ -4376,8 +4745,8 @@
   {
    "type": "library",
    "name": "@types/node",
-   "version": "26.6.11",
-   "purl": "pkg:npm/%40types/node@26.6.11",
+   "version": "26.6.12",
+   "purl": "pkg:npm/%40types/node@26.6.12",
    "properties": [
     {
      "name": "radix:parte",
@@ -4392,7 +4761,7 @@
      "value": "so-montagem"
     }
    ],
-   "bom-ref": "pkg:npm/%40types/node@26.6.11|frontend"
+   "bom-ref": "pkg:npm/%40types/node@26.6.12|frontend"
   },
   {
    "type": "library",
@@ -4519,27 +4888,6 @@
     }
    ],
    "bom-ref": "pkg:npm/%40types/webxr@0.5.24|frontend"
-  },
-  {
-   "type": "library",
-   "name": "adm-zip",
-   "version": "0.6.1",
-   "purl": "pkg:npm/adm-zip@0.6.1",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "frontend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    },
-    {
-     "name": "radix:uso",
-     "value": "producao"
-    }
-   ],
-   "bom-ref": "pkg:npm/adm-zip@0.6.1|frontend"
   },
   {
    "type": "library",
@@ -4816,27 +5164,6 @@
   },
   {
    "type": "library",
-   "name": "core-js-pure",
-   "version": "3.51.0",
-   "purl": "pkg:npm/core-js-pure@3.51.0",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "frontend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    },
-    {
-     "name": "radix:uso",
-     "value": "producao"
-    }
-   ],
-   "bom-ref": "pkg:npm/core-js-pure@3.51.0|frontend"
-  },
-  {
-   "type": "library",
    "name": "csstype",
    "version": "3.2.3",
    "purl": "pkg:npm/csstype@3.2.3",
@@ -5002,48 +5329,6 @@
     }
    ],
    "bom-ref": "pkg:npm/d3-time-format@4.1.1|frontend"
-  },
-  {
-   "type": "library",
-   "name": "dcmjs",
-   "version": "0.52.0",
-   "purl": "pkg:npm/dcmjs@0.52.0",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "frontend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    },
-    {
-     "name": "radix:uso",
-     "value": "producao"
-    }
-   ],
-   "bom-ref": "pkg:npm/dcmjs@0.52.0|frontend"
-  },
-  {
-   "type": "library",
-   "name": "gl-matrix",
-   "version": "3.4.4",
-   "purl": "pkg:npm/gl-matrix@3.4.4",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "frontend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    },
-    {
-     "name": "radix:uso",
-     "value": "producao"
-    }
-   ],
-   "bom-ref": "pkg:npm/gl-matrix@3.4.4|frontend"
   },
   {
    "type": "library",
@@ -5362,27 +5647,6 @@
   },
   {
    "type": "library",
-   "name": "icu-minify",
-   "version": "4.14.9",
-   "purl": "pkg:npm/icu-minify@4.14.9",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "frontend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    },
-    {
-     "name": "radix:uso",
-     "value": "producao"
-    }
-   ],
-   "bom-ref": "pkg:npm/icu-minify@4.14.9|frontend"
-  },
-  {
-   "type": "library",
    "name": "inflight",
    "version": "1.0.6",
    "purl": "pkg:npm/inflight@1.0.6",
@@ -5468,8 +5732,8 @@
   {
    "type": "library",
    "name": "intl-messageformat",
-   "version": "11.2.15",
-   "purl": "pkg:npm/intl-messageformat@11.2.15",
+   "version": "12.2.1",
+   "purl": "pkg:npm/intl-messageformat@12.2.1",
    "properties": [
     {
      "name": "radix:parte",
@@ -5484,91 +5748,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/intl-messageformat@11.2.15|frontend"
-  },
-  {
-   "type": "library",
-   "name": "@formatjs/icu-messageformat-parser",
-   "version": "3.5.18",
-   "purl": "pkg:npm/%40formatjs/icu-messageformat-parser@3.5.18",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "frontend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    },
-    {
-     "name": "radix:uso",
-     "value": "producao"
-    }
-   ],
-   "bom-ref": "pkg:npm/%40formatjs/icu-messageformat-parser@3.5.18|frontend"
-  },
-  {
-   "type": "library",
-   "name": "@formatjs/icu-skeleton-parser",
-   "version": "2.1.11",
-   "purl": "pkg:npm/%40formatjs/icu-skeleton-parser@2.1.11",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "frontend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    },
-    {
-     "name": "radix:uso",
-     "value": "producao"
-    }
-   ],
-   "bom-ref": "pkg:npm/%40formatjs/icu-skeleton-parser@2.1.11|frontend"
-  },
-  {
-   "type": "library",
-   "name": "iota-array",
-   "version": "1.0.0",
-   "purl": "pkg:npm/iota-array@1.0.0",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "frontend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    },
-    {
-     "name": "radix:uso",
-     "value": "producao"
-    }
-   ],
-   "bom-ref": "pkg:npm/iota-array@1.0.0|frontend"
-  },
-  {
-   "type": "library",
-   "name": "is-buffer",
-   "version": "1.1.6",
-   "purl": "pkg:npm/is-buffer@1.1.6",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "frontend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    },
-    {
-     "name": "radix:uso",
-     "value": "producao"
-    }
-   ],
-   "bom-ref": "pkg:npm/is-buffer@1.1.6|frontend"
+   "bom-ref": "pkg:npm/intl-messageformat@12.2.1|frontend"
   },
   {
    "type": "library",
@@ -5657,8 +5837,8 @@
   {
    "type": "library",
    "name": "js-yaml",
-   "version": "4.3.2",
-   "purl": "pkg:npm/js-yaml@4.3.2",
+   "version": "4.3.3",
+   "purl": "pkg:npm/js-yaml@4.3.3",
    "properties": [
     {
      "name": "radix:parte",
@@ -5673,7 +5853,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/js-yaml@4.3.2|frontend"
+   "bom-ref": "pkg:npm/js-yaml@4.3.3|frontend"
   },
   {
    "type": "library",
@@ -5929,27 +6109,6 @@
   },
   {
    "type": "library",
-   "name": "lodash.clonedeep",
-   "version": "4.5.0",
-   "purl": "pkg:npm/lodash.clonedeep@4.5.0",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "frontend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    },
-    {
-     "name": "radix:uso",
-     "value": "producao"
-    }
-   ],
-   "bom-ref": "pkg:npm/lodash.clonedeep@4.5.0|frontend"
-  },
-  {
-   "type": "library",
    "name": "lodash.get",
    "version": "4.4.2",
    "purl": "pkg:npm/lodash.get@4.4.2",
@@ -5993,8 +6152,8 @@
   {
    "type": "library",
    "name": "lucide-react",
-   "version": "1.85.0",
-   "purl": "pkg:npm/lucide-react@1.85.0",
+   "version": "1.94.0",
+   "purl": "pkg:npm/lucide-react@1.94.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -6009,7 +6168,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/lucide-react@1.85.0|frontend"
+   "bom-ref": "pkg:npm/lucide-react@1.94.0|frontend"
   },
   {
    "type": "library",
@@ -6097,27 +6256,6 @@
   },
   {
    "type": "library",
-   "name": "ndarray",
-   "version": "1.0.19",
-   "purl": "pkg:npm/ndarray@1.0.19",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "frontend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    },
-    {
-     "name": "radix:uso",
-     "value": "producao"
-    }
-   ],
-   "bom-ref": "pkg:npm/ndarray@1.0.19|frontend"
-  },
-  {
-   "type": "library",
    "name": "negotiator",
    "version": "1.1.0",
    "purl": "pkg:npm/negotiator@1.1.0",
@@ -6161,8 +6299,8 @@
   {
    "type": "library",
    "name": "next-intl",
-   "version": "4.16.3",
-   "purl": "pkg:npm/next-intl@4.16.3",
+   "version": "4.17.4",
+   "purl": "pkg:npm/next-intl@4.17.4",
    "properties": [
     {
      "name": "radix:parte",
@@ -6177,28 +6315,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/next-intl@4.16.3|frontend"
-  },
-  {
-   "type": "library",
-   "name": "next-intl-swc-plugin-extractor",
-   "version": "4.14.9",
-   "purl": "pkg:npm/next-intl-swc-plugin-extractor@4.14.9",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "frontend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    },
-    {
-     "name": "radix:uso",
-     "value": "producao"
-    }
-   ],
-   "bom-ref": "pkg:npm/next-intl-swc-plugin-extractor@4.14.9|frontend"
+   "bom-ref": "pkg:npm/next-intl@4.17.4|frontend"
   },
   {
    "type": "library",
@@ -6412,30 +6529,9 @@
   },
   {
    "type": "library",
-   "name": "po-parser",
-   "version": "2.2.0",
-   "purl": "pkg:npm/po-parser@2.2.0",
-   "properties": [
-    {
-     "name": "radix:parte",
-     "value": "frontend"
-    },
-    {
-     "name": "radix:dependencia",
-     "value": "indireta"
-    },
-    {
-     "name": "radix:uso",
-     "value": "producao"
-    }
-   ],
-   "bom-ref": "pkg:npm/po-parser@2.2.0|frontend"
-  },
-  {
-   "type": "library",
    "name": "postcss",
-   "version": "8.5.34",
-   "purl": "pkg:npm/postcss@8.5.34",
+   "version": "8.5.35",
+   "purl": "pkg:npm/postcss@8.5.35",
    "properties": [
     {
      "name": "radix:parte",
@@ -6450,7 +6546,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/postcss@8.5.34|frontend"
+   "bom-ref": "pkg:npm/postcss@8.5.35|frontend"
   },
   {
    "type": "library",
@@ -6602,8 +6698,8 @@
   {
    "type": "library",
    "name": "semver",
-   "version": "7.8.5",
-   "purl": "pkg:npm/semver@7.8.5",
+   "version": "7.8.6",
+   "purl": "pkg:npm/semver@7.8.6",
    "properties": [
     {
      "name": "radix:parte",
@@ -6618,7 +6714,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/semver@7.8.5|frontend"
+   "bom-ref": "pkg:npm/semver@7.8.6|frontend"
   },
   {
    "type": "library",
@@ -6665,8 +6761,8 @@
   {
    "type": "library",
    "name": "source-map-js",
-   "version": "1.2.2",
-   "purl": "pkg:npm/source-map-js@1.2.2",
+   "version": "1.3.0",
+   "purl": "pkg:npm/source-map-js@1.3.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -6681,7 +6777,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/source-map-js@1.2.2|frontend"
+   "bom-ref": "pkg:npm/source-map-js@1.3.0|frontend"
   },
   {
    "type": "library",
@@ -6875,8 +6971,8 @@
   {
    "type": "library",
    "name": "use-intl",
-   "version": "4.14.9",
-   "purl": "pkg:npm/use-intl@4.14.9",
+   "version": "4.16.2",
+   "purl": "pkg:npm/use-intl@4.16.2",
    "properties": [
     {
      "name": "radix:parte",
@@ -6891,7 +6987,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/use-intl@4.14.9|frontend"
+   "bom-ref": "pkg:npm/use-intl@4.16.2|frontend"
   },
   {
    "type": "library",
