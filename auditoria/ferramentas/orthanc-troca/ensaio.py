@@ -241,7 +241,7 @@ def reenviar(lote: str) -> dict:
         curador = db.query(User).filter(User.email == f"curador@{DOMINIO}").one()
         for ds in (_tomografia(lote)[0], _radiografia(lote), _radiografia(lote, comprimida=True)):
             situacao = images_router.receber_dicom(db, curador, _arquivo(ds))["status"]
-            assert situacao == "ja_existia", situacao
+            assert situacao == "ja_existente", situacao
     assert sorted(orthanc_client.listar_instancias()) == antes
     return {"repetidos": 3}
 
