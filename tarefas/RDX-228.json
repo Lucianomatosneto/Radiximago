@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "O aviso cobre ate a ponta quando ela e estimada, com teste que falha antes; se der, falta menor na ponta sem piorar as outras formas"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 882,
-  "evidencias": [],
+  "evidencias": [
+    "PR 882 integrado em redesign-ui (sha revisado e514ed0a), 7 verificacoes verdes; 100 testes da conta"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-31T10:39:19+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: pedida revisao separada"
+    },
+    {
+      "quando": "2026-12-31T11:31:17+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: 1 reprovacao corrigida. Limite: a tinta ainda pode parar 2 ou 3 cortes antes da ponta. Falta publicar e exame real."
     }
   ]
 }
