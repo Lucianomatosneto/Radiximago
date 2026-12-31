@@ -21,5 +21,25 @@
       "menor: modos.esperaVolume diz que os cortes ja podem ser vistos"
     ],
     "quando": "2026-12-31T08:32:18+00:00"
+  },
+  {
+    "pr": 880,
+    "sha": "0a7790f9cd61b855568bb40f27289425a5a34dae",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (telas)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "atende: so diz que o corte esta na tela quando ele chegou",
+      "arquitetura": "um sim ou nao vindo da previa",
+      "seguranca": "atende",
+      "desempenho": "sem risco a vista",
+      "qualidade": "atende",
+      "testes": "o novo falha sem a correcao; 4 no motor real",
+      "regressoes": "nenhuma encontrada; 328 de tela passam"
+    },
+    "achados": [
+      "menor: o aviso pode sair 0,1 s antes de a imagem aparecer"
+    ],
+    "quando": "2026-12-31T08:44:39+00:00"
   }
 ]
