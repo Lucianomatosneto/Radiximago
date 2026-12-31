@@ -144,6 +144,9 @@ function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, a
       {!noCorte && corte !== undefined && (
         <TintaDePassagem curationId={curationId} plano={plano} corte={corte - 1} encaixe={encaixe} comum={comum} comSecoes={podeVolumetria} semTintaDesde={semTintaDesde} />
       )}
+      {dente?.recusa?.plano === plano && (
+        <p role="alert" className="[text-shadow:none] pointer-events-none absolute inset-x-0 top-14 z-10 mx-auto w-fit max-w-[80%] rounded-lg bg-amber-300 px-3 py-1.5 text-center text-xs font-semibold text-slate-950 shadow-lg" data-recusa-do-dente>{dente.recusa.texto}</p>
+      )}
       {!encaixe && painel && (
         <p role="status" className="pointer-events-none absolute inset-x-0 bottom-9 z-10 mx-auto w-fit max-w-[80%] rounded-lg bg-black/75 px-3 py-1 text-center text-xs text-white">{t('quadros.inclinado')}</p>
       )}

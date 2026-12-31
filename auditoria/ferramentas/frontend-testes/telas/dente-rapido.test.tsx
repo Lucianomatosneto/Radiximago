@@ -66,6 +66,7 @@ function Bancada({ nome, numero, comLinha, mostra }: { nome: string; numero: num
   return (
     <>
       <div data-testid="painel">{dente.controles}{dente.resultado}</div>
+      <div data-testid="recusa">{dente.recusa && `${dente.recusa.plano}: ${dente.recusa.texto}`}</div>
       <div data-testid="sementes">{sementes.controles}</div>
       {dente.janela}
       {(['axial', 'sagital', 'coronal'] as const).map((plano) => <div key={plano} data-testid={plano}>{Array.from({ length: 1 }, () => dente.camada({ plano, corte: vista[plano], largura: 100, altura: 100, porPonto: 1 }))}</div>)}
@@ -652,6 +653,57 @@ describe('Dente rápido nas telas', () => {
     s.tela.unmount()
     abrir({ nome: 'Osso', numero: null })
     expect(screen.getByText(/^O Dente rápido precisa do número/)).toBeTruthy()
+  })
+
+  // RDX-233, teste do Luciano na v215 (dente 46): um clique para marcar a raiz se perdeu, e nada foi dito
+  const recusa = () => screen.getByTestId('recusa').textContent
+  /** passa o tempo de um clique duplo */
+  const depois = () => { const agora = Date.now(); vi.spyOn(Date, 'now').mockReturnValue(agora + 2000) }
+  it('clique que não vale diz por quê, no quadro em que foi: em cima de outro ponto, fora da imagem, trocando de corte, sem linha escudo', async () => {
+    const s = abrir()
+    await clicar(b.marcas.coroa)
+    expect(recusa()).toBe('')
+    const aoLado = { ...b.marcas.coroa, corte: b.marcas.coroa.corte + 2 }
+    await clicar(aoLado) // o segundo clique de um duplo: o ponto entrou, e nao ha o que dizer
+    expect(recusa()).toBe('')
+    depois()
+    await clicar(aoLado) // 2 cortes ao lado: pega o ponto que ja existe
+    expect(recusa()).toMatch(/^axial: Nenhum ponto novo: aqui já há um \(borda da coroa\).*Para marcar ponta da raiz/)
+    expect(pedido()).toContain('Ponto 2 de 6')
+    await act(async () => { dente.pressionar('coronal', 10, 1.2, 0.5, naTela) })
+    expect(recusa()).toBe('coronal: O clique não valeu: foi fora da imagem do exame.')
+    await act(async () => { dente.recusar('sagital', 'trocandoCorte') })
+    expect(recusa()).toMatch(/^sagital: .*ainda estava trocando de corte/)
+    await clicar(b.marcas.apices[0])
+    expect(recusa()).toBe('') // o clique seguinte, certo, limpa
+    await clicar({ ...b.marcas.mesial, coluna: 2 }) // aceito, para arrastar, mas ja avisado
+    expect(recusa()).toMatch(/^axial: Há ponto fora da linha escudo/)
+    await clicar(b.marcas.distal)
+    expect(recusa()).toBe('')
+    expect(pedido()).toMatch(/Ponto 5 de 6.*Há ponto fora da linha escudo/) // o painel lembra enquanto ele estiver la
+    await arrastar({ ...b.marcas.mesial, coluna: 2 }, b.marcas.mesial)
+    expect(pedido()).not.toContain('fora da linha escudo')
+    expect(recusa()).toBe('')
+    s.tela.unmount()
+    abrir({ comLinha: false })
+    await clicar(b.marcas.coroa)
+    expect(recusa()).toMatch(/^axial: Antes, desenhe a linha escudo/)
+  })
+
+  it('clique recusado não apaga o erro da gravação, e "espere a conta" sai quando ela para', async () => {
+    abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': { status: 422, corpo: { detail: 'Não coube.' } } } })
+    for (const v of seis()) await clicar(v)
+    await screen.findByText('Não coube.')
+    depois()
+    await clicar(b.marcas.lingual)
+    expect(recusa()).toMatch(/^axial: Aqui já há um ponto \(palatino\)/)
+    expect(screen.getByText('Não coube.')).toBeTruthy()
+    vi.stubGlobal('Worker', function Worker() { return { onmessage: null, postMessage: () => undefined, terminate: vi.fn() } })
+    await arrastar(b.marcas.mesial, { ...b.marcas.mesial, coluna: b.marcas.mesial.coluna + 1 })
+    await clicar(b.marcas.coroa)
+    expect(recusa()).toBe('axial: O clique não valeu: espere a conta terminar.')
+    fireEvent.click(botao('Cancelar'))
+    expect(recusa()).toBe('')
   })
 
   it('ponto fora da linha escudo: diz o que fazer, e corrigir o ponto calcula', async () => {

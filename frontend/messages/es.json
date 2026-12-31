@@ -3193,7 +3193,16 @@
       "deixar": "Dejar como está",
       "procurando": "Buscando los puntos de este diente…",
       "linhaNoComprimento": "Consejo: dibuje la línea también en el {plano}, en el corte del medio del diente. Acompaña la inclinación de la raíz y marca la punta.",
-      "linhaNoAxial": "Consejo: dibuje la línea también en el {plano}. Separa el diente de los vecinos."
+      "linhaNoAxial": "Consejo: dibuje la línea también en el {plano}. Separa el diente de los vecinos.",
+      "recusa": {
+        "esperaConta": "El clic no valió: espere a que termine el cálculo.",
+        "foraDaImagem": "El clic no valió: fue fuera de la imagen del examen.",
+        "trocandoCorte": "El clic no valió: el cuadro todavía estaba cambiando de corte. Haga clic de nuevo.",
+        "quadroInclinado": "El clic no valió: este cuadro está inclinado. Haga clic en \"Restaurar ángulos\" y marque de nuevo.",
+        "pontoAMais": "punto adicional",
+        "jaTemPonto": "Aquí ya hay un punto ({nome}). Para moverlo, arrástrelo.",
+        "jaTemPontoEFalta": "Ningún punto nuevo: aquí ya hay uno ({nome}), de este corte o de uno vecino. Para moverlo, arrástrelo. Para marcar {falta}, acerque la imagen o vaya a otro corte."
+      }
     },
     "propagar": {
       "botao": "Propagar ±2 cortes",

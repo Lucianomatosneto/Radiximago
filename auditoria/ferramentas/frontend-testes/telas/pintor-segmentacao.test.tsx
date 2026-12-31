@@ -26,7 +26,7 @@ import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/P
 import { contar, contornoDosPontos, growCut, preencherPoligono, type SementeGrowCut } from '../../../../frontend/src/lib/pinturaAlgoritmos'
 import { avisarLoteGravado, conferirExameDeNovo, esquecerPendentesDaMemoria, segurarSaida } from '../../../../frontend/src/lib/pinturaPendente'
 import { useSementes3d } from '../../../../frontend/src/components/estacao/useSementes3d'
-import { useComumDaPintura } from '../../../../frontend/src/lib/pinturaNoQuadro'
+import { type DenteRapido, useComumDaPintura } from '../../../../frontend/src/lib/pinturaNoQuadro'
 import type { Caixa3d, Pedido3d } from '../../../../frontend/src/lib/sementes3d'
 import type { Cena, Encaixe, Plano2d } from '../../../../frontend/src/lib/estacao/cena'
 import { useState } from 'react'
@@ -1421,7 +1421,7 @@ describe('nos quadros da Estação', () => {
     }),
   } as unknown as Cena
 
-  function DoisQuadros({ encaixe = ESPELHADA, pincel = true, reslice = false, volume = false, mostra }: { encaixe?: Encaixe | null; pincel?: boolean; reslice?: boolean; volume?: boolean; mostra?: Record<Plano2d, Plano2d> }) {
+  function DoisQuadros({ encaixe = ESPELHADA, pincel = true, reslice = false, volume = false, mostra, dente, trocando }: { dente?: DenteRapido; trocando?: boolean; encaixe?: Encaixe | null; pincel?: boolean; reslice?: boolean; volume?: boolean; mostra?: Record<Plano2d, Plano2d> }) {
     const comum = useComumDaPintura()
     const sementes3d = useSementes3d({ cena: () => cenaFalsa, curationId: 1, comum })
     const [painel, setPainel] = useState<HTMLElement | null>(null)
@@ -1436,7 +1436,7 @@ describe('nos quadros da Estação', () => {
         {(['axial', 'sagital'] as const).map((plano) => (
           <PintorSegmentacao key={`${plano}:${corte}`} mostrarReslice={reslice} pessoal curationId={1} dentesFicha={[]} urlImagem={`http://api.teste/reconstrucao/55/plano.png?plano=${plano}&indice=${corte}`} corteTc={{ plano, corte }}
             medindo={!pincel} aoEscolherFerramenta={pegarPincel}
-            quadro={{ encaixe, painel: noComando === plano ? painel : null, comum, sementes3d: volume ? sementes3d : undefined, mostra, temTeclado: () => true, ocupado, mover, zoom }} />
+            quadro={{ encaixe, painel: noComando === plano ? painel : null, comum, sementes3d: volume ? sementes3d : undefined, dente, trocando, mostra, temTeclado: () => true, ocupado, mover, zoom }} />
         ))}
       </>
     )
@@ -2089,6 +2089,15 @@ describe('nos quadros da Estação', () => {
     cleanup()
     await montarQuadros([], {}, { pincel: false })
     expect((camadaDo('axial').parentElement as HTMLElement).className).toContain('pointer-events-none')
+  })
+
+  it.each([[true, 'trocandoCorte'], [false, 'quadroInclinado']])('RDX-233: Dente rápido, clique sem imagem no quadro (trocando de corte: %s): avisa o motivo "%s", e não marca', async (trocando, motivo) => {
+    const dente = { pressionar: vi.fn(), recusar: vi.fn(), arrastar: vi.fn(), soltar: vi.fn(), voltar: () => false, camada: () => null, gravando: false, controles: null, resultado: null, janela: null, recusa: null }
+    await montarQuadros([], {}, { encaixe: null, trocando, dente })
+    fireEvent.keyDown(document.body, { key: 'n' })
+    tracar('axial', [[50, 20]])
+    expect(dente.recusar.mock.calls).toEqual([['axial', motivo]])
+    expect(dente.pressionar).not.toHaveBeenCalled()
   })
 
   /** a resposta da criacao so chega quando `soltar` for chamada */
