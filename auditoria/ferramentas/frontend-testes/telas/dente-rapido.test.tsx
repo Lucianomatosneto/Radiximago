@@ -389,6 +389,19 @@ describe('Dente rápido nas telas', () => {
       expect(banco).toEqual([])
     })
 
+    it('dente de outra visita, só a linha escudo mudou: o Ctrl+Z não mexe nele', async () => {
+      const s = abrir()
+      await denteProntoEFechado()
+      s.tela.unmount()
+      abrir()
+      await pronto()
+      await act(async () => { comum.mudar('escudos', (l: Escudo[]) => l.map((e) => ({ ...e, corte_final: e.corte_final - 1 })), []) })
+      const pintura = banco
+      for (let i = 0; i < 3; i++) await act(async () => { expect(dente.voltar()).toBe(false) })
+      expect(banco).toBe(pintura)
+      expect(dentes[0].pontos).toHaveLength(6)
+    })
+
     it('o número de raízes acompanha os pontos: dente de 1 raiz refeito com 2 não volta pela metade', async () => {
       abrir()
       await denteProntoEFechado()

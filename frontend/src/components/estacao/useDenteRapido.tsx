@@ -435,7 +435,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
         return true
       }
       // o dente de outra visita: nada foi feito agora, e o ultimo ponto dele nao e para sair
-      if (pontosRef.current.length === 0 || (guardado && !mudou)) return false
+      if (pontosRef.current.length === 0 || (guardado && (!mudou || iguais({ pontos: pontosRef.current, raizes }, pintadoCom.current)))) return false
       trocarPontos(pontosRef.current.slice(0, -1))
       largarGravacao()
       setConferir(null)
