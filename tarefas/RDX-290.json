@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "pedido confirmado fica como estava ao ser confirmado; teste nas duas rotas"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 864,
-  "evidencias": [],
+  "evidencias": [
+    "PR 864 integrado; revisao separada aprovada; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T23:57:22+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: mesmo PR da RDX-255"
+    },
+    {
+      "quando": "2026-12-31T00:39:19+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: integrado, nao publicado"
     }
   ]
 }
