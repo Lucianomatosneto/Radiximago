@@ -5,14 +5,14 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Causa medida; tempo antes e depois registrado, com o mesmo numero de imagens"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 16h",
+  "reservada_em": "2026-12-31T17:51:51+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -47,6 +47,11 @@
       "quando": "2026-12-31T17:16:40+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Decisao mais recente do Luciano em 31/12: pendencias do sistema primeiro; pintura e Workstation ficam de lado por enquanto. Substitui a ordem anotada antes, no mesmo dia. Livre para pegar."
+    },
+    {
+      "quando": "2026-12-31T17:51:51+00:00",
+      "quem": "Rodada Radix 2026-12-31 16h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
