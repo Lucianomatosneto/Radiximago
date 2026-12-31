@@ -98,7 +98,7 @@ export default function BarraSuperiorCuradoria({
       )}
 
       {parte !== 'navegacao' && (
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-acoes-professor={modoProfessor ? '' : undefined} className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={onSalvar}

@@ -244,7 +244,9 @@ export default function ColunaFichaCuradoria({
       return
     }
     const alvo = caixa.querySelector<HTMLElement>(`[data-etapa="${etapaAtiva}"]`)
-    alvo?.scrollIntoView({ behavior: 'smooth', block: SECAO_DA_ETAPA[etapaAtiva] === 'dados' || etapaAtiva === 'aprovar' ? 'center' : 'start' })
+    // depois de a tela se redesenhar: ao sair da anonimizacao a ficha encolhe, e o navegador desistia da rolagem (RDX-286)
+    const espera = window.setTimeout(() => alvo?.scrollIntoView({ behavior: 'smooth', block: SECAO_DA_ETAPA[etapaAtiva] === 'dados' || etapaAtiva === 'aprovar' ? 'center' : 'start' }), 30)
+    return () => window.clearTimeout(espera)
   }, [etapaAtiva, horizontal])
 
   // imagem nova: a coluna volta ao topo (comeca na anonimizacao)
