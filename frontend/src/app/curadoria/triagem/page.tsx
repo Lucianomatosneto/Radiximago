@@ -9,7 +9,8 @@
 // uma vez (POST /curation/triagem). Quem decide e um profissional; fica na
 // auditoria (triagem_modalidade) e vira o tipo inicial da ficha.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
@@ -55,6 +56,10 @@ export default function TriagemPage() {
   const [marcando, setMarcando] = useState(false)
   const [destino, setDestino] = useState('') // celular: a modalidade escolhida na lista, antes de "Aplicar"
   const [aviso, setAviso] = useState('')
+  // o botao usado some ou desliga logo depois do clique: o foco do teclado vai para o proximo passo, e nao para o alto da pagina
+  const botaoTodas = useRef<HTMLButtonElement>(null)
+  const botaoLimpar = useRef<HTMLButtonElement>(null)
+  const linhaAviso = useRef<HTMLParagraphElement>(null)
   const [erro, setErro] = useState('')
   const [ampliada, setAmpliada] = useState<number | null>(null)
 
@@ -68,6 +73,20 @@ export default function TriagemPage() {
     setGrupo(inicial)
     void carregar(inicial)
   })
+
+  useEffect(() => {
+    if (aviso) linhaAviso.current?.focus({ preventScroll: true })
+  }, [aviso])
+
+  function selecionarTodas() {
+    flushSync(() => setSelecionadas(itens.map((i) => i.orthanc_reference_id)))
+    if (botaoTodas.current?.offsetParent == null) botaoLimpar.current?.focus() // no celular ele some
+  }
+
+  function limparSelecao() {
+    flushSync(() => setSelecionadas([]))
+    botaoTodas.current?.focus()
+  }
 
   useEffect(() => {
     if (ampliada === null) return
@@ -99,6 +118,7 @@ export default function TriagemPage() {
   function trocarGrupo(tipo: string) {
     setGrupo(tipo)
     setSelecionadas([])
+    setDestino('')
     setAviso('')
     window.history.replaceState(null, '', `${window.location.pathname}?tipo=${encodeURIComponent(tipo)}`)
     void carregar(tipo)
@@ -175,9 +195,9 @@ export default function TriagemPage() {
           </div>
 
           {/* barra de acoes presa no topo ao rolar */}
-          <div data-barra-grade className="barra-presa flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur max-sm:gap-y-1.5 max-sm:p-2">
+          <div data-barra-grade className="barra-presa flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur compacta:gap-y-1.5 compacta:p-2">
             <label className="flex min-w-0 max-w-full items-center gap-2 text-sm text-ink-2">
-              <span className="max-sm:sr-only">{t('mostrar')}</span>
+              <span className="compacta:sr-only">{t('mostrar')}</span>
               <select
                 value={grupo}
                 onChange={(e) => trocarGrupo(e.target.value)}
@@ -190,19 +210,19 @@ export default function TriagemPage() {
                 ))}
               </select>
             </label>
-            <button type="button" onClick={() => setSelecionadas(itens.map((i) => i.orthanc_reference_id))} className={`text-sm text-brand-300 hover:underline ${selecionadas.length === itens.length ? 'max-sm:hidden' : ''}`}>
+            <button type="button" ref={botaoTodas} onClick={selecionarTodas} className={`text-sm text-brand-300 hover:underline ${selecionadas.length === itens.length ? 'compacta:hidden' : ''}`}>
               {t('selecionarTodas')}
             </button>
             {selecionadas.length > 0 && (
               <>
                 <span className="text-sm font-medium text-ink">{t('selecionadas', { n: selecionadas.length })}</span>
-                <button type="button" onClick={() => setSelecionadas([])} className="text-sm text-slate-400 hover:underline">
+                <button type="button" ref={botaoLimpar} onClick={limparSelecao} className="text-sm text-slate-400 hover:underline">
                   {t('limpar')}
                 </button>
               </>
             )}
-            <div role="group" aria-label={t('marcarComo')} className="ml-auto flex flex-wrap items-center gap-2 max-sm:ml-0 max-sm:w-full">
-              <span aria-hidden="true" className="text-xs text-ink-2">
+            <div role="group" aria-label={t('marcarComo')} className="ml-auto flex flex-wrap items-center gap-2 compacta:ml-0 compacta:gap-y-0.5 max-sm:w-full">
+              <span aria-hidden="true" className="text-xs text-ink-2 max-[420px]:w-full">
                 {grupoEModalidade ? t('moverPara') : t('marcarComoCurto')}
               </span>
               {/* abrindo uma modalidade (ex.: Interproximal), as imagens que nao
@@ -213,20 +233,20 @@ export default function TriagemPage() {
                   type="button"
                   disabled={!selecionadas.length || marcando}
                   onClick={() => void marcar(tipo)}
-                  className="max-sm:hidden rounded-lg border border-brand/50 bg-brand/10 px-3 py-1.5 text-sm font-medium text-brand-texto hover:bg-brand-hover/20 disabled:opacity-40"
+                  className="compacta:hidden rounded-lg border border-brand/50 bg-brand/10 px-3 py-1.5 text-sm font-medium text-brand-texto hover:bg-brand-hover/20 disabled:opacity-40"
                 >
                   {tm(tipo)}
                 </button>
               ))}
               {/* celular: os botoes ocupavam quase a tela (RDX-264). A lista mostra todas as opcoes, e so vale com
                   "Aplicar": trocar o tipo de um lote nao pode depender de um toque por engano */}
-              <span className="flex min-w-0 max-w-full items-center gap-2 sm:hidden">
+              <span className="hidden min-w-0 max-w-full flex-wrap items-center gap-1.5 compacta:flex">
                 <select
                   value={destino}
                   onChange={(e) => setDestino(e.target.value)}
                   disabled={!selecionadas.length || marcando}
                   aria-label={t('marcarComo')}
-                  className="min-w-0 rounded-lg border border-base-border bg-base-surface2 px-2 py-1 text-sm text-ink disabled:opacity-40"
+                  className="min-w-0 max-w-full rounded-lg border border-base-border bg-base-surface2 px-2 py-1 text-sm max-[340px]:px-1 max-[340px]:text-[13px] text-ink disabled:opacity-40"
                 >
                   <option value="">{t('escolha')}</option>
                   {TIPOS_EXAME.filter((tipo) => tipo !== grupo).map((tipo) => <option key={tipo} value={tipo}>{tm(tipo)}</option>)}
@@ -235,7 +255,7 @@ export default function TriagemPage() {
                   type="button"
                   disabled={!destino || destino === grupo || !selecionadas.length || marcando}
                   onClick={() => void marcar(destino)}
-                  className="shrink-0 rounded-lg border border-brand/50 bg-brand/10 px-3 py-1 text-sm font-medium text-brand-texto disabled:opacity-40"
+                  className="shrink-0 rounded-lg border border-brand/50 bg-brand/10 px-2 py-1 text-sm font-medium text-brand-texto disabled:opacity-40"
                 >
                   {t('aplicar')}
                 </button>
@@ -244,7 +264,7 @@ export default function TriagemPage() {
           </div>
 
           {aviso && (
-            <p role="status" className="rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
+            <p ref={linhaAviso} tabIndex={-1} role="status" className="rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
               {aviso}
             </p>
           )}
