@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 2,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "arquivos DICOM guardados identicos (hash) antes e depois da troca e da volta",
@@ -13,9 +13,9 @@
     "se a volta nao for possivel no mesmo volume, dizer e ensaiar a volta pela copia",
     "roteiro da troca na producao escrito, com copia do volume conferida, para o Luciano autorizar depois"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 17h",
+  "reservada_em": "2026-12-31T20:40:59+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -30,6 +30,11 @@
       "quando": "2026-12-31T18:18:00+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Nivel 2: so ambiente isolado e dados sinteticos"
+    },
+    {
+      "quando": "2026-12-31T20:40:59+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
