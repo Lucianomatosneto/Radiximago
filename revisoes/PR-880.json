@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 880,
+    "sha": "e244dd20abe3a370eb2fd214c282a6b02947ccc7",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (telas)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "nao atende quando o corte do meio falha",
+      "arquitetura": "atende",
+      "seguranca": "atende",
+      "desempenho": "sem risco a vista",
+      "qualidade": "atende",
+      "testes": "nao cobre a falha do corte",
+      "regressoes": "nenhuma encontrada"
+    },
+    "achados": [
+      "impede: aoMostrar e chamado mesmo quando o corte nao veio",
+      "menor: previaDe nao e limpo ao voltar a uma serie",
+      "menor: a placa cai depois da previa e o texto continua",
+      "menor: modos.esperaVolume diz que os cortes ja podem ser vistos"
+    ],
+    "quando": "2026-12-31T08:32:18+00:00"
+  }
+]
