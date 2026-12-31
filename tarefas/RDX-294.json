@@ -1,0 +1,27 @@
+{
+  "id": "RDX-294",
+  "titulo": "Triagem: imagem do grupo anterior podia ser marcada e reclassificada sem estar a vista",
+  "descricao": "Da revisao do PR 870: ao trocar de grupo, as imagens antigas ficam na tela ate a lista nova chegar; marcar uma nesse intervalo e aplicar muda a classificacao dela sem a pessoa ver.",
+  "prioridade": "P1",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "ao trocar de grupo nada do grupo anterior pode ser marcado, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T02:35:21+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
