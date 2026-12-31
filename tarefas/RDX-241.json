@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Com o limite de 24 pontos ou mais de largura na tela, as 8 alcas aparecem sem se cobrir, nos tres quadros, no motor real"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-30 12h",
+  "reservada_em": "2026-12-31T06:43:43+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-31T06:43:40+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: clara, nivel 1"
+    },
+    {
+      "quando": "2026-12-31T06:43:43+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
