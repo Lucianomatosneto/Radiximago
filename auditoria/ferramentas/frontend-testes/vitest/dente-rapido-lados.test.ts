@@ -224,6 +224,12 @@ describe('dente rápido, os lados como guia', () => {
     expect(dice(b, r)).toBeGreaterThan(minimo)
   })
 
+  // Achado da revisao do PR 884: alisar tudo piorava a raiz que ja estava certa (0,973 e 0,981)
+  it.each([['incisivoSuperior', true, 0.982], ['preMolarSuperior', false, 0.9825]] as const)('RDX-300, %s sem grumos (triangular: %s): a raiz quase não muda', (tipo, triangular, minimo) => {
+    const b = boca(tipo, { triangular, erro: 0 })
+    expect(dice(b, calcularDente(pedidoDe(b, ladosNoMesmoCorte(b, b.marcas))))).toBeGreaterThan(minimo)
+  })
+
   // Achado da revisao do PR 788: o metal largo ocupava o lugar em que se mede a dentina
   it.each([['molarInferior', 0.943], ['molarSuperior', 0.905]] as const)('RDX-223, %s com metal de 65%% da largura e osso pouco contrastado: o dente continua inteiro', (tipo, minimo) => {
     const b = boca(tipo, { osso: 'fraco', pino: 12000, polpa: 0.65, erro: 0 })

@@ -495,6 +495,10 @@ const VIZINHOS = [2, 2.5]
 /** o que destoa mais que isto da media (em partes da meia largura) so conta ate aqui */
 const DESTOA = 0.12
 const VEZES_LISA = 3
+// So muda onde a divisa se afasta da lisa. Raiz escavada ou triangular sem grumos se afasta pouco, e alisa-la toda
+// tirava de 0,005 a 0,013 de Dice. Entre um valor e o outro a mudanca cresce aos poucos, para nao criar degrau
+const FICA_COMO_ESTA = 0.05
+const VAI_PARA_A_LISA = 0.1
 /** `soltos`: em volta dos pontos a mais vale o que a pessoa pediu, e nada muda */
 function alisarRaiz(m: Uint8Array, forma: Forma, soltos: Voxel[], c: Caixa3d, e: Mm): Uint8Array {
   const casas = LADOS_DA_RAIZ * ALTURAS_DA_RAIZ
@@ -531,7 +535,8 @@ function alisarRaiz(m: Uint8Array, forma: Forma, soltos: Voxel[], c: Caixa3d, e:
     ;[parte, peso] = [espalhar(usar.map((v, i) => (area[i] > 0 ? v : 0)), VIZINHOS[0], VIZINHOS[1]), espalhar(area.map((v) => (v > 0 ? 1 : 0)), VIZINHOS[0], VIZINHOS[1])]
     lisa = parte.map((v, i) => (peso[i] > 0 ? v / peso[i] : 0))
   }
-  return m.map((v, i) => (casa[i] < 0 ? v : longe[i] < lisa[casa[i]] ? 1 : 0))
+  const quanto = daqui.map((v, i) => Math.max(0, Math.min(1, (Math.abs(v - lisa[i]) - FICA_COMO_ESTA) / (VAI_PARA_A_LISA - FICA_COMO_ESTA))))
+  return m.map((v, i) => (casa[i] < 0 || quanto[casa[i]] === 0 ? v : longe[i] < daqui[casa[i]] + quanto[casa[i]] * (lisa[casa[i]] - daqui[casa[i]]) ? 1 : 0))
 }
 
 /** Em cada corte axial da caixa, a parte do contorno em que ha borda na imagem (null = sem dente). */
