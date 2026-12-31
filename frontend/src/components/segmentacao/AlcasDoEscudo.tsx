@@ -17,8 +17,9 @@ const ALCAS: [number, number][] = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [
 /** em pontos da tela: a area de clique, e quanto ela fica para fora, para nao tomar o lugar do pincel */
 const TAMANHO = 24
 const PARA_FORA = 13
-/** com o lado menor que isto na tela, so os cantos */
-const LADO_CURTO = 66
+/** com o lado menor que isto na tela, so os cantos. Eles ficam para fora: com o lado de uma alca, a do meio ja cabe
+ *  entre os dois. Era 66, e faltavam as de cima e de baixo num dente a 100% de zoom (RDX-241) */
+const LADO_CURTO = TAMANHO
 /** parou de mexer nas setas: grava */
 const ESPERA_DAS_SETAS_MS = 1200
 

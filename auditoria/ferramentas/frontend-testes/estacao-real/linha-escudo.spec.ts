@@ -226,3 +226,27 @@ test('arrastar os cantos ajusta a linha nos três planos, com zoom e com a janel
   await confere('axial', [-1.5, -1.5, 1.8, 1.5], 'depois do coronal')
   await foto(page, 'rdx-236-depois')
 })
+
+test('RDX-241: linha estreita como um dente, a 100% de zoom: os 8 quadradinhos aparecem nos três quadros, sem se cobrir', async ({ page }) => {
+  await abrirEstacao(page)
+  for (const p of PLANOS) await irParaCorte(page, p, CORTE_DA_ESFERA)
+  await page.locator('[data-modo="segmentar"]').click()
+  for (const p of PLANOS) await expect(page.locator(`[data-quadro-pintura="${p}"][data-corte="${CORTE_DA_ESFERA}"] [data-pintura]`)).toBeVisible()
+  await page.getByRole('button', { name: /^\+ Criar/ }).click()
+  await page.getByRole('button', { name: 'Desenhar a linha' }).click()
+  const e = await esfera(page, 'axial')
+  // 36 por 40 pontos da tela
+  const cantos = [[-18, -20], [18, -20], [18, 20], [-18, 20], [-18, -18]].map(([x, y]): [number, number] => [e.x + x, e.y + y])
+  await page.mouse.move(...cantos[0])
+  await page.mouse.down()
+  for (const c of cantos.slice(1)) await page.mouse.move(...c, { steps: 10 })
+  await page.mouse.up()
+  await expect(page.getByText('Linha escudo salva.')).toBeVisible()
+  for (const p of PLANOS) {
+    const alcas = page.locator(`[data-quadro-pintura="${p}"] [data-alca-do-escudo]`)
+    await expect(alcas, p).toHaveCount(8)
+    const lugares = await alcas.evaluateAll((l) => l.map((a) => { const b = a.getBoundingClientRect(); return [b.x, b.y, b.width] }))
+    for (const [i, [ax, ay, lado]] of lugares.entries()) for (const [bx, by] of lugares.slice(i + 1)) expect(Math.abs(ax - bx) >= lado - 0.5 || Math.abs(ay - by) >= lado - 0.5, `${p}: ${lugares}`).toBe(true)
+  }
+  await foto(page, 'rdx-241-estreita')
+})
