@@ -180,7 +180,7 @@ function EnsinarAVoltar {
 }
 
 # O radix-backup fica com o texto antigo dos scripts dele ate ser reiniciado (RDX-258). So reinicia
-# quando eles mudaram, porque cada reinicio faz uma copia completa na hora, que ocupa a vaga de uma diaria.
+# quando eles mudaram. O reinicio nao repete a copia do dia, mas interrompe a que estiver em curso (RDX-280).
 $antesDaTroca = "$(git rev-parse HEAD)"
 function AtualizarCopias {
     git diff --quiet $antesDaTroca HEAD -- scripts/backup.sh scripts/testar-restauracao.sh

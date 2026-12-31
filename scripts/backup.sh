@@ -34,6 +34,15 @@ case "$HORA" in
     HORA=3
     ;;
 esac
+case "$FUSO" in
+  -[0-9] | -1[0-2] | [0-9] | 1[0-4]) ;;
+  0[0-9]) FUSO="${FUSO#0}" ;;
+  -0[0-9]) FUSO="-${FUSO#-0}" ;;
+  *)
+    echo "AVISO: BACKUP_FUSO_H=$FUSO nao e um fuso em horas cheias. Usando -3" >&2
+    FUSO=-3
+    ;;
+esac
 ESPERA_BANCO="${BACKUP_ESPERA_BANCO_S:-300}"        # quanto esperar o banco ligar
 NOVA_TENTATIVA="${BACKUP_NOVA_TENTATIVA_S:-900}"    # entre tentativas depois de falhar
 PASSO="${BACKUP_PASSO_S:-5}"
@@ -80,8 +89,16 @@ manter_recentes() {
   # a copia recem-feita ocupa uma vaga e nunca sai: com o relogio atrasado, ela parecia a mais velha
   nova="${5:-}"
   [ -z "$nova" ] || quantidade=$((quantidade - 1))
+  # com data futura (relogio que ja foi acertado), a copia vai para o fim da lista: na frente, ela segurava a
+  # vaga das de verdade, e nunca vencia. Menos a mais nova de todas: se quem esta errado e o relogio de
+  # agora, atrasado, ela e a copia boa (RDX-276)
   # shellcheck disable=SC2086
-  arquivos_antigos=$(ls -1t "$diretorio"/$padrao 2>/dev/null | { if [ -n "$fora" ]; then grep -vF -- "$fora"; else cat; fi; } | { if [ -n "$nova" ]; then grep -vxF -- "$nova"; else cat; fi; } | tail -n "+$((quantidade + 1))")
+  arquivos_antigos=$(stat -c '%Y %n' "$diretorio"/$padrao 2>/dev/null | sort -rn \
+    | awk -v limite=$(($(date +%s) + 86400)) -v fora="$fora" -v nova="$nova" '
+        { data = $1; sub(/^[0-9]+ /, "") }
+        $0 == nova || (fora != "" && index($0, fora)) { next }
+        { print (ficam++ && data > limite ? 0 : data) " " $0 }' \
+    | sort -rn | sed 's/^[0-9]* //' | tail -n "+$((quantidade + 1))")
   if [ -n "$arquivos_antigos" ]; then
     echo "$arquivos_antigos" | xargs rm -f
   fi
@@ -103,8 +120,11 @@ apagar_vencidas() {
     registrar "AVISO: $(basename "$nova") tem menos da metade do tamanho de uma copia guardada. As copias com mais de $PRAZO_DIAS dias foram mantidas: confira" >&2
     return 0
   fi
-  vencidas=$(find "$diretorio" -maxdepth 1 -type f -name "$padrao" -mmin "+$((PRAZO_DIAS * 1440))" ! -path "$nova" -print -exec rm -f {} \; 2>/dev/null | wc -l) || true
+  # conta so as que sairam de fato: se o rm falhar, o registro nao pode dizer que apagou
+  vencidas=$(find "$diretorio" -maxdepth 1 -type f -name "$padrao" -mmin "+$((PRAZO_DIAS * 1440))" ! -path "$nova" -exec rm -f {} \; -print 2>/dev/null | wc -l) || true
   [ "$vencidas" -eq 0 ] || registrar "Apagadas $((vencidas)) copia(s) com mais de $PRAZO_DIAS dias ($padrao)"
+  presas=$(find "$diretorio" -maxdepth 1 -type f -name "$padrao" -mmin "+$((PRAZO_DIAS * 1440))" ! -path "$nova" -print 2>/dev/null | wc -l) || true
+  [ "$presas" -eq 0 ] || registrar "AVISO: $((presas)) copia(s) com mais de $PRAZO_DIAS dias nao puderam ser apagadas ($padrao): apague a mao" >&2
 }
 
 # Espera o PostgreSQL aceitar conexoes. Passado o limite, segue assim mesmo: o
@@ -126,7 +146,7 @@ esperar_banco() {
 copiar_banco() {
   esperar_banco
   destino="$PASTA/postgres/radix-imago-$(date +%Y%m%d-%H%M%S).dump"
-  provisorio="$destino.parcial"
+  provisorio="$destino.$$.parcial" # com o numero do processo: --agora pode rodar no mesmo segundo que a diaria
   if pg_dump --format=custom --file="$provisorio" && [ -s "$provisorio" ] \
      && pg_restore --list "$provisorio" >/dev/null 2>&1 \
      && mv "$provisorio" "$destino"; then
@@ -150,14 +170,15 @@ copiar_banco() {
 # cortado: fica guardado como .incompleto (so o ultimo), sem contar entre os N.
 copiar_imagens() {
   imagens="$PASTA/orthanc/orthanc-dados-$(date +%Y%m%d-%H%M%S).tar.gz"
-  if tar -czf "$imagens.parcial" -C "$RAIZ_ORTHANC" orthanc_data && mv "$imagens.parcial" "$imagens"; then
+  provisorio="$imagens.$$.parcial"
+  if tar -czf "$provisorio" -C "$RAIZ_ORTHANC" orthanc_data && mv "$provisorio" "$imagens"; then
     registrar "Orthanc OK: $(basename "$imagens")"
     manter_recentes "$PASTA/orthanc" '*.tar.gz' "$RETENCAO" '' "$imagens"
     apagar_vencidas "$imagens" '*.tar.gz'
     find "$PASTA/orthanc" -maxdepth 1 -name '*.incompleto' -mmin "+$((PRAZO_DIAS * 1440))" -exec rm -f {} \; 2>/dev/null || true
     return 0
   fi
-  mv "$imagens.parcial" "$imagens.incompleto" 2>/dev/null || true
+  mv "$provisorio" "$imagens.incompleto" 2>/dev/null || true
   manter_recentes "$PASTA/orthanc" '*.incompleto' 1
   registrar "ERRO no backup do Orthanc (guardado como .incompleto, nao conta como copia)" >&2
   return 1
