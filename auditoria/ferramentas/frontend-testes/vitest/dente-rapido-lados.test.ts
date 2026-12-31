@@ -221,4 +221,31 @@ describe('dente rápido, os lados como guia', () => {
       expect(noAr / r.voxels, `inclinado ${inclina}`).toBeLessThan(0.01)
     }
   }, 60_000)
+
+  // RDX-249, teste do Luciano de 30/12/2026 (dente 15): a coroa saia aberta, sem o esmalte das cuspides. Em exame
+  // artificial acontece com os lados marcados abaixo da parte mais larga da coroa, ou a cuspide antes da ponta
+  it.each([
+    ['preMolarSuperior', 0.4, 0], ['preMolarSuperior', 0.45, 0], ['preMolarSuperior', 0.25, 2], ['preMolarSuperior', 0.4, 2],
+    ['preMolarInferior', 0.4, 2], ['molarSuperior', 0.4, 2],
+  ] as const)('%s com os lados a %s do caminho e a cúspide marcada %s mm antes da ponta: a coroa sai fechada', (tipo, v, antes) => {
+    for (const osso of ['comum', 'fraco'] as const) {
+      const b = boca(tipo, { osso, grao: 150, sulcos: 1.5, semente: 11 })
+      const { marcas, ponta } = ladosA(b, v)
+      const paraRaiz = Math.sign(ponta - marcas.coroa.corte)
+      const r = calcularDente(pedidoDe(b, { ...marcas, coroa: { ...marcas.coroa, corte: marcas.coroa.corte + paraRaiz * Math.round(antes / 0.3) } }))
+      const caso = `osso ${osso}`
+      // o topo da coroa, da ponta marcada certa ate 2,5 mm para a raiz
+      const topo = [2, 3, 4, 5, 6, 7, 8].map((k) => noCorte(b, r, marcas.coroa.corte + paraRaiz * k).pintado)
+      expect(Math.min(...topo), caso).toBeGreaterThan(0.8)
+      expect(topo.reduce((s, x) => s + x, 0) / topo.length, caso).toBeGreaterThan(0.92)
+      expect(dice(b, r), caso).toBeGreaterThan(0.955)
+    }
+  }, 60_000)
+
+  it('pré-molar de cima marcado como a tela conduz: coroa e raiz escavada saem certas', () => {
+    for (const osso of ['comum', 'fraco'] as const) {
+      const b = boca('preMolarSuperior', { osso, grao: 150, sulcos: 1.5, semente: 11 })
+      expect(dice(b, calcularDente(pedidoDe(b, ladosA(b).marcas))), osso).toBeGreaterThan(0.97)
+    }
+  }, 60_000)
 })

@@ -9,14 +9,18 @@ import type { Caixa3d, Tamanho3d } from '../../../../frontend/src/lib/sementes3d
 
 type Tabela = [altura: number, meiaLargura: number][]
 interface Raiz { de: [number, number]; ate: [number, number]; md: Tabela; vl: Tabela }
-interface Forma { superior: boolean; altura: number; colo: number; md: Tabela; vl: Tabela; quina: number; furca: number; raizes: Raiz[]; cuspide: [number, number]; dente?: number }
+interface Forma { superior: boolean; altura: number; colo: number; md: Tabela; vl: Tabela; quina: number; furca: number; raizes: Raiz[]; cuspide: [number, number]; dente?: number
+  /** duas cuspides, com um sulco so entre elas; e quanto a raiz e escavada na face mesial e na distal, em partes da meia largura */
+  bicuspide?: { lingualMaisBaixa: number; escavada: number } }
 const FINA: Tabela = [[0, 0.5], [1, 1], [4, 1.5], [9, 2]]
 /** alturas em mm a partir da ponta da raiz; `md` = mesial a distal, `vl` = vestibular a lingual */
-export const FORMAS: Record<'incisivoSuperior' | 'incisivoInferior' | 'preMolarInferior' | 'molarInferior' | 'molarSuperior', Forma> = {
-  incisivoSuperior: { superior: true, altura: 23, colo: 13, quina: 2.2, furca: 0, raizes: [], cuspide: [0, 0], md: [[0, 0.4], [1, 1], [3, 1.6], [7, 2.3], [13, 3.1], [19, 4.1], [22, 4], [23, 3.7]], vl: [[0, 0.4], [1, 1.1], [3, 1.8], [7, 2.8], [13, 3.2], [15, 3.4], [19, 2.2], [23, 0.5]] },
+export const FORMAS: Record<'incisivoSuperior' | 'incisivoInferior' | 'preMolarInferior' | 'molarInferior' | 'molarSuperior' | 'preMolarSuperior', Forma> = {
+  incisivoSuperior: { dente: 11, superior: true, altura: 23, colo: 13, quina: 2.2, furca: 0, raizes: [], cuspide: [0, 0], md: [[0, 0.4], [1, 1], [3, 1.6], [7, 2.3], [13, 3.1], [19, 4.1], [22, 4], [23, 3.7]], vl: [[0, 0.4], [1, 1.1], [3, 1.8], [7, 2.8], [13, 3.2], [15, 3.4], [19, 2.2], [23, 0.5]] },
   // estreito de lado a lado e espesso da frente para tras: no colo, 3,5 por 5,3 mm (RDX-202)
   incisivoInferior: { dente: 41, superior: false, altura: 21.5, colo: 12.5, quina: 2.2, furca: 0, raizes: [], cuspide: [0, 0], md: [[0, 0.4], [1, 0.8], [3, 1.1], [7, 1.4], [12.5, 1.75], [19.5, 2.6], [21, 2.5], [21.5, 2.4]], vl: [[0, 0.4], [1, 1.1], [3, 1.8], [7, 2.45], [12.5, 2.65], [14.5, 3], [18, 1.9], [21.5, 0.5]] },
   preMolarInferior: { superior: false, altura: 22, colo: 14, quina: 2.2, furca: 0, raizes: [], cuspide: [0, 1.4], md: [[0, 0.4], [1, 0.9], [3, 1.4], [8, 2], [14, 2.5], [19, 3.5], [21.5, 2.6], [22, 1.5]], vl: [[0, 0.4], [1, 1.1], [3, 1.9], [8, 3], [14, 3.6], [17, 4.2], [21, 3.2], [22, 2]] },
+  // duas cuspides, bem mais largo da frente para tras, e a raiz escavada nas faces mesial e distal (RDX-249, dente 15)
+  preMolarSuperior: { dente: 15, superior: true, altura: 22.5, colo: 14, quina: 2.4, furca: 0, raizes: [], cuspide: [0, 2.4], bicuspide: { lingualMaisBaixa: 0.8, escavada: 0.22 }, md: [[0, 0.4], [1, 0.9], [3, 1.5], [8, 2.1], [14, 2.4], [19, 3.5], [21.5, 2.9], [22.5, 2]], vl: [[0, 0.5], [1, 1.3], [3, 2.2], [8, 3.6], [14, 4.1], [17.5, 4.6], [21, 3.9], [22.5, 2.9]] },
   molarInferior: { superior: false, altura: 20, colo: 13, quina: 2.8, furca: 9, cuspide: [-2, 2], md: [[9, 4.4], [13, 4.6], [17, 5.5], [19.5, 4.6], [20, 4]], vl: [[9, 4.2], [13, 4.5], [15.5, 5.2], [19, 4.2], [20, 3.5]], raizes: [
     { de: [-2.6, 0], ate: [-3.5, 0], md: FINA, vl: [[0, 0.6], [1, 1.4], [3, 2.4], [9, 3.9]] },
     { de: [2.6, 0], ate: [3.2, 0.4], md: FINA, vl: [[0, 0.6], [1, 1.3], [3, 2.1], [9, 3.7]] },
@@ -33,7 +37,7 @@ const GASTA: Tabela = [[0, 0.4], [1, 1.1], [3, 1.8], [7, 2.8], [13, 3.2], [15, 3
  *  tras do que a coroa no corte dos lados, e a secao e larga na frente e estreita atras */
 const CENTRAL: Pick<Forma, 'md' | 'vl'> = { md: [[0, 0.4], [1, 1], [3, 1.9], [7.2, 2.7], [11.7, 3], [17.4, 3.75], [22, 3.6], [23, 3.3]], vl: [[0, 0.4], [1, 1.3], [3, 2.6], [7.2, 3.9], [11.7, 4.05], [14, 3.9], [17.4, 2.85], [23, 1.2]] }
 export type TipoDeDente = keyof typeof FORMAS
-export const TIPOS = Object.keys(FORMAS) as TipoDeDente[]
+export const TIPOS = Object.keys(FORMAS).filter((t) => t !== 'preMolarSuperior') as TipoDeDente[]
 
 const naTabela = (t: Tabela, h: number) => {
   const i = Math.max(1, t.findIndex(([a]) => a >= h))
@@ -78,11 +82,11 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
     return parteOval(x / (1 - 0.6 * u), y, rx, ry, n)
   }
   /** quanto a face de cima desce entre as cuspides, em mm: o sulco do meio, de mesial a distal, e os dois que o cruzam */
-  const vale = (x: number, y: number) => sulcos * Math.max(Math.exp(-((y / 1.1) ** 2)), 0.8 * Math.exp(-(((Math.abs(x) - 1.4) / 0.8) ** 2)))
+  const vale = (x: number, y: number) => f.bicuspide ? sulcos * Math.exp(-((y / 1.1) ** 2)) + (y < 0 ? f.bicuspide.lingualMaisBaixa * Math.min(1, -y / 1.5) : 0) : sulcos * Math.max(Math.exp(-((y / 1.1) ** 2)), 0.8 * Math.exp(-(((Math.abs(x) - 1.4) / 0.8) ** 2)))
   /** distancia aproximada a superficie, em mm (negativa = dentro), no ponto (x, y) a partir do meio do dente */
   const superficie = (x: number, y: number, h: number) => {
     if (h < 0 || h > f.altura - vale(x, y)) return Infinity
-    let d = h >= f.furca ? parte(x, y, naTabela(f.md, h), naTabela(f.vl, h), f.quina) : Infinity
+    let d = h >= f.furca ? parte(x, y, naTabela(f.md, h) * (f.bicuspide && h < f.colo ? 1 - f.bicuspide.escavada * Math.exp(-((y / (0.35 * naTabela(f.vl, h))) ** 2)) * Math.min(1, h / 3) : 1), naTabela(f.vl, h), f.quina) : Infinity
     for (const r of f.raizes) {
       if (h > f.furca + 0.5) continue
       const u = h / f.furca

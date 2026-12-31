@@ -152,6 +152,13 @@ const naMedida = (v: number, lista: number[]) => {
 const RAIZ_MAIS_LARGA = 1.7
 /** a parte mais larga do incisivo fica perto da face da frente: ate onde ela sai do meio, em partes da meia espessura */
 const LONGE_DO_MEIO = 0.7
+/** Os quatro lados devem ficar onde a coroa e mais larga, a esta parte do caminho dela ate a ponta da raiz (a tela leva a 1/4).
+ *  Marcados mais para baixo, perto do colo, medem um dente mais fino do que ele e: a coroa saia aberta, sem o esmalte das
+ *  cuspides (RDX-249). Ai a conta sobe os lados e alarga na mesma proporcao que usa para afinar a raiz */
+const LADOS_NA_COROA = 0.25
+const LADOS_BAIXOS = 0.29
+/** a coroa do incisivo e do canino e mais larga de lado a lado, mas nao da frente para tras: ali nada muda */
+const DA_FRENTE = 3
 
 function formaEsperada(m: MarcasDoDente, e: Mm, medidas: Medidas | null = null): Forma | null {
   const mm = (p: Voxel): Mm => [p.coluna * e[0], p.linha * e[1], p.corte * e[2]]
@@ -164,9 +171,16 @@ function formaEsperada(m: MarcasDoDente, e: Mm, medidas: Medidas | null = null):
   const paraMesial = unitario(emEsquadro(menos(mesial, distal)))
   const bruto = menos(vestibular, lingual)
   const paraVestibular = unitario(mais(emEsquadro(bruto), paraMesial, -vezes(bruto, paraMesial)))
-  const [a, b] = [vezes(menos(mesial, distal), paraMesial) / 2, vezes(menos(vestibular, lingual), paraVestibular) / 2]
+  let [a, b] = [vezes(menos(mesial, distal), paraMesial) / 2, vezes(menos(vestibular, lingual), paraVestibular) / 2]
   // o meio passa a meia distancia de cada par de lados
   centro = mais(mais(centro, paraMesial, vezes(menos(media([mesial, distal]), centro), paraMesial)), paraVestibular, vezes(menos(media([vestibular, lingual]), centro), paraVestibular))
+  const [acima, abaixo] = [vezes(menos(coroa, centro), eixo), vezes(menos(centro, media(apices)), eixo)]
+  const baixos = acima / (acima + abaixo)
+  if (!(m.dente && m.dente % 10 <= DA_FRENTE) && abaixo > 0 && baixos > LADOS_BAIXOS && baixos < 0.6) {
+    const v = Math.min(COLO, (baixos - LADOS_NA_COROA) / (1 - LADOS_NA_COROA))
+    centro = mais(centro, eixo, (baixos - LADOS_NA_COROA) * (acima + abaixo))
+    ;[a, b] = [a / afina(v, MD_NO_COLO), b / afina(v, VL_NO_COLO)]
+  }
   /** de um lugar do exame para o dente: mesial, vestibular e altura (para a coroa) */
   const noDente = (p: Mm): Mm => { const d = menos(p, centro); return [vezes(d, paraMesial), vezes(d, paraVestibular), vezes(d, eixo)] }
   const pontas = apices.map(noDente)
@@ -537,12 +551,14 @@ function tomDaDentina(forma: Forma, tons: Uint8Array, noTubo: Uint8Array, c: Cai
   return anel.sort((a, b) => a - b)[Math.floor(anel.length / 2)] ?? 0
 }
 
+/** a ponta da coroa: procura mais longe, em partes da distancia dela aos lados */
+const PERTO_DA_PONTA = 0.7
 /** Os quatro lados sao um guia (RDX-206): um clique 4 voxels para dentro tirava ate um terco da
  *  raiz. Na linha que une cada par de lados, cada ponto vai para a borda da imagem que estiver
  *  perto dele. Sem borda clara (dois dentes encostados), o ponto fica onde a pessoa marcou. */
 function ladosNaBorda(m: MarcasDoDente, daDentina: number, tons: Uint8Array, noTubo: Uint8Array, c: Caixa3d, e: Mm): MarcasDoDente {
   const passo = Math.min(...e)
-  const naBorda = (p: Voxel, oposto: Voxel): Voxel => {
+  const naBorda = (p: Voxel, oposto: Voxel, perto = PERTO_DO_LADO): Voxel => {
     const linha: Mm = [(p.coluna - oposto.coluna) * e[0], (p.linha - oposto.linha) * e[1], (p.corte - oposto.corte) * e[2]]
     const [largura, para] = [Math.hypot(...linha), unitario(linha)]
     // tres linhas lado a lado, em esquadro com esta, e tres cortes: o grao de um voxel nao decide
@@ -556,7 +572,7 @@ function ladosNaBorda(m: MarcasDoDente, daDentina: number, tons: Uint8Array, noT
       }
       return soma / 9
     }
-    const longe = Math.ceil((PERTO_DO_LADO * largura) / passo) + 1
+    const longe = Math.ceil((perto * largura) / passo) + 1
     const perfil = Array.from({ length: 2 * longe + 1 }, (_, i) => tom((i - longe) * passo))
     let [melhor, quanto] = [0, 0]
     for (let i = 3; i < perfil.length - 1; i++) {
@@ -583,7 +599,13 @@ function ladosNaBorda(m: MarcasDoDente, daDentina: number, tons: Uint8Array, noT
     if (Math.abs(melhor) < ERRO_NORMAL * passo) return p // o tremor da mao a conta ja atende
     return { coluna: p.coluna + (melhor * para[0]) / e[0], linha: p.linha + (melhor * para[1]) / e[1], corte: p.corte + (melhor * para[2]) / e[2] }
   }
-  return { ...m, mesial: naBorda(m.mesial, m.distal), distal: naBorda(m.distal, m.mesial), vestibular: naBorda(m.vestibular, m.lingual), lingual: naBorda(m.lingual, m.vestibular) }
+  // a cuspide marcada antes da ponta deixava a coroa cortada ali; para dentro, vale o clique
+  const meio = (qual: 'coluna' | 'linha' | 'corte') => (m.mesial[qual] + m.distal[qual] + m.vestibular[qual] + m.lingual[qual]) / 4
+  const doMeio = { coluna: meio('coluna'), linha: meio('linha'), corte: meio('corte') }
+  const longeDoMeio = (p: Voxel) => Math.hypot((p.coluna - doMeio.coluna) * e[0], (p.linha - doMeio.linha) * e[1], (p.corte - doMeio.corte) * e[2])
+  const naPonta = naBorda(m.coroa, doMeio, PERTO_DA_PONTA)
+  const coroa = longeDoMeio(naPonta) > longeDoMeio(m.coroa) ? naPonta : m.coroa
+  return { ...m, coroa, mesial: naBorda(m.mesial, m.distal), distal: naBorda(m.distal, m.mesial), vestibular: naBorda(m.vestibular, m.lingual), lingual: naBorda(m.lingual, m.vestibular) }
 }
 
 const ALTURAS_MEDIDAS = 25
