@@ -1,0 +1,30 @@
+[
+  {
+    "pr": 893,
+    "sha": "a42e8e03ea248563836f3461d74bf8977e03f87f",
+    "autor": "Rodada Radix 2026-12-31 17h",
+    "revisor": "Agente revisor separado (PR 893)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O 1o criterio da tarefa foi atendido: 10 e 20 imagens abriram no motor real, sem area de desenho perdida. O 2o, girar com R, nao: o giro some da tela quando o quadro muda de tamanho (reproduzido com 1 e com 4 imagens), mesmo ja gravado para todos.",
+      "arquitetura": "O motor dividido fica em lib/estacao/motor.ts e reaproveita pedirMotor/devolverMotor; as propriedades comuns do visor foram reunidas em propsNativo, sem repetir regra; nenhuma dependencia nova do OHIF.",
+      "seguranca": "So muda telas: nenhuma rota, permissao, segredo ou regra de anonimizacao no diff; o giro usa a mesma rota POST /curation/ficha/{id}/girar, com o mesmo perfil e a mesma confirmacao.",
+      "desempenho": "No motor real, 10 quadros ficaram com 5 areas pedidas na pagina, mesmo depois de uma queda da placa; 10 idas e voltas a Estacao nao derrubaram nem pediram areas novas (motor-reaproveitado). O tempo de tela com 20 imagens nao foi medido.",
+      "qualidade": "O codigo e claro e trata falha de carga e placa parada; falta tratar o giro ao redimensionar (motor2d.ts, resetCameraForResize) e zerar giroSalvoNaTela ao trocar do nativo para o OHIF.",
+      "testes": "Rodei os testes novos de tela e de motor contra o codigo antigo e eles falham; no PR passam. A bancada redimensiona depois de girar, mas so confere a marcacao sobre a esfera, que continua certa com a imagem desgirada: por isso o defeito passou.",
+      "regressoes": "Curadoria, Segunda opiniao, previa de corte, envios e Imagens selecionadas usam montarVisor2d: 268 testes de tela pertinentes passaram, e na bancada passaram calibracao, medidas, mosaico de 4 e motor reaproveitado. Sem as propriedades novas, a camada muda so a ordem: as sugeridas ficam por baixo das do curador."
+    },
+    "achados": [
+      "IMPORTANTE, novo nesta tela, impede a integracao: o giro some quando o quadro muda de tamanho. Motor real, 1 imagem: R, 'Gravar para todos', gravacao aceita; ao fechar o quadro ampliado de informacoes a imagem volta a posicao antiga. O mesmo com 4 imagens ao mudar a janela. O curador pode apertar R de novo e gravar um giro a mais para todos. Causa: resetCameraForResize em motor2d.ts volta o viewUp inicial. O reenquadramento que perde o giro ja existia no motor 2D; o R do visualizador em sequencia passou a depender dele neste PR.",
+      "MEDIO, novo: gravar o giro no nativo e trocar para o OHIF envia as marcacoes na posicao antiga (x 0,2 em vez de 0,5), porque chaveOhif nao muda e giroSalvoNaTela nao e zerado. Reproduzido em teste de tela com o OHIF simulado; o OHIF abre o arquivo ja girado.",
+      "MEDIO, novo no mosaico nativo: clique duplo num texto do quadro de informacoes (para selecionar uma palavra) fecha o mosaico e abre uma imagem so. Reproduzido no motor real com 10 imagens. A grade de imagens simples tem o mesmo tratamento no codigo.",
+      "MENOR: girar, sair da pagina e voltar antes de o servidor recusar faz a imagem reaberta, sem giro, girar -90 graus. Reproduzido em teste de tela; pelo codigo, o caminho do OHIF tem a mesma logica.",
+      "MENOR, novo: com uma marcacao isolada em outra pagina, o primeiro Esc nao fecha o visualizador nem mostra mudanca. Reproduzido em teste de tela.",
+      "MENOR, novo: em CamadaMarcacoesNativo as marcacoes sugeridas passaram a ser desenhadas por baixo das do curador tambem em quem nao usa as propriedades novas (Segunda opiniao). Visto no codigo.",
+      "MENOR, novo, so pelo codigo: apertar R com o quadro ainda carregando ou em erro grava o giro sem a imagem girar na tela.",
+      "JA EXISTIA: o mesmo exame aberto em dois quadros mostra a mesma regua nos dois, as vezes com valores diferentes (antes: 11,64 e 2,33 mm; no PR, uma vez em duas: 13,97 e 23,28 px, com o valor errado no quadro em que a regua foi feita). Merece tarefa propria, por ser medida. Entre exames diferentes a regua nao passa.",
+      "MENOR: em 2x2, e com uma imagem e o quadro ampliado aberto, o botao OHIF cobre parte do botao de inverter cores. Nao comparei com a versao anterior."
+    ],
+    "quando": "2026-12-31T22:50:35+00:00"
+  }
+]
