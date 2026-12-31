@@ -1,0 +1,27 @@
+{
+  "id": "RDX-325",
+  "titulo": "Mosaico no tema claro: selos sobre a imagem com pouco contraste",
+  "descricao": "Foto da bancada de 31/12 (PR 893): em Imagens selecionadas, no tema claro, os selos de girar e do holofote ficam ambar escuro sobre preto, porque as cores do tema claro valem ali. Ja existia.",
+  "prioridade": "P4",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Contraste de 3:1 ou mais nos icones, nos dois temas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T23:05:45+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
