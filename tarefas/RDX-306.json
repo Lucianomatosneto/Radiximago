@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Nos dentes reais ja usados (001 a 004), falta menos tinta sem aumentar a que passa para o osso ou o dente vizinho",
@@ -18,7 +18,7 @@
   "autorizacao": null,
   "pr": 885,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Aprovada a revisao: prova unica na ROI_L_005 (casos5.json, so no ambiente da rodada) e so entao integrar",
   "historico": [
     {
       "quando": "2026-12-31T12:18:06+00:00",
@@ -54,6 +54,11 @@
       "quando": "2026-12-31T15:32:52+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_testes: c69c0758: 109 testes da conta passam, sem mudar limite antigo. Nova revisao pedida."
+    },
+    {
+      "quando": "2026-12-31T15:32:55+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_revisao: Nova revisao da c69c0758"
     }
   ]
 }
