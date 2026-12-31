@@ -3193,7 +3193,16 @@
       "deixar": "Laisser tel quel",
       "procurando": "Recherche des points de cette dent…",
       "linhaNoComprimento": "Conseil : tracez la ligne aussi dans le plan {plano}, sur la coupe au milieu de la dent. Elle suit l’inclinaison de la racine et marque son extrémité.",
-      "linhaNoAxial": "Conseil : tracez la ligne aussi dans le plan {plano}. Elle sépare la dent des voisines."
+      "linhaNoAxial": "Conseil : tracez la ligne aussi dans le plan {plano}. Elle sépare la dent des voisines.",
+      "recusa": {
+        "esperaConta": "Le clic n'a pas compté : attendez la fin du calcul.",
+        "foraDaImagem": "Le clic n'a pas compté : il était hors de l'image de l'examen.",
+        "trocandoCorte": "Le clic n'a pas compté : le cadre changeait encore de coupe. Cliquez de nouveau.",
+        "quadroInclinado": "Le clic n'a pas compté : ce cadre est incliné. Cliquez sur « Restaurer les angles » et marquez de nouveau.",
+        "pontoAMais": "point supplémentaire",
+        "jaTemPonto": "Il y a déjà un point ici ({nome}). Pour le déplacer, faites-le glisser.",
+        "jaTemPontoEFalta": "Aucun nouveau point : il y en a déjà un ici ({nome}), sur cette coupe ou une voisine. Pour le déplacer, faites-le glisser. Pour marquer {falta}, agrandissez l'image ou allez à une autre coupe."
+      }
     },
     "propagar": {
       "botao": "Propager ±2 coupes",

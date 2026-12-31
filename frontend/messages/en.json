@@ -3193,7 +3193,16 @@
       "deixar": "Leave as is",
       "procurando": "Looking for this tooth’s points…",
       "linhaNoComprimento": "Tip: draw the line on the {plano} view too, on the slice through the middle of the tooth. It follows the tilt of the root and marks its tip.",
-      "linhaNoAxial": "Tip: draw the line on the {plano} view too. It separates the tooth from its neighbours."
+      "linhaNoAxial": "Tip: draw the line on the {plano} view too. It separates the tooth from its neighbours.",
+      "recusa": {
+        "esperaConta": "The click did not count: wait for the calculation to finish.",
+        "foraDaImagem": "The click did not count: it was outside the exam image.",
+        "trocandoCorte": "The click did not count: the panel was still changing slices. Click again.",
+        "quadroInclinado": "The click did not count: this panel is tilted. Click \"Reset angles\" and mark again.",
+        "pontoAMais": "extra point",
+        "jaTemPonto": "There is already a point here ({nome}). To move it, drag it.",
+        "jaTemPontoEFalta": "No new point: there is already one here ({nome}), on this slice or a neighboring one. To move it, drag it. To mark {falta}, zoom in or go to another slice."
+      }
     },
     "propagar": {
       "botao": "Spread ±2 slices",

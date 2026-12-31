@@ -12,7 +12,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import type { Cena, Plano2d } from '../../lib/estacao/cena'
 import { caixaDoDente, type RegiaoDoDente } from '../../lib/denteRapido'
-import { linhaDoPlano } from '../../lib/linhaEscudo'
+import { linhaDoPlano, tuboNaCaixa } from '../../lib/linhaEscudo'
 import { useComum, type Comum, type DenteRapido } from '../../lib/pinturaNoQuadro'
 import { corteDosLados, ehIncisivo, ehSuperior, marcasDe, melhorPlano, pedidosDo, raizesDe, type Pedido, type PontoDoDente } from '../../lib/roteiroDoDente'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
@@ -303,7 +303,12 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
     janela: ver3d && <Estrutura3d curationId={curationId} nome={ver3d} pessoal onFechar={() => setVer3d(null)} aoCalibrar={aoCalibrar} />,
     pressionar(plano, corte, x, y, porPonto) {
       const lido = cena()?.tamanhoDoExame()?.exame
-      if (parado || !lido || !dente || !escudo) return false
+      // RDX-233: todo clique que nao vale diz por que
+      const recusado = (motivo: string) => { setRecado({ texto: t(motivo), dica: true }); return false }
+      if (parado) return recusado('denteRapido.recusa.esperaConta')
+      if (!dente) return recusado('denteRapido.faltaDente')
+      if (!escudo) return recusado('denteRapido.faltaEscudo')
+      if (!lido) return recusado('sementes3d.semExame')
       setExame(lido)
       const [colunas, linhas] = lados(plano, lido)
       // o ponto mais perto do clique, entre os que aparecem neste corte
@@ -316,11 +321,13 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
         arrastando.current = { i: perto.i, antes: pontosRef.current, andou: false }
         return true
       }
-      if (!dentroDaImagem(x, y)) return false
+      if (!dentroDaImagem(x, y)) return recusado('denteRapido.recusa.foraDaImagem')
       const voxel = voxelEm(plano, corte, x, y, lido)
       const novos = [...pontosRef.current, falta ? { ...voxel, papel: falta.papel } : { ...voxel, papel: 'extra' as const, dentro: semDentro }]
       trocarPontos(novos)
-      setRecado(null)
+      // o ponto fica, para arrastar; mas a pessoa ja sabe, e nao so depois do ultimo (RDX-233)
+      const naLinha = (!falta && !semDentro) || tuboNaCaixa(escudo, lido, { ...voxel, colunas: 1, linhas: 1, cortes: 1 })[0] === 1
+      setRecado(naLinha ? null : { texto: t('denteRapido.foraDaLinha'), falha: true })
       if (!falta) { void calcular(false); return false }
       // os quatro lados sao marcados no axial: leva o quadro a altura em que o dente e mais largo
       const altura = pedidos[marcados + 1]?.papel === 'mesial' ? corteDosLados(novos) : null
@@ -341,11 +348,19 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
     soltar(cancelou) {
       const a = arrastando.current
       arrastando.current = null
+      if (a && !a.andou && !cancelou) {
+        // clique em cima de um ponto ja marcado (ou de um corte vizinho): pega para arrastar, e nao marca outro
+        const deste = a.antes[a.i]
+        const raiz = a.antes.slice(0, a.i + 1).filter((p) => p.papel === 'apice').length
+        const nome = deste.papel === 'extra' ? t('denteRapido.recusa.pontoAMais') : nomeDo({ papel: deste.papel, raiz })
+        setRecado({ texto: falta ? t('denteRapido.recusa.jaTemPontoEFalta', { nome, falta: nomeDo(falta) }) : t('denteRapido.recusa.jaTemPonto', { nome }), dica: true })
+      }
       if (!a?.andou) return
       if (cancelou) { trocarPontos(a.antes); return }
       setRecado(null)
       if (!falta) void calcular(false)
     },
+    recusar(motivo) { setRecado({ texto: t(`denteRapido.recusa.${motivo}`), dica: true }) },
     voltar() {
       if (parado) return true
       if (feito && chaveDaEstrutura(feito.nome) === chave) { void desfazer(); return true } // a gravacao inteira, de uma vez

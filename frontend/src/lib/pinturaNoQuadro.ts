@@ -104,6 +104,8 @@ export interface DenteRapido {
   pressionar: (plano: Plano2d, corte: number, x: number, y: number, porPonto: { largura: number; altura: number }) => boolean
   arrastar: (plano: Plano2d, corte: number, x: number, y: number) => void
   soltar: (cancelou: boolean) => void
+  /** o quadro nao tinha como saber onde foi o clique: diz por que ele nao valeu (RDX-233) */
+  recusar: (motivo: 'trocandoCorte' | 'quadroInclinado') => void
   /** Ctrl+Z: a gravacao inteira, ou o ultimo ponto; false = nao havia o que tirar */
   voltar: () => boolean
   gravando: boolean

@@ -654,6 +654,39 @@ describe('Dente rápido nas telas', () => {
     expect(screen.getByText(/^O Dente rápido precisa do número/)).toBeTruthy()
   })
 
+  // RDX-233, teste do Luciano na v215 (dente 46): um clique para marcar a raiz se perdeu, e nada foi dito
+  it('clique que não vale diz por quê: em cima de outro ponto, fora da imagem, sem linha escudo ou com o quadro trocando de corte', async () => {
+    const s = abrir()
+    const pontosNaTela = () => screen.getByTestId('axial').querySelectorAll('[data-ponto-dente]').length
+    await clicar(b.marcas.coroa)
+    vista = { ...vista, axial: b.marcas.coroa.corte }
+    await clicar({ ...b.marcas.coroa, corte: b.marcas.coroa.corte + 2 }) // 2 cortes ao lado: pega o ponto que ja existe
+    expect(screen.getByText(/^Nenhum ponto novo: aqui já há um \(borda da coroa\).*Para marcar ponta da raiz/)).toBeTruthy()
+    expect(pedido()).toContain('Ponto 2 de 6')
+    expect(pontosNaTela()).toBe(1)
+    await act(async () => { dente.pressionar('axial', 10, 1.2, 0.5, naTela) })
+    expect(screen.getByText('O clique não valeu: foi fora da imagem do exame.')).toBeTruthy()
+    await act(async () => { dente.recusar('trocandoCorte') })
+    expect(screen.getByText(/o quadro ainda estava trocando de corte/)).toBeTruthy()
+    await clicar({ ...b.marcas.apices[0], coluna: 2 }) // aceito, mas ja avisado
+    expect(screen.getByText(/^Há ponto fora da linha escudo/)).toBeTruthy()
+    expect(pedido()).toContain('Ponto 3 de 6')
+    await clicar(b.marcas.mesial)
+    expect(screen.queryByText(/^Há ponto fora da linha escudo/)).toBeNull() // o clique seguinte, certo, limpa o recado
+    s.tela.unmount()
+    abrir({ comLinha: false })
+    await clicar(b.marcas.coroa)
+    expect(screen.getAllByText(/^Antes, desenhe a linha escudo/)).toHaveLength(2) // no passo e no recado do clique
+  })
+
+  it('arrastar um ponto, ou desistir com Esc, não é clique recusado', async () => {
+    abrir()
+    await clicar(b.marcas.coroa)
+    await arrastar(b.marcas.coroa, { ...b.marcas.coroa, coluna: b.marcas.coroa.coluna + 3 })
+    await act(async () => { dente.pressionar(...lugar({ ...b.marcas.coroa, coluna: b.marcas.coroa.coluna + 3 }, 'axial'), naTela); dente.soltar(true) })
+    expect(screen.queryByText(/já há um/)).toBeNull()
+  })
+
   it('ponto fora da linha escudo: diz o que fazer, e corrigir o ponto calcula', async () => {
     const s = abrir()
     const longe = { ...b.marcas.mesial, coluna: 2 }
