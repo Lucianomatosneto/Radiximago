@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 868,
+    "sha": "b5e6f4c72a1b1493430938b345e7219365a18979",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 868)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Aviso a vista, mas a pessoa perde o lugar na lista.",
+      "arquitetura": "Contida na pagina.",
+      "seguranca": "Nao muda acesso.",
+      "desempenho": "Sem consulta nova.",
+      "qualidade": "O efeito tambem age no erro de Carregar mais.",
+      "testes": "Nenhum confere se a pessoa continua no mesmo lugar.",
+      "regressoes": "Perda do lugar na lista."
+    },
+    "achados": [
+      "Impede: cada Aplicar leva de volta a primeira imagem",
+      "Menor: nome do grupo em frances com numero de 4 algarismos"
+    ],
+    "quando": "2026-12-31T01:35:03+00:00"
+  }
+]
