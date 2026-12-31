@@ -34,7 +34,9 @@ const RECUSA_MS = 8000
 
 const iguais = (a: PontosDoDente, b: PontosDoDente | null | undefined) => !!b && JSON.stringify([a.pontos, a.raizes]) === JSON.stringify([b.pontos, b.raizes])
 
-export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: { cena: () => Cena | null; curationId: number; comum: Comum; mostra?: Record<Plano2d, Plano2d>; aoCalibrar?: () => void }): DenteRapido {
+export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar, aoPegarPincel }: { cena: () => Cena | null; curationId: number; comum: Comum; mostra?: Record<Plano2d, Plano2d>; aoCalibrar?: () => void
+  /** larga a ferramenta da Estacao: com as Linhas na mao, o traco da linha escudo as movia (RDX-301) */
+  aoPegarPincel?: () => void }): DenteRapido {
   const t = useTranslations('Segmentacao')
   const { fase, setFase, recado, setRecado, feito, pergunta, esquecerPergunta, gravar, desistir, desfazer, emDuvida, resultado } = useGravarNoVolume({ curationId, comum, quem: 'dente' })
   const [pontos, setPontos] = useState<PontoDoDente[]>([])
@@ -271,13 +273,14 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
   const principal = 'flex-1 rounded-lg bg-brand px-2 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-40'
   const estimado = conferir?.estimados.map(([de, ate]) => t('denteRapido.deAte', { de: de + 1, ate: ate + 1 })).join(', ')
 
+  const desenharLinha = () => { aoPegarPincel?.(); setDesenhandoEscudo(true) }
   function passos(): ReactNode {
     if (!escolhida || !dente) return <p role="note">{t('denteRapido.faltaDente')}</p>
     if (!escudo) {
       return (
         <div className="space-y-1.5">
           <p role="note">{t('denteRapido.faltaEscudo')}</p>
-          <button type="button" onClick={() => setDesenhandoEscudo(true)} className={`${principal} w-full`}>{t('escudo.desenhar')}</button>
+          <button type="button" onClick={desenharLinha} className={`${principal} w-full`}>{t('escudo.desenhar')}</button>
         </div>
       )
     }
@@ -296,7 +299,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
         {pontos.length === 0 && outroPlano && (
           <div className="space-y-1 rounded-lg border border-base-border p-2" data-sugere-linha={outroPlano}>
             <p>{t(outroPlano === 'axial' ? 'denteRapido.linhaNoAxial' : 'denteRapido.linhaNoComprimento', { plano: t(`denteRapido.plano.${outroPlano}`) })}</p>
-            <button type="button" onClick={() => setDesenhandoEscudo(true)} disabled={parado} className={`${botao} w-full`}>{t('escudo.desenharOutra')}</button>
+            <button type="button" onClick={desenharLinha} disabled={parado} className={`${botao} w-full`}>{t('escudo.desenharOutra')}</button>
           </div>
         )}
         {falta ? (
