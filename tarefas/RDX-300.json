@@ -1,0 +1,29 @@
+{
+  "id": "RDX-300",
+  "titulo": "Dente rapido em exame real: raiz com nodulos e sulcos, e falta esmalte na borda da coroa (dente 15)",
+  "descricao": "Teste da v222 em 31/12/2026, imagem 2411. A coroa fechou (RDX-249), mas a superficie continua irregular: nodulos num lado da raiz, sulcos ao longo dela, bordas recortadas na coroa. Falta uma faixa de esmalte na borda mesiovestibular (cortes 127, 129 e 132) e um ponto distal (138). A irregularidade fazia parte da RDX-249, encerrada so com a coroa. Separar primeiro o que vem da borda da tinta em cada corte do que vem da montagem do 3D (RDX-176, PR 756). Os 6 pontos usados estao no relatorio. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v222_2026-12-31.md.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Um exame artificial com ruido e osso irregular reproduz os nodulos e sulcos, e o teste falha antes da correcao",
+    "Medido quanto da irregularidade vem da tinta e quanto do 3D, com numero antes e depois",
+    "O Luciano confere o 3D do mesmo dente 15, com os mesmos pontos"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T10:50:34+00:00",
+      "quem": "Conversa-de-publicacao-2026-12-31",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
