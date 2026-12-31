@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Causa medida; tempo antes e depois registrado, com o mesmo numero de imagens"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 890,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -57,6 +57,11 @@
       "quando": "2026-12-31T17:59:20+00:00",
       "quem": "Rodada Radix 2026-12-31 16h",
       "o_que": "em_testes: Causa medida: nao e o banco (20 ms); eram as miniaturas inteiras, que seguiam baixando apos trocar de grupo. Em 10 Mbit/s simulado: lista de 2,6 para 0,6 s; imagens a vista de 21,5 para 2,1 s."
+    },
+    {
+      "quando": "2026-12-31T17:59:33+00:00",
+      "quem": "Rodada Radix 2026-12-31 16h",
+      "o_que": "em_revisao: PR 890 (eda24396). Revisao separada pedida. Proxima acao: ler o parecer e as 7 verificacoes."
     }
   ]
 }
