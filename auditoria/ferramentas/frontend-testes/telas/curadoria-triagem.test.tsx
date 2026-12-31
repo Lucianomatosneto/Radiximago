@@ -16,7 +16,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () =
 vi.mock('../../../../frontend/src/components/Sidebar', () => ({ default: () => null }))
 vi.mock('../../../../frontend/src/components/Topbar', () => ({ default: () => null }))
 vi.mock('../../../../frontend/src/components/MiniaturaFila', () => ({
-  default: ({ orthancReferenceId, alt }: { orthancReferenceId: number; alt: string }) => <img src={`mini-${orthancReferenceId}`} alt={alt} />,
+  default: ({ orthancReferenceId, alt, tamanho = 'original' }: { orthancReferenceId: number; alt: string; tamanho?: string }) => <img src={`mini-${orthancReferenceId}`} alt={alt} data-tamanho={tamanho} />,
 }))
 
 const CURADOR = { id: 7, nome: 'Curador Teste', email: 'curador@exemplo.test', perfil: 'curador', foto_perfil_url: null }
@@ -57,6 +57,7 @@ describe('triagem', () => {
   it('mostra as intraorais da fila e explica', async () => {
     await abrir(rotas())
     expect(await screen.findByRole('img', { name: 'Imagem 11' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Imagem 11' }).dataset.tamanho).toBe('ampliada') // leve, para a lista abrir logo (RDX-303)
     expect(screen.getAllByRole('button', { name: /^Imagem \d+$/ })).toHaveLength(3)
     expect(screen.getByText(/periapical, interproximal e oclusal/)).toBeTruthy()
     expect((screen.getByRole('combobox', { name: 'Mostrar' }) as HTMLSelectElement).value).toBe('intraoral')
