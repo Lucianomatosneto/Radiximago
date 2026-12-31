@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Desenhar a linha escudo e a tecla N largam a ferramenta Linhas; o traco nao move as linhas; teste falha sem a correcao"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 883,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-31T11:28:23+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_testes: bancada 21 de 21"
+    },
+    {
+      "quando": "2026-12-31T11:28:25+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_revisao: pedida revisao separada"
     }
   ]
 }
