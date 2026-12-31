@@ -66,6 +66,7 @@ export default function TriagemPage() {
   const pedidoRef = useRef(0)
   const vizinha = useRef<number | null>(null) // a imagem que fica ao lado das ultimas marcadas: o Tab continua dela (RDX-292)
   const [erro, setErro] = useState('')
+  const [cargaFalhou, setCargaFalhou] = useState<[string, number, number] | null>(null) // o que pedir de novo
   const [ampliada, setAmpliada] = useState<number | null>(null)
 
   const { semConexao, verificando, tentarDeNovo } = useVerificarSessao((sessao) => {
@@ -115,6 +116,7 @@ export default function TriagemPage() {
   async function carregar(tipo: string, skip = 0, quantas = POR_PAGINA) {
     setCarregando(true)
     setErro('')
+    setCargaFalhou(null)
     if (skip) setAviso('')
     const vez = ++pedidoRef.current // a resposta de um grupo que a pessoa ja deixou nao entra na lista do outro
     const novos: Item[] = []
@@ -128,6 +130,7 @@ export default function TriagemPage() {
         const motivo = r ? await lerErro(r, t('erroCarregar')) : tComum('semConexao')
         if (vez !== pedidoRef.current) return
         setErro(motivo)
+        setCargaFalhou([tipo, skip, quantas])
         setCarregando(false)
         return
       }
@@ -173,6 +176,7 @@ export default function TriagemPage() {
     vizinha.current = ficam.slice(ultima + 1).find(livre) ?? ficam.slice(0, ultima).findLast(livre) ?? null
     setMarcando(true)
     setErro('')
+    setCargaFalhou(null)
     setAviso('')
     const ids = [...selecionadas].sort((a, b) => a - b)
     const r = await fetchOuNulo(`${API}/curation/triagem`, {
@@ -326,10 +330,16 @@ export default function TriagemPage() {
           {erro && (
             <p role="alert" className="mt-2 rounded-lg border border-red-500/40 bg-base-surface px-3 py-2 text-sm text-red-700 dark:text-red-300">
               {erro}
+              {cargaFalhou && (
+                <button type="button" onClick={() => void carregar(...cargaFalhou)} className="ml-2 font-semibold underline">
+                  {tComum('tentarDeNovo')}
+                </button>
+              )}
             </p>
           )}
           </div>
 
+          {carregando && itens.length === 0 && <p role="status" className="text-sm text-slate-400">{tComum('carregando')}</p>}
           {!carregando && itens.length === 0 && !erro && <p className="text-sm text-slate-400">{t('vazio')}</p>}
 
           <ul onFocus={mostrarFocada} className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">

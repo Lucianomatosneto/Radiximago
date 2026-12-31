@@ -291,7 +291,19 @@ it('RDX-294: ao trocar de grupo, as imagens do grupo anterior saem na hora, e a 
   fireEvent.change(screen.getByRole('combobox', { name: 'Mostrar' }), { target: { value: 'panoramica' } })
   expect(screen.queryByRole('button', { name: 'Imagem 11' })).toBeNull()
   expect(screen.queryByText('Nenhuma imagem deste grupo na fila.')).toBeNull()
+  expect(screen.getByRole('status').textContent).toBe('Carregando...')
   await act(async () => soltar())
   vi.unstubAllGlobals()
   expect(await screen.findByRole('img', { name: 'Imagem 31' })).toBeTruthy()
+})
+
+it('RDX-295: a carga falhou: "Tentar de novo" pede a mesma lista', async () => {
+  let falhar = true
+  const servidor = await abrir(rotas({ [LISTA]: () => (falhar ? { status: 500, corpo: { detail: 'Falha de ensaio.' } } : { corpo: { itens: [ITEM(11)], total_pendentes: 1, por_tipo: POR_TIPO } }) }))
+  expect((await screen.findByRole('alert')).textContent).toContain('Falha de ensaio.')
+  falhar = false
+  fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+  expect(await screen.findByRole('img', { name: 'Imagem 11' })).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(servidor.pedidos.filter((p) => p.caminho === LISTA.slice(4))).toHaveLength(2)
 })
