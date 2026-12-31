@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "causa confirmada com dado, e teste que falha sem a correcao",
@@ -16,7 +16,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 894,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -49,6 +49,11 @@
       "quando": "2026-12-31T23:08:30+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "em_testes: PR 894 aberto"
+    },
+    {
+      "quando": "2026-12-31T23:08:33+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "em_revisao: Revisao pedida"
     }
   ]
 }
