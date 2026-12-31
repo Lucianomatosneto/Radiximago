@@ -22,8 +22,8 @@ import { montarVisor2d, type Visor2d } from '../../lib/estacao/motor2d'
 const ESPERA_MS = 300
 
 export default function PreviaCorte2d({ estudo, serie, className, aoMostrar }: { estudo: string; serie?: string | null; className?: string
-  /** o corte apareceu: ate ali, o quadro esta preto (RDX-263) */
-  aoMostrar?: () => void }) {
+  /** o corte esta na tela, ou nao: sem ele, o quadro fica preto (RDX-263) */
+  aoMostrar?: (naTela: boolean) => void }) {
   const t = useTranslations('Estacao')
   const areaRef = useRef<HTMLDivElement | null>(null)
   const visorRef = useRef<Visor2d | null>(null)
@@ -33,6 +33,8 @@ export default function PreviaCorte2d({ estudo, serie, className, aoMostrar }: {
 
   useEffect(() => {
     let cancelado = false
+    avisar.current?.(false)
+    const falhou = () => { if (!cancelado) { setErro(true); avisar.current?.(false) } }
     const saida = new AbortController()
     let hora: ReturnType<typeof setTimeout> | undefined
     const area = areaRef.current
@@ -45,12 +47,12 @@ export default function PreviaCorte2d({ estudo, serie, className, aoMostrar }: {
         const ids = await carregarPilha2d(estudo, serie)
         if (cancelado || ids.length === 0) return
         const meio = Math.floor(ids.length / 2)
-        const visor = await montarVisor2d(area, ids, meio, '', { sinal: saida.signal, aoPerderImagem: () => { if (!cancelado) setErro(true) } })
+        const visor = await montarVisor2d(area, ids, meio, '', { sinal: saida.signal, aoPerderImagem: falhou })
         if (cancelado) { visor.destruir(); return }
         visorRef.current = visor
-        avisar.current?.()
+        avisar.current?.(!!visor.vista()) // termina sem erro tambem quando o corte nao veio
       } catch {
-        if (!cancelado) setErro(true)
+        falhou()
       }
     })()
     return () => {

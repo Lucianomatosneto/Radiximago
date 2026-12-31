@@ -135,3 +135,21 @@ test('RDX-263: o 3D só diz que o corte do meio está na tela quando ele está',
   presos[2].abrir()
   await expect(page.getByTestId('previa-corte-2d')).toHaveCount(0)
 })
+
+test('RDX-263: o corte do meio falha: o 3D não diz que ele está na tela', async ({ page }) => {
+  let soltar = () => {}
+  const espera = new Promise<void>((ok) => { soltar = ok })
+  await page.route('**/frames/**', async (r) => {
+    const corte = /\.(\d+)\/frames\//.exec(r.request().url())![1]
+    if (corte === '41') return r.fulfill({ status: 500, body: 'x' })
+    const resposta = await r.fetch()
+    if (corte === '2') await espera
+    await r.fulfill({ response: resposta }).catch(() => undefined)
+  })
+  await abrirEstacao(page, `${CALIBRADO}.1`, false, false)
+  const aviso = page.locator('[data-plano="tresD"]').getByRole('status')
+  await expect(aviso).toHaveText(/^Carregando o volume… 9[78]%$/)
+  await page.waitForTimeout(3000)
+  await expect(aviso).toHaveText(/^Carregando o volume…/)
+  soltar()
+})

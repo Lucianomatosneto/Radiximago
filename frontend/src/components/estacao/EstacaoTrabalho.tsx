@@ -569,8 +569,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   const [cinePlano, setCinePlano] = useState<Plano | null>(null)
   const [letras, setLetras] = useState<Partial<Record<Plano, ReturnType<typeof letrasDasBordas>>>>({})
   const [volume, setVolume] = useState<EstadoVolume | null>(null)
-  /** de que serie o corte do meio ja apareceu, enquanto o volume baixa (RDX-263) */
-  const [previaDe, setPreviaDe] = useState('')
+  /** o corte do meio ja apareceu, enquanto o volume baixa (RDX-263) */
+  const [previaNaTela, setPreviaNaTela] = useState(false)
   // RDX-200: em serie gravada em coronal ou sagital, o quadro mostra outro plano do corpo
   const planoMostrado = (p: Plano): Plano => (p === 'tresD' ? p : volume?.mostra?.[p] ?? p)
   /** o inverso: o quadro que mostra aquele plano do corpo */
@@ -1895,7 +1895,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                   quadro axial mostra o corte do meio como imagem 2D (previa, sem
                   ferramentas). Some sozinho quando o volume fica pronto. */}
               {p === 'axial' && area && volume && !volume.carregado && (
-                <div className="absolute inset-0 z-10"><PreviaCorte2d estudo={estudo} serie={serie} aoMostrar={() => setPreviaDe(`${estudo} ${serie}`)} /></div>
+                <div className="absolute inset-0 z-10"><PreviaCorte2d estudo={estudo} serie={serie} aoMostrar={setPreviaNaTela} /></div>
               )}
               {/* barra de rolagem dos CORTES (14/12/2026): arraste para passar os
                   cortes, alem da roda do mouse e das setas. So nos quadros 2D com
@@ -2040,7 +2040,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
               {/* 05/12/2026 (item 4): o 3D so e montado quando o volume termina de chegar */}
               {p === 'tresD' && volume && !volume.carregado && (
                 <p role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-xs text-slate-400 [text-shadow:none]">
-                  {t(previaDe === `${estudo} ${serie}` ? 'tresDAguarda' : 'carregandoVolume', { pct: volume.progresso })}
+                  {t(previaNaTela ? 'tresDAguarda' : 'carregandoVolume', { pct: volume.progresso })}
                 </p>
               )}
               {/* RDX-111: menos detalhe nunca fica escondido, e a pessoa pode pedir a qualidade total */}

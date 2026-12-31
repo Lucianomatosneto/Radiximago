@@ -5402,7 +5402,7 @@
       "voltarDica": "Voltar à tela anterior. Nada do que está aberto se perde.",
       "ficha": "Ficha",
       "semFicha": "Este exame foi aberto sem ficha. Para pintar e ver estruturas, abra o exame pela pesquisa ou pela curadoria.",
-      "esperaVolume": "As ferramentas de pintura aparecem aqui quando o volume terminar de carregar. Os cortes já podem ser vistos.",
+      "esperaVolume": "As ferramentas de pintura aparecem aqui quando o volume terminar de carregar.",
       "naoCalibradoDica": "A escala deste exame ainda não foi conferida. Os valores em milímetros são aproximados.",
       "situacao": "{plano} · corte {n}/{total} · zoom {zoom}%",
       "ver": {

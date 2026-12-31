@@ -5402,7 +5402,7 @@
       "voltarDica": "Go back to the previous layout. Nothing you have open is lost.",
       "ficha": "Record",
       "semFicha": "This exam was opened without a record. To paint and view structures, open the exam from search or curation.",
-      "esperaVolume": "The painting tools appear here when the volume finishes loading. You can already look at the slices.",
+      "esperaVolume": "The painting tools appear here when the volume finishes loading.",
       "naoCalibradoDica": "The scale of this exam has not been checked yet. Values in millimeters are approximate.",
       "situacao": "{plano} · slice {n}/{total} · zoom {zoom}%",
       "ver": {

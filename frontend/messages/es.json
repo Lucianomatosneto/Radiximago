@@ -5402,7 +5402,7 @@
       "voltarDica": "Volver a la pantalla anterior. No se pierde nada de lo que está abierto.",
       "ficha": "Ficha",
       "semFicha": "Este examen se abrió sin ficha. Para pintar y ver estructuras, abra el examen desde la búsqueda o la curaduría.",
-      "esperaVolume": "Las herramientas de pintura aparecen aquí cuando el volumen termine de cargar. Los cortes ya se pueden ver.",
+      "esperaVolume": "Las herramientas de pintura aparecen aquí cuando el volumen termine de cargar.",
       "naoCalibradoDica": "La escala de este examen aún no fue verificada. Los valores en milímetros son aproximados.",
       "situacao": "{plano} · corte {n}/{total} · zoom {zoom}%",
       "ver": {
