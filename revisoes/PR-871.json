@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 871,
+    "sha": "165ceacbf091c54439834eb3a338a07afa79522a",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 871)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Nao da mais para marcar imagem do grupo anterior.",
+      "arquitetura": "Duas linhas na funcao da troca.",
+      "seguranca": "Protege a integridade da classificacao.",
+      "desempenho": "Sem consulta nova.",
+      "qualidade": "Minima e explicada.",
+      "testes": "O novo falha sem a mudanca.",
+      "regressoes": "19 de tela e 25 de navegador passam."
+    },
+    "achados": [
+      "Menor: falta dizer Carregando durante a espera",
+      "Menor: depois do erro nao ha Tentar de novo"
+    ],
+    "quando": "2026-12-31T02:39:08+00:00"
+  }
+]
