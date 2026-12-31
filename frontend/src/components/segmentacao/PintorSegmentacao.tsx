@@ -1643,7 +1643,8 @@ function PintorSegmentacaoImpl({
     function aoTeclar(ev: KeyboardEvent) {
       if (alcas.ajustando && ev.key === 'Escape') return // desiste so do ajuste: os pontos marcados ficam (RDX-236)
       const alvo = ev.target as HTMLElement | null
-      if (quadro ? !noComando || medindo || !quadro.temTeclado() || !!alvo?.closest?.('[role="dialog"]') : !dentro.current && !temTeclado?.(alvo)) return
+      // com uma ferramenta da Estacao na mao, as teclas sao dela; menos o N, que ela nao usa (RDX-301)
+      if (quadro ? !noComando || (medindo && ev.key.toLowerCase() !== 'n') || !quadro.temTeclado() || !!alvo?.closest?.('[role="dialog"]') : !dentro.current && !temTeclado?.(alvo)) return
       if (digitando(alvo)) return
       if (janelaPorCima(areaRef.current, !!quadro)) return // o 3D do dente rapido abre sozinho, com o foco ainda no quadro
       // com o mouse fora da imagem: na ficha, so desfazer e refazer; as outras teclas podem ser da

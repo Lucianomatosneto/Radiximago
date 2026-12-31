@@ -193,7 +193,7 @@ export default function PinturaNosQuadros({ ligada, serie, refId, curationId, el
   const t = useTranslations('Segmentacao')
   const comum = useComumDaPintura()
   const daSemente = useSementes3d({ cena, curationId, comum })
-  const dente = useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar })
+  const dente = useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar, aoPegarPincel })
   // qualquer uma das duas gravando varios cortes para a pintura
   const sementes3d = { ...daSemente, gravando: daSemente.gravando || dente.gravando }
   const [painel, setPainel] = useState<HTMLElement | null>(null)
