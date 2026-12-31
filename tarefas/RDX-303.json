@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Causa medida; tempo antes e depois registrado, com o mesmo numero de imagens"
   ],
   "responsavel": "Rodada Radix 2026-12-31 16h",
-  "reservada_em": "2026-12-31T17:51:51+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -52,6 +52,11 @@
       "quando": "2026-12-31T17:51:51+00:00",
       "quem": "Rodada Radix 2026-12-31 16h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T17:59:20+00:00",
+      "quem": "Rodada Radix 2026-12-31 16h",
+      "o_que": "em_testes: Causa medida: nao e o banco (20 ms); eram as miniaturas inteiras, que seguiam baixando apos trocar de grupo. Em 10 Mbit/s simulado: lista de 2,6 para 0,6 s; imagens a vista de 21,5 para 2,1 s."
     }
   ]
 }
