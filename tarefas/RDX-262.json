@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "so 'anonimizada' ou 'anonimizacao validada' marcam; teste com 'ok', 'sim' e conversa"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 891,
-  "evidencias": [],
+  "evidencias": [
+    "PR 891 integrado (54daabdd), terceira revisao separada aprovada. 610 casos da voz passam; 60.000 falas sorteadas sem efeito nos outros itens."
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -72,6 +74,11 @@
       "quando": "2026-12-31T19:01:15+00:00",
       "quem": "Rodada Radix 2026-12-31 16h",
       "o_que": "em_revisao: Terceira revisao pedida."
+    },
+    {
+      "quando": "2026-12-31T19:30:09+00:00",
+      "quem": "Rodada Radix 2026-12-31 16h",
+      "o_que": "concluida: So a frase 'anonimização confirmada' marca, como trecho proprio. Ainda marcam: negacao a dois trechos de distancia e recuo sem 'não' ('confirmada, cancela'). Voz real nao verificada; dica do servico de voz na RDX-315. Nao publicado."
     }
   ]
 }
