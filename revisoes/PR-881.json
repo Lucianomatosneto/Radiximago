@@ -21,5 +21,26 @@
       "menor: tela antiga pode misturar dois numeros"
     ],
     "quando": "2026-12-31T09:08:31+00:00"
+  },
+  {
+    "pr": 881,
+    "sha": "ad2dbedb6b17b1ea1dae1b2c4884c6e1fcc00e02",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (telas)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "atende RDX-298 e RDX-297",
+      "arquitetura": "atende",
+      "seguranca": "atende",
+      "desempenho": "sem risco a vista",
+      "qualidade": "clique com o corte chegando continua calado no caso comum",
+      "testes": "a mudanca nova nao tem teste que falhe sem ela",
+      "regressoes": "nenhuma encontrada"
+    },
+    "achados": [
+      "impede: ev.target igual a camada nao cobre a area do pintor ainda sem imagem",
+      "menor: quadro inclinado no celular, a faixa cobre o aviso"
+    ],
+    "quando": "2026-12-31T09:37:15+00:00"
   }
 ]
