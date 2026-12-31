@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Nos dentes reais ja usados (001 a 004), falta menos tinta sem aumentar a que passa para o osso ou o dente vizinho",
@@ -24,6 +24,11 @@
       "quando": "2026-12-31T12:18:06+00:00",
       "quem": "Conversa-de-publicacao-2026-12-31",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T12:49:14+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Pedido do Luciano em 31/12: seguir com ela."
     }
   ]
 }
