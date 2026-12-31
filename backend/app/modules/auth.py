@@ -10,7 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Re
 from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy import func, text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
 from app.core.database import SessionLocal, get_db
@@ -674,17 +674,19 @@ def solicitar_acesso(
     # tempo exista ou nao conta com esse e-mail (nao da pista pelo relogio).
     senha_hash = gerar_hash_senha(dados.senha)
 
-    ja_tem_conta = conta_com_email(db, dados.email)
+    # espera a confirmacao em andamento do mesmo pedido (RDX-290); por isso a conta e procurada depois
     pedido_pendente = (
         db.query(AccessRequest)
         .filter(func.lower(AccessRequest.email) == email, AccessRequest.status == StatusSolicitacaoAcesso.pendente)
         .order_by(AccessRequest.email_confirmado_em.is_(None), AccessRequest.id)  # o ja confirmado primeiro
-        .first()
+        .with_for_update().first()
     )
+    ja_tem_conta = conta_com_email(db, dados.email)
     if ja_tem_conta or (pedido_pendente and pedido_pendente.email_confirmado_em):
         # RDX-252: a dona do e-mail fica sabendo, e a resposta e a mesma do caminho de baixo, tambem se o e-mail falhar
         ja_no_radix = ja_tem_conta or pedido_pendente
         destino, nome = ja_no_radix.email, ja_no_radix.nome
+        db.rollback()  # nada foi mudado: solta o pedido antes de falar com o servidor de e-mail
         exigir_email_do_formulario(
             db, lambda: enviar_email_cadastro_repetido(destino, nome, ja_tem_conta is not None),
             "Confirmação de cadastro", "access_request", None, AVISO_EMAIL_DO_CADASTRO)
@@ -763,6 +765,16 @@ def confirmar_email(
     de proposito: alguns servicos de e-mail abrem os links sozinhos para
     checar virus, e isso nao pode confirmar nada sem a pessoa.
     """
+    try:
+        return _confirmar_email(dados, db)
+    except IntegrityError:
+        # outra confirmacao do mesmo endereco, no mesmo instante, criou a conta primeiro: confere de novo, e a
+        # pessoa recebe a resposta certa em vez de erro 500 (RDX-255)
+        db.rollback()
+        return _confirmar_email(dados, db)
+
+
+def _confirmar_email(dados: ConfirmarEmail, db: Session) -> dict:
     erro_link = "Link de confirmação inválido ou já utilizado."
     if not dados.token or len(dados.token) > 200:
         raise HTTPException(status_code=400, detail=erro_link)
@@ -773,6 +785,7 @@ def confirmar_email(
             AccessRequest.token_confirmacao_hash == _resumo_token(dados.token),
             AccessRequest.status == StatusSolicitacaoAcesso.pendente,
         )
+        .with_for_update()  # dois cliques no mesmo link: o segundo espera, e ve que ja foi usado
         .first()
     )
     if not pedido or pedido.email_confirmado_em or not pedido.token_confirmacao_expira_em:
