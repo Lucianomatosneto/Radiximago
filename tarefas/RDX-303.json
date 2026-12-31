@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Causa medida; tempo antes e depois registrado, com o mesmo numero de imagens"
@@ -42,6 +42,11 @@
       "quando": "2026-12-31T17:14:42+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "backlog: Decisao do Luciano em 31/12: espera a RDX-310 (superficie do 3D) e a RDX-304 (esmalte), da Workstation, que passam na frente. Voltar a planejada quando as duas terminarem."
+    },
+    {
+      "quando": "2026-12-31T17:16:40+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Decisao mais recente do Luciano em 31/12: pendencias do sistema primeiro; pintura e Workstation ficam de lado por enquanto. Substitui a ordem anotada antes, no mesmo dia. Livre para pegar."
     }
   ]
 }
