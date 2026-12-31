@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "bloqueada",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "na Segunda opiniao, nenhum botao da barra fica coberto, em 1400 px e em tela menor"
   ],
   "responsavel": "Rodada Radix 2026-12-30 10h",
   "reservada_em": null,
-  "tentativas": 1,
+  "tentativas": 0,
   "autorizacao": null,
   "pr": 840,
   "evidencias": [],
@@ -47,6 +47,11 @@
       "quando": "2026-12-30T15:00:12+00:00",
       "quem": "Rodada Radix 2026-12-30 10h",
       "o_que": "bloqueada: 3 revisoes reprovaram o PR 840. Na Segunda opiniao esta tudo atendido; falta 1 ponto: em VisualizadorNativo2D.tsx a barra de cortes (bottom-2 top-[4.75rem]) desceu e, no mosaico de 4 imagens de Imagens selecionadas, o puxador do corte 1 fica sob a caixa de selecao. Proxima acao, se o Luciano liberar mais uma tentativa: folga de uns 3rem embaixo e teste que arraste o puxador em 1366 x 768 e 1024 x 700"
+    },
+    {
+      "quando": "2026-12-31T17:29:46+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: O Luciano liberou mais uma tentativa em 31/12, na conversa ('vamos seguir com a sua sugestao'). Terminar o PR 840: falta 1 ponto, descrito no bloqueio (folga de uns 3rem embaixo da barra de cortes no mosaico, com teste que arraste o puxador em 1366x768 e 1024x700). Se for mais simples tirar logo o botao OHIF desta tela, vale: ele autorizou retirar o OHIF."
     }
   ]
 }
