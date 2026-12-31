@@ -138,7 +138,11 @@ usar_o_sistema nova A
 igual antiga.conferir-A nova.conferir-A exato
 anotar "busca e visualização do exame de antes: iguais"
 igual antiga.anonimizar nova.anonimizar exato
-anotar "anonimização: arquivos idênticos, byte a byte, aos da imagem antiga"
+anotar "anonimização: conteúdo idêntico, byte a byte. Só muda a assinatura do programa que gravou o arquivo"
+dentro reenviar A
+fotografar reenvio
+igual ida reenvio exato
+anotar "arquivo repetido é reconhecido, e o guardado não muda"
 dentro enviar B
 dentro conferir B | tail -1 > "$SAIDA/nova.conferir-B.json"
 fotografar depois_da_ida
@@ -159,6 +163,9 @@ if ligar_orthanc "$ANTIGA"; then
   igual antiga.conferir-A volta.conferir-A exato
   igual nova.conferir-B volta.conferir-B exato
   igual antiga.anonimizar volta.anonimizar exato
+  dentro reenviar B
+  fotografar volta_reenvio
+  igual volta volta_reenvio exato
   dentro enviar C
   dentro conferir C > /dev/null
   anotar "VOLTA NO MESMO VOLUME: FUNCIONA. Nada se perdeu, nem o que chegou com a imagem nova: $(dentro banco | tail -1)"

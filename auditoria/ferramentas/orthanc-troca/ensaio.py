@@ -5,6 +5,7 @@ Roda dentro do container da API da homologacao, chamado pelo ensaio.sh. Usa o ca
 verdade do Radix (receber_dicom, anonimizacao, portaria das imagens) com exames inventados.
 
     enviar LOTE    manda um exame novo pela tela de envio e outro por um aparelho da rede
+    reenviar LOTE  manda de novo o que ja chegou: nada pode mudar
     anonimizar     anonimiza sempre os mesmos arquivos e descreve o resultado, campo a campo
     retrato        resumo (SHA-256) de tudo o que esta guardado
     banco          quantas imagens o banco e o Orthanc tem em comum
@@ -26,6 +27,8 @@ CORTES = range(30, 42)
 APARELHO, AET_APARELHO = "ensaio-troca", "ENSAIOTROCA"
 # o que identifica a pessoa no arquivo de entrada, e nao pode sobrar em nada guardado
 SEGREDOS = ("SOBRENOMEFICTICIO", "PRONTUARIO-7788", "CLINICAFICTICIA", "DOUTORFICTICIO", "SERIEAPARELHO-55", "PRIVADOFICTICIO", "19310517")
+
+ASSINATURA = ("(0002,0012) ImplementationClassUID", "(0002,0013) ImplementationVersionName")
 
 
 def resumo(dados: bytes) -> str:
@@ -217,8 +220,30 @@ def anonimizar() -> dict:
         _sem_segredo(arquivo, nome)
         lido = pydicom.dcmread(io.BytesIO(arquivo))
         assert lido.PixelData == ds.PixelData, f"{nome}: a anonimizacao mudou os pixels"
-        saida[nome] = {"arquivo": resumo(arquivo), "cabecalho": _campos(lido.file_meta), "campos": _campos(lido)}
+        cabecalho = _campos(lido.file_meta)
+        # quem gravou o arquivo: muda com a versao do Orthanc, e nao diz nada da imagem nem da pessoa
+        print("gravado por", *(cabecalho.pop(c, "?") for c in ASSINATURA), file=sys.stderr)
+        # tudo o que vem depois do cabecalho do arquivo, byte a byte
+        inicio = 132 + 12 + lido.file_meta.FileMetaInformationGroupLength
+        saida[nome] = {"conteudo": resumo(arquivo[inicio:]), "cabecalho": cabecalho, "campos": _campos(lido)}
     return saida
+
+
+def reenviar(lote: str) -> dict:
+    """Mandar de novo o que ja chegou nao cria copia nem troca o arquivo guardado."""
+    from app.core.database import SessionLocal
+    from app.modules import images_router, orthanc_client
+    from app.modules.users import User
+    from scripts.semear_usuarios_teste import DOMINIO
+
+    antes = sorted(orthanc_client.listar_instancias())
+    with SessionLocal() as db:
+        curador = db.query(User).filter(User.email == f"curador@{DOMINIO}").one()
+        for ds in (_tomografia(lote)[0], _radiografia(lote), _radiografia(lote, comprimida=True)):
+            situacao = images_router.receber_dicom(db, curador, _arquivo(ds))["status"]
+            assert situacao == "ja_existia", situacao
+    assert sorted(orthanc_client.listar_instancias()) == antes
+    return {"repetidos": 3}
 
 
 def retrato() -> dict:
@@ -331,7 +356,7 @@ def main(argv: list[str]) -> int:
     from scripts.semear_homologacao import conferir_homologacao
 
     conferir_homologacao()
-    acoes = {"enviar": enviar, "anonimizar": anonimizar, "retrato": retrato, "banco": banco, "conferir": conferir}
+    acoes = {"enviar": enviar, "reenviar": reenviar, "anonimizar": anonimizar, "retrato": retrato, "banco": banco, "conferir": conferir}
     if argv[:1] == [] or argv[0] not in acoes:
         print(__doc__, file=sys.stderr)
         return 2
