@@ -388,18 +388,23 @@ export function inundar(tons: Uint8Array, { colunas: nx, linhas: ny, cortes: nz 
     naFila--
   }
 
-  /** a semente cercada de sementes nao da o lado dela a ninguem: nem entra na fila */
-  const cercada = (i: number, x: number, y: number, z: number, noMeio: boolean) => {
-    for (let v = 0; v < 26; v++) if ((noMeio || naCaixa(x, y, z, v)) && !sementes[i + salto[v]]) return false
-    return true
+  // a semente cercada de sementes nao da o lado dela a ninguem: nem entra na fila
+  let cercada = sementes.map((v) => (v ? 1 : 0))
+  for (const [passo, quantos] of [[1, nx], [nx, ny], [nx * ny, nz]]) {
+    const para = new Uint8Array(n)
+    for (let i = 0, lugar = 0; i < n; lugar = lugar === quantos - 1 ? 0 : lugar + 1) {
+      const [antes, depois] = [lugar > 0 ? passo : 0, lugar < quantos - 1 ? passo : 0]
+      for (const ate = i + passo; i < ate; i++) para[i] = cercada[i] & cercada[i - antes] & cercada[i + depois]
+    }
+    cercada = para
   }
   const aviso = Math.ceil(n / 20)
   let prontos = 0
-  for (let z = 0, i = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++, i++) {
+  for (let i = 0; i < n; i++) {
     if (!sementes[i]) continue
     total[i] = 0
     lado[i] = sementes[i]
-    if (cercada(i, x, y, z, x > 0 && x < nx - 1 && y > 0 && y < ny - 1 && z > 0 && z < nz - 1)) { pronto[i] = 1; prontos++ }
+    if (cercada[i]) { pronto[i] = 1; prontos++ }
     else por(i)
   }
   for (let agora = 0; naFila > 0; agora++) {

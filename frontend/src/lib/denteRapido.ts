@@ -436,34 +436,39 @@ const PERTO_DO_FIM = 0.14
 /** buraco de poucos cortes entre dois trechos estimados nao interrompe o trecho */
 const CORTES_DE_FOLGA = 2
 
-/** Marca em `visto` tudo o que se alcanca a partir de `inicio`, de face em face, sem sair de `serve`. */
-function alcancar(inicio: number[], serve: (i: number) => boolean, { colunas: nx, linhas: ny, cortes: nz }: Tamanho3d): Uint8Array {
-  const visto = new Uint8Array(nx * ny * nz)
-  const fila = inicio.filter(serve)
-  for (const i of fila) visto[i] = 1
-  const ir = (k: number) => { if (!visto[k] && serve(k)) { visto[k] = 1; fila.push(k) } }
-  for (let i = fila.pop(); i !== undefined; i = fila.pop()) {
+/** Marca tudo o que se alcanca a partir de `inicio`, de face em face, sem sair dos voxels de `m` com este valor. */
+function alcancar(inicio: number[], m: Uint8Array, valor: 0 | 1, { colunas: nx, linhas: ny }: Tamanho3d): Uint8Array {
+  const nxy = nx * ny
+  const visto = new Uint8Array(m.length)
+  const fila = new Int32Array(m.length)
+  let total = 0
+  const ir = (k: number) => { if (!visto[k] && m[k] === valor) { visto[k] = 1; fila[total++] = k } }
+  for (const i of inicio) ir(i)
+  while (total > 0) {
+    const i = fila[--total]
     const x = i % nx
     const y = Math.floor(i / nx) % ny
-    const z = Math.floor(i / (nx * ny))
     if (x > 0) ir(i - 1)
     if (x < nx - 1) ir(i + 1)
     if (y > 0) ir(i - nx)
     if (y < ny - 1) ir(i + nx)
-    if (z > 0) ir(i - nx * ny)
-    if (z < nz - 1) ir(i + nx * ny)
+    if (i >= nxy) ir(i - nxy)
+    if (i < m.length - nxy) ir(i + nxy)
   }
   return visto
 }
 
 /** So o pedaco ligado ao miolo, sem buraco dentro (a polpa entra): o modelo sai solido. */
 function solido(mascara: Uint8Array, miolo: number[], t: Tamanho3d): Uint8Array {
-  const dente = alcancar(miolo, (i) => mascara[i] === 1, t)
+  const dente = alcancar(miolo, mascara, 1, t)
   const naBeira: number[] = []
-  for (let z = 0, i = 0; z < t.cortes; z++) for (let y = 0; y < t.linhas; y++) for (let x = 0; x < t.colunas; x++, i++) {
-    if (x === 0 || y === 0 || z === 0 || x === t.colunas - 1 || y === t.linhas - 1 || z === t.cortes - 1) naBeira.push(i)
+  for (let z = 0, i = 0; z < t.cortes; z++) for (let y = 0; y < t.linhas; y++) {
+    // no meio da caixa, so as duas pontas de cada linha estao na beira
+    const passo = z === 0 || y === 0 || z === t.cortes - 1 || y === t.linhas - 1 ? 1 : Math.max(1, t.colunas - 1)
+    for (let x = 0; x < t.colunas; x += passo) naBeira.push(i + x)
+    i += t.colunas
   }
-  const fora = alcancar(naBeira, (i) => dente[i] === 0, t)
+  const fora = alcancar(naBeira, dente, 0, t)
   return fora.map((v) => 1 - v)
 }
 
@@ -582,16 +587,12 @@ function borrar(v: Float32Array, c: Tamanho3d, sigma: number): Float32Array {
     const para = new Float32Array(de.length)
     const linha = new Float64Array(total + 2 * alcance)
     for (let bloco = 0; bloco < de.length; bloco += passo * total) for (let comeco = bloco; comeco < bloco + passo; comeco++) {
-      // so de onde ha valor, mais o alcance: o resto da linha da zero
-      let primeiro = -1
-      let ultimo = -1
-      for (let k = 0, i = comeco; k < total; k++, i += passo) { linha[k + alcance] = de[i]; if (de[i] !== 0) { if (primeiro < 0) primeiro = k; ultimo = k } }
-      if (primeiro < 0) continue
+      let tem = false
+      for (let k = 0, i = comeco; k < total; k++, i += passo) { linha[k + alcance] = de[i]; if (de[i] !== 0) tem = true }
+      if (!tem) continue
       linha.fill(linha[alcance], 0, alcance)
       linha.fill(linha[alcance + total - 1], alcance + total)
-      const inicio = Math.max(0, primeiro - alcance)
-      const fim = Math.min(total - 1, ultimo + alcance) + alcance
-      for (let k = inicio + alcance, i = comeco + inicio * passo; k <= fim; k++, i += passo) {
+      for (let k = alcance, i = comeco; k < alcance + total; k++, i += passo) {
         let x = linha[k] * w[0]
         for (let q = 1; q <= alcance; q++) x += w[q] * (linha[k - q] + linha[k + q])
         para[i] = x

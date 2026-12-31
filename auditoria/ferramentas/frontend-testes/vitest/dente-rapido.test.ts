@@ -73,21 +73,20 @@ describe('dente rápido na boca sintética', () => {
 
   // Revisao do PR 762: medida no eixo do dente, a altura do ponto marcado cortava as outras
   // cuspides do molar inclinado, sem aviso (Dice de 0,92; no corte da ponta, 17% do dente)
-  it.each(['molarInferior', 'molarSuperior'] as const)('%s inclinado: a coroa sai inteira', (tipo) => {
-    for (const inclina of [[0.12, -0.15], [0.25, -0.2], [0.35, -0.3]] as [number, number][]) {
-      const b = boca(tipo, { inclina })
-      const porCorte = b.exame.colunas * b.exame.linhas
-      const [z0, z1] = pontas(b.certo, porCorte)
-      for (const mao of [...TREMORES, 104, 101]) {
-        const r = calcularDente(pedidoDe(b, b.marcar(mao, 1)))
-        expect(dice(b, r), `inclinado ${inclina}, mão ${mao}`).toBeGreaterThanOrEqual(0.965)
-        // o terceiro corte a partir da ponta da coroa
-        const k = tipo === 'molarSuperior' ? z0 + 2 : z1 - 2
-        const area = b.certo.subarray(k * porCorte, (k + 1) * porCorte).reduce((s, v) => s + v, 0)
-        const daCaixa = r.caixa.colunas * r.caixa.linhas
-        const feita = r.mascara.subarray((k - r.caixa.corte) * daCaixa, (k - r.caixa.corte + 1) * daCaixa).reduce((s, v) => s + v, 0)
-        expect(feita / area, `ponta da coroa, inclinado ${inclina}, mão ${mao}`).toBeGreaterThan(0.8)
-      }
+  // um teste por inclinacao: cada um com o seu prazo (RDX-309)
+  it.each((['molarInferior', 'molarSuperior'] as const).flatMap((tipo) => ([[0.12, -0.15], [0.25, -0.2], [0.35, -0.3]] as [number, number][]).map((inclina) => [tipo, inclina] as const)))('%s inclinado %s: a coroa sai inteira', (tipo, inclina) => {
+    const b = boca(tipo, { inclina })
+    const porCorte = b.exame.colunas * b.exame.linhas
+    const [z0, z1] = pontas(b.certo, porCorte)
+    for (const mao of [...TREMORES, 104, 101]) {
+      const r = calcularDente(pedidoDe(b, b.marcar(mao, 1)))
+      expect(dice(b, r), `inclinado ${inclina}, mão ${mao}`).toBeGreaterThanOrEqual(0.965)
+      // o terceiro corte a partir da ponta da coroa
+      const k = tipo === 'molarSuperior' ? z0 + 2 : z1 - 2
+      const area = b.certo.subarray(k * porCorte, (k + 1) * porCorte).reduce((s, v) => s + v, 0)
+      const daCaixa = r.caixa.colunas * r.caixa.linhas
+      const feita = r.mascara.subarray((k - r.caixa.corte) * daCaixa, (k - r.caixa.corte + 1) * daCaixa).reduce((s, v) => s + v, 0)
+      expect(feita / area, `ponta da coroa, inclinado ${inclina}, mão ${mao}`).toBeGreaterThan(0.8)
     }
   }, 120_000)
 
@@ -327,10 +326,10 @@ describe('dente rápido na boca sintética', () => {
     expect(pedacos(r.mascara, 1, r.caixa)).toBe(1)
   })
 
-  it('ponto "fora" longe do dente, além da caixa da conta: já está atendido', () => {
+  it.each([0, 30, 60])('ponto "fora" longe do dente, além da caixa da conta, na linha %s: já está atendido', (linha) => {
     const b = boca('incisivoSuperior', { erro: 0 })
     const semEle = calcularDente(pedidoDe(b))
-    for (let coluna = 0; coluna < 12; coluna++) for (const linha of [0, 30, 60]) {
+    for (let coluna = 0; coluna < 12; coluna++) {
       const pedido = pedidoDe(b, { ...b.marcas, extras: [{ coluna, linha, corte: b.marcas.mesial.corte, dentro: false }] })
       const r = calcularDente({ ...pedido, caixa: semEle.caixa, valores: pedidoDe(b).valores })
       expect(r.ignorados).toEqual([])
@@ -339,7 +338,7 @@ describe('dente rápido na boca sintética', () => {
   }, 60_000)
 
   // pior caso: o dente de cima encosta na coroa inteira, sem borda nenhuma entre os dois
-  it.each([['molarInferior', [0.12, -0.15], 0.036], ['molarInferior', [0.2, 0.2], 0.09], ['preMolarInferior', [0.12, -0.15], 0.015]] as const)('%s inclinado %s com o antagonista encostado: passa pouco da coroa', (tipo, inclina, limite) => {
+  it.each(([['molarInferior', [0.12, -0.15], 0.036], ['molarInferior', [0.2, 0.2], 0.09], ['preMolarInferior', [0.12, -0.15], 0.015]] as const).flatMap((caso) => [TREMORES.slice(0, 3), TREMORES.slice(3)].map((maos) => [...caso, maos] as const)))('%s inclinado %s com o antagonista encostado: passa pouco da coroa (até %s), mãos %s', (tipo, inclina, limite, maos) => {
     const b = boca(tipo, { inclina: [...inclina] })
     const n = b.exame.colunas * b.exame.linhas
     const topo = pontas(b.certo, n)[1]
@@ -347,7 +346,7 @@ describe('dente rápido na boca sintética', () => {
     b.valores.fill(2600, (topo - 2) * n)
     // a linha escudo nao ajuda: vai ate o fim do exame
     const tubo = { ...b.tubo, corte_final: b.exame.cortes - 1 }
-    for (const mao of TREMORES) {
+    for (const mao of maos) {
       const r = calcularDente(pedidoDe(b, b.marcar(mao, 1), tubo))
       const acima = r.mascara.subarray((topo + 1 - r.caixa.corte) * r.caixa.colunas * r.caixa.linhas).reduce((s, v) => s + v, 0)
       // passa mais desde a RDX-206 e a RDX-215: era 0,6%, com ate 70% da coroa faltando em outro caso
