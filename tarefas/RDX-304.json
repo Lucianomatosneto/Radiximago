@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "backlog",
   "depende_de": [],
   "criterios": [
     "Reproduzido em exame artificial, com teste que falha antes; Dice da coroa sem perda nos outros dentes"
@@ -27,6 +27,11 @@
       "quando": "2026-12-31T14:28:14+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Abrangida pela RDX-306 (PR 885). Encerrar quando ela for integrada e o dente 15 for conferido na tela."
+    },
+    {
+      "quando": "2026-12-31T17:07:08+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "backlog: Teste da v223 no exame real (31/12, 13h53): FALHOU, o PR 885 nao resolveu; a falta e quase igual a da v222. Nao e mais abrangida pela RDX-306. Fotos: a tinta para na passagem da dentina para o esmalte, e a faixa clara fica de fora: cortes 127 e 129 (mesiovestibular, fina), 132 (mesiovestibular, a maior, e distovestibular fina), 138 (distovestibular e entalhe na distal). No 132 e no 138 a falta fica nas faces voltadas para os dentes vizinhos."
     }
   ]
 }
