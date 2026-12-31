@@ -255,3 +255,16 @@ export function achadosDaApi(api: AchadoApi[] | undefined, legado: string[] | un
   if (lista.length) return lista
   return (legado ?? []).filter((t) => tiposValidos.has(t)).map((tipo) => ({ tipo, dentes: [], regiao: '', marcacoes: [] }))
 }
+
+/**
+ * a voz grava o termo e tambem o nome dele no texto livre: tirar um tira o outro (RDX-270).
+ * So sai o que a voz escreveria (juntarTexto, em vozCuradoria.ts): o nome igual, como um item. O resto fica como esta.
+ */
+export function tirarNomeDoTexto(texto: string, nome: string): string {
+  const igual = nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  // depois de um nome que ja acaba em pontuacao ("sp."), a voz nao poe ponto e virgula
+  const seguinte = /[.!?;,]$/.test(nome) ? ' ' : '; '
+  return texto.replace(new RegExp(`(^|[.!?;,] )${igual}(${seguinte}(?=\\S)|\\s*$)`), (_, antes: string, depois: string) =>
+    depois === seguinte ? antes : antes.replace(';', '').trimEnd(),
+  )
+}

@@ -569,6 +569,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   const [cinePlano, setCinePlano] = useState<Plano | null>(null)
   const [letras, setLetras] = useState<Partial<Record<Plano, ReturnType<typeof letrasDasBordas>>>>({})
   const [volume, setVolume] = useState<EstadoVolume | null>(null)
+  /** o corte do meio ja apareceu, enquanto o volume baixa (RDX-263) */
+  const [previaNaTela, setPreviaNaTela] = useState(false)
   // RDX-200: em serie gravada em coronal ou sagital, o quadro mostra outro plano do corpo
   const planoMostrado = (p: Plano): Plano => (p === 'tresD' ? p : volume?.mostra?.[p] ?? p)
   /** o inverso: o quadro que mostra aquele plano do corpo */
@@ -1668,6 +1670,13 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
             {!compacta && (rotuloVoltar ?? t('voltar'))}
           </button>
         )}
+        {/* RDX-234: sempre a esquerda. No canto direito fica o X que fecha o 3D, e o segundo clique saia da conta */}
+        {!embutida && (
+          <button type="button" onClick={() => void sair()} disabled={saindo} aria-label={t(saindo ? 'saindo' : 'sair')} title={t(saindo ? 'saindo' : 'sair')} className="flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white">
+            <LogOut aria-hidden="true" className="h-4 w-4" />
+            <span role="status" className={`whitespace-nowrap ${saindo ? '' : 'hidden 2xl:inline'}`}>{t(saindo ? 'saindo' : 'sair')}</span>
+          </button>
+        )}
         {navegacao && (
           <div role="group" aria-label={t('sequencia')} className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-black/20 px-0.5">
             <button type="button" onClick={navegacao.anterior} disabled={!navegacao.anterior} aria-label={t('imagemAnterior')} title={t('imagemAnterior')}
@@ -1763,15 +1772,6 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         <button type="button" onClick={() => setPainel((v) => !v)} aria-pressed={painel} aria-label={painel ? t('fecharPainel') : t('abrirPainel')} title={`${painel ? t('fecharPainel') : t('abrirPainel')} (P)`} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           {painel ? <PanelRightClose aria-hidden="true" className="h-4 w-4" /> : <PanelRightOpen aria-hidden="true" className="h-4 w-4" />}
         </button>
-        {!embutida && (
-          <>
-            {!compacta && <div className="h-6 w-px bg-white/10" />}
-            <button type="button" onClick={() => void sair()} disabled={saindo} aria-label={t(saindo ? 'saindo' : 'sair')} title={t(saindo ? 'saindo' : 'sair')} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white">
-              <LogOut aria-hidden="true" className="h-4 w-4" />
-              <span role="status" className={saindo ? '' : 'hidden xl:inline'}>{t(saindo ? 'saindo' : 'sair')}</span>
-            </button>
-          </>
-        )}
       </header>
       {novaTela && (
         <BarraDosModos modo={painel ? modoAtual : null} aoEscolher={escolherModo} medidas={medidas.length} layouts={botoesDeLayout} estreita={barraCurta} emDuasFileiras={painelEmbaixo}
@@ -1895,7 +1895,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                   quadro axial mostra o corte do meio como imagem 2D (previa, sem
                   ferramentas). Some sozinho quando o volume fica pronto. */}
               {p === 'axial' && area && volume && !volume.carregado && (
-                <div className="absolute inset-0 z-10"><PreviaCorte2d estudo={estudo} serie={serie} /></div>
+                <div className="absolute inset-0 z-10"><PreviaCorte2d estudo={estudo} serie={serie} aoMostrar={setPreviaNaTela} /></div>
               )}
               {/* barra de rolagem dos CORTES (14/12/2026): arraste para passar os
                   cortes, alem da roda do mouse e das setas. So nos quadros 2D com
@@ -2040,7 +2040,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
               {/* 05/12/2026 (item 4): o 3D so e montado quando o volume termina de chegar */}
               {p === 'tresD' && volume && !volume.carregado && (
                 <p role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-xs text-slate-400 [text-shadow:none]">
-                  {t('tresDAguarda', { pct: volume.progresso })}
+                  {t(previaNaTela ? 'tresDAguarda' : 'carregandoVolume', { pct: volume.progresso })}
                 </p>
               )}
               {/* RDX-111: menos detalhe nunca fica escondido, e a pessoa pode pedir a qualidade total */}

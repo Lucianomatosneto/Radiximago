@@ -197,11 +197,12 @@ export async function recuperarApagada(curationId: number, lote: string, pessoal
 
 // ------------------------------------------------------------------ a LINHA ESCUDO (RDX-157)
 /** O limite de uma estrutura: nenhuma ferramenta pinta fora dele. Vale nas duas areas. */
-export interface Escudo extends Tubo { nome: string; ligada: boolean; atualizado_em: string | null }
+/** `dente`: o numero, guardado para quando a estrutura ainda nao tem tinta (RDX-232) */
+export interface Escudo extends Tubo { nome: string; dente?: number | null; ligada: boolean; atualizado_em: string | null }
 const qualEscudo = (nome: string, pessoal: boolean) => new URLSearchParams({ nome, pessoal: String(pessoal) })
 export const listarEscudos = async (curationId: number, pessoal: boolean) =>
   (await pedirDaEstrutura<{ itens: Escudo[] }>(false, `${curationId}/escudos?pessoal=${pessoal}`, 'GET', 'Não foi possível carregar a linha escudo.')).itens
-export const gravarEscudo = (curationId: number, dados: Pick<Escudo, 'nome'> & Partial<Pick<Escudo, 'pontos' | 'sagital' | 'coronal' | 'corte_inicial' | 'corte_final' | 'ligada'>> & { pessoal: boolean }) =>
+export const gravarEscudo = (curationId: number, dados: Pick<Escudo, 'nome'> & Partial<Pick<Escudo, 'pontos' | 'sagital' | 'coronal' | 'corte_inicial' | 'corte_final' | 'ligada' | 'dente'>> & { pessoal: boolean }) =>
   pedirDaEstrutura<Escudo>(false, `${curationId}/escudo`, 'PUT', 'Não foi possível salvar a linha escudo.', dados)
 export const apagarEscudo = (curationId: number, nome: string, pessoal: boolean) =>
   pedirDaEstrutura<{ nome: string }>(false, `${curationId}/escudo?${qualEscudo(nome, pessoal)}`, 'DELETE', 'Não foi possível apagar a linha escudo.')

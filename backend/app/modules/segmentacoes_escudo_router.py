@@ -15,7 +15,7 @@ from typing import Annotated
 
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -39,7 +39,7 @@ from app.modules.segmentacoes_escudo import (
     meios,
     pontos_fora,
 )
-from app.modules.segmentacoes_router import Nome, _exigir_pintor, _ficha, _grade_da_tomografia, _linhas_pintura, _pode_ver
+from app.modules.segmentacoes_router import Nome, _exigir_pintor, _ficha, _grade_da_tomografia, _linhas_pintura, _pode_ver, _validar_dente
 from app.modules.segmentacoes_versoes import guardar_versao
 from app.modules.users import User
 
@@ -72,6 +72,12 @@ class LinhaEscudo(PedidoDaEstrutura):
     corte_inicial: Corte | None = None
     corte_final: Corte | None = None  # nulo = ate o ultimo corte do exame
     ligada: bool | None = None
+    dente: int | None = None  # RDX-232; nao veio = fica como esta
+
+    @field_validator("dente")
+    @classmethod
+    def _dente(cls, v):
+        return _validar_dente(v)
 
     @model_validator(mode="after")
     def _conferir(self):
@@ -102,7 +108,7 @@ def _achar(db: Session, area: Area, nome: str) -> EscudoDaEstrutura:
 
 def _saida(e: EscudoDaEstrutura) -> dict:
     return {
-        "nome": e.nome, "pontos": e.pontos, "sagital": e.sagital, "coronal": e.coronal, "corte_inicial": e.corte_inicial, "corte_final": e.corte_final, "ligada": e.ligada,
+        "nome": e.nome, "dente": e.dente, "pontos": e.pontos, "sagital": e.sagital, "coronal": e.coronal, "corte_inicial": e.corte_inicial, "corte_final": e.corte_final, "ligada": e.ligada,
         "cortes": e.cortes, "linhas": e.linhas, "colunas": e.colunas,
         "atualizado_em": e.atualizado_em.isoformat() if e.atualizado_em else None,
     }
@@ -144,6 +150,8 @@ def gravar(curation_id: int, pedido: LinhaEscudo, usuario: User = Depends(obter_
         e.corte_inicial = pedido.corte_inicial
     if "corte_final" in pedido.model_fields_set:
         e.corte_final = grade.cortes - 1 if pedido.corte_final is None else pedido.corte_final
+    if pedido.dente is not None:
+        e.dente = pedido.dente
     if pedido.ligada is not None:
         e.ligada = pedido.ligada
     if max(e.corte_inicial, e.corte_final) >= grade.cortes:

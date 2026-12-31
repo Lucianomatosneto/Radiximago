@@ -320,3 +320,23 @@ def test_administrador_edita_ficha_reservada_sem_tirar_do_dono(client, db, criar
     assert r.status_code == 200, r.text
     db.expire_all()
     assert db.query(Curation).filter(Curation.id == cid).first().curador_id == dono.id
+
+
+def test_campo_esvaziado_e_apagado_e_campo_ausente_nao_muda(client, db, criar_usuario, criar_referencia):
+    """RDX-269: null enviado esvazia idade, sexo, qualidade e denticao; antes, o valor errado do ditado ficava."""
+    token = obter_token(client, criar_usuario(perfil=UserRole.curador).email)
+    curation_id = _abrir(client, token, criar_referencia().id)
+    campos = ("idade_min", "idade_max", "genero", "qualidade_tecnica", "denticao")
+
+    def gravar(corpo):
+        resposta = client.patch(f"/curation/{curation_id}", headers=cabecalho_auth(token), json=corpo)
+        assert resposta.status_code == 200, resposta.text
+        db.expire_all()
+        ficha = db.get(Curation, curation_id)
+        return [getattr(ficha, c) for c in campos]
+
+    cheios = [35, 35, "feminino", "boa", "permanente"]
+    assert gravar(dict(zip(campos, cheios))) == cheios
+    assert gravar({"descricao_didatica": "Outro campo."}) == cheios
+    assert gravar({"idade_min": None, "genero": None}) == [None, 35, None, "boa", "permanente"]
+    assert gravar(dict.fromkeys(campos)) == [None] * 5

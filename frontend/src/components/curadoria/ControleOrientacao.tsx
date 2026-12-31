@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { janelaPorCima } from '../../lib/digitando'
 import { arcadaDosDentes, chaveSugestao, type Giro } from '../../lib/orientacao'
 
 /**
@@ -25,6 +26,13 @@ import { arcadaDosDentes, chaveSugestao, type Giro } from '../../lib/orientacao'
  * por mensagem, ver ohif/app-config.template.js). Ignorada enquanto se
  * digita num campo. Um selo "R" na pilula lembra o atalho.
  */
+export interface AcoesDoGiro {
+  /** ha giro mostrado na tela e ainda nao gravado no arquivo */
+  pendente: () => boolean
+  /** grava ja, sem esperar a pausa entre cliques; false = o servidor nao gravou */
+  gravar: () => Promise<boolean>
+}
+
 export default function ControleOrientacao({
   orthancReferenceId,
   dentes,
@@ -33,6 +41,8 @@ export default function ControleOrientacao({
   onGirarNaTela,
   onGirou,
   iframeOhifRef,
+  naFila = (tarefa) => tarefa(),
+  acoesRef,
 }: {
   orthancReferenceId: number
   dentes: number[]
@@ -43,6 +53,10 @@ export default function ControleOrientacao({
   onGirarNaTela: (graus: Giro) => boolean
   /** giro gravado no arquivo (mostradoNaTela: o OHIF ja mostra girado) */
   onGirou: (graus: Giro, mostradoNaTela: boolean) => void
+  /** espera a vez das gravacoes da ficha, para as marcacoes nao chegarem na posicao antiga depois do giro (RDX-269) */
+  naFila?: (tarefa: () => Promise<boolean>) => Promise<boolean>
+  /** para a tela gravar o giro antes de trocar de imagem: sair em menos de 0,6 s o perdia sem aviso (RDX-272) */
+  acoesRef?: React.RefObject<AcoesDoGiro | null>
   /** o OHIF da Curadoria: so aceita o aviso de tecla R vindo DELE */
   iframeOhifRef?: React.RefObject<HTMLIFrameElement | null>
 }) {
@@ -70,9 +84,17 @@ export default function ControleOrientacao({
   const pendente = useRef(0)
   const naTela = useRef(true)
   const relogio = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const gravando = useRef(false)
+  const emCurso = useRef<Promise<boolean> | null>(null)
+  const temPendente = () => pendente.current !== 0 || emCurso.current !== null
+  const gravarRef = useRef(gravar)
+  gravarRef.current = gravar
+  useEffect(() => {
+    if (acoesRef) acoesRef.current = { pendente: temPendente, gravar: () => gravarRef.current() }
+  })
+  // o controle saiu da tela (marcacao aberta, outra pagina do Radix) com o giro por gravar: grava assim mesmo
   useEffect(() => () => {
-    if (relogio.current) clearTimeout(relogio.current)
+    if (temPendente()) void gravarRef.current().then((ok) => { if (!ok) window.alert(t('erro')) })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // tecla R (aqui ou dentro do OHIF): sempre chama o girar mais recente
@@ -81,6 +103,7 @@ export default function ControleOrientacao({
     function aoTeclar(ev: KeyboardEvent) {
       if ((ev.key !== 'r' && ev.key !== 'R') || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return
       const alvo = ev.target as HTMLElement | null
+      if (janelaPorCima(null, true)) return // com uma pergunta aberta, a tecla nao e desta imagem
       if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return
       ev.preventDefault()
       girarRef.current(ev.shiftKey ? 270 : 90)
@@ -94,7 +117,7 @@ export default function ControleOrientacao({
       try { origemEsperada = new URL(quadro.src).origin } catch { return }
       if (ev.origin !== origemEsperada) return
       const dados = ev.data as { tipo?: unknown; sentido?: unknown } | null
-      if (dados && dados.tipo === 'radix-tecla-girar') girarRef.current(dados.sentido === 'anti' ? 270 : 90)
+      if (dados && dados.tipo === 'radix-tecla-girar' && !janelaPorCima(null, true)) girarRef.current(dados.sentido === 'anti' ? 270 : 90)
     }
     window.addEventListener('keydown', aoTeclar)
     window.addEventListener('message', aoReceber)
@@ -116,17 +139,36 @@ export default function ControleOrientacao({
     relogio.current = setTimeout(gravar, mostrou ? 600 : 0)
   }
 
-  async function gravar() {
-    if (gravando.current) return // termina a atual e depois grava o resto
-    const graus = pendente.current as Giro | 0
-    const mostrou = naTela.current
-    pendente.current = 0
-    naTela.current = true
-    if (!graus) {
+  // uma gravacao de cada vez: os cliques dados durante uma delas saem em seguida, no mesmo pedido
+  function gravar(): Promise<boolean> {
+    if (relogio.current) clearTimeout(relogio.current)
+    if (emCurso.current) return emCurso.current
+    if (!pendente.current) {
+      naTela.current = true
       setGirando(false)
-      return
+      return Promise.resolve(true)
     }
-    gravando.current = true
+    const tudo = async () => {
+      let gravou = true
+      try {
+        while (pendente.current) {
+          const graus = pendente.current as Giro
+          const mostrou = naTela.current
+          pendente.current = 0
+          naTela.current = true
+          if (!(await naFila(() => enviar(graus, mostrou)))) gravou = false
+        }
+      } finally {
+        emCurso.current = null
+        setGirando(false)
+      }
+      return gravou
+    }
+    emCurso.current = tudo()
+    return emCurso.current
+  }
+
+  async function enviar(graus: Giro, mostrou: boolean): Promise<boolean> {
     let ok = false
     try {
       const resposta = await fetch(
@@ -134,6 +176,8 @@ export default function ControleOrientacao({
         {
           method: 'POST',
           credentials: 'include',
+          keepalive: true, // a pessoa pode estar saindo da pagina
+          signal: AbortSignal.timeout?.(30_000), // sem resposta, nao segura as gravacoes da ficha
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ graus }),
         }
@@ -151,8 +195,6 @@ export default function ControleOrientacao({
       }
     } catch {
       setErro(t('erro'))
-    } finally {
-      gravando.current = false
     }
     if (ok) {
       setSalvo(true)
@@ -163,8 +205,7 @@ export default function ControleOrientacao({
       if (mostrou) onGirarNaTela(volta)
       setGiro((g) => (g + volta) % 360)
     }
-    if (pendente.current) void gravar()
-    else setGirando(false)
+    return ok
   }
 
   girarRef.current = girar

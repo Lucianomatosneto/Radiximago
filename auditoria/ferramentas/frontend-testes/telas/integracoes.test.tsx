@@ -118,6 +118,15 @@ describe('tudo no ar', () => {
 })
 
 describe('com problemas', () => {
+  it.each([[undefined, true], [0, true], [5, false]])('ensaio de restauracao com %s tabelas sem comparar (RDX-258)', async (sem_comparar, comparou) => {
+    const armazenamento = { ...INTEGRACOES.armazenamento, ensaio_restauracao: { aprovado: true, arquivo: 'a.dump', data: '2026-12-28T03:00:00Z', dias_desde: 2, sem_comparar } }
+    servicos.integracoes = { ...INTEGRACOES, armazenamento }
+    await abrir()
+    await waitFor(() => expect(cartao('Armazenamento').textContent).toContain('Restauração testada em'))
+    const texto = cartao('Armazenamento').textContent!
+    expect([texto.includes('os dados voltaram'), texto.includes('não foi possível comparar os dados')]).toEqual([comparou, !comparou])
+  })
+
   it('banco fora, Orthanc com erro: Docker "Offline"; DICOMWeb segue o Orthanc', async () => {
     await abrir({ 'GET /health/database': { status: 503 }, 'GET /health/orthanc': { corpo: { status: 'erro', orthanc: 'sem resposta' } } })
     await waitFor(() => expect(situacao('PostgreSQL')).toBe('Offline'))

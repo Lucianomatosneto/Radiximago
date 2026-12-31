@@ -26,7 +26,7 @@ import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/P
 import { contar, contornoDosPontos, growCut, preencherPoligono, type SementeGrowCut } from '../../../../frontend/src/lib/pinturaAlgoritmos'
 import { avisarLoteGravado, conferirExameDeNovo, esquecerPendentesDaMemoria, segurarSaida } from '../../../../frontend/src/lib/pinturaPendente'
 import { useSementes3d } from '../../../../frontend/src/components/estacao/useSementes3d'
-import { useComumDaPintura } from '../../../../frontend/src/lib/pinturaNoQuadro'
+import { type DenteRapido, useComumDaPintura } from '../../../../frontend/src/lib/pinturaNoQuadro'
 import type { Caixa3d, Pedido3d } from '../../../../frontend/src/lib/sementes3d'
 import type { Cena, Encaixe, Plano2d } from '../../../../frontend/src/lib/estacao/cena'
 import { useState } from 'react'
@@ -1421,7 +1421,7 @@ describe('nos quadros da Estação', () => {
     }),
   } as unknown as Cena
 
-  function DoisQuadros({ encaixe = ESPELHADA, pincel = true, reslice = false, volume = false, mostra }: { encaixe?: Encaixe | null; pincel?: boolean; reslice?: boolean; volume?: boolean; mostra?: Record<Plano2d, Plano2d> }) {
+  function DoisQuadros({ encaixe = ESPELHADA, pincel = true, reslice = false, volume = false, mostra, dente, trocando }: { dente?: DenteRapido; trocando?: boolean; encaixe?: Encaixe | null; pincel?: boolean; reslice?: boolean; volume?: boolean; mostra?: Record<Plano2d, Plano2d> }) {
     const comum = useComumDaPintura()
     const sementes3d = useSementes3d({ cena: () => cenaFalsa, curationId: 1, comum })
     const [painel, setPainel] = useState<HTMLElement | null>(null)
@@ -1436,7 +1436,7 @@ describe('nos quadros da Estação', () => {
         {(['axial', 'sagital'] as const).map((plano) => (
           <PintorSegmentacao key={`${plano}:${corte}`} mostrarReslice={reslice} pessoal curationId={1} dentesFicha={[]} urlImagem={`http://api.teste/reconstrucao/55/plano.png?plano=${plano}&indice=${corte}`} corteTc={{ plano, corte }}
             medindo={!pincel} aoEscolherFerramenta={pegarPincel}
-            quadro={{ encaixe, painel: noComando === plano ? painel : null, comum, sementes3d: volume ? sementes3d : undefined, mostra, temTeclado: () => true, ocupado, mover, zoom }} />
+            quadro={{ encaixe, painel: noComando === plano ? painel : null, comum, sementes3d: volume ? sementes3d : undefined, dente, trocando, mostra, temTeclado: () => true, ocupado, mover, zoom }} />
         ))}
       </>
     )
@@ -2089,6 +2089,15 @@ describe('nos quadros da Estação', () => {
     cleanup()
     await montarQuadros([], {}, { pincel: false })
     expect((camadaDo('axial').parentElement as HTMLElement).className).toContain('pointer-events-none')
+  })
+
+  it.each([[true, 'trocandoCorte'], [false, 'quadroInclinado']])('RDX-233: Dente rápido, clique sem imagem no quadro (trocando de corte: %s): avisa o motivo "%s", e não marca', async (trocando, motivo) => {
+    const dente = { pressionar: vi.fn(), recusar: vi.fn(), arrastar: vi.fn(), soltar: vi.fn(), voltar: () => false, camada: () => null, gravando: false, controles: null, resultado: null, janela: null, recusa: null }
+    await montarQuadros([], {}, { encaixe: null, trocando, dente })
+    fireEvent.keyDown(document.body, { key: 'n' })
+    tracar('axial', [[50, 20]])
+    expect(dente.recusar.mock.calls).toEqual([['axial', motivo]])
+    expect(dente.pressionar).not.toHaveBeenCalled()
   })
 
   /** a resposta da criacao so chega quando `soltar` for chamada */
@@ -3004,6 +3013,8 @@ describe('nos quadros da Estação', () => {
     const apagadas = [{ lote: 'abc', nome: 'Raiz', cor: '#56b4e9', cortes: 3, apagada_em: '2026-12-25T12:00:00Z', guardada_ate: '2027-01-24T12:00:00Z' }]
     await montarQuadros(DO_EXAME, { 'GET /segmentacoes-pessoais/ficha/1/apagadas': { corpo: { itens: apagadas } }, 'POST /segmentacoes-pessoais/ficha/1/apagadas/abc/recuperar': { status: 504, corpo: {} } })
     fireEvent.click(screen.getByRole('button', { name: /^Estruturas apagadas/ }))
+    // RDX-235: com ate 200 na lista, a hora separa as de mesmo nome
+    expect((await screen.findByText(/apagada em/)).textContent).toMatch(/^· 3 cortes, apagada em 25\/12\/(20)?26, \d{2}:00, e guardada até 24\/01\/(20)?27$/)
     fireEvent.click(await screen.findByRole('button', { name: 'Recuperar Raiz: 3 cortes' }))
     await waitFor(() => expect(screen.getByTestId('painel').getAttribute('data-recuperada')).toBe('raiz'))
   })
@@ -3462,6 +3473,15 @@ describe('nos quadros da Estação', () => {
         await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
         expect((doMetodo(s, 'PUT')[0].corpo as Linha).pontos[0]).toEqual([0.1, 0.2])
         expect(ocupado.current).toBe(false)
+      })
+
+      it.each([[24, 100, 8], [20, 100, 6], [24, -6, 6]])('RDX-241: limite com %i pontos de largura, e a imagem a %i da borda do quadro: %i quadradinhos, e nenhum cobre outro', async (pontos, borda, quantos) => {
+        const x = pontos / 0.4 // a linha ocupa 0,4 da largura da imagem
+        await abrir([linha({ pontos: QUADRADO })], [], {}, { encaixe: { origem: [borda, 20], x: [x, 0], y: [0, 160] } })
+        const todas = () => Array.from(camadaDo('axial').parentElement!.querySelectorAll<HTMLElement>('[data-alca-do-escudo]'))
+        await waitFor(() => expect(todas()).toHaveLength(quantos))
+        const caixas = todas().map((a) => [parseFloat(a.style.left), parseFloat(a.style.top)])
+        for (const [i, [ax, ay]] of caixas.entries()) for (const [bx, by] of caixas.slice(i + 1)) expect(Math.abs(ax - bx) >= 24 || Math.abs(ay - by) >= 24).toBe(true)
       })
 
       it('Esc desiste só do ajuste: os pontos já marcados na ferramenta Pontos ficam', async () => {
@@ -3965,6 +3985,32 @@ describe('nos quadros da Estação', () => {
       await act(async () => { await new Promise((ok) => setTimeout(ok, 100)) })
       expect(document.querySelector('[data-linha-escudo="axial"] polygon')).toBeTruthy()
       expect(doMetodo(s, 'POST')).toHaveLength(0)
+    })
+    // RDX-232, teste do Luciano na v215: depois do F5, "O Dente rapido precisa do numero do dente"
+    it('RDX-232: estrutura de nome livre, só com linha: depois de recarregar, o número do dente vem da linha', async () => {
+      const { s } = await montarQuadros([], comLinhas([linha({ nome: 'Teste molar', dente: 46 })]))
+      fireEvent.click(await screen.findByRole('button', { name: 'Pintar Teste molar' }))
+      tracar('axial', [[25, 15], [30, 15]])
+      await waitFor(() => expect(doMetodo(s, 'POST')).toHaveLength(1))
+      expect(doMetodo(s, 'POST')[0].corpo).toMatchObject({ nome: 'Teste molar', dente: 46 })
+    })
+    it.each(['', '21'])('RDX-297: "Criar" com o nome de uma que só tem linha usa o número da linha, com "%s" no seletor', async (seletor) => {
+      const { s } = await montarQuadros([], comLinhas([linha({ nome: 'Teste molar', dente: 46 })]))
+      await screen.findByRole('button', { name: 'Pintar Teste molar' })
+      fireEvent.change(screen.getByRole('combobox', { name: 'Dente (FDI)' }), { target: { value: seletor } })
+      fireEvent.change(screen.getByRole('textbox', { name: 'Nome (opcional)' }), { target: { value: 'teste molar' } })
+      fireEvent.click(screen.getByRole('button', { name: /^\+ Criar/ }))
+      tracar('axial', [[25, 15], [30, 15]])
+      await waitFor(() => expect(doMetodo(s, 'POST')).toHaveLength(1))
+      expect(doMetodo(s, 'POST')[0].corpo).toMatchObject({ dente: 46 })
+    })
+    it('RDX-232: a linha desenhada leva o número do dente da estrutura escolhida', async () => {
+      const { s } = await montarQuadros([], comLinhas([linha({ nome: 'Teste molar', dente: 46 })]))
+      fireEvent.click(await screen.findByRole('button', { name: 'Pintar Teste molar' }))
+      clicarEm('Desenhar ou refazer uma linha')
+      tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
+      await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
+      expect(doMetodo(s, 'PUT')[0].corpo).toMatchObject({ nome: 'Teste molar', dente: 46 })
     })
     // RDX-217, teste do Luciano na v214: criada noutra aba so com a linha, ela nao estava em "Estruturas desta tomografia"
     it('RDX-217: estrutura só com linha está na lista, mesmo sem nenhuma escolhida, e "Pintar" a escolhe com o dente do nome', async () => {

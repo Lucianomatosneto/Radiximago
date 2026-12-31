@@ -17,7 +17,7 @@ const FICHA = {
   achados_detalhe: null, alteracoes_observadas: [], qualidade_tecnica: null, descricao_didatica: null, observacoes_internas: null,
   anonimizacao_validada: false, texto_na_imagem: 'sem_texto', giro_graus: 90,
 }
-async function abrirCuradoria(page: Page, tema: 'light' | 'dark', status = 'em_analise') {
+async function abrirCuradoria(page: Page, tema: 'light' | 'dark', status = 'em_analise', comFicha = true) {
   await page.emulateMedia({ colorScheme: tema, reducedMotion: 'reduce' })
   await page.addInitScript(() => localStorage.setItem('radix-guia-laudo-visto', '1'))
   await page.route('**/auth/me', (r) => responder(r, { id: 7, nome: 'Curador Teste', email: 'curador@exemplo.test', perfil: 'curador', foto_perfil_url: null }))
@@ -27,7 +27,7 @@ async function abrirCuradoria(page: Page, tema: 'light' | 'dark', status = 'em_a
   await page.route('**/macros', (r) => responder(r, { macros: [] }))
   await page.route('**/voz/**', (r) => responder(r, { frases: [], disponivel: true, termos: [] }))
   await page.route('**/curation/301', (r) => responder(r, { curation_id: 501 }))
-  await page.route('**/curation/501', (r) => responder(r, { ...FICHA, status }))
+  if (comFicha) await page.route('**/curation/501', (r) => responder(r, { ...FICHA, status }))
   await page.route('**/curation/*/viewer-url', (r) => responder(r, { abrivel: true, viewer_url: 'http://127.0.0.1:3790/viewer?StudyInstanceUIDs=1.1' }))
   await page.goto('/curadoria')
   await expect(page.getByRole('group', { name: 'Girar a imagem' })).toBeVisible({ timeout: 60_000 })
@@ -136,6 +136,143 @@ for (const tema of ['light', 'dark'] as const) {
     expect(await ilegiveis(page, '[data-ensaio]')).toEqual([])
   })
 }
+
+// RDX-279, teste da v220: o primeiro clique num item apagado so o acendia; agora ja vale, com o item crescendo
+test('ficha: um clique só escolhe a opção de um item apagado, e o campo clicado em Achados fica pronto para escrever', async ({ page }) => {
+  await page.route('**/curation/501', (r) => responder(r, { ...FICHA,
+    marcacoes: [{ id: 'm1', tipo: 'retangulo', x: 0.3, y: 0.3, largura: 0.2, altura: 0.2 }], achados: [{ tipo: 'lesao_periapical', dentes: [], regiao: '', marcacoes: ['m1'] }] }))
+  await abrirCuradoria(page, 'dark', 'em_analise', false)
+  const item = (nome: string) => page.locator(`[data-etapa="${nome}"]`).first()
+  const tipo = item('tipo').getByRole('button', { name: 'Interproximal' })
+  await expect(item('tipo')).not.toHaveAttribute('aria-current', 'step')
+  await tipo.click()
+  await expect(tipo).toHaveClass(/bg-brand /)
+  await expect(item('tipo')).toHaveAttribute('aria-current', 'step')
+  const feminino = item('genero').getByRole('button', { name: 'Feminino' })
+  await feminino.dblclick()
+  await expect(feminino).toHaveClass(/bg-brand /)
+  const campo = item('achados').locator('input:not([type=checkbox]):visible, select:visible').last()
+  await campo.click()
+  await expect(item('achados')).toHaveAttribute('aria-current', 'step')
+  await expect(campo).toBeFocused()
+  await foto(page, 'rdx-279-um-clique')
+})
+
+// RDX-282: na oclusal, panoramica e tomografia a ficha vira cartoes, e Salvar e Aprovar ficam no ultimo
+for (const width of [1278, 1024]) {
+  test(`cartões, ${width} de largura: um clique leva a Salvar e Aprovar, e tudo cabe no cartão`, async ({ page }) => {
+    await page.route('**/curation/501', (r) => responder(r, { ...FICHA, tipo_radiografia: 'oclusal', salvo_em: '2026-12-01T10:00:00Z' }))
+    await abrirCuradoria(page, 'light', 'em_analise', false)
+    await page.setViewportSize({ width, height: 808 })
+    expect(await ilegiveis(page, '[data-teste="identificacao"]')).toEqual([])
+    const ir = page.getByRole('button', { name: 'Ir para Salvar e concluir' })
+    await ir.evaluate((e) => e.parentElement!.setAttribute('data-ensaio', ''))
+    expect(await ilegiveis(page, '[data-ensaio]')).toEqual([])
+    await ir.click()
+    const cartao = page.locator('[data-cartao="aprovar"]')
+    for (const nome of ['Salvar', /Aprovar/, 'Desistir do rascunho']) await expect(cartao.getByRole('button', { name: nome })).toBeVisible()
+    await foto(page, `rdx-282-cartoes-${width}`)
+    const fora = await cartao.evaluate((el) => {
+      const c = el.getBoundingClientRect()
+      return [...el.querySelectorAll('button, span')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > c.right + 0.5 || r.bottom > c.bottom + 0.5 }).map((e) => e.textContent)
+    })
+    expect(fora).toEqual([])
+  })
+}
+
+// RDX-285: no celular, a imagem ficava com 100 px de largura ao lado da ficha, e Aprovar saia da tela
+for (const [width, height] of [[390, 844], [360, 740]]) {
+  test(`periapical em ${width} x ${height}: a imagem em cima, a ficha embaixo, e os botões inteiros`, async ({ page }) => {
+    await page.route('**/curation/501', (r) => responder(r, { ...FICHA, salvo_em: '2026-12-01T10:00:00Z' }))
+    await abrirCuradoria(page, 'light', 'em_analise', false)
+    await page.setViewportSize({ width, height })
+    const quadro = (await page.locator('iframe').first().boundingBox())!
+    expect(quadro.width).toBeGreaterThan(width * 0.6)
+    expect(quadro.height).toBeGreaterThan(200)
+    await foto(page, `rdx-285-curadoria-${width}`)
+    // a ficha tem espaco: sobra mais de um terco da tela para os campos, acima dos botoes
+    const campos = page.locator('[data-etapa="anonimizacao"]').locator('xpath=ancestor::div[contains(@class,"overflow-y-auto")][1]')
+    expect((await campos.boundingBox())!.height).toBeGreaterThan(height * 0.35)
+    const dente = page.locator('[data-etapa="dentes"]').getByRole('button', { name: '36', exact: true })
+    await dente.click()
+    await expect(dente).toBeInViewport({ ratio: 1 })
+    expect(await page.locator('[data-etapa="qualidade"] button').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), 'texto maior que o botão').toEqual([])
+    // os numeros dos dentes nao ficam uns sobre os outros
+    const caixas = await page.locator('[data-etapa="dentes"]').getByRole('button', { name: /^[1-4][1-8]$/ }).evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: Math.round(r.y), fim: r.right } }).sort((a, b) => a.y - b.y || a.x - b.x))
+    expect(caixas.filter((c, i) => i > 0 && caixas[i - 1].y === c.y && caixas[i - 1].fim > c.x + 1)).toEqual([])
+    const acoes = page.locator('[data-etapa="aprovar"]')
+    for (const nome of ['Salvar', /^✓ Aprovar/, 'Solicitar segunda opinião', 'Desistir do rascunho']) {
+      const botao = acoes.getByRole('button', { name: nome })
+      await botao.scrollIntoViewIfNeeded()
+      await expect(botao).toBeInViewport({ ratio: 0.95 })
+      await botao.click({ trial: true })
+    }
+    await foto(page, `rdx-285-curadoria-fim-${width}`)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  })
+}
+
+test('no celular, a imagem seguinte e a marcação aparecem no alto, e não fora da tela (RDX-285)', async ({ page }) => {
+  await page.route('**/curation/501', (r) => responder(r, { ...FICHA, anonimizacao_validada: true, salvo_em: '2026-12-01T10:00:00Z' }))
+  await page.route('**/curation/302', (r) => responder(r, { curation_id: 502 }))
+  await page.route('**/curation/502', (r) => responder(r, { ...FICHA, id: 502, descricao_didatica: 'A segunda.' }))
+  await page.route('**/curation/501/approve', (r) => responder(r, {}))
+  await abrirCuradoria(page, 'light', 'em_analise', false)
+  await page.setViewportSize({ width: 390, height: 844 })
+  const aVista = async () => { const c = (await page.locator('[data-layout]').boundingBox())!; return c.y >= 0 && c.y < 400 }
+  const descer = async () => { await page.locator('[data-teste="acao-aprovar"]').scrollIntoViewIfNeeded(); await page.locator('main').evaluate((e) => { e.scrollTop = e.scrollHeight }); await expect.poll(aVista).toBe(false) }
+  await descer()
+  await page.getByRole('button', { name: /Abrir marcação/ }).first().click()
+  await expect.poll(aVista).toBe(true)
+  await descer()
+  await page.locator('[data-teste="acao-aprovar"]').click()
+  await page.getByRole('button', { name: /Aprovar mesmo assim/ }).click()
+  await expect(page.getByText('Ficha nº 502 · imagem nº 302')).toBeVisible()
+  await expect.poll(aVista).toBe(true)
+  await foto(page, 'rdx-285-seguinte')
+})
+
+// RDX-286: a ajuda da voz, o aviso do audio e o Tab no celular
+for (const [width, height, tema] of [[1400, 900, 'light'], [1400, 900, 'dark'], [390, 844, 'light'], [320, 568, 'light']] as const) {
+  test(`"Como falar" em ${width} x ${height}, tema ${tema}: a ajuda e o aviso do áudio cabem na tela e se leem`, async ({ page }) => {
+    await abrirCuradoria(page, tema)
+    await page.setViewportSize({ width, height })
+    await page.getByRole('region', { name: 'Curadoria por voz' }).getByRole('button', { name: 'Como falar', exact: true }).click()
+    const aviso = page.getByText(/O áudio é transcrito no próprio Rádix Imago e não é guardado/)
+    await expect(aviso).toBeInViewport({ ratio: 1 })
+    const caixa = aviso.locator('xpath=ancestor::div[starts-with(@id,"ajuda-voz")]')
+    const c = (await caixa.boundingBox())!
+    expect([c.x >= 0, c.x + c.width <= width, c.y + c.height <= height], JSON.stringify(c)).toEqual([true, true, true])
+    expect(await caixa.evaluate((e) => e.scrollWidth - e.clientWidth), 'texto cortado do lado').toBeLessThanOrEqual(0)
+    await caixa.evaluate((e) => e.setAttribute('data-ensaio', ''))
+    expect(await ilegiveis(page, '[data-ensaio]')).toEqual([])
+    await foto(page, `rdx-286-ajuda-${width}-${tema}`)
+    await page.keyboard.press('Escape')
+    await expect(aviso).toBeHidden()
+  })
+}
+
+for (const lentidao of [1, 6]) test(`no celular, cada Tab leva ao item seguinte, desde o primeiro, com o processador ${lentidao}x mais lento (RDX-286)`, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await abrirCuradoria(page, 'light')
+  await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: lentidao })
+  await page.waitForTimeout(3000)  // so falhava com a tela parada, como a pessoa a encontra
+  for (const item of ['tipo', 'idade', 'genero']) {
+    await page.keyboard.press('Tab')
+    await expect(page.locator(`[data-etapa="${item}"]`).first(), item).toBeInViewport({ ratio: 0.9 })
+  }
+  await foto(page, 'rdx-286-tab-celular')
+})
+
+test('no celular, a tecla M também mostra a marcação no alto (RDX-286)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/curation/501', (r) => responder(r, { ...FICHA, anonimizacao_validada: true }))
+  await abrirCuradoria(page, 'light', 'em_analise', false)
+  await page.waitForTimeout(1000)
+  await page.keyboard.press('m')
+  await page.waitForTimeout(1200) // a rolagem suave da ficha termina
+  expect(await page.locator('main').evaluate((e) => e.scrollTop)).toBeLessThan(5)
+})
 
 /** o revisor aponta uma marcacao que falta, na janela de marcar */
 async function sugerirMarcacao(page: Page, noMeio?: (janela: Locator) => Promise<void>) {

@@ -378,11 +378,12 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
 
       {/* BARRA DE ROLAGEM dos cortes (tomografia/ressonancia): slider vertical na
           borda direita, no espaco abaixo da barra de ferramentas: em quadro baixo ele
-          encolhe, para nao cobrir os botoes (RDX-266). So aparece
+          encolhe, para nao cobrir os botoes, e deixa livre o canto de baixo, onde o mosaico
+          de Imagens selecionadas poe o quadradinho de selecionar (RDX-266). So aparece
           quando ha mais de um corte. A roda do mouse continua passando os cortes
           e a barra acompanha (assinarCorte). */}
       {totalCortes > 1 && !erro && (
-        <div className="pointer-events-none absolute bottom-2 right-2 top-[4.75rem] z-10 flex flex-col items-center justify-center gap-1">
+        <div className="pointer-events-none absolute bottom-12 right-2 top-[4.75rem] z-10 flex flex-col items-center justify-center gap-1">
           <span className="rounded bg-black/70 px-1 py-0.5 text-[10px] tabular-nums text-white/85">{corteAtual + 1}/{totalCortes}</span>
           <input
             type="range"

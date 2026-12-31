@@ -13,6 +13,7 @@ import { SECOES_OPCIONAIS, estadoSecoes, temConteudo, type EstadoSecao } from '.
 import AjudaSecao from './AjudaSecao'
 import OdontogramaSituacao, { EstruturasExtradentais } from './OdontogramaSituacao'
 import { FichaCompactaContext, useFichaCompacta } from './FichaCompacta'
+import { useAcender, useCliqueDuplo } from './useAcender'
 import { ESTRUTURAS, TIPOS_COM_ODONTOGRAMA, mostraDeciduos } from '../../lib/situacaoDentaria'
 import { errosParaTipo } from '../../lib/errosTecnicos'
 
@@ -121,6 +122,7 @@ function Secao({
 }) {
   const t = useTranslations('Curadoria.coluna')
   const compacta = useFichaCompacta()
+  const acender = useAcender(ativa || Boolean(simples), onAtivar)
   // colapsada = ficha recolhida E esta secao nao e a que esta em foco
   const colapsada = Boolean(recolher) && !ativa && !holofote
   return (
@@ -128,13 +130,10 @@ function Secao({
       data-secao={id}
       data-etapa={simples ? undefined : id}
       aria-current={holofote ? 'step' : undefined}
-      // 30/11/2026 (SonarCloud S6848): a etapa e ativada pelo ponteiro (mouse,
-      // toque ou caneta) E pelo teclado - quando o foco entra num campo dela
-      onPointerDown={() => !ativa && !simples && onAtivar()}
-      onFocus={() => !ativa && !simples && onAtivar()}
+      {...acender}
       className={`scroll-mt-2 rounded-xl border relative transition-[opacity,border-color,box-shadow] duration-200 ${compacta ? 'h-full p-2' : 'p-3'} ${
         holofote
-          ? `z-10 border-brand bg-base-surface shadow-[0_0_0_3px_rgb(var(--rgb-brand)/0.28),0_0_40px_-2px_rgb(var(--rgb-brand)/0.55)] ${compacta ? '' : 'zoom-[1.5]'}`
+          ? `z-10 border-brand bg-base-surface shadow-[0_0_0_3px_rgb(var(--rgb-brand)/0.28),0_0_40px_-2px_rgb(var(--rgb-brand)/0.55)] ${compacta ? '' : 'md:zoom-[1.5]'}`
           : ativa
             ? 'z-10 border-base-border bg-base-surface'
             : colapsada
@@ -160,12 +159,16 @@ function Secao({
         {/* cartao baixo: "Nada a registrar" sobe para a linha do titulo */}
         {compacta && ativa && rodape && <div className={`${extra ? '' : 'ml-auto'} [&_button]:px-2 [&_button]:py-0 [&_button]:text-[11px]`}>{rodape}</div>}
       </header>
-      {/* secao apagada: o primeiro clique so acende (nao muda valores); em
-          "Dados" cada item cuida disso (PainelDadosSobrepostos) */}
-      <div className={`${colapsada ? 'hidden' : ''} ${ativa || simples ? '' : 'pointer-events-none'}`}>{children}</div>
+      <div className={colapsada ? 'hidden' : ''}>{children}</div>
       {!compacta && ativa && rodape && <div className={`flex flex-wrap items-center gap-2 border-t border-white/10 ${compacta ? 'mt-1 pt-1 [&_button]:py-0.5' : 'mt-3 pt-2'}`}>{rodape}</div>}
     </section>
   )
+}
+
+/** o item esta inteiro fora da parte da tela que a pessoa ve? */
+function foraDaVista(item: Element): boolean {
+  const r = item.getBoundingClientRect()
+  return r.height > 0 && (r.top >= window.innerHeight || r.bottom <= 0)
 }
 
 export default function ColunaFichaCuradoria({
@@ -228,11 +231,14 @@ export default function ColunaFichaCuradoria({
   const [recolhido, setRecolhido] = useState(false)
   useEffect(() => setCursor(0), [etapaAtiva])
   const rolagemRef = useRef<HTMLDivElement>(null)
+  const barrarCliqueDuplo = useCliqueDuplo(etapaAtiva)
   const tSecoes = useTranslations('Curadoria.secoes')
   // clique num item so acende (sem pular a rolagem); teclas rolam ate ele
   const porCliqueRef = useRef(false)
 
+  const marcacaoAntesRef = useRef(marcacaoAberta)
   useEffect(() => {
+    const abriuMarcacao = marcacaoAberta && !marcacaoAntesRef.current
     if (porCliqueRef.current) {
       porCliqueRef.current = false
       return
@@ -246,8 +252,22 @@ export default function ColunaFichaCuradoria({
       return
     }
     const alvo = caixa.querySelector<HTMLElement>(`[data-etapa="${etapaAtiva}"]`)
-    alvo?.scrollIntoView({ behavior: 'smooth', block: SECAO_DA_ETAPA[etapaAtiva] === 'dados' || etapaAtiva === 'aprovar' ? 'center' : 'start' })
+    if (!alvo) return
+    // no celular, "Abrir marcação" (botao ou tecla M) mostra a imagem, no alto da pagina: a ficha nao puxa de volta
+    if (abriuMarcacao && window.matchMedia?.('(max-width: 767.98px)').matches) return
+    // Depois de a tela se redesenhar: ao sair da anonimizacao a ficha encolhe, e o navegador desistia da rolagem.
+    // Em computador lento o redesenho demora mais: enquanto o item estiver fora da vista, tenta de novo (RDX-286)
+    let vezes = 0
+    const levar = () => {
+      alvo.scrollIntoView({ behavior: 'smooth', block: SECAO_DA_ETAPA[etapaAtiva] === 'dados' || etapaAtiva === 'aprovar' ? 'center' : 'start' })
+      vezes += 1
+      if (vezes < 6) espera = window.setTimeout(() => { if (foraDaVista(alvo)) levar() }, 300)
+    }
+    let espera = window.setTimeout(levar, 30)
+    return () => window.clearTimeout(espera)
+    // so quando o item muda; `marcacaoAberta` conta se ela abriu nesse mesmo instante
   }, [etapaAtiva, horizontal])
+  useEffect(() => { marcacaoAntesRef.current = marcacaoAberta }, [marcacaoAberta])
 
   // imagem nova: a coluna volta ao topo (comeca na anonimizacao)
   useEffect(() => {
@@ -294,6 +314,8 @@ export default function ColunaFichaCuradoria({
       return () => window.clearTimeout(id)
     }
     const ativo = document.activeElement
+    // a pessoa clicou num campo de escrever do proprio item: ele fica com o foco (RDX-279)
+    if (emCampoDeTexto() && ativo?.closest(`[data-etapa="${etapaAtiva}"]`)) return
     if (ativo instanceof HTMLElement && rolagemRef.current?.contains(ativo) && ativo.tagName !== 'TEXTAREA' && etapaAtiva !== 'idade') ativo.blur()
   }, [etapaAtiva])
   useEffect(() => {
@@ -581,7 +603,7 @@ export default function ColunaFichaCuradoria({
       <FichaCompactaContext.Provider value>
         <div className="flex h-full min-h-0 w-full flex-col gap-1">
           {topo && <div className="shrink-0">{topo}</div>}
-          <div ref={rolagemRef} tabIndex={-1} className="flex min-h-0 flex-1 gap-2 outline-none">
+          <div ref={rolagemRef} onClickCapture={barrarCliqueDuplo} tabIndex={-1} className="flex min-h-0 flex-1 gap-2 outline-none">
             {cartoes.map((c, i) => {
               const visivel = i >= inicio && i < inicio + VISIVEIS
               return (
@@ -598,6 +620,12 @@ export default function ColunaFichaCuradoria({
           </div>
           <p className="shrink-0 text-center text-[11px] text-slate-400" aria-live="polite">
             {t('cartoesPosicao', { inicio: inicio + 1, fim: Math.min(cartoes.length, inicio + VISIVEIS), total: cartoes.length })}
+            {/* o cartao de Salvar e Aprovar e o ultimo: sem isto, so chegava la quem sabia do Tab (RDX-282) */}
+            {acoesFinais && inicio + VISIVEIS < cartoes.length && (
+              <button type="button" onClick={() => irPara('aprovar')} className="ml-3 font-semibold text-brand-texto underline hover:no-underline">
+                {t('irParaAcoes')}
+              </button>
+            )}
           </p>
         </div>
       </FichaCompactaContext.Provider>
@@ -608,7 +636,7 @@ export default function ColunaFichaCuradoria({
     <div className="flex h-full min-h-0 w-full flex-col gap-2">
       {topo && <div className="shrink-0">{topo}</div>}
 
-      <div ref={rolagemRef} tabIndex={-1} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pr-1 pt-1 outline-none">
+      <div ref={rolagemRef} onClickCapture={barrarCliqueDuplo} tabIndex={-1} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pr-1 pt-1 outline-none">
         {/* 16/12/2026 (Etapa 3 lote 3b): indice das secoes, fixo no topo. Mostra
             o progresso (✓ = concluida) e, ao clicar, acende/leva ate a secao (a
             mesma acao de clicar na propria secao). Nao usa aria-current="step"

@@ -991,6 +991,15 @@
     }
   },
   "Curadoria": {
+    "desistir": {
+      "botao": "Discard draft",
+      "titulo": "Delete this draft?",
+      "texto": "Everything in this form will be deleted and the image goes back to the queue. This cannot be undone. The image rotation stays as it is.",
+      "confirmar": "Delete draft",
+      "cancelar": "Keep working",
+      "erro": "Could not delete the draft.",
+      "feito": "Draft deleted. The image is back in the queue."
+    },
     "inicio": "Home",
     "titulo": "Curation",
     "fila": {
@@ -1028,6 +1037,8 @@
       "imagemAnterior": "Previous image",
       "proximaImagem": "Next image",
       "imagemXdeY": "Image {atual} of {total}",
+      "identificacao": "Record no. {ficha} · image no. {imagem}",
+      "abrindo": "{numero, plural, =0 {Opening the image…} other {Opening image #…}}",
       "salvar": "Save",
       "salvando": "Saving...",
       "aprovar": "✓ Approve",
@@ -1062,8 +1073,16 @@
       "faixaAnonimizacao": "Validate anonymization to unlock the form",
       "faixaAnonimizacaoAcao": "Go to anonymization",
       "progresso": "{feitas} of {total}",
-      "salvoHaSegundos": "Saved {s}s ago",
-      "salvoHaMinutos": "Saved {min}min ago",
+      "salvoHaSegundos": "Draft saved {s} s ago",
+      "salvoHaMinutos": "Draft saved {min} min ago",
+      "salvoHaHoras": "Draft saved {h} h ago",
+      "salvoHaDias": "Draft saved {d, plural, one {1 day} other {# days}} ago",
+      "rascunhoDica": "The form is saved automatically as a draft. Nothing has been published: only Approve publishes.",
+      "naoGuardado": "Change not saved yet",
+      "sairSemGuardar": "The last change was not saved. To leave anyway, repeat the command.",
+      "mudancaPerdida": "The last change to the form was not saved. Open the image again and check it.",
+      "erroDeOutraImagem": "{numero, plural, =0 {About the previous image} other {About image #}}: {motivo} Open that image again and check it.",
+      "podeTerConcluido": "The request may have gone through anyway: check before trying again.",
       "indice": "Form index",
       "recolherFicha": "Collapse form",
       "expandirFicha": "Expand form"
@@ -1232,6 +1251,7 @@
         "observacoes": "No notes"
       },
       "cartoesPosicao": "Cards {inicio}–{fim} of {total} · Tab next, Shift+Tab back, ← → choose the option",
+      "irParaAcoes": "Go to Save and finish",
       "doExame": "specific to the exam"
     },
     "macroErroCriar": "Could not create the macro.",
@@ -1326,7 +1346,7 @@
         "inicio": {
           "titulo": "How it works",
           "texto": "The record has 5 sections, always in the same order. The highlighted section is where you are — and where your speech goes. The dot trail shows what is done (green ✓) and what is left.",
-          "fazer1": "Click the mic (or Alt+V), speak and click again.",
+          "fazer1": "Press space (or click the microphone, or Alt+V) and speak. Space again pauses.",
           "fazer2": "Use ↓ ↑ (or ▼ ▲) to move between sections. Click each section’s “?” for examples.",
           "fazer3": "If a section has nothing, click (or say) “Nothing to record”. Nothing is left blank by accident.",
           "dica": "Voice never guesses: similar words appear under “Doubts” for you to confirm. Approval is always manual."
@@ -1814,6 +1834,7 @@
     "backupBanco": "database",
     "backupImagens": "images",
     "linhaEnsaio": "Restore tested on {data}: the database copy opened and the data came back.",
+    "linhaEnsaioSemComparar": "Restore tested on {data}: the database copy opened, but its data could not be compared with the system’s. The test repeats by itself in a week.",
     "alertas": {
       "backup_banco_ausente": "No database backup found.",
       "backup_banco_vazio": "The latest database backup is EMPTY (0 bytes).",
@@ -2380,20 +2401,10 @@
   },
   "Voz": {
     "titulo": "Voice curation",
-    "abrirPainel": "Open voice curation (Alt+V to speak)",
-    "recolher": "Collapse",
-    "falar": "Speak (Alt+V)",
-    "parar": "Stop and fill in (Alt+V)",
-    "gravando": "Recording…",
-    "transcrevendo": "Transcribing on the local server…",
-    "instrucao": "Click the microphone, speak and click again.",
+    "transcrevendo": "Transcribing… {s} s",
     "privacidade": "Audio is transcribed inside Rádix Imago and is not stored.",
     "ouvido": "Heard",
     "preenchido": "Filled by voice",
-    "conferirTudo": "All reviewed ✓",
-    "aproximada": "similar word, please check",
-    "marcarConferido": "Mark as reviewed",
-    "naoReconhecido": "Not recognized",
     "voceQuisDizer": "Did you mean",
     "campoDescricao": "Description",
     "campoAchados": "Detailed findings",
@@ -2401,7 +2412,6 @@
     "descartar": "Discard",
     "desfazer": "Undo",
     "rodape": "Saved as draft • approving stays manual",
-    "aConferir": "{quantidade} to review",
     "indisponivel": "Voice dictation is unavailable right now.",
     "semSuporte": "This browser cannot record audio.",
     "semPermissao": "No microphone access. Allow microphone use for this site.",
@@ -2410,32 +2420,37 @@
     "entrarDeNovo": "Sign in again (opens another tab), then come back and press space.",
     "erroMuitos": "Too many clips in a row. Wait a minute.",
     "nadaOuvido": "No speech detected. Try again closer to the microphone.",
-    "nadaEntendido": "Nothing was recognized in this clip.",
+    "falaDeOutraImagem": "The image changed before your speech was understood, so nothing was filled in. If it still applies, say it again.",
+    "falasPerdidas": "{n, plural, one {1 spoken phrase was not used} other {# spoken phrases were not used}}: the screen changed before the dictation was understood. If it still applies, say it again.",
     "ajudaTitulo": "How to speak (Portuguese)",
-    "ajuda1": "Data: “ok”, “pe/in/o/pan”, “age 35”, “sex m/f”, “teeth 36 and 37”, “quality good”.",
-    "ajuda2": "Findings: “one periapical lesion on tooth 36”. Normal: “no changes”.",
-    "ajuda3": "Technical error: “cone cut”; or “no technical error”.",
+    "ajuda1": "Data: “ok” (anonymization), “pe/in/o/pan” (type), “idade 35”, “sexo m/f”, “dentes 36 e 37”, “qualidade boa”.",
+    "ajuda2": "Findings: “um lesão periapical no dente 36”, “dois cárie em dentina”. Normal image: “sem alterações”.",
+    "ajuda3": "Technical error: “corte de cone”, “subexposição”; or “sem erro técnico”.",
     "ajuda4": "Each field keyword (🎤) appears in the highlighted section.",
     "ajuda5": "Running text: “descrição: …”, “achados detalhados: …”, “observações internas: …” — ends with “fim”.",
-    "ajuda6": "Commands: “undo”, “save”, “correct tooth 36 to 46”, “delete description”, “next section”, “previous section”, “nothing to record”.",
+    "ajuda6": "Commands: “desfazer”, “salvar”, “corrigir dente 36 para 46”, “apagar descrição”, “próxima seção”, “seção anterior”, “nada a registrar”.",
     "ajuda7": "Similar words (likely transcription errors) are NOT filled automatically: they appear under “Doubts” for one-click confirmation — and you can teach the system.",
     "destino": "Speech goes to:",
-    "ajuda8": "Highlighted section (right column): speech without a guide word goes there — in Description, Detailed findings or Notes it becomes text; in Markings, “two caries” is enough. “Next section” / “previous section” move the highlight.",
+    "ajuda8": "Highlighted section (right column): speech without a guide word goes there — in Description, Detailed findings or Notes it becomes text; in Markings, “dois cárie” is enough. “Próxima seção” / “seção anterior” move the highlight.",
     "desfeito": "Last change undone.",
     "aprendido": "Learned: “{frase}” will be recognized next time.",
     "duvidas": "Doubts ({quantidade}) — confirm before they enter the record",
     "lembrar": "Remember this correction (teach the system)",
-    "ajuda9": "Macros: “macro normal periapical” applies the saved template (⚡ Macros menu).",
-    "escutando": "🎙️ Microphone open — say the lit item",
-    "ouvindoFala": "🎙️ Listening…",
-    "pausado": "Microphone paused (Alt+V reopens)",
+    "ajuda9": "Macros: “macro periapical normal” applies the saved template (⚡ Macros menu).",
     "pausarEscuta": "Pause microphone (Alt+V)",
     "retomarEscuta": "Open microphone (Alt+V)",
-    "enterIniciar": "⏎ Press Enter to start curation (opens the microphone)",
-    "pausadoAprovar": "Microphone closed — press Enter to approve",
     "naoEntendi": "I did not understand: “{texto}”. Say the option again.",
     "espacoAudioDica": "Press space to curate by voice (tool in testing)",
-    "microfoneLigado": "Microphone on"
+    "microfoneLigado": "Microphone on",
+    "maisFalas": "({n} more waiting)",
+    "transcricaoLenta": "This is taking longer than usual.",
+    "demorouDemais": "The voice service took too long and this speech was not used. Please say it again.",
+    "falaAtrasada": "You said this before closing the microphone. Is it still valid?",
+    "quantasFalas": "({n} phrases)",
+    "valeParaOAceso": "It applies to the highlighted item.",
+    "acendaOItem": "First click the item it refers to.",
+    "usarFala": "Use this speech",
+    "entendi": "Got it"
   },
   "Macros": {
     "tituloPrefixo": "Curation",
@@ -3115,6 +3130,7 @@
       "duvida": "It was not possible to confirm whether the painting was saved. Check the slices and, if it is missing, try again: repeating does not duplicate anything."
     },
     "denteRapido": {
+      "ajusteDesfeito": "Adjustment undone: “{nome}” is back to its previous points. To remove the tooth, undo again.",
       "faltaDente": "Quick tooth needs the tooth number. Under New structure, choose Tooth and the number.",
       "faltaEscudo": "First draw the shield line around the tooth, with some slack: on the axial view it separates the neighbours; on the sagittal or coronal view it follows the root. The points stay inside it.",
       "raizes": "Roots to mark",
@@ -3178,7 +3194,17 @@
       "deixar": "Leave as is",
       "procurando": "Looking for this tooth’s points…",
       "linhaNoComprimento": "Tip: draw the line on the {plano} view too, on the slice through the middle of the tooth. It follows the tilt of the root and marks its tip.",
-      "linhaNoAxial": "Tip: draw the line on the {plano} view too. It separates the tooth from its neighbours."
+      "linhaNoAxial": "Tip: draw the line on the {plano} view too. It separates the tooth from its neighbours.",
+      "recusa": {
+        "semLinha": "First, draw the shield line.",
+        "esperaConta": "The click did not count: wait for the calculation to finish.",
+        "foraDaImagem": "The click did not count: it was outside the exam image.",
+        "trocandoCorte": "The click did not count: the panel was still changing slices. Click again.",
+        "quadroInclinado": "The click did not count: this panel is tilted. Click \"Reset angles\" and mark again.",
+        "pontoAMais": "extra point",
+        "jaTemPonto": "There is already a point here ({nome}). To move it, drag it.",
+        "jaTemPontoEFalta": "No new point: there is already one here ({nome}), on this slice or a neighboring one. To move it, drag it. To mark {falta}, zoom in or go to another slice."
+      }
     },
     "propagar": {
       "botao": "Spread ±2 slices",
@@ -3251,10 +3277,10 @@
       "fechar": "Close deleted structures",
       "carregando": "Loading…",
       "nenhuma": "No deleted structure to recover.",
-      "detalhe": "{total, plural, one {1 slice} other {# slices}}, kept until {ate, date, short}",
+      "detalhe": "{total, plural, one {1 slice} other {# slices}}, deleted on {em, date, short}, {em, time, short}, and kept until {ate, date, short}",
       "recuperar": "Recover",
       "recuperarDica": "Recover {nome}: {total, plural, one {1 slice} other {# slices}}",
-      "limite": "The last 10 deleted in this exam stay here, for up to 30 days."
+      "limite": "Each one stays here for 30 days, up to 200 per exam."
     },
     "escudo": {
       "naoSalvaTitulo": "Shield line not saved",
@@ -4137,6 +4163,8 @@
     "marcarComoCurto": "Mark as:",
     "explicaCorrigir": "To fix a modality: in \"Show\" pick the modality (for example, Bitewing), select the images that do not belong to it and move them to the right one.",
     "moverPara": "Move to:",
+    "aplicar": "Apply",
+    "escolha": "Choose…",
     "movidas": "{n, plural, one {1 image moved} other {# images moved}} to {tipo}."
   },
   "Reconstrucao": {
@@ -5253,7 +5281,7 @@
       "semSuporte": "This browser cannot record video. Use an up-to-date Chrome, Edge or Firefox.",
       "aviso": "Only the image goes into the video, with the \"educational use\" mark. Measurements and on-screen text are left out."
     },
-    "tresDAguarda": "The 3D appears when the volume finishes loading ({pct}%). The slices can already be used.",
+    "tresDAguarda": "The 3D appears when the volume finishes loading ({pct}%). The middle slice is already on screen.",
     "apagarEstaMedida": "Delete this measurement (Ctrl+Z brings it back)",
     "passarCortes": "Move through the slices of the active viewport",
     "passarDez": "Move 10 slices",
@@ -5376,7 +5404,7 @@
       "voltarDica": "Go back to the previous layout. Nothing you have open is lost.",
       "ficha": "Record",
       "semFicha": "This exam was opened without a record. To paint and view structures, open the exam from search or curation.",
-      "esperaVolume": "The painting tools appear here when the volume finishes loading. You can already look at the slices.",
+      "esperaVolume": "The painting tools appear here when the volume finishes loading.",
       "naoCalibradoDica": "The scale of this exam has not been checked yet. Values in millimeters are approximate.",
       "situacao": "{plano} · slice {n}/{total} · zoom {zoom}%",
       "ver": {

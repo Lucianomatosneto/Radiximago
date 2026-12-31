@@ -23,7 +23,7 @@ Textos livres ("Outro", achados detalhados, descrição) ──► busca por pal
 | Serviço de transcrição | `whisper/app.py`, `whisper/Dockerfile` | Whisper *small* (faster-whisper, int8, CPU). Modelo baixado na construção da imagem; carregado só no primeiro uso; descarregado após 10 min parado. Sem porta publicada. |
 | Ponte no backend | `backend/app/modules/voz_router.py` | `POST /voz/transcrever` (curadoria, 30/min), `GET /voz/saude`. Não grava áudio. |
 | Interpretador | `frontend/src/lib/vozCuradoria.ts` | Regras fixas: palavras-guia, valores, números por extenso, semelhança para erros de transcrição, "Não reconhecido". |
-| Painel | `frontend/src/components/curadoria/PainelVoz.tsx` | Microfone (clique ou **Alt+V**), "a conferir", "Não reconhecido", desfazer, salvamento como rascunho. |
+| Painel | `frontend/src/components/curadoria/PainelVoz.tsx` | Microfone (**espaço**, clique ou **Alt+V**), dúvidas, "Como falar" (ajuda, aviso do áudio, o que a voz preencheu e desfazer), salvamento como rascunho. |
 | Busca por palavras | `backend/app/modules/busca_texto.py` | `unaccent` + busca de texto completo em português + `pg_trgm` (semelhança) + sinônimos. |
 | Vocabulário | `backend/app/modules/vocabulario.py`, `vocabulario_router.py`, `frontend/src/app/vocabulario/page.tsx` | Termos oficiais, sinônimos, código DeCS, ligação ficha↔termo. |
 | Banco de dados | migração `e1b4c7a9d2f6` | extensões `unaccent`, `pg_trgm`; tabelas `termos_vocabulario`, `sinonimos_termo`, `curation_termos`. |
@@ -37,6 +37,7 @@ Textos livres ("Outro", achados detalhados, descrição) ──► busca por pal
 | "alteração perda óssea vertical e cálculo" | marca as alterações |
 | "marcação dois cárie" / "marcação dois outro: calcificação pulpar" | achado da marcação 2 |
 | "achado outro: reabsorção cervical" | texto vai para **Achados detalhados** (se for termo oficial, liga o termo) |
+| (na tela) o × de um termo em **Achados** | tira o termo e o mesmo nome do texto livre; dentro de uma frase, o nome fica |
 | "descrição: … fim", "achados detalhados: …", "observações internas: …", "continuar descrição: …" | texto corrido |
 | "desfazer", "salvar", "corrigir dente 36 para 46", "apagar descrição" | comandos |
 | "próxima seção", "seção anterior" | troca a seção em destaque na coluna da ficha |
@@ -47,8 +48,9 @@ Textos livres ("Outro", achados detalhados, descrição) ──► busca por pal
 
 A imagem fica à esquerda (mesmo tamanho) e **todas as seções da ficha** ficam numa coluna à direita, com rolagem (`ColunaFichaCuradoria.tsx`, ordem em `lib/secoesCuradoria.ts`): Dados da imagem → Marcações → Alterações observadas → Achados detalhados → Achados por dente/região → Erro técnico → Descrição didática → Observações internas.
 
+- No celular, a imagem fica em cima e a ficha embaixo, e a página rola (RDX-285). O microfone fica sempre na linha do título, também com a imagem ampliada: não há mais um segundo painel flutuante (RDX-284).
 - Uma seção fica **em destaque** (borda teal). Setas **↓/↑** do teclado (fora de campos de texto), botões **▼/▲** ou clique trocam o destaque; a coluna rola sozinha.
-- O painel de voz fica no topo da coluna e mostra **"A fala vai para: …"** — o curador vê o destino antes de falar. Depois de preencher, a coluna rola até a seção que recebeu o dado.
+- O painel de voz fica na linha do título; a fala vai para o item aceso na ficha. Depois de preencher, a coluna rola até a seção que recebeu o dado.
 - Palavra-guia sempre vence o destaque ("dente 36" vai para Dados mesmo com Descrição em destaque).
 - "Abrir marcação" (seção Marcações ou tecla **M**) abre a imagem de marcação grande à esquerda; o visualizador vira miniatura.
 - O OHIF recebe `radixRecolherEstudos=1` e recolhe a coluna "Studies" (os dados agora estão na coluna do Rádix). Requer `docker compose restart radix-ohif`.
@@ -113,8 +115,11 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
   **Shift+Tab** ou **↑** (anterior). Falar, clicar num valor ou "Nada a
   registrar" **não** mudam o item sozinhos — o curador fala, confere e passa.
 - O item aceso tem contorno e cor (e, na coluna larga, letras maiores); os outros ficam em cinza, mas
-  sempre legíveis (contraste mínimo de 4,5 para 1). Clicar num item em cinza
-  apenas o acende (o primeiro clique não altera valores).
+  sempre legíveis (contraste mínimo de 4,5 para 1). Um clique só numa
+  opção de item em cinza já escolhe a opção e acende o item (RDX-279, pedido
+  do Luciano em 30/12/2026; antes o primeiro clique só acendia).
+  Se o clique muda o destaque, um segundo clique no mesmo lugar em menos de 0,4 s
+  não vale: os itens mudam de tamanho, e ele cairia em outro item (RDX-283).
 - Com o item aceso basta falar o **valor**: "ok"/"anonimizada"/"sim"
   (anonimização), "pan"/"panorâmica" (tipo), "35" (idade), "m"/"feminino"
   (gênero), "36 e 37" (dentes), "boa" (qualidade). As palavras-guia
@@ -145,8 +150,22 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
   com o ruído de fundo da sala. Cada fala separada por uma pausa curta
   (~0,55 s) vira um trecho, transcrito pelo Whisper local em **modo rápido**
   (busca gulosa, beam 1). Trechos só com ruído são descartados no navegador.
-- Os trechos são transcritos em paralelo, mas aplicados **na ordem em que
-  foram falados**; o holofote é atualizado na hora, então a fala seguinte já
+- Se o painel de voz sai da tela (ficha apagada, volta à lista) ou a imagem muda com uma pergunta "Usar esta fala" sem resposta, ou
+  com falas por entender, elas não entram em ficha nenhuma, e a tela diz
+  quantas eram (RDX-281). Antes, a fala atrasada levava a ficha inteira da
+  imagem anterior para a que estivesse aberta.
+- Os trechos são transcritos **um de cada vez**, na ordem em que foram
+  falados (RDX-279: o serviço de voz já atende um por vez, e mandar todos
+  juntos só fazia os pedidos esperarem até a internet cortar). A tela conta os
+  segundos, diz quantas falas faltam e avisa a partir de 15 s; aos 90 s
+  desiste daquela fala e diz que ela não foi usada. Fala de antes de o
+  microfone ser fechado, entendida mais de 10 s depois e com ele já reaberto,
+  vira pergunta ("Usar esta fala") em vez de entrar sozinha. A fala entendida
+  só com "Aprovar" aceso também vira pergunta (RDX-281); antes, sumia sem aviso. Ela
+  vale para o item que estava aceso quando foi dita. Se havia outra fala na fila
+  nesse momento, a tela não tem como saber o item: vale o que estiver aceso no
+  clique (RDX-283). O aviso de fala não usada
+  fica na tela até a pessoa clicar em "Entendi". O holofote é atualizado na hora, então a fala seguinte já
   vai para o item certo, mesmo com o curador falando rápido.
 - **O holofote anda sozinho** quando o item foi resolvido pela fala
   (`itemResolvidoPelaFala`): anonimização, tipo, idade, gênero, dentes e
@@ -204,6 +223,19 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
 - **Áudio não sai da máquina do Rádix** e não é gravado (fica só em memória durante a transcrição).
 - Serviço de voz **sem porta exposta**; só o backend fala com ele, e o backend exige perfil de curadoria.
 - **Auditoria**: `transcricao_voz` (duração e tempo de processamento, sem o conteúdo) e `preenchimento_por_voz`; vocabulário: `vocabulario_*`.
+- **Correção guardada junto (30/12/2026, RDX-269):** com o rascunho já guardado, pela voz ou pelo Salvar, a mudança feita à
+  mão também é guardada sozinha, 2 segundos depois ou ao trocar de imagem. Enquanto falta, a tela diz "Mudança ainda não
+  guardada". Esvaziar idade, sexo, qualidade ou dentição passa a apagar o valor no servidor. A ficha que nunca foi salva
+  continua sendo solta ao sair.
+- **Giro e saída (RDX-272):** o giro espera 0,6 s para juntar os cliques. Sair da imagem, salvar ou aprovar antes disso grava
+  o giro na hora; se ele falhar, a pessoa fica na imagem e vê o motivo. "Desfazer" da voz depois de um giro devolve as
+  marcações já na posição nova. Uma gravação que cai sem resposta com outra ficha aberta avisa numa janela, e não na ficha errada.
+- **Desistir do rascunho (RDX-261):** a tela diz "Rascunho guardado há 5 s" e oferece **Desistir do rascunho**, com
+  confirmação. Apaga a ficha inteira, e a imagem volta para a fila. Regras em `docs/REGRAS_DE_NEGOCIO.md`.
+- **Troca de imagem (RDX-277):** número, imagem e ficha trocam juntos, quando a ficha nova chega. Até lá, a tela continua
+  inteira na anterior, com "Abrindo a imagem 2…". Se a abertura falha, nada muda, e a tela diz. A ficha nunca salva só é solta
+  depois que a outra abriu. Se uma gravação ou um giro falha nesse meio tempo, a pessoa fica na imagem e vê o motivo; repetir
+  sai.
 - **Humano no controle**: a voz só gera rascunho; aprovar continua manual; termos só viram oficiais com aprovação.
 - Teto de memória do container (1,6 GB) e descarregamento do modelo quando ocioso.
 
@@ -271,10 +303,43 @@ quando ninguém falava. Outras cinco variações foram medidas só nas falas var
 precisão do sistema, e a diferença entre 1 e 2 dentes errados em 126 não permite dizer qual dica é mais segura nesse ponto.
 A dica `curto` ainda pode errar o dente: a pessoa precisa conferir a ficha. Falta medir com vozes reais.
 
+A tabela vale **sem item em destaque**. Com **Dentes** em destaque, todo número solto vira dente, e a dica `curto` erra 25 das
+126 falas sintéticas (24 com a dica anterior). Essa dica entra quando a fala anterior ainda está sendo processada; nos outros
+casos, com Dentes em destaque, vale a dica própria do item `dentes`, que **não foi medida**.
+
 Regras que acompanham:
 
 - palavra parecida com "dente" antes de um número de dente vira dúvida com o botão "Dente 36"; nada é preenchido sozinho;
-- essa dúvida se responde pelo botão ou repetindo "dente 36". Falar só "36" ou "um" não a aceita: pode ser a idade;
+- essa dúvida se responde pelo botão ou repetindo "dente 36", que a tira da lista quando ela é só sobre o dente ("fratura no
+  dentino 36" continua lá, por causa da fratura; RDX-267). Falar só "36" ou "um" não a aceita: pode ser a idade;
 - o botão não aparece em frase de apagar ou corrigir, nem quando o número é de anos;
 - palavra parecida com "radiografia", quando é tudo o que sobrou da fala, é ignorada, em vez de sugerir tomografia;
 - ao despausar, o que foi dito durante a pausa é descartado.
+
+### Com voz de pessoa (30/12/2026, versão 219; RDX-268)
+
+O Luciano falou 5 vezes "radiografia periapical do dente trinta e seis", com o Tipo em destaque. Uma voz, um computador,
+uma frase: é um primeiro sinal, não uma medida de precisão.
+
+- As palavras saíram certas em 3 de 5; nas outras 2, "A diografia" e o número separado ("30 e 6"; "30. E6").
+- "Periapical" virou achado nas 5: o vocabulário tem um termo com esse nome, e ele vencia o tipo no empate. Agora o tipo
+  e o sexo vencem o termo, menos com Achados em destaque ou quando a mesma frase (até o ponto) já tem um achado ou algo não
+  entendido ("achado cisto periapical").
+- "dente 30 e 6" passa a valer 36, porque 20, 30 e 40 não são dentes: só com o 6 em algarismo e se a fala acaba ali ou
+  segue com pontuação, outro dente ou palavra-guia. Com ponto no meio ("30. E6") ou outra continuação, a tela pergunta,
+  com o botão "Dente 36". "Dente 30 e uma cárie" não vira dente 31. Número de dente errado não sugere mais achados, como "Dente incluso".
+
+- Também (RDX-271): "idade 30 e 6 anos" é 36, e não de 6 a 30; com ponto no meio ou outra coisa logo depois, a tela
+  pergunta. "Remover", "tirar", "excluir" e parecidos antes de "dente 36" valem como "apagar"; antes, acrescentavam o
+  dente. "Não remover" e "o paciente vai tirar" não são pedido: viram dúvida, e os dentes ficam como estão. Vale para a frase inteira, até o ponto. Se o pedido de tirar ou corrigir não for
+  entendido, o dente vira dúvida. Em "dente 36, 25 a 30 anos", o 25 é idade.
+
+- E (RDX-267): "exame periapical", "raio x periapical" e "radiografia digital periapical" são o tipo, e não um termo. "Dentes
+  46, 47 e 30 anos" guarda os dois dentes. Em "dentes 46, 25 e 30 anos", só o 46: 25 e 30 podem ser uma faixa de idade.
+- E (RDX-279): "radiografia periapical" é o tipo mesmo quando a frase inteira foi aprendida como sinônimo de um termo, e
+  também com Achados aceso. "Periapical" sozinho, com Achados aceso, continua sendo o termo. Nas dúvidas, a sugestão do
+  item aceso vem primeiro.
+- E (RDX-282): "ótima", "boa" ou "ruim" com outro item aceso viram dúvida com o botão "Qualidade: …"; antes, vinham sem
+  sugestão. A dúvida mostra só o que a pessoa falou, sem a palavra-guia que a tela acrescenta ("dentes", "idade").
+
+Essas transcrições são casos de teste em `frontend/testes/vozCuradoria.teste.ts`.

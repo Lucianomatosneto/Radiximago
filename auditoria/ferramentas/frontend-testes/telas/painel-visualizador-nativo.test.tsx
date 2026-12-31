@@ -20,7 +20,7 @@ vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D',
 })
 
 import PainelVisualizador from '../../../../frontend/src/components/curadoria/PainelVisualizador'
-import { montarTela } from './apoio/montar'
+import { comIdioma, montarTela } from './apoio/montar'
 
 const BASE = {
   fichaAtiva: true,
@@ -63,6 +63,18 @@ describe('alternador OHIF / nativo', () => {
     expect(onUsarNativo).toHaveBeenLastCalledWith(true)
     fireEvent.click(screen.getByRole('button', { name: /OHIF/i }))
     expect(onUsarNativo).toHaveBeenLastCalledWith(false)
+  })
+
+  it('outra imagem, mesmo da mesma serie: outro visor, e a escolha OHIF/nativo continua (RDX-277)', () => {
+    const { rerender } = montarTela(<PainelVisualizador {...BASE} viewerInfo={comUid} chaveImagem={301} />)
+    const primeiro = screen.getByTestId('stub-nativo')
+    rerender(comIdioma(<PainelVisualizador {...BASE} viewerInfo={comUid} chaveImagem={301} />))
+    expect(screen.getByTestId('stub-nativo')).toBe(primeiro)
+    rerender(comIdioma(<PainelVisualizador {...BASE} viewerInfo={comUid} chaveImagem={302} />))
+    expect(screen.getByTestId('stub-nativo')).not.toBe(primeiro)
+    fireEvent.click(screen.getByRole('button', { name: /OHIF/i }))
+    rerender(comIdioma(<PainelVisualizador {...BASE} viewerInfo={comUid} chaveImagem={303} />))
+    expect(iframe()).toBeTruthy()
   })
 
   it('sem StudyInstanceUID: nao ha alternador (so o OHIF)', () => {

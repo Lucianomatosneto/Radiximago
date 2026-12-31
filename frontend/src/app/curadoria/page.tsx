@@ -19,7 +19,9 @@ import MarcadorAchado from '../../components/curadoria/MarcadorAchado'
 import MarcadorTomografia from '../../components/curadoria/MarcadorTomografia'
 import PintorSegmentacao from '../../components/segmentacao/PintorSegmentacao'
 import AvisoTextoNaImagem from '../../components/curadoria/AvisoTextoNaImagem'
-import ControleOrientacao from '../../components/curadoria/ControleOrientacao'
+import { janelaPorCima } from '../../lib/digitando'
+import { useConfirmacao } from '../../components/useConfirmacao'
+import ControleOrientacao, { type AcoesDoGiro } from '../../components/curadoria/ControleOrientacao'
 import { girarMarcacoes, type Giro } from '../../lib/orientacao'
 import ColunaFichaCuradoria from '../../components/curadoria/ColunaFichaCuradoria'
 import { FormularioFicha, FORM_VAZIO } from '../../components/curadoria/FichaCuradoriaForm'
@@ -38,6 +40,7 @@ import ModalMotivo from '../../components/curadoria/ModalMotivo'
 import PainelVoz from '../../components/curadoria/PainelVoz'
 import { ReviewInfo } from '../../components/curadoria/SegundaOpiniaoBanner'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
+import { VERSAO_PUBLICADA } from '../../lib/versao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import { TIPOS_COM_ODONTOGRAMA } from '../../lib/situacaoDentaria'
 
@@ -121,9 +124,10 @@ function construirPayloadEdicao(form: FormularioFicha): Record<string, unknown> 
     informacoes_adicionais: form.informacoes_adicionais ?? '',
     anonimizacao_validada: form.anonimizacao_validada,
   }
-  if (form.idade_min !== '') payload.idade_min = Number(form.idade_min)
-  if (form.idade_max !== '') payload.idade_max = Number(form.idade_max)
-  if (form.genero !== '') payload.genero = form.genero
+  // vazio vai como null: sem isso, o servidor guardava o valor de antes (RDX-269)
+  payload.idade_min = form.idade_min !== '' ? Number(form.idade_min) : null
+  payload.idade_max = form.idade_max !== '' ? Number(form.idade_max) : null
+  payload.genero = form.genero || null
   // secao unica "Achados": as marcacoes ligadas a um achado recebem o
   // rotulo dele; o backend deriva alteracoes_observadas e dentes
   const marcacoes = marcacoesSincronizadas(form.marcacoes, form.achados)
@@ -134,20 +138,37 @@ function construirPayloadEdicao(form: FormularioFicha): Record<string, unknown> 
   payload.sem_alteracoes = form.sem_alteracoes && form.achados.length === 0
   payload.erros_tecnicos = form.erros_tecnicos
   payload.termos = form.termos
-  if (form.qualidade_tecnica !== '') payload.qualidade_tecnica = form.qualidade_tecnica
+  payload.qualidade_tecnica = form.qualidade_tecnica || null
   if (form.origem) payload.origem = form.origem
   // 23/11/2026: denticao, odontograma de situacao e estruturas (as
   // estruturas so valem na panoramica: nos outros tipos vao vazias)
-  if (form.denticao) payload.denticao = form.denticao
+  payload.denticao = form.denticao || null
   payload.situacao_dentes = form.situacao_dentes
   payload.estruturas_extradentais = TIPOS_COM_ODONTOGRAMA.includes(form.tipo_radiografia) ? form.estruturas_extradentais : []
   return payload
 }
 
+interface OpcoesDeGravacao {
+  silencioso?: boolean
+  /** a edicao veio da curadoria por voz (vai para a auditoria) */
+  origemVoz?: boolean
+  /** guardada sozinha: nao trava os botoes */
+  sozinha?: boolean
+}
+/** o que da ficha vai para o servidor, para saber se ha mudanca ainda nao guardada */
+const retrato = (form: FormularioFicha) => JSON.stringify(construirPayloadEdicao(form))
+/** espera a pessoa parar de mexer antes de guardar sozinho; sem resposta do servidor, tenta de novo mais tarde */
+const ESPERA_GUARDAR_MS = 2000
+const ESPERA_REPETIR_MS = 15000
+const LIMITE_GRAVAR_MS = 30000
+const STATUS_EDITAVEIS = ['pendente', 'em_analise']
+const LIMITE_CONCLUIR_MS = 60000 // aprovar, enviar, descartar: sem resposta, os botoes nao podem ficar presos para sempre
+
 export default function CuradoriaPage() {
   const router = useRouter()
   const t = useTranslations('Curadoria')
   const tSegmentacao = useTranslations('Segmentacao')
+  const tVoz = useTranslations('Voz')
   const tComum = useTranslations('Comum')
   const tOpcoes = useTranslations('Pesquisa.opcoes')
   const tModalidade = useTranslations('ModalidadeFila')
@@ -174,9 +195,12 @@ export default function CuradoriaPage() {
   const [aguardandoRecorte, setAguardandoRecorte] = useState(0)
   const filaRef = useRef<ImagemPendente[]>([])
   const ordemInicialRef = useRef<ImagemPendente[]>([])
+  const concluidasRef = useRef(new Set<number>()) // concluidas nesta visita, ou recusadas pelo servidor: as setas pulam
+  const soltandoRef = useRef(new Map<number, Promise<void>>()) // fichas nunca salvas sendo devolvidas a fila, por imagem
 
   const [carregandoFila, setCarregandoFila] = useState(false)
   const [erroFila, setErroFila] = useState('')
+  const [erroAbrir, setErroAbrir] = useState('') // separado: o erro da fila aparece NO LUGAR da lista de imagens
   // Modalidade (23/11/2026, pedido do Luciano): o curador escolhe o tipo de
   // exame que vai curar. '' = todas. Com mais de uma modalidade na fila e
   // nada escolhido ainda, a tela PERGUNTA antes de abrir a 1a imagem.
@@ -204,6 +228,27 @@ export default function CuradoriaPage() {
   const fichaSalvaRef = useRef(false)
   useEffect(() => { fichaAtivaRef.current = fichaAtiva }, [fichaAtiva])
   useEffect(() => { fichaSalvaRef.current = fichaSalva }, [fichaSalva])
+  // RDX-269 (teste do Luciano na v219): o ditado guarda o rascunho na hora, mas a correcao feita a mao depois dele so
+  // valia com o Salvar, e o erro voltava ao reabrir. Agora, com rascunho ja guardado, a mudanca a mao tambem e guardada
+  // sozinha. A ficha nunca salva continua como antes: so o Salvar (ou a voz) a reserva.
+  const formRef = useRef<FormularioFicha>(FORM_VAZIO)
+  const guardadoRef = useRef<string | null>(null)
+  const recusadoRef = useRef<{ retrato: string; definitivo: boolean } | null>(null)
+  const saidaAvisadaRef = useRef<string | null>(null)
+  const saindoRef = useRef(false)
+  const abrindoRef = useRef(false)
+  const falhouAoAbrirRef = useRef<string | null>(null) // gravacao da ficha atual que falhou com a proxima ja abrindo
+  const buscandoRef = useRef(false) // a pagina seguinte da fila, antes de abrir a proxima
+  const erroDeQuemSaiRef = useRef<string | null>(null)
+  const filaDeGravacaoRef = useRef<Promise<unknown>>(Promise.resolve())
+  const concluidaRef = useRef(false) // aprovada, descartada ou enviada: a tela so espera a proxima abrir
+  const editavelRef = useRef(true) // em segunda opiniao, o servidor recusa edicao
+  const giroRef = useRef<AcoesDoGiro | null>(null)
+  const concluindoRef = useRef(false) // o segundo clique em Aprovar, dado enquanto o giro ou a ficha ainda gravam, nao vale
+  const [giroDaImagem, setGiroDaImagem] = useState(0) // soma dos giros gravados, para o "Desfazer" da voz
+  const perdidaRef = useRef('')
+  perdidaRef.current = t('ficha.mudancaPerdida')
+  const faltaGuardar = () => !!fichaAtivaRef.current && fichaSalvaRef.current && editavelRef.current && guardadoRef.current !== retrato(formRef.current)
   // item 5: soltar a ficha nao salva quando o curador fecha a aba/recarrega
   // (pagehide -> sendBeacon; nao no beforeunload, porque o aviso de pintura
   // pendente deixa a pessoa desistir de sair - RDX-059) ou sai da tela de curadoria (desmontagem ->
@@ -215,10 +260,30 @@ export default function CuradoriaPage() {
       if (atual && !fichaSalvaRef.current) {
         navigator.sendBeacon?.(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}/soltar`)
       }
+      void guardarAoSair()
     }
+    // a mudanca dos ultimos segundos ainda vai para o servidor, mesmo com a pagina fechando
+    const guardarAoSair = (): Promise<boolean> => {
+      const atual = fichaAtivaRef.current
+      if (!atual || !faltaGuardar()) return Promise.resolve(true)
+      const corpo = retrato(formRef.current)
+      guardadoRef.current = corpo
+      return fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, credentials: 'include', keepalive: true, body: corpo,
+      }).then((r) => r.ok, () => false)
+    }
+    const aoTentarSair = (e: BeforeUnloadEvent) => { if (faltaGuardar() || giroRef.current?.pendente()) e.preventDefault() }
+    window.addEventListener('beforeunload', aoTentarSair)
     window.addEventListener('pagehide', aoFechar)
     return () => {
+      window.removeEventListener('beforeunload', aoTentarSair)
       window.removeEventListener('pagehide', aoFechar)
+      // o giro por gravar entra na fila antes da ficha, que assim vai com as marcacoes ja giradas
+      if (giroRef.current?.pendente()) void giroRef.current.gravar()
+      // saiu por um link do proprio Radix: a pessoa ainda esta aqui para saber se nao deu certo
+      if (faltaGuardar()) {
+        void filaDeGravacaoRef.current.then(guardarAoSair).then((ok) => { if (!ok) window.alert(perdidaRef.current) })
+      }
       const atual = fichaAtivaRef.current
       if (atual && !fichaSalvaRef.current) {
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}/soltar`, {
@@ -334,6 +399,7 @@ export default function CuradoriaPage() {
   }, [])
 
   const [form, setForm] = useState<FormularioFicha>(FORM_VAZIO)
+  useEffect(() => { formRef.current = form }, [form])
   // P7 (13/12/2026): modo da curadoria — 'completa' ou 'metadados' (só
   // anonimização + metadados, sem patologia curada).
   const [modo, setModo] = useState<'completa' | 'metadados'>('completa')
@@ -341,14 +407,20 @@ export default function CuradoriaPage() {
   const modoSemMarcacao = modo === 'metadados'
 
   const [salvandoRascunho, setSalvandoRascunho] = useState(false)
+  const [guardandoSozinha, setGuardandoSozinha] = useState(false)
   const [rascunhoSalvo, setRascunhoSalvo] = useState(false)
   // 15/12/2026 (Etapa 3 lote 3): quando foi o ultimo salvamento, para o
   // indicador "Salvo ha N s" ao lado das acoes da ficha
   const [ultimoSalvoEm, setUltimoSalvoEm] = useState<number | null>(null)
   const [aprovando, setAprovando] = useState(false)
+  const [desistindo, setDesistindo] = useState(false)
+  const [podeDesistir, setPodeDesistir] = useState(true)
+  const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
   const [erroFormulario, setErroFormulario] = useState('')
 
   const [modalMotivo, setModalMotivo] = useState<'descartar' | 'segunda_opiniao' | null>(null)
+  const janelaMotivoRef = useRef(false)
+  janelaMotivoRef.current = modalMotivo !== null
   const [motivoTexto, setMotivoTexto] = useState('')
   const [enviandoMotivo, setEnviandoMotivo] = useState(false)
   const [erroMotivo, setErroMotivo] = useState('')
@@ -365,6 +437,7 @@ export default function CuradoriaPage() {
   const ehProfessorRef = useRef(false)
   const [enviandoSugestao, setEnviandoSugestao] = useState(false)
   const [avisoSugestao, setAvisoSugestao] = useState('')
+  const [falasPerdidas, setFalasPerdidas] = useState(0)
   const [erroReviewsRespondidas, setErroReviewsRespondidas] = useState('')
   const [painelReviewsAberto, setPainelReviewsAberto] = useState(false)
   // BUG-13: Esc fecha o painel "Aguardando sua decisão"
@@ -432,7 +505,7 @@ export default function CuradoriaPage() {
     if (fichaAtiva || criandoId !== null) return
     if (!autenticado || fila.length === 0) return
     autoAbriuPrimeiraRef.current = true
-    void abrirImagem(fila[0], 0)
+    void abrirImagem(fila[0])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [carregando, carregandoFila, fila, fichaAtiva, criandoId, autenticado, perguntandoModalidade])
 
@@ -504,9 +577,15 @@ export default function CuradoriaPage() {
     const novaOrdem = opcoes?.append ? [...ordemInicialRef.current, ...itens] : itens
     filaRef.current = novaFila
     ordemInicialRef.current = novaOrdem
+    if (!opcoes?.append) concluidasRef.current.clear() // lista nova do servidor: so traz o que esta pendente
     setFila(novaFila)
     setOrdemInicial(novaOrdem)
     setTotalPendentes(total)
+    // filtro trocado com uma imagem aberta: a posicao dela e a da fila nova, e nao a da antiga ("Imagem 3 de 2")
+    const aberta = fichaAtivaRef.current
+    if (!opcoes?.append && aberta) {
+      setIndiceAtual((antes) => (antes === null ? null : novaOrdem.findIndex((i) => i.orthanc_reference_id === aberta.orthancReferenceId)))
+    }
   }
 
   /** escolhe a modalidade ('' = todas): guarda no endereco e pede a fila dela */
@@ -514,6 +593,7 @@ export default function CuradoriaPage() {
     tipoFiltroRef.current = tipo
     modalidadeDecididaRef.current = true
     setTipoFiltro(tipo)
+    setErroAbrir('') // era da fila anterior
     setPerguntandoModalidade(false)
     const q = new URLSearchParams(window.location.search)
     if (tipo) q.set('tipo', tipo)
@@ -664,8 +744,13 @@ export default function CuradoriaPage() {
   // Giro GRAVADO no servidor (arquivo novo): as marcacoes ainda nao salvas
   // giram com a mesma conta do servidor; o OHIF ja mostra a imagem girada.
   function aoGirarImagem(graus: Giro, mostradoNaTela: boolean) {
-    if (!fichaAtiva) return
-    setForm((atual) => ({ ...atual, marcacoes: girarMarcacoes(atual.marcacoes, graus) }))
+    if (!fichaAtiva || !aindaNa(fichaAtiva.curationId)) return // a resposta chegou com outra ficha aberta
+    // com marcacoes, isto conta como mudanca e e gravado de novo: uma gravacao com a posicao antiga pode ter chegado
+    // ao servidor depois do giro (RDX-269)
+    const girado = { ...formRef.current, marcacoes: girarMarcacoes(formRef.current.marcacoes, graus) }
+    formRef.current = girado // na hora: a gravacao seguinte da fila ja leva a posicao nova
+    setForm(girado)
+    setGiroDaImagem((g) => g + graus)
     setMarcadorPronto(false)
     setVersaoMarcador((v) => v + 1)
     if (!mostradoNaTela) {
@@ -675,26 +760,34 @@ export default function CuradoriaPage() {
     }
   }
 
-  async function carregarViewerUrl(orthancReferenceId: number) {
-    setCarregandoViewer(true)
-    setViewerInfo(null)
+  /** pede o endereco da imagem, sem mostrar nada; null = nao deu (a coluna central diz que esta indisponivel) */
+  async function pedirViewerUrl(orthancReferenceId: number): Promise<ViewerInfo | null> {
     try {
       const resposta = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/curation/${orthancReferenceId}/viewer-url`,
         { credentials: 'include' }
       )
-      if (resposta.status === 401) {
-        router.push('/login')
-        return
-      }
-      if (!resposta.ok) return
-      const dados: ViewerInfo = await resposta.json()
-      setViewerInfo(dados)
+      if (resposta.status === 401) router.push('/login')
+      return resposta.ok ? await resposta.json() : null
     } catch {
-      // coluna central so mostra a mensagem de indisponibilidade
-    } finally {
-      setCarregandoViewer(false)
+      return null
     }
+  }
+
+  const pedidoViewerRef = useRef(0) // a resposta atrasada de outra imagem nao toma o lugar da atual
+  function mostrarViewer(pedido: Promise<ViewerInfo | null>) {
+    const vez = ++pedidoViewerRef.current
+    setCarregandoViewer(true)
+    setViewerInfo(null)
+    void pedido.then((info) => {
+      if (vez !== pedidoViewerRef.current) return
+      setViewerInfo(info)
+      setCarregandoViewer(false)
+    })
+  }
+
+  async function carregarViewerUrl(orthancReferenceId: number) {
+    mostrarViewer(pedirViewerUrl(orthancReferenceId))
   }
 
   // So e usado quando a ficha em edicao esta com status "segunda_opiniao" -
@@ -849,29 +942,42 @@ export default function CuradoriaPage() {
     }
   }
 
+  /** devolve true se abriu; ate la, a tela continua inteira na ficha anterior. `aoTrocar`: o que muda junto com ela */
   async function carregarFichaCompleta(
     curationId: number,
-    orthancReferenceId: number
-  ) {
+    orthancReferenceId: number,
+    aoTrocar?: () => void
+  ): Promise<boolean> {
     let resposta: Response
     try {
       resposta = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${curationId}`, {
         credentials: 'include',
+        signal: AbortSignal.timeout?.(LIMITE_GRAVAR_MS),
       })
     } catch {
       // sem rede: o mesmo aviso de quando o servidor responde erro
-      setErroFila(t('ficha.erroCarregarFichaCriada'))
-      return
+      setErroAbrir(t('ficha.erroCarregarFichaCriada'))
+      return false
     }
     if (resposta.status === 401) {
       router.push('/login')
-      return
+      return false
     }
     if (!resposta.ok) {
-      setErroFila(t('ficha.erroCarregarFichaCriada'))
-      return
+      setErroAbrir(t('ficha.erroCarregarFichaCriada'))
+      return false
     }
     const ficha = await resposta.json()
+    if (!(await anteriorGuardada())) {
+      if (!ficha.salvo_em && !aindaNa(ficha.id)) await soltarFicha(ficha.id, orthancReferenceId) // a que ia abrir volta para a fila; repetir so depois disso
+      return false
+    }
+    // sai sem ter salvo: solta a anterior, para ela voltar a fila. So agora, porque a abertura podia falhar
+    const anterior = fichaAtivaRef.current
+    if (anterior && anterior.curationId !== ficha.id && !fichaSalvaRef.current) void soltarFicha(anterior.curationId, anterior.orthancReferenceId)
+    aoTrocar?.()
+    setErroFormulario('') // o aviso era da ficha que saiu
+    fecharJanelasDaFicha()
     setFichaAtiva({ curationId: ficha.id, orthancReferenceId })
     // item 5: ficha ja salva antes (rascunho) fica reservada; ficha recem-aberta
     // (salvo_em vazio) e solta se o curador sair sem salvar. Escrevo os refs de
@@ -882,6 +988,7 @@ export default function CuradoriaPage() {
     setUltimoSalvoEm(ficha.salvo_em ? Date.parse(String(ficha.salvo_em)) : null)
     setTextoNaImagem({ situacao: ficha.texto_na_imagem ?? null, regioes: ficha.texto_regioes ?? null, cortes: ficha.cortes ?? 1 })
     setStatusFicha(ficha.status ?? 'em_analise')
+    setPodeDesistir(ficha.pode_desistir !== false)
     setSegundaOpiniaoReview(null)
     setEtapaAtiva(ETAPA_INICIAL)
     setMarcacaoAberta(false)
@@ -889,7 +996,7 @@ export default function CuradoriaPage() {
     if (ficha.status === 'segunda_opiniao') {
       void carregarReviewSegundaOpiniao(curationId)
     }
-    setForm({
+    const carregado: FormularioFicha = {
       tipo_radiografia: ficha.tipo_radiografia ?? 'periapical',
       dentes: ficha.dentes ?? [],
       idade_min: ficha.idade_min !== null && ficha.idade_min !== undefined ? String(ficha.idade_min) : '',
@@ -919,8 +1026,17 @@ export default function CuradoriaPage() {
       denticao: ficha.denticao ?? '',
       situacao_dentes: ficha.situacao_dentes && typeof ficha.situacao_dentes === 'object' ? ficha.situacao_dentes : {},
       estruturas_extradentais: Array.isArray(ficha.estruturas_extradentais) ? ficha.estruturas_extradentais : [],
-    })
+    }
+    concluidaRef.current = false
+    editavelRef.current = STATUS_EDITAVEIS.includes(ficha.status ?? 'em_analise')
+    formRef.current = carregado
+    dizerErroDeQuemSaiu()
+    guardadoRef.current = retrato(carregado)
+    recusadoRef.current = null
+    saidaAvisadaRef.current = null
+    setForm(carregado)
     setModo(ficha.modo_curadoria === 'metadados' ? 'metadados' : 'completa')
+    return true
   }
 
   // item 5: pede ao servidor para soltar a ficha que esta aberta e nunca foi
@@ -928,43 +1044,55 @@ export default function CuradoriaPage() {
   // salva (salvo_em vazio); ja salvas sao mantidas. Best-effort: se a rede
   // falhar, o comportamento volta a ser o de antes (a ficha vazia fica, e e
   // reaproveitada quando o curador abre a imagem de novo) - sem regressao.
-  async function soltarFicha(curationId: number) {
+  function soltarFicha(curationId: number, imagem: number) {
+    const pedido = pedirParaSoltar(curationId)
+    soltandoRef.current.set(imagem, pedido)
+    return pedido
+  }
+  async function pedirParaSoltar(curationId: number) {
     try {
       await fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${curationId}/soltar`, {
         method: 'POST',
         credentials: 'include',
+        signal: AbortSignal.timeout?.(LIMITE_GRAVAR_MS),
       })
     } catch {
       /* best-effort: ignora falha de rede */
     }
   }
 
-  async function abrirImagem(imagem: ImagemPendente, indiceNavegacao?: number) {
-    if (!autenticado || criandoId !== null) return
-    // trocar de imagem sem ter salvo a atual: solta a ficha anterior para ela
-    // voltar a fila antes de abrir a proxima
-    const anterior = fichaAtivaRef.current
-    if (anterior && !fichaSalvaRef.current) {
-      await soltarFicha(anterior.curationId)
-    }
-    setCriandoId(imagem.orthanc_reference_id)
-    setErroFila('')
-    // Toda imagem nova comeca sem nenhum dos dois sinais de "carregou" -
-    // ve-lo comentario grande onde ohifCarregado/marcadorPronto sao
-    // declarados. Precisa ser aqui (INICIO de abrirImagem, antes de
-    // qualquer fetch), nao dentro de carregarFichaCompleta - senao ficaria
-    // tarde demais: a fila so seria travada de novo DEPOIS que a ficha ja
-    // tivesse carregado, deixando escapar a mesma corrida que este ajuste
-    // existe pra fechar.
-    setOhifCarregado(false)
-    setMarcadorPronto(false)
+  // uma de cada vez: duas ao mesmo tempo podiam mostrar a imagem de uma com a ficha da outra
+  async function abrirImagem(imagem: ImagemPendente) {
+    if (abrindoRef.current) return
+    abrindoRef.current = true
+    const antes = fichaAtivaRef.current?.curationId
     try {
-      // Viewer-url so precisa do orthanc_reference_id, que ja temos aqui -
-      // disparamos em paralelo com a criacao da ficha, em vez de esperar a
-      // ficha carregar primeiro (essa espera sequencial era uma das causas
-      // da demora ao abrir uma imagem).
-      void carregarViewerUrl(imagem.orthanc_reference_id)
+      await abrirUmaImagem(imagem)
+    } finally {
+      abrindoRef.current = false
+      if (concluidaRef.current && fichaAtivaRef.current?.curationId === antes) {
+        // aprovou (ou descartou, ou enviou) e a proxima nao abriu: volta a lista, com o motivo e as imagens para escolher
+        finalizarFichaAtiva()
+        if (falhouAoAbrirRef.current) setErroAbrir(falhouAoAbrirRef.current)
+      }
+      falhouAoAbrirRef.current = null
+      erroDeQuemSaiRef.current = null // nao abriu: a pessoa ficou, e o aviso esta na ficha
+    }
+  }
 
+  async function abrirUmaImagem(imagem: ImagemPendente) {
+    if (!autenticado || criandoId !== null) return
+    if (!(await guardarAntesDeSair())) return
+    setCriandoId(imagem.orthanc_reference_id)
+    setErroAbrir('')
+    try {
+      // O endereco da imagem so precisa do orthanc_reference_id: pedido em paralelo com a ficha, para nao somar as
+      // esperas. Mas numero, imagem e ficha trocam JUNTOS, quando a ficha nova chega (RDX-277): antes, a tela ja
+      // mostrava a imagem nova enquanto Descartar e Aprovar ainda valiam para a anterior.
+      const viewer = pedirViewerUrl(imagem.orthanc_reference_id)
+
+      // voltou para uma que acabou de ser solta: o servidor apagaria a ficha depois de ela reabrir (RDX-279)
+      await soltandoRef.current.get(imagem.orthanc_reference_id)
       const respostaCriacao = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/curation/${imagem.orthanc_reference_id}`,
         {
@@ -972,6 +1100,7 @@ export default function CuradoriaPage() {
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           // sem tipo: o servidor sugere a partir da propria imagem (18/11/2026)
+          signal: AbortSignal.timeout?.(LIMITE_GRAVAR_MS), // sem resposta, a navegacao nao pode ficar presa em "Abrindo"
           body: JSON.stringify({}),
         }
       )
@@ -980,36 +1109,40 @@ export default function CuradoriaPage() {
         return
       }
       if (!respostaCriacao.ok) {
-        setErroFila(await extrairErro(respostaCriacao, t('ficha.erroAbrirImagem')))
+        // reservada por outra pessoa ou ja concluida: as setas passam a pular (a miniatura continua clicavel)
+        if (respostaCriacao.status === 409) concluidasRef.current.add(imagem.orthanc_reference_id)
+        setErroAbrir(await extrairErro(respostaCriacao, t('ficha.erroAbrirImagem')))
         return
       }
       const criada = await respostaCriacao.json()
-      const novaFila = filaRef.current.filter(
-        (item) => item.orthanc_reference_id !== imagem.orthanc_reference_id
-      )
-      filaRef.current = novaFila
-      setFila(novaFila)
-      const indice =
-        indiceNavegacao ?? ordemInicialRef.current.findIndex((i) => i.orthanc_reference_id === imagem.orthanc_reference_id)
-      setIndiceAtual(indice >= 0 ? indice : null)
-      await carregarFichaCompleta(criada.curation_id, imagem.orthanc_reference_id)
+      await carregarFichaCompleta(criada.curation_id, imagem.orthanc_reference_id, () => {
+        const novaFila = filaRef.current.filter((item) => item.orthanc_reference_id !== imagem.orthanc_reference_id)
+        filaRef.current = novaFila
+        setFila(novaFila)
+        // procura agora, e nao no clique: o filtro pode ter trocado a fila enquanto ela abria
+        setIndiceAtual(ordemInicialRef.current.findIndex((i) => i.orthanc_reference_id === imagem.orthanc_reference_id))
+        // imagem nova comeca sem os sinais de "carregou": as miniaturas da fila esperam por eles
+        // (enquanto ela abre, quem segura as miniaturas e o criandoId)
+        setOhifCarregado(false)
+        setMarcadorPronto(false)
+        mostrarViewer(viewer)
+      })
     } catch {
-      setErroFila(t('ficha.erroAbrirImagem'))
+      setErroAbrir(t('ficha.erroAbrirImagem'))
     } finally {
       setCriandoId(null)
     }
   }
 
-  // Procura, a partir da posicao atual, o proximo/anterior item que ainda
-  // esteja pendente (ainda em `fila`) - itens ja abertos saem da fila
-  // assim que a ficha e criada, entao "Anterior" so alcanca algo se o
-  // usuario tiver pulado itens sem processa-los.
+  // Procura, a partir da posicao atual, a imagem vizinha que ainda se pode abrir: as da fila e as que ja foram abertas
+  // nesta visita. So ficam de fora as concluidas (aprovadas, descartadas, enviadas). Antes, abrir uma imagem ja a tirava
+  // do alcance do "Anterior" (RDX-279).
   function indiceDisponivel(direcao: 1 | -1): number | null {
-    if (indiceAtual === null) return null
+    if (indiceAtual === null) return null // -1: a imagem aberta nao esta nesta fila (filtro trocado); a proxima e a 1a
     let i = indiceAtual + direcao
     while (i >= 0 && i < ordemInicialRef.current.length) {
       const alvo = ordemInicialRef.current[i]
-      if (filaRef.current.some((f) => f.orthanc_reference_id === alvo.orthanc_reference_id)) return i
+      if (!concluidasRef.current.has(alvo.orthanc_reference_id)) return i
       i += direcao
     }
     return null
@@ -1021,7 +1154,7 @@ export default function CuradoriaPage() {
   async function irParaAnterior() {
     const i = indiceDisponivel(-1)
     if (i === null) return
-    await abrirImagem(ordemInicialRef.current[i], i)
+    await abrirImagem(ordemInicialRef.current[i])
   }
 
   // Usada tanto pelo botao "Proxima" (so fica habilitado quando ha um
@@ -1031,26 +1164,39 @@ export default function CuradoriaPage() {
   async function irParaProxima() {
     let i = indiceDisponivel(1)
     if (i === null && ordemInicialRef.current.length < totalPendentes && autenticado) {
-      await carregarFila({ skip: ordemInicialRef.current.length, append: true })
+      buscandoRef.current = true
+      try {
+        await carregarFila({ skip: ordemInicialRef.current.length, append: true })
+      } finally {
+        buscandoRef.current = false
+      }
       i = indiceDisponivel(1)
     }
     if (i === null) {
-      finalizarFichaAtiva()
+      if (abrindoRef.current) return // o Anterior ja esta abrindo
+      falhouAoAbrirRef.current = null // nao ha outra imagem para abrir
+      if (await guardarAntesDeSair()) finalizarFichaAtiva()
       return
     }
-    await abrirImagem(ordemInicialRef.current[i], i)
+    await abrirImagem(ordemInicialRef.current[i])
   }
 
   function finalizarFichaAtiva() {
     // item 5: saiu da imagem sem salvar -> solta a ficha (volta para a fila)
     const atual = fichaAtivaRef.current
     if (atual && !fichaSalvaRef.current) {
-      void soltarFicha(atual.curationId)
+      void soltarFicha(atual.curationId, atual.orthancReferenceId)
     }
     fichaAtivaRef.current = null
+    concluidaRef.current = false
     fichaSalvaRef.current = false
     setFichaSalva(false)
+    setErroFormulario('')
+    fecharJanelasDaFicha()
+    dizerErroDeQuemSaiu()
     setFichaAtiva(null)
+    pedidoViewerRef.current += 1
+    setCarregandoViewer(false)
     setViewerInfo(null)
     setForm(FORM_VAZIO)
     setModo('completa')
@@ -1066,6 +1212,7 @@ export default function CuradoriaPage() {
   // P7 (13/12/2026): troca o modo de curadoria (completa / metadados) e persiste.
   async function trocarModo(novo: 'completa' | 'metadados') {
     if (!fichaAtiva || !autenticado || novo === modo) return
+    const numero = posicaoNaFila(fichaAtiva)
     setModo(novo) // responde na hora; o PATCH guarda no servidor
     // ao entrar em "Só anonimização e região", fecha a marcação de achados
     if (novo === 'metadados') setMarcacaoAberta(false)
@@ -1076,43 +1223,147 @@ export default function CuradoriaPage() {
         credentials: 'include',
         body: JSON.stringify({ modo_curadoria: novo }),
       })
-      if (!r.ok) setErroFormulario(await extrairErro(r, t('ficha.erroSalvarRascunho')))
+      if (!r.ok) avisarErroDaFicha(fichaAtiva, numero, await extrairErro(r, t('ficha.erroSalvarRascunho')))
     } catch {
-      setErroFormulario(t('ficha.erroSalvarRascunho'))
+      avisarErroDaFicha(fichaAtiva, numero, t('ficha.erroSalvarRascunho'))
     }
   }
 
-  async function salvarRascunho(opcoes?: {
-    silencioso?: boolean
-    /** salvar este formulario (em vez do estado atual, que pode nao ter atualizado ainda) */
-    formulario?: FormularioFicha
-    /** a edicao veio da curadoria por voz (vai para a auditoria) */
-    origemVoz?: boolean
-  }): Promise<boolean> {
-    if (!fichaAtiva || !autenticado) return false
-    setSalvandoRascunho(true)
+  /** guarda o que falta antes de trocar de ficha. Se o servidor recusar, fica na ficha e avisa; um segundo pedido sai */
+  async function guardarAntesDeSair(): Promise<boolean> {
+    // o segundo clique dado enquanto o primeiro ainda grava nao e resposta a um aviso que nem apareceu
+    if (saindoRef.current) return false
+    saindoRef.current = true
+    try {
+      // sem giro pendente, nao espera nada: um Salvar clicado em seguida entraria na frente desta saida
+      if (giroRef.current?.pendente() && !(await gravarGiro())) return false
+      await filaDeGravacaoRef.current
+      if (!faltaGuardar()) return true
+      const agora = retrato(formRef.current)
+      if (saidaAvisadaRef.current === agora) return true
+      if (await salvarRascunho({ silencioso: true })) return true
+      saidaAvisadaRef.current = agora
+      setErroFormulario((motivo) => `${motivo} ${t('ficha.sairSemGuardar')}`)
+      return false
+    } finally {
+      saindoRef.current = false
+    }
+  }
+
+  /** o que foi feito na ficha enquanto a outra abria tambem precisa ficar guardado antes da troca. Se algo falhou, a
+   * pessoa fica nela e ve o motivo; repetir sai (RDX-277) */
+  async function anteriorGuardada(): Promise<boolean> {
+    if (!fichaAtivaRef.current) return true
+    for (;;) {
+      const fila = filaDeGravacaoRef.current
+      await fila
+      const falha = falhouAoAbrirRef.current
+      if (falha) {
+        // so o que o servidor recusou conta como avisado: a mudanca que ainda nao foi enviada e tentada ao repetir
+        if (recusadoRef.current) saidaAvisadaRef.current = recusadoRef.current.retrato
+        setErroFormulario(`${falha} ${t('ficha.sairSemGuardar')}`)
+        return false
+      }
+      if (!(await guardarAntesDeSair())) return false
+      if (fila === filaDeGravacaoRef.current) return true // nada entrou na fila enquanto se esperava
+    }
+  }
+
+  /** o giro na mesma fila das gravacoes; se falha com a outra imagem ja abrindo, segura a troca */
+  function giroNaFila(tarefa: () => Promise<boolean>): Promise<boolean> {
+    return naFila(async () => {
+      const ok = await tarefa()
+      if (!ok) anotarFalhaAoAbrir(t('orientacao.erro'))
+      else if (falhouAoAbrirRef.current === t('orientacao.erro')) falhouAoAbrirRef.current = null // girou de novo e deu certo
+      return ok
+    })
+  }
+  function anotarFalhaAoAbrir(motivo: string) {
+    if (abrindoRef.current || buscandoRef.current) falhouAoAbrirRef.current = motivo
+  }
+
+  // uma gravacao de cada vez (ficha e giro da imagem): nao podem chegar ao servidor fora de ordem
+  function naFila<T>(tarefa: () => Promise<T>): Promise<T> {
+    const vez = filaDeGravacaoRef.current.then(tarefa)
+    filaDeGravacaoRef.current = vez.catch(() => {})
+    return vez
+  }
+  /** a posicao que a pessoa ve agora ("Imagem 1 de 2"): guardar no clique, porque o filtro pode mudar a fila depois */
+  const posicaoNaFila = (ficha: FichaAtiva) => ordemInicialRef.current.findIndex((i) => i.orthanc_reference_id === ficha.orthancReferenceId) + 1
+  /** o erro vai para a ficha dele; se a pessoa ja abriu outra, vira uma janela que diz de qual imagem e (RDX-274) */
+  function avisarErroDaFicha(ficha: FichaAtiva, numero: number, motivo: string) {
+    const janela = t('ficha.erroDeOutraImagem', { numero, motivo })
+    if (!aindaNa(ficha.curationId)) return window.alert(janela)
+    setErroFormulario(motivo)
+    if (abrindoRef.current || buscandoRef.current) erroDeQuemSaiRef.current = [erroDeQuemSaiRef.current, janela].filter(Boolean).join('\n\n') // a outra ja esta abrindo, e apagaria este aviso
+  }
+  const aindaNa = (curationId: number) => fichaAtivaRef.current?.curationId === curationId
+
+  /** grava ja o giro que ainda esperava a pausa entre cliques; se nao der, avisa e devolve false */
+  async function gravarGiro(): Promise<boolean> {
+    if (!giroRef.current?.pendente() || (await giroRef.current.gravar())) return true
+    setErroFormulario(t('orientacao.erro'))
+    return false
+  }
+
+  /** o giro pendente e a ficha, antes de um passo que sai da imagem */
+  async function guardarTudo(): Promise<boolean> {
+    // sem giro pendente, o pedido sai na hora: a ficha certa e a que esta aberta agora
+    if (!giroRef.current?.pendente()) return salvarRascunho({ silencioso: true })
+    const aberta = fichaAtivaRef.current
+    if (!(await gravarGiro()) || !aberta || !aindaNa(aberta.curationId)) return false
+    return salvarRascunho({ silencioso: true })
+  }
+
+  // a ficha e escolhida na hora do pedido. O conteudo e o da tela quando chega a vez, porque um giro na frente da fila
+  // muda as marcacoes; se a pessoa ja trocou de imagem, vale o que estava na tela no pedido
+  function salvarRascunho(opcoes?: OpcoesDeGravacao): Promise<boolean> {
+    const destino = fichaAtivaRef.current
+    if (!destino || !autenticado) return Promise.resolve(false)
+    const corpo = construirPayloadEdicao(formRef.current)
+    return naFila(() => gravarRascunho(destino.curationId, corpo, opcoes))
+  }
+
+  async function gravarRascunho(curationId: number, pedido: Record<string, unknown>, opcoes?: OpcoesDeGravacao): Promise<boolean> {
+    if (opcoes?.sozinha && (!aindaNa(curationId) || !faltaGuardar())) return true
+    const corpo = aindaNa(curationId) ? construirPayloadEdicao(formRef.current) : pedido
+    const enviado = JSON.stringify(corpo)
+    if (opcoes?.sozinha) setGuardandoSozinha(true)
+    else setSalvandoRascunho(true)
     setErroFormulario('')
     try {
       const resposta = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/curation/${fichaAtiva.curationId}`,
+        `${process.env.NEXT_PUBLIC_API_URL}/curation/${curationId}`,
         {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
+          signal: AbortSignal.timeout?.(LIMITE_GRAVAR_MS), // servidor que nao responde: avisa, em vez de prender na ficha
           body: JSON.stringify({
-            ...construirPayloadEdicao(opcoes?.formulario ?? form),
+            ...corpo,
             ...(opcoes?.origemVoz ? { origem_voz: true } : {}),
           }),
         }
       )
+      if (!resposta.ok && !aindaNa(curationId)) {
+        window.alert(perdidaRef.current) // o erro escrito na ficha pareceria ser da imagem que abriu
+        return false
+      }
+      if (!resposta.ok) recusadoRef.current = { retrato: enviado, definitivo: resposta.status < 500 }
       if (resposta.status === 401) {
         router.push('/login')
         return false
       }
       if (!resposta.ok) {
-        setErroFormulario(await extrairErro(resposta, t('ficha.erroSalvarRascunho')))
+        const motivo = await extrairErro(resposta, t('ficha.erroSalvarRascunho'))
+        setErroFormulario(motivo)
+        anotarFalhaAoAbrir(motivo)
         return false
       }
+      if (falhouAoAbrirRef.current !== t('orientacao.erro')) falhouAoAbrirRef.current = null // tentou de novo e deu certo
+      if (!aindaNa(curationId)) return true // gravou, mas a tela ja e de outra ficha
+      recusadoRef.current = null
+      guardadoRef.current = enviado
       // item 5: salvou (mesmo auto-save silencioso) -> a ficha fica reservada e
       // nao e mais solta ao sair. O servidor fixou o salvo_em no mesmo PATCH.
       setFichaSalva(true)
@@ -1125,62 +1376,91 @@ export default function CuradoriaPage() {
       return true
     } catch {
       // sem resposta legivel: servidor fora do ar ou erro interno (500)
-      setErroFormulario(`${t('ficha.erroSalvarRascunho')} ${t('ficha.erroSemResposta')}`)
+      if (!aindaNa(curationId)) {
+        window.alert(perdidaRef.current) // como acima: na ficha aberta agora, o erro pareceria ser dela
+        return false
+      }
+      recusadoRef.current = { retrato: enviado, definitivo: false }
+      const motivo = `${t('ficha.erroSalvarRascunho')} ${t('ficha.erroSemResposta')}`
+      setErroFormulario(motivo)
+      anotarFalhaAoAbrir(motivo)
       return false
     } finally {
-      setSalvandoRascunho(false)
+      if (opcoes?.sozinha) setGuardandoSozinha(false)
+      else setSalvandoRascunho(false)
     }
   }
+
+  // o ref evita recomecar a espera a cada desenho da tela
+  const guardarSozinhaRef = useRef<() => void>(() => {})
+  useEffect(() => { guardarSozinhaRef.current = () => void salvarRascunho({ silencioso: true, sozinha: true }) })
+  useEffect(() => {
+    if (!fichaAtiva || !fichaSalva || salvandoRascunho || guardandoSozinha || !editavelRef.current) return
+    const agora = retrato(form)
+    if (agora === guardadoRef.current) return
+    const recusado = recusadoRef.current?.retrato === agora ? recusadoRef.current : null
+    if (recusado?.definitivo) return // o servidor nao aceita isto: espera a pessoa corrigir
+    const espera = setTimeout(() => guardarSozinhaRef.current(), recusado ? ESPERA_REPETIR_MS : ESPERA_GUARDAR_MS)
+    return () => clearTimeout(espera)
+  }, [form, fichaAtiva, fichaSalva, salvandoRascunho, guardandoSozinha])
 
   // Salvar/Aprovar/Descartar/Segunda opiniao agora avancam sozinhos pro
   // proximo estudo pendente (irParaProxima ja cai de volta pra tela de
   // selecao quando nao ha mais nada na fila) - o curador nao precisa
   // clicar em nada extra entre um estudo e o proximo.
   async function aoClicarSalvar() {
-    const ok = await salvarRascunho({ silencioso: true })
-    if (ok) void irParaProxima()
+    const aberta = fichaAtivaRef.current
+    const ok = await guardarTudo()
+    if (ok && aberta && aindaNa(aberta.curationId)) void irParaProxima()
   }
 
   // etapa C: "Enviar ao curador" / "Guardar em Minhas imagens" (professor)
   async function concluirSugestao(acao: 'enviar-sugestao' | 'guardar-para-mim') {
-    if (!fichaAtiva || !autenticado) return
-    const salvou = await salvarRascunho({ silencioso: true })
-    if (!salvou) return
+    if (!fichaAtiva || !autenticado || concluindoRef.current) return
+    concluindoRef.current = true
+    const numero = posicaoNaFila(fichaAtiva)
     setEnviandoSugestao(true)
-    setErroFormulario('')
     try {
+      if (!(await guardarTudo())) return
+      setErroFormulario('')
       const resposta = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/curation/${fichaAtiva.curationId}/${acao}`,
-        { method: 'POST', credentials: 'include' }
+        { method: 'POST', credentials: 'include', signal: AbortSignal.timeout?.(LIMITE_CONCLUIR_MS) }
       )
       if (!resposta.ok) {
-        setErroFormulario(await extrairErro(resposta, t('ficha.erroSugestao')))
+        avisarErroDaFicha(fichaAtiva, numero, await extrairErro(resposta, t('ficha.erroSugestao')))
         return
       }
+      concluidasRef.current.add(fichaAtiva.orthancReferenceId)
       setAvisoSugestao(t(acao === 'enviar-sugestao' ? 'ficha.sugestaoEnviada' : 'ficha.sugestaoGuardada'))
       setTimeout(() => setAvisoSugestao(''), 5000)
+      if (!aindaNa(fichaAtiva.curationId)) return
+      editavelRef.current = false // enviada: nao ha mais o que guardar nela
+      concluidaRef.current = true
       await irParaProxima()
     } catch {
-      setErroFormulario(t('ficha.erroSugestao'))
+      avisarErroDaFicha(fichaAtiva, numero, `${t('ficha.erroSugestao')} ${t('ficha.podeTerConcluido')}`)
     } finally {
+      concluindoRef.current = false
       setEnviandoSugestao(false)
     }
   }
 
   async function aprovar() {
-    if (!fichaAtiva || !autenticado || ehProfessorRef.current) return
-    const salvou = await salvarRascunho({ silencioso: true })
-    if (!salvou) return
-
+    if (!fichaAtiva || !autenticado || ehProfessorRef.current || concluindoRef.current) return
+    concluindoRef.current = true
+    const numero = posicaoNaFila(fichaAtiva)
     setAprovando(true)
-    setErroFormulario('')
     try {
+      if (!(await guardarTudo())) return
+      setErroFormulario('')
       const resposta = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/curation/${fichaAtiva.curationId}/approve`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
+          signal: AbortSignal.timeout?.(LIMITE_CONCLUIR_MS),
           body: JSON.stringify({ anonimizacao_validada: form.anonimizacao_validada }),
         }
       )
@@ -1189,14 +1469,62 @@ export default function CuradoriaPage() {
         return
       }
       if (!resposta.ok) {
-        setErroFormulario(await extrairErro(resposta, t('ficha.erroAprovar')))
+        avisarErroDaFicha(fichaAtiva, numero, await extrairErro(resposta, t('ficha.erroAprovar')))
         return
       }
+      concluidasRef.current.add(fichaAtiva.orthancReferenceId)
+      if (!aindaNa(fichaAtiva.curationId)) return // a pessoa ja abriu outra
+      editavelRef.current = false
+      concluidaRef.current = true
       await irParaProxima()
     } catch {
-      setErroFormulario(t('ficha.erroAprovar'))
+      avisarErroDaFicha(fichaAtiva, numero, `${t('ficha.erroAprovar')} ${t('ficha.erroSemResposta')} ${t('ficha.podeTerConcluido')}`)
     } finally {
+      concluindoRef.current = false
       setAprovando(false)
+    }
+  }
+
+  // RDX-261: o que a voz preenche ja fica guardado como rascunho, e nao havia como voltar atras sem descartar a imagem
+  async function desistirDoRascunho() {
+    if (!fichaAtiva || !autenticado || concluindoRef.current) return
+    const ficha = fichaAtiva
+    const numero = posicaoNaFila(ficha)
+    setDesistindo(true)
+    try {
+      const sim = await pedirConfirmacao({
+        titulo: t('desistir.titulo'), texto: t('desistir.texto'), botao: t('desistir.confirmar'), cancelar: t('desistir.cancelar'),
+      })
+      if (!sim || !aindaNa(ficha.curationId) || concluindoRef.current) return
+      concluindoRef.current = true
+      editavelRef.current = false // nada mais e gravado nela
+      let apagou = false
+      try {
+        await filaDeGravacaoRef.current
+        const resposta = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${ficha.curationId}/desistir`, {
+          method: 'POST', credentials: 'include', signal: AbortSignal.timeout?.(LIMITE_CONCLUIR_MS),
+        })
+        if (resposta.status === 401) return router.push('/login')
+        apagou = resposta.ok
+        if (!apagou) avisarErroDaFicha(ficha, numero, await extrairErro(resposta, t('desistir.erro')))
+      } catch {
+        avisarErroDaFicha(ficha, numero, `${t('desistir.erro')} ${t('ficha.podeTerConcluido')}`)
+      } finally {
+        concluindoRef.current = false
+        if (!apagou && aindaNa(ficha.curationId)) {
+          editavelRef.current = true
+          setForm({ ...formRef.current }) // a mudanca que esperava para ser guardada volta a contar
+        }
+      }
+      if (!apagou) return
+      setAvisoSugestao(t('desistir.feito'))
+      setTimeout(() => setAvisoSugestao(''), 5000)
+      if (!aindaNa(ficha.curationId)) return
+      fichaSalvaRef.current = true // nao ha mais o que soltar
+      concluidaRef.current = true
+      await irParaProxima()
+    } finally {
+      setDesistindo(false)
     }
   }
 
@@ -1208,16 +1536,35 @@ export default function CuradoriaPage() {
       return
     }
 
+    const numero = posicaoNaFila(fichaAtiva)
+    // "Cancelar" e ir para outra imagem nao cancela o pedido: a janela que estiver aberta depois e da outra ficha
+    const avisarNoMotivo = (texto: string) => {
+      const janelaAinda = janelaMotivoRef.current && !abrindoRef.current && aindaNa(fichaAtiva.curationId)
+      if (janelaAinda) setErroMotivo(texto)
+      else avisarErroDaFicha(fichaAtiva, numero, texto)
+    }
     setEnviandoMotivo(true)
     setErroMotivo('')
     const caminho = modalMotivo === 'descartar' ? 'discard' : 'request-review'
     try {
+      if (!(await gravarGiro()) && modalMotivo === 'segunda_opiniao') {
+        avisarNoMotivo(`${t('modalMotivo.erroConcluirAcao')} ${t('orientacao.erro')}`)
+        return
+      }
+      // quem da a segunda opiniao precisa ver a ficha como esta na tela
+      if (modalMotivo === 'segunda_opiniao' && guardadoRef.current !== retrato(formRef.current)
+        && !(await salvarRascunho({ silencioso: true }))) {
+        avisarNoMotivo(`${t('modalMotivo.erroConcluirAcao')} ${t('ficha.erroSalvarRascunho')}`)
+        return
+      }
+      await filaDeGravacaoRef.current
       const resposta = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/curation/${fichaAtiva.curationId}/${caminho}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
+          signal: AbortSignal.timeout?.(LIMITE_CONCLUIR_MS),
           body: JSON.stringify({ motivo }),
         }
       )
@@ -1226,20 +1573,40 @@ export default function CuradoriaPage() {
         return
       }
       if (!resposta.ok) {
-        setErroMotivo(await extrairErro(resposta, t('modalMotivo.erroConcluirAcao')))
+        avisarNoMotivo(await extrairErro(resposta, t('modalMotivo.erroConcluirAcao')))
         return
       }
+      concluidasRef.current.add(fichaAtiva.orthancReferenceId)
+      if (!aindaNa(fichaAtiva.curationId)) return
       setModalMotivo(null)
       setMotivoTexto('')
       // item 5: ficha processada (descarte/acao) - nao deve ser "solta" ao
       // avancar para a proxima
       fichaSalvaRef.current = true
+      editavelRef.current = false
+      concluidaRef.current = true
       await irParaProxima()
     } catch {
-      setErroMotivo(t('modalMotivo.erroConcluirAcao'))
+      avisarNoMotivo(`${t('modalMotivo.erroConcluirAcao')} ${t('ficha.podeTerConcluido')}`)
     } finally {
       setEnviandoMotivo(false)
     }
+  }
+
+  /** a recusa que chegou com a outra ficha ja abrindo: mostra quando a tela troca, porque ela apagou o aviso */
+  function dizerErroDeQuemSaiu() {
+    const erro = erroDeQuemSaiRef.current
+    erroDeQuemSaiRef.current = null
+    if (erro) setTimeout(() => window.alert(erro), 0) // depois de a ficha nova aparecer
+  }
+
+  /** as janelas "Descartar", "Segunda opiniao" e "Aprovar mesmo assim" sao da ficha que saiu: abertas sobre a outra,
+   * o Confirmar valeria para ela, com o motivo escrito para a anterior */
+  function fecharJanelasDaFicha() {
+    setModalMotivo(null)
+    setMotivoTexto('')
+    setErroMotivo('')
+    setConferenciaAberta(false)
   }
 
   function abrirModalMotivo(tipo: 'descartar' | 'segunda_opiniao') {
@@ -1255,7 +1622,7 @@ export default function CuradoriaPage() {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const alvo = document.activeElement
       if (alvo instanceof HTMLElement && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return
-      if (!fichaAtiva || modoAjustado || modoSemMarcacao) return
+      if (!fichaAtiva || modoAjustado || modoSemMarcacao || janelaPorCima(null, true)) return
       e.preventDefault()
       alternarMarcacao()
     }
@@ -1333,14 +1700,26 @@ export default function CuradoriaPage() {
   // "Abrir marcação": a imagem para marcacao ocupa o quadro do
   // visualizador; fechar devolve o visualizador.
   function alternarMarcacao() {
+    subirRef.current = true
     setMarcacaoAberta((v) => !v)
     setEtapaAtiva('achados')
   }
+  // no celular a pagina rola: imagem nova, ou "Abrir marcação", mostra o alto, onde a imagem esta. Sem isto, a ficha
+  // seguinte aparecia sem a imagem dela (RDX-285)
+  const areaRolavelRef = useRef<HTMLElement | null>(null)
+  const subirRef = useRef(false)
+  useEffect(() => { areaRolavelRef.current?.scrollTo?.({ top: 0 }) }, [fichaAtiva?.curationId])
+  useEffect(() => {
+    if (subirRef.current) areaRolavelRef.current?.scrollTo?.({ top: 0 })
+    subirRef.current = false
+  }, [marcacaoAberta])
 
   // voz: aplica o que foi entendido e salva como rascunho (origem: voz)
-  function aplicarVoz(novo: FormularioFicha) {
+  function aplicarVoz(novo: FormularioFicha, curationId: number) {
+    if (!aindaNa(curationId)) return setFalasPerdidas((n) => n + 1) // a fala era de outra ficha (RDX-281)
+    formRef.current = novo
     setForm(novo)
-    void salvarRascunho({ silencioso: true, formulario: novo, origemVoz: true })
+    void salvarRascunho({ silencioso: true, origemVoz: true })
   }
 
   // macro escolhida no menu: preenche a ficha (sem salvar sozinha - o
@@ -1391,7 +1770,7 @@ export default function CuradoriaPage() {
   const [acaoEscolhida, setAcaoEscolhida] = useState<'salvar' | 'aprovar' | 'segunda'>('aprovar')
   const acaoEscolhidaRef = useRef(acaoEscolhida)
   acaoEscolhidaRef.current = acaoEscolhida
-  const teclasLivres = !modalMotivo && !descarteFinalAlvo && !conferenciaAberta && !guiaAberto
+  const teclasLivres = !desistindo && !modalMotivo && !descarteFinalAlvo && !conferenciaAberta && !guiaAberto
   useEffect(() => {
     if (etapaAtiva === 'aprovar') setAcaoEscolhida('aprovar')
   }, [etapaAtiva])
@@ -1402,6 +1781,18 @@ export default function CuradoriaPage() {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
       const alvo = document.activeElement
       if (alvo instanceof HTMLElement && (['INPUT', 'TEXTAREA', 'SELECT'].includes(alvo.tagName) || alvo.isContentEditable)) return
+      if (ehProfessor) {
+        // o professor nao aprova (RDX-285). As setas levam o foco pelos botoes dele, e o Enter e o do botao com foco:
+        // sem ter escolhido, o Enter nao faz nada (RDX-286)
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+        const botoes = [...document.querySelectorAll<HTMLButtonElement>('[data-acoes-professor] button:not(:disabled)')]
+        if (!botoes.length) return
+        e.preventDefault()
+        const atual = botoes.indexOf(alvo as HTMLButtonElement)
+        const passo = e.key === 'ArrowRight' ? 1 : -1
+        botoes[atual < 0 ? (passo > 0 ? 0 : botoes.length - 1) : (atual + passo + botoes.length) % botoes.length].focus()
+        return
+      }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
         const passo = e.key === 'ArrowRight' ? 1 : -1
@@ -1417,7 +1808,9 @@ export default function CuradoriaPage() {
     }
     document.addEventListener('keydown', tecla)
     return () => document.removeEventListener('keydown', tecla)
-  }, [etapaAtiva, teclasLivres])
+  }, [etapaAtiva, teclasLivres, ehProfessor])
+
+  const numeroAbrindo = ordemInicial.findIndex((i) => i.orthanc_reference_id === criandoId) + 1
 
   // Aprovar passa antes pela conferencia automatica
   function pedirAprovacao() {
@@ -1462,7 +1855,7 @@ export default function CuradoriaPage() {
   const viewerPronto = !estudoTomografia && !!(viewerInfo?.abrivel && viewerInfo.viewer_url)
   const ohifResolvido = !carregandoViewer && (!viewerPronto || ohifCarregado)
   const marcadorResolvido = !fichaVisivel || marcadorPronto
-  const imagemPrincipalPronta = ohifResolvido && marcadorResolvido
+  const imagemPrincipalPronta = ohifResolvido && marcadorResolvido && criandoId === null
 
   // Badge + dropdown "Aguardando sua decisao" - ao lado dos botoes de acao
   // (Salvar/Aprovar/Solicitar segunda opiniao/Descartar) na barra superior,
@@ -1565,25 +1958,29 @@ export default function CuradoriaPage() {
   // cartoes baixos embaixo); periapical e interproximal seguem lado a lado
   const layoutPanoramica = !!fichaAtiva && fichaVisivel && TIPOS_IMAGEM_EM_CIMA.includes(form.tipo_radiografia)
 
+  // no celular, a imagem e a ficha ficam uma embaixo da outra, e a pagina rola (RDX-285)
+  const empilhado = !!fichaAtiva && fichaVisivel && !layoutPanoramica
+
+  // um painel de voz so, tambem com a imagem ampliada: com outro flutuando, o Alt+V ligava os dois (RDX-284)
   // painel da voz + Como laudar, Macros, Descartar e "Imagem X de Y": na
   // LINHA DO TITULO, em todos os tipos (23/11/2026 - a imagem ganha altura)
   const topoFicha = fichaAtiva ? (
     <PainelVoz
-      embutido
       semVoz={ehProfessor}
       fichaId={fichaAtiva.curationId}
       form={form}
-      onAplicar={aplicarVoz}
-      onSalvar={() => salvarRascunho({ origemVoz: true })}
+      giroDaImagem={giroDaImagem}
+      onAplicar={(novo) => aplicarVoz(novo, fichaAtiva.curationId)}
+      onFalasPerdidas={(n) => setFalasPerdidas((antes) => antes + n)}
+      onSalvar={() => { if (aindaNa(fichaAtiva.curationId)) void salvarRascunho({ origemVoz: true }) }}
       etapaAtiva={etapaAtiva}
-      onEtapa={setEtapaAtiva}
+      onEtapa={(etapa) => { if (aindaNa(fichaAtiva.curationId)) setEtapaAtiva(etapa) }}
       onDestacar={destacarCampos}
       macros={macros}
       frasesAprendidas={frasesAprendidas}
       onAprendeu={carregarRecursosLaudo}
       onDuvidas={setDuvidasVoz}
-      onNadaRegistrar={(secao) => nadaARegistrar(secao ?? secaoAtiva, true)}
-      continuo
+      onNadaRegistrar={(secao) => { if (aindaNa(fichaAtiva.curationId)) nadaARegistrar(secao ?? secaoAtiva, true) }}
       aoLado={
         <>
           <button
@@ -1602,7 +1999,7 @@ export default function CuradoriaPage() {
 
   const barraSuperior = fichaAtiva ? (
     <BarraSuperiorCuradoria
-      posicaoAtual={indiceAtual !== null ? indiceAtual + 1 : null}
+      posicaoAtual={indiceAtual !== null && indiceAtual >= 0 ? indiceAtual + 1 : null}
       totalFila={totalPendentes}
       explicacaoFila={t('barraSuperior.explicacaoFila', { recorte: aguardandoRecorte })}
       podeAnterior={podeAnterior}
@@ -1625,18 +2022,27 @@ export default function CuradoriaPage() {
   const salvoTexto = ultimoSalvoEm !== null
     ? (() => {
         const seg = Math.max(0, Math.round((agoraTick - ultimoSalvoEm) / 1000))
-        return seg < 60 ? t('ficha.salvoHaSegundos', { s: seg }) : t('ficha.salvoHaMinutos', { min: Math.round(seg / 60) })
+        if (seg < 60) return t('ficha.salvoHaSegundos', { s: seg })
+        if (seg < 3600) return t('ficha.salvoHaMinutos', { min: Math.floor(seg / 60) })
+        return seg < 172_800 ? t('ficha.salvoHaHoras', { h: Math.floor(seg / 3600) }) : t('ficha.salvoHaDias', { d: Math.floor(seg / 86_400) })
       })()
     : null
   const indicadoresFicha = (
-    <span className="flex items-center gap-2 whitespace-nowrap text-xs text-ink-3" data-teste="indicadores-ficha">
+    <span className="flex flex-wrap items-center gap-x-2 text-xs text-ink-3 *:whitespace-nowrap" data-teste="indicadores-ficha">
       <span>{t('ficha.progresso', { feitas: concluidasFicha, total: SECOES_FICHA.length })}</span>
-      {salvoTexto && <span className="text-emerald-400">· {salvoTexto}</span>}
+      {fichaAtiva && guardadoRef.current !== null && guardadoRef.current !== retrato(form)
+        ? <span className="text-amber-400">· {t('ficha.naoGuardado')}</span>
+        : salvoTexto && <span className="text-emerald-400" title={t('ficha.rascunhoDica')}>· {salvoTexto}</span>}
+      {fichaAtiva && fichaSalva && podeDesistir && STATUS_EDITAVEIS.includes(statusFicha) && (
+        <button type="button" onClick={() => void desistirDoRascunho()} disabled={desistindo || aprovando || enviandoSugestao} className="underline hover:text-ink disabled:opacity-50">
+          {t('desistir.botao')}
+        </button>
+      )}
     </span>
   )
   const acoesFicha = fichaAtiva ? (
     <BarraSuperiorCuradoria
-      posicaoAtual={indiceAtual !== null ? indiceAtual + 1 : null}
+      posicaoAtual={indiceAtual !== null && indiceAtual >= 0 ? indiceAtual + 1 : null}
       totalFila={totalPendentes}
       explicacaoFila={t('barraSuperior.explicacaoFila', { recorte: aguardandoRecorte })}
       podeAnterior={podeAnterior}
@@ -1669,6 +2075,12 @@ export default function CuradoriaPage() {
           {avisoSugestao}
         </p>
       )}
+      {falasPerdidas > 0 && (
+        <p role="alert" className="fixed bottom-4 left-4 z-50 flex max-w-sm items-start gap-3 rounded-lg bg-red-700 px-4 py-3 text-sm text-white shadow-lg">
+          <span>{tVoz('falasPerdidas', { n: falasPerdidas })}</span>
+          <button type="button" onClick={() => setFalasPerdidas(0)} className="shrink-0 font-semibold underline">{tVoz('entendi')}</button>
+        </p>
+      )}
       {ehProfessor && (
         <p className="mx-4 mt-3 rounded-lg border border-violet-400/50 bg-violet-500/10 px-3 py-2 text-xs text-ink-2" data-teste="aviso-modo-professor">
           {t('ficha.avisoModoProfessor')}
@@ -1685,7 +2097,7 @@ export default function CuradoriaPage() {
       {/* Sem overflow-y-auto aqui de proposito: a linha de trabalho ocupa
           100% da altura disponivel - nunca sobra conteudo pra "vazar" e
           forcar rolagem da pagina inteira. */}
-      <main className="flex h-full min-h-0 flex-1 flex-col gap-3 p-4">
+      <main ref={areaRolavelRef} className={`flex h-full min-h-0 flex-1 flex-col gap-3 p-4 ${empilhado ? 'max-md:overflow-y-auto' : ''}`}>
         {(
           /* Cabecalho compacto, uma linha so (o espaco vertical e das
              imagens), no mesmo padrao visual das demais telas: logo,
@@ -1703,9 +2115,20 @@ export default function CuradoriaPage() {
                 caixa da imagem (27/10/2026). */}
             {fichaAtiva && (
               <span className="whitespace-nowrap text-sm font-medium text-ink-2" title={t('barraSuperior.explicacaoFila', { recorte: aguardandoRecorte })}>
-                {indiceAtual !== null ? t('barraSuperior.imagemXdeY', { atual: indiceAtual + 1, total: totalPendentes }) : '—'}
+                {indiceAtual !== null && indiceAtual >= 0 ? t('barraSuperior.imagemXdeY', { atual: indiceAtual + 1, total: totalPendentes }) : '—'}
               </span>
             )}
+            {/* para dizer de que imagem e de que versao se fala, num relato (RDX-282) */}
+            {fichaAtiva && (
+              <span className="text-[11px] text-ink-3" data-teste="identificacao">
+                {[t('barraSuperior.identificacao', { ficha: String(fichaAtiva.curationId), imagem: String(fichaAtiva.orthancReferenceId) }), VERSAO_PUBLICADA].filter(Boolean).join(' · ')}
+              </span>
+            )}
+            {fichaAtiva && criandoId !== null && (
+              <span role="status" className="whitespace-nowrap text-xs text-brand-texto">{t('barraSuperior.abrindo', { numero: numeroAbrindo })}</span>
+            )}
+            {erroAbrir && <p role="alert" className="text-xs text-red-400">{erroAbrir}</p>}
+            {fichaAtiva && fichaVisivel && erroFila && <p role="alert" className="text-xs text-red-400">{erroFila}</p>}
             {/* grupo CENTRO (ferramentas): voz + Como laudar + Macros.
                 BUG-28 (06/12/2026): com "flex-1" este grupo ficava com a sobra da
                 linha (quase nada a 1150 px) e os botoes empilhavam em coluna, uns
@@ -1774,7 +2197,7 @@ export default function CuradoriaPage() {
         <div
           ref={visualizadorRef}
           // enquanto pergunta a modalidade, a area de trabalho (vazia) some
-          className={`min-h-0 min-w-0 flex-1 flex-col ${perguntandoModalidade ? 'hidden' : 'flex'}`}
+          className={`min-h-0 min-w-0 flex-1 flex-col ${perguntandoModalidade ? 'hidden' : 'flex'} ${empilhado ? 'max-md:flex-none' : ''}`}
         >
           {/* Tela em DUAS METADES:
               - ESQUERDA: miniaturas (5 por vez) no topo e a imagem;
@@ -1789,14 +2212,15 @@ export default function CuradoriaPage() {
           {/* PANORAMICA (23/11/2026, pedido do Luciano): a imagem e larga,
               entao ocupa os 2/3 de CIMA na largura toda e a ficha fica no
               1/3 de baixo, com as secoes em colunas. Os outros tipos seguem
-              lado a lado (imagem a esquerda, ficha a direita). */}
+              lado a lado (imagem a esquerda, ficha a direita); no celular, um
+              embaixo do outro (RDX-285). */}
           <div
             data-layout={layoutPanoramica ? 'imagem-em-cima' : 'lado-a-lado'}
-            className={`relative flex min-h-0 flex-1 gap-3 ${layoutPanoramica ? 'flex-col' : ''}`}
+            className={`relative flex min-h-0 flex-1 gap-3 ${layoutPanoramica ? 'flex-col' : empilhado ? 'max-md:flex-none max-md:flex-col' : ''}`}
           >
             <div
               className={`flex min-h-0 min-w-0 flex-col gap-3 ${
-                layoutPanoramica ? 'flex-1' : fichaVisivel && fichaAtiva ? 'w-1/2 flex-none' : 'flex-1'
+                layoutPanoramica ? 'flex-1' : empilhado ? 'w-1/2 flex-none max-md:h-[45dvh] max-md:w-full' : 'flex-1'
               }`}
             >
               {/* Fila horizontal - entre a barra de acoes (Salvar/Aprovar/etc)
@@ -1833,7 +2257,8 @@ export default function CuradoriaPage() {
                 // fila so ficava protegida nessa primeira vez; a partir da 2a
                 // imagem (Proxima/Anterior/clique na fila) ela nunca mais era
                 // travada de novo.
-                permitirCarregarMiniaturas={!!fichaAtiva && imagemPrincipalPronta}
+                // sem ficha, so quando uma abertura falhou: a pessoa vai escolher pela miniatura
+                permitirCarregarMiniaturas={fichaAtiva ? imagemPrincipalPronta : !!erroAbrir}
                 onSelecionar={(imagem) => abrirImagem(imagem)}
               />
               )}
@@ -1899,6 +2324,7 @@ export default function CuradoriaPage() {
                   iframeRef={ohifRef}
                   nativoRef={nativoRef}
                   onUsarNativo={setVisualizadorNativo}
+                  chaveImagem={fichaAtiva?.orthancReferenceId}
                 />
                 )}
                 {/* roda de giro: pequena, no canto de baixo a direita da imagem (fora do contador do OHIF) */}
@@ -1912,6 +2338,8 @@ export default function CuradoriaPage() {
                       giroAtual={viewerInfo?.giro_graus ?? null}
                       onGirarNaTela={girarNaTela}
                       onGirou={aoGirarImagem}
+                      naFila={giroNaFila}
+                      acoesRef={giroRef}
                       iframeOhifRef={ohifRef}
                     />
                   </div>
@@ -1994,7 +2422,8 @@ export default function CuradoriaPage() {
                   {/* as formas ficam sempre montadas (escondidas na aba Pintura) */}
                   <div className={abaMarcacao === 'pintura' ? 'hidden' : 'min-h-0 flex-1'}>
                     <MarcadorAchado
-                      key={`${versaoImagem}-${versaoMarcador}`}
+                      // com a ficha: a pilha do Desfazer passava para a imagem seguinte e gravava nela as marcacoes desta
+                      key={`${fichaAtiva.curationId}-${versaoImagem}-${versaoMarcador}`}
                       orthancReferenceId={fichaAtiva.orthancReferenceId}
                       marcacoes={form.marcacoes}
                       semAchado
@@ -2017,7 +2446,7 @@ export default function CuradoriaPage() {
             </div>
 
             {fichaVisivel && fichaAtiva && (
-              <aside className={`flex min-h-0 min-w-0 flex-col gap-2 ${layoutPanoramica ? 'h-[15rem] shrink-0' : 'flex-1'}`}>
+              <aside className={`flex min-h-0 min-w-0 flex-col gap-2 ${layoutPanoramica ? 'h-[15rem] shrink-0' : 'flex-1 max-md:h-[90dvh] max-md:flex-none'}`}>
                 <AvisoTextoNaImagem situacao={textoNaImagem.situacao} regioes={textoNaImagem.regioes} cortes={textoNaImagem.cortes} chave={fichaAtiva.curationId} />
                 {/* P7 (13/12/2026): escolha do modo de curadoria */}
                 <div role="group" aria-label={t('ficha.modo.titulo')} className="flex shrink-0 gap-1 rounded-xl border border-base-border bg-base-surface p-1 text-xs">
@@ -2048,7 +2477,7 @@ export default function CuradoriaPage() {
                   onEtapa={setEtapaAtiva}
                   marcacaoAberta={marcacaoAberta}
                   onAlternarMarcacao={alternarMarcacao}
-                  teclasAtivas={!modalMotivo && !descarteFinalAlvo && !conferenciaAberta && !guiaAberto}
+                  teclasAtivas={!desistindo && !modalMotivo && !descarteFinalAlvo && !conferenciaAberta && !guiaAberto}
                   destaques={destaques}
                   revisadas={revisadas}
                   onNadaRegistrar={nadaARegistrar}
@@ -2061,23 +2490,7 @@ export default function CuradoriaPage() {
         </div>
       </main>
 
-      {/* Curadoria por voz: no layout normal o painel fica no topo da
-          coluna da ficha (ver acima); no modo "ampliar imagem" (coluna
-          escondida) ele volta a flutuar no canto da tela. */}
-      {fichaAtiva && !fichaVisivel && (
-        <PainelVoz
-          semVoz={ehProfessor}
-          fichaId={fichaAtiva.curationId}
-          form={form}
-          onAplicar={aplicarVoz}
-          onSalvar={() => salvarRascunho({ origemVoz: true })}
-          macros={macros}
-          frasesAprendidas={frasesAprendidas}
-          onAprendeu={carregarRecursosLaudo}
-          onDuvidas={setDuvidasVoz}
-        />
-      )}
-
+      {quadroConfirmacao}
       <GuiaLaudo aberto={guiaAberto} onFechar={() => setGuiaAberto(false)} />
 
       {/* CONFERENCIA ANTES DE APROVAR: bloqueios impedem; avisos deixam

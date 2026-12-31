@@ -40,8 +40,9 @@ from app.modules.segmentacoes_pessoais import SegmentacaoPessoal, minhas_neste_e
 from app.modules.segmentacoes_versoes import guardar_versao
 
 VALIDADE = timedelta(days=30)
-# por exame, em cada area (e por pessoa, na pessoal): as mais antigas saem
-MAX_GUARDADAS = 10
+# Por exame, em cada area (e por pessoa, na pessoal). A tela promete 30 dias; este teto e so para um uso fora do comum nao
+# encher o banco. Eram 10, e a mais antiga sumia sem aviso antes do prazo (RDX-235)
+MAX_GUARDADAS = 200
 
 
 class SegmentacaoApagada(Base):

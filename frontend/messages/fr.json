@@ -991,6 +991,15 @@
     }
   },
   "Curadoria": {
+    "desistir": {
+      "botao": "Abandonner le brouillon",
+      "titulo": "Supprimer ce brouillon ?",
+      "texto": "Tout le contenu de cette fiche sera supprimé et l’image retournera dans la file. Cette action est irréversible. La rotation de l’image est conservée.",
+      "confirmar": "Supprimer le brouillon",
+      "cancelar": "Continuer la fiche",
+      "erro": "Impossible de supprimer le brouillon.",
+      "feito": "Brouillon supprimé. L’image est revenue dans la file."
+    },
     "inicio": "Accueil",
     "titulo": "Curation",
     "fila": {
@@ -1028,6 +1037,8 @@
       "imagemAnterior": "Image précédente",
       "proximaImagem": "Image suivante",
       "imagemXdeY": "Image {atual} sur {total}",
+      "identificacao": "Fiche nº {ficha} · image nº {imagem}",
+      "abrindo": "{numero, plural, =0 {Ouverture de l’image…} other {Ouverture de l’image #…}}",
       "salvar": "Enregistrer",
       "salvando": "Enregistrement...",
       "aprovar": "✓ Approuver",
@@ -1062,8 +1073,16 @@
       "faixaAnonimizacao": "Validez l’anonymisation pour débloquer la fiche",
       "faixaAnonimizacaoAcao": "Aller à l’anonymisation",
       "progresso": "{feitas} sur {total}",
-      "salvoHaSegundos": "Enregistré il y a {s} s",
-      "salvoHaMinutos": "Enregistré il y a {min} min",
+      "salvoHaSegundos": "Brouillon enregistré il y a {s} s",
+      "salvoHaMinutos": "Brouillon enregistré il y a {min} min",
+      "salvoHaHoras": "Brouillon enregistré il y a {h} h",
+      "salvoHaDias": "Brouillon enregistré il y a {d, plural, one {1 jour} other {# jours}}",
+      "rascunhoDica": "La fiche est enregistrée automatiquement comme brouillon. Rien n’a été publié : seul Approuver publie.",
+      "naoGuardado": "Modification pas encore enregistrée",
+      "sairSemGuardar": "La dernière modification n’a pas été enregistrée. Pour quitter quand même, répétez l’action.",
+      "mudancaPerdida": "La dernière modification de la fiche n’a pas été enregistrée. Rouvrez l’image et vérifiez.",
+      "erroDeOutraImagem": "{numero, plural, =0 {À propos de l’image précédente} other {À propos de l’image #}} : {motivo} Rouvrez cette image et vérifiez.",
+      "podeTerConcluido": "La demande a peut-être abouti malgré tout : vérifiez avant de recommencer.",
       "indice": "Sommaire de la fiche",
       "recolherFicha": "Réduire la fiche",
       "expandirFicha": "Développer la fiche"
@@ -1232,6 +1251,7 @@
         "observacoes": "Sans remarques"
       },
       "cartoesPosicao": "Cartes {inicio}–{fim} sur {total} · Tab avance, Maj+Tab revient, ← → choisissent l’option",
+      "irParaAcoes": "Aller à Enregistrer et terminer",
       "doExame": "de l’examen"
     },
     "macroErroCriar": "Impossible de créer la macro.",
@@ -1326,7 +1346,7 @@
         "inicio": {
           "titulo": "Comment ça marche",
           "texto": "La fiche a 5 sections, toujours dans le même ordre. La section en évidence (bordure vert d’eau) est celle où vous êtes — et c’est là que va ce que vous dites. La rangée de points en haut montre ce qui est terminé (✓ vert) et ce qui reste.",
-          "fazer1": "Cliquez sur le micro (ou Alt+V), parlez et cliquez de nouveau.",
+          "fazer1": "Appuyez sur espace (ou cliquez sur le micro, ou Alt+V) et parlez. Espace à nouveau met en pause.",
           "fazer2": "Utilisez ↓ ↑ (ou ▼ ▲) pour changer de section. Cliquez sur le « ? » de chaque section pour voir des exemples de ce qu’il faut dire.",
           "fazer3": "Si une section n’a rien, cliquez sur « Rien à enregistrer » (ou dites-le). Ainsi rien n’est oublié en blanc.",
           "dica": "La voix ne complète jamais en devinant : les mots proches apparaissent dans « Doutes » pour que vous les confirmiez. L’approbation est toujours manuelle."
@@ -1814,6 +1834,7 @@
     "backupBanco": "de la base de données",
     "backupImagens": "des images",
     "linhaEnsaio": "Restauration testée le {data} : la copie de la base de données s’est ouverte et les données sont revenues.",
+    "linhaEnsaioSemComparar": "Restauration testée le {data} : la copie de la base de données s’est ouverte, mais ses données n’ont pas pu être comparées à celles du système. Le test se répète tout seul dans une semaine.",
     "alertas": {
       "backup_banco_ausente": "Aucune sauvegarde de la base de données trouvée.",
       "backup_banco_vazio": "La dernière sauvegarde de la base de données est VIDE (0 octet).",
@@ -2380,20 +2401,10 @@
   },
   "Voz": {
     "titulo": "Curation par la voix",
-    "abrirPainel": "Ouvrir la curation par la voix (Alt+V pour parler)",
-    "recolher": "Réduire",
-    "falar": "Parler (Alt+V)",
-    "parar": "Arrêter et remplir (Alt+V)",
-    "gravando": "Enregistrement…",
-    "transcrevendo": "Transcription sur le serveur local…",
-    "instrucao": "Cliquez sur le micro, parlez et cliquez de nouveau. Pour l’instant, la voix ne comprend que les commandes en portugais.",
+    "transcrevendo": "Transcription… {s} s",
     "privacidade": "L’audio est transcrit dans Rádix Imago lui-même et n’est pas conservé.",
     "ouvido": "Entendu",
     "preenchido": "Rempli par la voix",
-    "conferirTudo": "J’ai tout vérifié ✓",
-    "aproximada": "mot proche, vérifiez",
-    "marcarConferido": "Marquer comme vérifié",
-    "naoReconhecido": "Non reconnu",
     "voceQuisDizer": "Vouliez-vous dire",
     "campoDescricao": "Description",
     "campoAchados": "Observations détaillées",
@@ -2401,7 +2412,6 @@
     "descartar": "Écarter",
     "desfazer": "Annuler",
     "rodape": "Enregistré comme brouillon • l’approbation reste manuelle",
-    "aConferir": "{quantidade} à vérifier",
     "indisponivel": "La dictée vocale est indisponible pour le moment.",
     "semSuporte": "Ce navigateur ne permet pas d’enregistrer de l’audio.",
     "semPermissao": "Pas d’accès au micro. Autorisez l’usage du micro pour ce site.",
@@ -2410,7 +2420,8 @@
     "entrarDeNovo": "Reconnectez-vous (ouvre un autre onglet), puis revenez et appuyez sur espace.",
     "erroMuitos": "Trop de fragments d’affilée. Attendez une minute.",
     "nadaOuvido": "Aucune parole détectée. Réessayez, plus près du micro.",
-    "nadaEntendido": "Rien n’a été reconnu dans ce fragment.",
+    "falaDeOutraImagem": "L’image a changé avant que vos paroles soient comprises : rien n’a été rempli. Si c’est toujours valable, répétez.",
+    "falasPerdidas": "{n, plural, one {1 phrase n’a pas été utilisée} other {# phrases n’ont pas été utilisées}} : l’écran a changé avant que la dictée soit comprise. Si c’est toujours valable, répétez.",
     "ajudaTitulo": "Comment parler (commandes en portugais)",
     "ajuda1": "Données : “ok” (anonymisation), “pe/in/o/pan” (type), “idade 35”, “sexo m/f”, “dentes 36 e 37”, “qualidade boa”.",
     "ajuda2": "Observations : “um lesão periapical no dente 36”, “dois cárie em dentina”. Image normale : “sem alterações”.",
@@ -2426,16 +2437,20 @@
     "duvidas": "Doutes ({quantidade}) — confirmez avant qu’ils n’entrent dans la fiche",
     "lembrar": "Retenir cette correction (l’apprendre au système)",
     "ajuda9": "Macros : “macro periapical normal” applique la phrase toute faite enregistrée (menu ⚡ Macros).",
-    "escutando": "🎙️ Micro ouvert — dites l’élément allumé",
-    "ouvindoFala": "🎙️ Écoute…",
-    "pausado": "Micro en pause (Alt+V le rouvre)",
     "pausarEscuta": "Mettre le micro en pause (Alt+V)",
     "retomarEscuta": "Ouvrir le micro (Alt+V)",
-    "enterIniciar": "⏎ Appuyez sur Entrée pour commencer la curation (ouvre le micro)",
-    "pausadoAprovar": "Micro fermé — appuyez sur Entrée pour approuver",
     "naoEntendi": "Je n’ai pas compris : « {texto} ». Redites l’option.",
     "espacoAudioDica": "Appuyez sur espace pour curer par la voix (outil en test)",
-    "microfoneLigado": "Micro allumé"
+    "microfoneLigado": "Micro allumé",
+    "maisFalas": "({n} de plus en attente)",
+    "transcricaoLenta": "Cela prend plus de temps que d’habitude.",
+    "demorouDemais": "Le service vocal a mis trop de temps et ces paroles n’ont pas été utilisées. Répétez.",
+    "falaAtrasada": "Vous avez dit cela avant de fermer le micro. Est-ce toujours valable ?",
+    "quantasFalas": "({n} phrases)",
+    "valeParaOAceso": "Cela vaut pour l’élément mis en évidence.",
+    "acendaOItem": "Cliquez d’abord sur l’élément concerné.",
+    "usarFala": "Utiliser ces paroles",
+    "entendi": "Compris"
   },
   "Macros": {
     "tituloPrefixo": "Macros de la",
@@ -3115,6 +3130,7 @@
       "duvida": "Impossible de confirmer si la peinture a été enregistrée. Vérifiez les coupes et, si elle manque, réessayez : répéter ne crée pas de doublon."
     },
     "denteRapido": {
+      "ajusteDesfeito": "Ajustement annulé : « {nome} » est revenue aux points d’avant. Pour retirer la dent, annulez encore.",
       "faltaDente": "Dent rapide a besoin du numéro de la dent. Dans Nouvelle structure, choisissez Dent et le numéro.",
       "faltaEscudo": "D’abord, tracez la ligne bouclier autour de la dent, avec un peu de marge : dans la vue axiale, elle la sépare des voisines ; dans la vue sagittale ou coronale, elle suit la racine. Les points restent à l’intérieur.",
       "raizes": "Racines à marquer",
@@ -3178,7 +3194,17 @@
       "deixar": "Laisser tel quel",
       "procurando": "Recherche des points de cette dent…",
       "linhaNoComprimento": "Conseil : tracez la ligne aussi dans le plan {plano}, sur la coupe au milieu de la dent. Elle suit l’inclinaison de la racine et marque son extrémité.",
-      "linhaNoAxial": "Conseil : tracez la ligne aussi dans le plan {plano}. Elle sépare la dent des voisines."
+      "linhaNoAxial": "Conseil : tracez la ligne aussi dans le plan {plano}. Elle sépare la dent des voisines.",
+      "recusa": {
+        "semLinha": "D’abord, tracez la ligne bouclier.",
+        "esperaConta": "Le clic n’a pas compté : attendez la fin du calcul.",
+        "foraDaImagem": "Le clic n’a pas compté : il était hors de l’image de l’examen.",
+        "trocandoCorte": "Le clic n’a pas compté : le cadre changeait encore de coupe. Cliquez de nouveau.",
+        "quadroInclinado": "Le clic n’a pas compté : ce cadre est incliné. Cliquez sur « Restaurer les angles » et marquez de nouveau.",
+        "pontoAMais": "point supplémentaire",
+        "jaTemPonto": "Il y a déjà un point ici ({nome}). Pour le déplacer, faites-le glisser.",
+        "jaTemPontoEFalta": "Aucun nouveau point : il y en a déjà un ici ({nome}), sur cette coupe ou une voisine. Pour le déplacer, faites-le glisser. Pour marquer {falta}, agrandissez l’image ou allez à une autre coupe."
+      }
     },
     "propagar": {
       "botao": "Propager ±2 coupes",
@@ -3251,10 +3277,10 @@
       "fechar": "Fermer les structures effacées",
       "carregando": "Chargement…",
       "nenhuma": "Aucune structure effacée à récupérer.",
-      "detalhe": "{total, plural, one {1 coupe} other {# coupes}}, conservée jusqu’au {ate, date, short}",
+      "detalhe": "{total, plural, one {1 coupe} other {# coupes}}, effacée le {em, date, short}, {em, time, short}, et conservée jusqu’au {ate, date, short}",
       "recuperar": "Récupérer",
       "recuperarDica": "Récupérer {nome} : {total, plural, one {1 coupe} other {# coupes}}",
-      "limite": "Les 10 dernières effacées de cet examen restent ici, pendant 30 jours au maximum."
+      "limite": "Chacune reste ici pendant 30 jours, jusqu’à 200 par examen."
     },
     "escudo": {
       "naoSalvaTitulo": "Ligne bouclier non enregistrée",
@@ -4137,6 +4163,8 @@
     "marcarComoCurto": "Marquer comme :",
     "explicaCorrigir": "Pour corriger une modalité : dans « Afficher », choisissez la modalité (par exemple, Rétro-coronaire), sélectionnez celles qui n’en font pas partie et déplacez-les vers la bonne modalité.",
     "moverPara": "Déplacer vers :",
+    "aplicar": "Appliquer",
+    "escolha": "Choisir…",
     "movidas": "{n, plural, one {1 image déplacée} other {# images déplacées}} vers {tipo}."
   },
   "Reconstrucao": {
@@ -5253,7 +5281,7 @@
       "semSuporte": "Ce navigateur n’enregistre pas de vidéo. Utilisez Chrome, Edge ou Firefox à jour.",
       "aviso": "Seule l’image entre dans la vidéo, avec la mention « usage éducatif ». Les mesures et les textes de l’écran n’y entrent pas."
     },
-    "tresDAguarda": "La 3D apparaît quand le volume a fini de charger ({pct} %). Les coupes sont déjà utilisables.",
+    "tresDAguarda": "La 3D apparaît quand le volume a fini de charger ({pct} %). La coupe du milieu est déjà à l’écran.",
     "apagarEstaMedida": "Effacer cette mesure (Ctrl+Z la récupère)",
     "passarCortes": "Faire défiler les coupes du cadre actif",
     "passarDez": "Avancer de 10 coupes",
@@ -5376,7 +5404,7 @@
       "voltarDica": "Revenir à l'écran précédent. Rien de ce qui est ouvert n'est perdu.",
       "ficha": "Fiche",
       "semFicha": "Cet examen a été ouvert sans fiche. Pour peindre et voir des structures, ouvrez l'examen depuis la recherche ou la curation.",
-      "esperaVolume": "Les outils de peinture apparaissent ici quand le volume a fini de charger. Les coupes sont déjà visibles.",
+      "esperaVolume": "Les outils de peinture apparaissent ici quand le volume a fini de charger.",
       "naoCalibradoDica": "L'échelle de cet examen n'a pas encore été vérifiée. Les valeurs en millimètres sont approximatives.",
       "situacao": "{plano} · coupe {n}/{total} · zoom {zoom} %",
       "ver": {

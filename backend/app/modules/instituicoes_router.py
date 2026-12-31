@@ -125,15 +125,18 @@ def cadastrar_instituicao(request: Request, dados: CadastroInstituicao, db: Sess
     email = email_para_gravar(dados.admin_email)
     limitar_por_destinatario(email, "cadastro")
     senha_hash = gerar_hash_senha(dados.admin_senha)  # antes das conferencias: mesmo tempo de resposta
-    ja_tem_conta = conta_com_email(db, email)
+    # espera a confirmacao em andamento do mesmo pedido (RDX-290); por isso a conta e procurada depois
     pendente = (db.query(PedidoInstituicao)
                 .filter(func.lower(PedidoInstituicao.admin_email) == email,
                         PedidoInstituicao.situacao.in_([SituacaoPedidoInstituicao.aguardando_email, SituacaoPedidoInstituicao.pendente]))
-                .first())
+                .with_for_update().first())
+    # o endereco como foi digitado: a grafia exata acha a conta antiga que o banco poe em minusculas de outro jeito (RDX-255)
+    ja_tem_conta = conta_com_email(db, dados.admin_email.strip())
     if ja_tem_conta or (pendente and pendente.situacao == SituacaoPedidoInstituicao.pendente):
         # RDX-252: mesma resposta e mesmo caminho de quem nao tem conta
         nome = ja_tem_conta.nome if ja_tem_conta else pendente.admin_nome
         destino = ja_tem_conta.email if ja_tem_conta else pendente.admin_email
+        db.rollback()  # nada foi mudado: solta o pedido antes de falar com o servidor de e-mail
         exigir_email_do_formulario(
             db, lambda: enviar_email_cadastro_repetido(destino, nome, ja_tem_conta is not None),
             "Cadastro de instituição", "pedido_instituicao", None, AVISO_EMAIL_DO_CADASTRO)
@@ -188,7 +191,7 @@ def confirmar_cadastro(request: Request, dados: ConfirmarCadastro, db: Session =
     pedido = (db.query(PedidoInstituicao)
               .filter(PedidoInstituicao.token_confirmacao_hash == _resumo(dados.token),
                       PedidoInstituicao.situacao == SituacaoPedidoInstituicao.aguardando_email)
-              .first())
+              .with_for_update().first())  # uma confirmacao de cada vez, como em auth.confirmar_email
     if not pedido or not pedido.token_confirmacao_expira_em:
         raise HTTPException(status_code=400, detail=erro_link)
     if pedido.token_confirmacao_expira_em < datetime.now(timezone.utc):

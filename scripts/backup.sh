@@ -1,7 +1,10 @@
 #!/bin/sh
 # Backup automatico local do Postgres (pg_dump) e dos dados do Orthanc
 # (volume orthanc_data, arquivos DICOM anonimizados). Roda em loop dentro
-# do container radix-backup (ver docker-compose.yml), uma vez por dia.
+# do container radix-backup (ver docker-compose.yml), uma vez por dia, na
+# hora de BACKUP_HORA. Com o computador desligado ou suspenso nessa hora, copia
+# assim que ele voltar. Reiniciar o container nao repete a copia do dia (RDX-280).
+# Para copiar na hora: docker compose exec radix-backup sh /backup.sh --agora
 #
 # Se o banco nao puder ser copiado (22/12/2026): espera o PostgreSQL ficar
 # pronto e, se ainda assim falhar, tenta SO o banco de novo a cada 15 minutos.
@@ -19,11 +22,31 @@ PASTA="${BACKUP_PASTA:-/backups}"
 RAIZ_ORTHANC="${BACKUP_RAIZ_ORTHANC:-/}"
 RETENCAO="${BACKUP_RETENCAO:-14}"
 RETENCAO_PUBLICACAO="${BACKUP_RETENCAO_PUBLICACAO:-10}" # copias do atualizar.ps1, feitas antes de cada publicacao
-PRAZO_PUBLICACAO_DIAS=13 # com a rodada diaria, saem antes de completar 14 dias
-INTERVALO="${BACKUP_INTERVALO_S:-86400}"            # entre uma rodada e outra
+PRAZO_DIAS=13 # com a rodada diaria, saem antes de completar 14 dias
+INTERVALO_FIXO="${BACKUP_INTERVALO_S:-}"            # de tantos em tantos segundos, sem hora marcada (testes)
+HORA="${BACKUP_HORA:-3}"                            # hora cheia, de 0 a 23
+FUSO="${BACKUP_FUSO_H:--3}"                         # o relogio do container e UTC; Brasilia nao tem horario de verao
+case "$HORA" in
+  [0-9] | 1[0-9] | 2[0-3]) ;;
+  0[0-9]) HORA="${HORA#0}" ;; # "08" seria lido como numero em base 8
+  *)
+    echo "AVISO: BACKUP_HORA=$HORA nao e uma hora de 0 a 23. Usando 3" >&2
+    HORA=3
+    ;;
+esac
+case "$FUSO" in
+  -[0-9] | -1[0-2] | [0-9] | 1[0-4]) ;;
+  0[0-9]) FUSO="${FUSO#0}" ;;
+  -0[0-9]) FUSO="-${FUSO#-0}" ;;
+  *)
+    echo "AVISO: BACKUP_FUSO_H=$FUSO nao e um fuso em horas cheias. Usando -3" >&2
+    FUSO=-3
+    ;;
+esac
 ESPERA_BANCO="${BACKUP_ESPERA_BANCO_S:-300}"        # quanto esperar o banco ligar
 NOVA_TENTATIVA="${BACKUP_NOVA_TENTATIVA_S:-900}"    # entre tentativas depois de falhar
 PASSO="${BACKUP_PASSO_S:-5}"
+SONO_MAXIMO="${BACKUP_SONO_MAXIMO_S:-900}"        # a espera e feita em pedacos deste tamanho
 ENSAIO="${BACKUP_ENSAIO:-/testar-restauracao.sh}"
 ENSAIO_MINUTOS="${BACKUP_ENSAIO_MINUTOS:-9360}"     # 6 dias e meio: na pratica, 1 vez por semana
 ENSAIO_LIMITE="${BACKUP_ENSAIO_LIMITE_S:-1800}"
@@ -42,6 +65,9 @@ desde_que_ligou() {
 # Vale o que terminar primeiro, o relogio ou o contador. So pelo relogio, atrasa-lo no
 # meio da espera empurrava a proxima copia em ate 24 horas (RDX-168); so pelo contador,
 # o tempo com o computador suspenso poderia nao contar.
+#
+# Em pedacos (RDX-258): o sleep usa um contador que pode parar com o computador suspenso. Num
+# sono unico de 24 horas, a copia atrasava tudo o que ele ficou suspenso; assim, no maximo um pedaco.
 dormir() {
   ate=$(($(date +%s) + $1))
   ate_contador=$(($(desde_que_ligou) + $1))
@@ -50,6 +76,7 @@ dormir() {
     resta_contador=$((ate_contador - $(desde_que_ligou)))
     [ "$resta" -le "$resta_contador" ] || resta="$resta_contador"
     [ "$resta" -gt 0 ] || return 0
+    [ "$resta" -le "$SONO_MAXIMO" ] || resta="$SONO_MAXIMO"
     sleep "$resta" || true
   done
 }
@@ -59,11 +86,45 @@ manter_recentes() {
   padrao="$2"
   quantidade="$3"
   fora="${4:-}" # texto no nome que tira o arquivo desta conta
+  # a copia recem-feita ocupa uma vaga e nunca sai: com o relogio atrasado, ela parecia a mais velha
+  nova="${5:-}"
+  [ -z "$nova" ] || quantidade=$((quantidade - 1))
+  # com data futura (relogio que ja foi acertado), a copia vai para o fim da lista: na frente, ela segurava a
+  # vaga das de verdade, e nunca vencia. Menos a mais nova de todas: se quem esta errado e o relogio de
+  # agora, atrasado, ela e a copia boa (RDX-276)
   # shellcheck disable=SC2086
-  arquivos_antigos=$(ls -1t "$diretorio"/$padrao 2>/dev/null | { if [ -n "$fora" ]; then grep -vF -- "$fora"; else cat; fi; } | tail -n "+$((quantidade + 1))")
+  arquivos_antigos=$(stat -c '%Y %n' "$diretorio"/$padrao 2>/dev/null | sort -rn \
+    | awk -v limite=$(($(date +%s) + 86400)) -v fora="$fora" -v nova="$nova" '
+        { data = $1; sub(/^[0-9]+ /, "") }
+        $0 == nova || (fora != "" && index($0, fora)) { next }
+        { print (ficam++ && data > limite ? 0 : data) " " $0 }' \
+    | sort -rn | sed 's/^[0-9]* //' | tail -n "+$((quantidade + 1))")
   if [ -n "$arquivos_antigos" ]; then
     echo "$arquivos_antigos" | xargs rm -f
   fi
+}
+
+# A Politica de Privacidade promete que dado apagado some das copias em ate 14 dias. Contar so os
+# arquivos nao basta: com o computador desligado por dias, as 14 mais recentes ficam mais velhas que
+# isso (RDX-258). So roda depois de uma copia nova dar certo. Se alguma guardada tiver mais que o
+# dobro do tamanho da nova, algo pode ter sumido do sistema: as antigas ficam ate sair pela conta
+# (manter_recentes), e o registro avisa.
+apagar_vencidas() {
+  nova="$1"
+  padrao="$2"
+  diretorio=$(dirname "$nova")
+  # shellcheck disable=SC2086
+  maior=$(stat -c %s "$diretorio"/$padrao 2>/dev/null | sort -n | tail -n 1)
+  tamanho=$(stat -c %s "$nova" 2>/dev/null) || return 0
+  if [ $((tamanho * 2)) -lt "${maior:-0}" ]; then
+    registrar "AVISO: $(basename "$nova") tem menos da metade do tamanho de uma copia guardada. As copias com mais de $PRAZO_DIAS dias foram mantidas: confira" >&2
+    return 0
+  fi
+  # conta so as que sairam de fato: se o rm falhar, o registro nao pode dizer que apagou
+  vencidas=$(find "$diretorio" -maxdepth 1 -type f -name "$padrao" -mmin "+$((PRAZO_DIAS * 1440))" ! -path "$nova" -exec rm -f {} \; -print 2>/dev/null | wc -l) || true
+  [ "$vencidas" -eq 0 ] || registrar "Apagadas $((vencidas)) copia(s) com mais de $PRAZO_DIAS dias ($padrao)"
+  presas=$(find "$diretorio" -maxdepth 1 -type f -name "$padrao" -mmin "+$((PRAZO_DIAS * 1440))" ! -path "$nova" -print 2>/dev/null | wc -l) || true
+  [ "$presas" -eq 0 ] || registrar "AVISO: $((presas)) copia(s) com mais de $PRAZO_DIAS dias nao puderam ser apagadas ($padrao): apague a mao" >&2
 }
 
 # Espera o PostgreSQL aceitar conexoes. Passado o limite, segue assim mesmo: o
@@ -85,20 +146,19 @@ esperar_banco() {
 copiar_banco() {
   esperar_banco
   destino="$PASTA/postgres/radix-imago-$(date +%Y%m%d-%H%M%S).dump"
-  provisorio="$destino.parcial"
+  provisorio="$destino.$$.parcial" # com o numero do processo: --agora pode rodar no mesmo segundo que a diaria
   if pg_dump --format=custom --file="$provisorio" && [ -s "$provisorio" ] \
      && pg_restore --list "$provisorio" >/dev/null 2>&1 \
      && mv "$provisorio" "$destino"; then
     registrar "Postgres OK: $(basename "$destino") ($(wc -c < "$destino") bytes)"
     # backups vazios (de interrupcoes antigas) nao servem para nada e nao podem
     # ocupar a cota de retencao
-    find "$PASTA/postgres" -name '*.dump' -size 0 -delete 2>/dev/null || true
+    find "$PASTA/postgres" -name '*.dump' -size 0 -exec rm -f {} \; 2>/dev/null || true
     # contas separadas (RDX-165): varias publicacoes num dia empurravam para fora as copias
     # diarias, e os dias seguintes, a copia de antes da publicacao
-    manter_recentes "$PASTA/postgres" '*.dump' "$RETENCAO" '-antes-da-'
+    manter_recentes "$PASTA/postgres" '*.dump' "$RETENCAO" '-antes-da-' "$destino"
     manter_recentes "$PASTA/postgres" '*-antes-da-*.dump' "$RETENCAO_PUBLICACAO"
-    # a Politica de Privacidade promete que dado apagado some das copias em ate 14 dias
-    find "$PASTA/postgres" -name '*-antes-da-*.dump' -mmin "+$((PRAZO_PUBLICACAO_DIAS * 1440))" -delete 2>/dev/null || true
+    apagar_vencidas "$destino" '*.dump'
     return 0
   fi
   rm -f "$provisorio"
@@ -110,12 +170,15 @@ copiar_banco() {
 # cortado: fica guardado como .incompleto (so o ultimo), sem contar entre os N.
 copiar_imagens() {
   imagens="$PASTA/orthanc/orthanc-dados-$(date +%Y%m%d-%H%M%S).tar.gz"
-  if tar -czf "$imagens.parcial" -C "$RAIZ_ORTHANC" orthanc_data && mv "$imagens.parcial" "$imagens"; then
+  provisorio="$imagens.$$.parcial"
+  if tar -czf "$provisorio" -C "$RAIZ_ORTHANC" orthanc_data && mv "$provisorio" "$imagens"; then
     registrar "Orthanc OK: $(basename "$imagens")"
-    manter_recentes "$PASTA/orthanc" '*.tar.gz' "$RETENCAO"
+    manter_recentes "$PASTA/orthanc" '*.tar.gz' "$RETENCAO" '' "$imagens"
+    apagar_vencidas "$imagens" '*.tar.gz'
+    find "$PASTA/orthanc" -maxdepth 1 -name '*.incompleto' -mmin "+$((PRAZO_DIAS * 1440))" -exec rm -f {} \; 2>/dev/null || true
     return 0
   fi
-  mv "$imagens.parcial" "$imagens.incompleto" 2>/dev/null || true
+  mv "$provisorio" "$imagens.incompleto" 2>/dev/null || true
   manter_recentes "$PASTA/orthanc" '*.incompleto' 1
   registrar "ERRO no backup do Orthanc (guardado como .incompleto, nao conta como copia)" >&2
   return 1
@@ -197,13 +260,56 @@ corrido_da_rodada() {
   if [ "$a" -gt "$b" ]; then echo "$a"; else echo "$b"; fi
 }
 
+# segundos passados, no instante $1, desde a ultima vez que o relogio marcou a hora da copia
+desde_a_hora() {
+  echo $((($1 + (FUSO - HORA) * 3600 + 172800) % 86400))
+}
+
+# ja ha copia (em $2, com o nome $3) feita desde o instante $1? Com data futura, de um relogio que foi
+# acertado, nao vale: um computador que desliga toda noite ficaria sem copia nenhuma
+copiado_desde() {
+  for arquivo in "$2"/$3; do
+    case "$arquivo" in *-antes-da-*) continue ;; esac
+    [ -s "$arquivo" ] || continue
+    feita=$(stat -c %Y "$arquivo" 2>/dev/null) || continue
+    if [ "$feita" -ge "$1" ] && [ "$feita" -le $(($(date +%s) + 60)) ]; then return 0; fi
+  done
+  return 1
+}
+
 mkdir -p "$PASTA/postgres" "$PASTA/orthanc"
+
+if [ "${1:-}" = --agora ]; then
+  registrar "Copia pedida agora"
+  falhou=0
+  copiar_banco || falhou=1
+  copiar_imagens || falhou=1
+  exit "$falhou"
+fi
+
+if [ -z "$INTERVALO_FIXO" ]; then
+  registrar "Copia diaria as ${HORA}h"
+  agora=$(date +%s)
+  passou=$(desde_a_hora "$agora")
+  if copiado_desde $((agora - passou)) "$PASTA/postgres" 'radix-imago-*.dump' \
+     && copiado_desde $((agora - passou)) "$PASTA/orthanc" 'orthanc-dados-*.tar.gz'; then
+    registrar "A copia do dia ja foi feita. Proxima em $(((86400 - passou) / 60)) min"
+    dormir $((86400 - passou))
+  fi
+fi
 
 while true; do
   inicio=$(date +%s)
   inicio_contador=$(desde_que_ligou)
+  # ate a proxima hora marcada. Se faltar menos de 1 hora, e a mesma vez: a espera pode acabar uns
+  # segundos antes da hora, e a copia sairia duas vezes
+  INTERVALO="$INTERVALO_FIXO"
+  if [ -z "$INTERVALO" ]; then
+    INTERVALO=$((86400 - $(desde_a_hora "$inicio")))
+    [ "$INTERVALO" -ge 3600 ] || INTERVALO=$((INTERVALO + 86400))
+  fi
   registrar "Iniciando backup"
-  find "$PASTA/postgres" "$PASTA/orthanc" -name '*.parcial' -mmin +120 -delete 2>/dev/null || true
+  find "$PASTA/postgres" "$PASTA/orthanc" -name '*.parcial' -mmin +120 -exec rm -f {} \; 2>/dev/null || true
 
   banco_ok=0
   if copiar_banco; then banco_ok=1; fi
@@ -226,7 +332,7 @@ while true; do
 
   if [ "$banco_ok" = 1 ]; then ensaiar_restauracao; fi
 
-  # a proxima rodada continua contando do inicio desta
+  # a espera continua contando do inicio desta rodada
   falta=$((INTERVALO - $(corrido_da_rodada)))
   if [ "$falta" -gt 0 ]; then dormir "$falta"; fi
 done

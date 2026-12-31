@@ -179,6 +179,19 @@ function EnsinarAVoltar {
     }
 }
 
+# O radix-backup fica com o texto antigo dos scripts dele ate ser reiniciado (RDX-258). So reinicia
+# quando eles mudaram. O reinicio nao repete a copia do dia, mas interrompe a que estiver em curso (RDX-280).
+$antesDaTroca = "$(git rev-parse HEAD)"
+function AtualizarCopias {
+    git diff --quiet $antesDaTroca HEAD -- scripts/backup.sh scripts/testar-restauracao.sh
+    if ($LASTEXITCODE -eq 0) { return }
+    Write-Host ""
+    Write-Host "Os scripts das copias de seguranca mudaram: reiniciando o servico delas..." -ForegroundColor Cyan
+    docker restart radix-backup | Out-Null
+    if ($LASTEXITCODE -ne 0) { Write-Host "Nao consegui. O site nao depende disso. Rode depois:  docker restart radix-backup" -ForegroundColor Yellow }
+    $global:LASTEXITCODE = 0 # a publicacao em si deu certo
+}
+
 # 7. Troca o git para a versao escolhida (ajusta a branch local ao GitHub).
 Write-Host ""
 Write-Host "Atualizando para a $maisNova ..." -ForegroundColor Cyan
@@ -197,6 +210,7 @@ Write-Host "Reconstruindo o site (pode levar alguns minutos)..." -ForegroundColo
 if ($LASTEXITCODE -ne 0) {
     $codigo = $LASTEXITCODE
     Anotar "FALHOU ao reconstruir"
+    AtualizarCopias
     Write-Host "Se as mensagens acima falam em 'timeout', 'lookup' ou 'network', foi a internet: rode o mesmo comando de novo." -ForegroundColor Yellow
     EnsinarAVoltar
     exit $codigo
@@ -217,6 +231,7 @@ if ($conhece) {
     docker compose -f docker-compose.yml -f docker-compose.tunel.yml exec -T radix-api alembic upgrade head
     if ($LASTEXITCODE -ne 0) {
         Anotar "FALHOU ao atualizar o banco"
+        AtualizarCopias
         Write-Host ""
         Write-Host "A atualizacao do banco (alembic upgrade) falhou - NAO conclua o login ainda." -ForegroundColor Red
         Write-Host "O site pode ficar instavel ate o banco ser atualizado. Mande um print desta tela para analise." -ForegroundColor Red
@@ -227,6 +242,7 @@ if ($conhece) {
     Write-Host "Banco atualizado." -ForegroundColor Green
 }
 Anotar "publicada"
+AtualizarCopias
 
 Write-Host ""
 Write-Host "Atualizado para a $maisNova e reconstruido." -ForegroundColor Green

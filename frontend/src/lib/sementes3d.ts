@@ -133,7 +133,7 @@ function caixaComFolga(folgaMm: number, pontos: Ponto3d[], exame: Tamanho3d, esp
  *  ponto de metal nao pode achatar a diferenca entre dente e osso. */
 export function paraTons(valores: Float32Array): Uint8Array {
   const passo = Math.max(1, Math.floor(valores.length / 50_000))
-  const amostra = valores.filter((_, i) => i % passo === 0).sort()
+  const amostra = Float32Array.from({ length: Math.ceil(valores.length / passo) }, (_, k) => valores[k * passo]).sort()
   const [menor, maior] = [amostra[Math.floor(amostra.length * 0.005)], amostra[Math.floor((amostra.length - 1) * 0.995)]]
   const escala = 254 / Math.max(1e-6, maior - menor)
   const tons = new Uint8Array(valores.length)
@@ -146,9 +146,9 @@ export function alisar(v: Float32Array, c: Caixa3d): Float32Array {
   let de = v
   for (const [passo, total] of [[1, c.colunas], [c.colunas, c.linhas], [c.colunas * c.linhas, c.cortes]]) {
     const para = new Float32Array(de.length)
-    for (let i = 0; i < de.length; i++) {
-      const lugar = Math.floor(i / passo) % total
-      para[i] = (2 * de[i] + de[lugar > 0 ? i - passo : i] + de[lugar < total - 1 ? i + passo : i]) / 4
+    for (let i = 0, lugar = 0; i < de.length; lugar = lugar === total - 1 ? 0 : lugar + 1) {
+      const [antes, depois] = [lugar > 0 ? passo : 0, lugar < total - 1 ? passo : 0]
+      for (const ate = i + passo; i < ate; i++) para[i] = (2 * de[i] + de[i - antes] + de[i + depois]) / 4
     }
     de = para
   }
@@ -345,11 +345,19 @@ export function inundar(tons: Uint8Array, { colunas: nx, linhas: ny, cortes: nz 
 
   // vizinhos: os 26 em volta
   const menorMm = Math.min(...espacamento)
-  const viz: { dx: number; dy: number; dz: number; salto: number; distancia: number }[] = []
+  // em listas de numeros, e nao de objetos: sao lidos centenas de milhoes de vezes
+  const [saltos, distancias, passos]: number[][] = [[], [], []]
   for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     if (!dx && !dy && !dz) continue
     const mm = Math.hypot(dx * espacamento[0], dy * espacamento[1], dz * espacamento[2])
-    viz.push({ dx, dy, dz, salto: dx + nx * (dy + ny * dz), distancia: Math.max(1, Math.min(64, Math.round((PASSO * mm) / menorMm))) })
+    saltos.push(dx + nx * (dy + ny * dz))
+    distancias.push(Math.max(1, Math.min(64, Math.round((PASSO * mm) / menorMm))))
+    passos.push(dx, dy, dz)
+  }
+  const [salto, longe, passo] = [saltos, distancias, passos].map((v) => Int32Array.from(v))
+  const naCaixa = (x: number, y: number, z: number, v: number) => {
+    const [a, b, d] = [x + passo[3 * v], y + passo[3 * v + 1], z + passo[3 * v + 2]]
+    return a >= 0 && a < nx && b >= 0 && b < ny && d >= 0 && d < nz
   }
 
   // fila de prioridade: uma lista de voxels para cada custo (custos inteiros e limitados)
@@ -380,14 +388,25 @@ export function inundar(tons: Uint8Array, { colunas: nx, linhas: ny, cortes: nz 
     naFila--
   }
 
+  // a semente cercada de sementes nao da o lado dela a ninguem: nem entra na fila
+  let cercada = sementes.map((v) => (v ? 1 : 0))
+  for (const [passo, quantos] of [[1, nx], [nx, ny], [nx * ny, nz]]) {
+    const para = new Uint8Array(n)
+    for (let i = 0, lugar = 0; i < n; lugar = lugar === quantos - 1 ? 0 : lugar + 1) {
+      const [antes, depois] = [lugar > 0 ? passo : 0, lugar < quantos - 1 ? passo : 0]
+      for (const ate = i + passo; i < ate; i++) para[i] = cercada[i] & cercada[i - antes] & cercada[i + depois]
+    }
+    cercada = para
+  }
+  const aviso = Math.ceil(n / 20)
+  let prontos = 0
   for (let i = 0; i < n; i++) {
     if (!sementes[i]) continue
     total[i] = 0
     lado[i] = sementes[i]
-    por(i)
+    if (cercada[i]) { pronto[i] = 1; prontos++ }
+    else por(i)
   }
-  const aviso = Math.ceil(n / 20)
-  let prontos = 0
   for (let agora = 0; naFila > 0; agora++) {
     const g = agora % gavetas
     for (let i = primeiro[g]; i >= 0; i = primeiro[g]) {
@@ -397,11 +416,13 @@ export function inundar(tons: Uint8Array, { colunas: nx, linhas: ny, cortes: nz 
       const x = i % nx
       const y = Math.floor(i / nx) % ny
       const z = Math.floor(i / (nx * ny))
-      for (const v of viz) {
-        if (x + v.dx < 0 || x + v.dx >= nx || y + v.dy < 0 || y + v.dy >= ny || z + v.dz < 0 || z + v.dz >= nz) continue
-        const k = i + v.salto
+      const noMeio = x > 0 && x < nx - 1 && y > 0 && y < ny - 1 && z > 0 && z < nz - 1
+      const tom = tons[i]
+      for (let v = 0; v < 26; v++) {
+        if (!noMeio && !naCaixa(x, y, z, v)) continue
+        const k = i + salto[v]
         if (pronto[k]) continue
-        const novo = agora + v.distancia + custo[Math.abs(tons[i] - tons[k])]
+        const novo = agora + longe[v] + custo[Math.abs(tom - tons[k])]
         if (novo >= total[k]) continue
         if (lado[k]) tirar(k)
         total[k] = novo

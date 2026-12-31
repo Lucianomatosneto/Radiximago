@@ -9,14 +9,18 @@ import type { Caixa3d, Tamanho3d } from '../../../../frontend/src/lib/sementes3d
 
 type Tabela = [altura: number, meiaLargura: number][]
 interface Raiz { de: [number, number]; ate: [number, number]; md: Tabela; vl: Tabela }
-interface Forma { superior: boolean; altura: number; colo: number; md: Tabela; vl: Tabela; quina: number; furca: number; raizes: Raiz[]; cuspide: [number, number]; dente?: number }
+interface Forma { superior: boolean; altura: number; colo: number; md: Tabela; vl: Tabela; quina: number; furca: number; raizes: Raiz[]; cuspide: [number, number]; dente?: number
+  /** duas cuspides, com um sulco so entre elas; e quanto a raiz e escavada na face mesial e na distal, em partes da meia largura */
+  bicuspide?: { lingualMaisBaixa: number; escavada: number } }
 const FINA: Tabela = [[0, 0.5], [1, 1], [4, 1.5], [9, 2]]
 /** alturas em mm a partir da ponta da raiz; `md` = mesial a distal, `vl` = vestibular a lingual */
-export const FORMAS: Record<'incisivoSuperior' | 'incisivoInferior' | 'preMolarInferior' | 'molarInferior' | 'molarSuperior', Forma> = {
-  incisivoSuperior: { superior: true, altura: 23, colo: 13, quina: 2.2, furca: 0, raizes: [], cuspide: [0, 0], md: [[0, 0.4], [1, 1], [3, 1.6], [7, 2.3], [13, 3.1], [19, 4.1], [22, 4], [23, 3.7]], vl: [[0, 0.4], [1, 1.1], [3, 1.8], [7, 2.8], [13, 3.2], [15, 3.4], [19, 2.2], [23, 0.5]] },
+export const FORMAS: Record<'incisivoSuperior' | 'incisivoInferior' | 'preMolarInferior' | 'molarInferior' | 'molarSuperior' | 'preMolarSuperior', Forma> = {
+  incisivoSuperior: { dente: 11, superior: true, altura: 23, colo: 13, quina: 2.2, furca: 0, raizes: [], cuspide: [0, 0], md: [[0, 0.4], [1, 1], [3, 1.6], [7, 2.3], [13, 3.1], [19, 4.1], [22, 4], [23, 3.7]], vl: [[0, 0.4], [1, 1.1], [3, 1.8], [7, 2.8], [13, 3.2], [15, 3.4], [19, 2.2], [23, 0.5]] },
   // estreito de lado a lado e espesso da frente para tras: no colo, 3,5 por 5,3 mm (RDX-202)
   incisivoInferior: { dente: 41, superior: false, altura: 21.5, colo: 12.5, quina: 2.2, furca: 0, raizes: [], cuspide: [0, 0], md: [[0, 0.4], [1, 0.8], [3, 1.1], [7, 1.4], [12.5, 1.75], [19.5, 2.6], [21, 2.5], [21.5, 2.4]], vl: [[0, 0.4], [1, 1.1], [3, 1.8], [7, 2.45], [12.5, 2.65], [14.5, 3], [18, 1.9], [21.5, 0.5]] },
   preMolarInferior: { superior: false, altura: 22, colo: 14, quina: 2.2, furca: 0, raizes: [], cuspide: [0, 1.4], md: [[0, 0.4], [1, 0.9], [3, 1.4], [8, 2], [14, 2.5], [19, 3.5], [21.5, 2.6], [22, 1.5]], vl: [[0, 0.4], [1, 1.1], [3, 1.9], [8, 3], [14, 3.6], [17, 4.2], [21, 3.2], [22, 2]] },
+  // duas cuspides, bem mais largo da frente para tras, e a raiz escavada nas faces mesial e distal (RDX-249, dente 15)
+  preMolarSuperior: { dente: 15, superior: true, altura: 22.5, colo: 14, quina: 2.4, furca: 0, raizes: [], cuspide: [0, 2.4], bicuspide: { lingualMaisBaixa: 0.8, escavada: 0.22 }, md: [[0, 0.4], [1, 0.9], [3, 1.5], [8, 2.1], [14, 2.4], [19, 3.5], [21.5, 2.9], [22.5, 2]], vl: [[0, 0.5], [1, 1.3], [3, 2.2], [8, 3.6], [14, 4.1], [17.5, 4.6], [21, 3.9], [22.5, 2.9]] },
   molarInferior: { superior: false, altura: 20, colo: 13, quina: 2.8, furca: 9, cuspide: [-2, 2], md: [[9, 4.4], [13, 4.6], [17, 5.5], [19.5, 4.6], [20, 4]], vl: [[9, 4.2], [13, 4.5], [15.5, 5.2], [19, 4.2], [20, 3.5]], raizes: [
     { de: [-2.6, 0], ate: [-3.5, 0], md: FINA, vl: [[0, 0.6], [1, 1.4], [3, 2.4], [9, 3.9]] },
     { de: [2.6, 0], ate: [3.2, 0.4], md: FINA, vl: [[0, 0.6], [1, 1.3], [3, 2.1], [9, 3.7]] },
@@ -32,8 +36,10 @@ const GASTA: Tabela = [[0, 0.4], [1, 1.1], [3, 1.8], [7, 2.8], [13, 3.2], [15, 3
 /** incisivo central de cima como no teste do Luciano de 29/12/2026: a raiz e mais espessa da frente para
  *  tras do que a coroa no corte dos lados, e a secao e larga na frente e estreita atras */
 const CENTRAL: Pick<Forma, 'md' | 'vl'> = { md: [[0, 0.4], [1, 1], [3, 1.9], [7.2, 2.7], [11.7, 3], [17.4, 3.75], [22, 3.6], [23, 3.3]], vl: [[0, 0.4], [1, 1.3], [3, 2.6], [7.2, 3.9], [11.7, 4.05], [14, 3.9], [17.4, 2.85], [23, 1.2]] }
+/** o do meio e os dois vizinhos encostados */
+const DENTES_DA_BOCA = [0, -1, 1]
 export type TipoDeDente = keyof typeof FORMAS
-export const TIPOS = Object.keys(FORMAS) as TipoDeDente[]
+export const TIPOS = Object.keys(FORMAS).filter((t) => t !== 'preMolarSuperior') as TipoDeDente[]
 
 const naTabela = (t: Tabela, h: number) => {
   const i = Math.max(1, t.findIndex(([a]) => a >= h))
@@ -55,8 +61,9 @@ export interface Boca { valores: Float32Array; certo: Uint8Array; exame: Tamanho
 
 /** `erro`: quantos voxels a mao erra em cada ponto. `mm`: o voxel de verdade. `pino`: o tom do metal na polpa e no
  *  canal (0 = sem pino). `espessura`: a da raiz, da frente para tras, em partes da do livro. `polpa`: a largura da camara, em partes da do dente.
- *  `cuspide`: onde fica a que a pessoa marca, em mm a partir do meio. `folga`: da linha escudo, em mm. `sulcos`: a fundura deles na face de cima, em mm */
-export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7, pino = 0, polpa = 0.32, esmalte: tomDoEsmalte, gasta = false, triangular = false, espessura = 1, cuspide, folga: folgaMm = 1.5, sulcos = 0 }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number; pino?: number; polpa?: number; esmalte?: number; gasta?: boolean; triangular?: boolean; espessura?: number; cuspide?: [number, number]; folga?: number; sulcos?: number } = {}): Boca {
+ *  `cuspide`: onde fica a que a pessoa marca, em mm a partir do meio. `folga`: da linha escudo, em mm. `sulcos`: a fundura deles na face de cima, em mm.
+ *  `trabeculas`: que parte do osso e de grumos claros como a dentina, de 1 a 2 mm, que apagam o ligamento onde encostam (RDX-300) */
+export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7, pino = 0, polpa = 0.32, esmalte: tomDoEsmalte, gasta = false, triangular = false, espessura = 1, cuspide, folga: folgaMm = 1.5, sulcos = 0, trabeculas = 0 }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number; pino?: number; polpa?: number; esmalte?: number; gasta?: boolean; triangular?: boolean; espessura?: number; cuspide?: [number, number]; folga?: number; sulcos?: number; trabeculas?: number } = {}): Boca {
   const f = { ...FORMAS[tipo], ...(cuspide ? { cuspide } : {}), ...(gasta ? { vl: GASTA } : {}), ...(triangular ? CENTRAL : {}) }
   if (espessura !== 1) f.vl = f.vl.map(([h, r]) => [h, h < f.colo + 3 ? r * espessura : r])
   const T = { ...TONS[osso], esmalte: tomDoEsmalte ?? TONS[osso].esmalte }
@@ -70,7 +77,13 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
     return [meioX + inclina[0] * (h - f.colo) + c, meioY + inclina[1] * (h - f.colo)]
   }
   const zDe = (h: number) => (f.superior ? 30 - base - h : base + h)
-  const parteOval = (x: number, y: number, rx: number, ry: number, n: number) => (((Math.abs(x) / rx) ** n + (Math.abs(y) / ry) ** n) ** (1 / n) - 1) * Math.min(rx, ry)
+  // As potencias so onde contam: a mais de 1 mm do dente, a distancia nao muda nada, e basta saber que e longe (RDX-309)
+  const parteOval = (x: number, y: number, rx: number, ry: number, n: number) => {
+    const u = Math.abs(x) / rx
+    const v = Math.abs(y) / ry
+    const r = Math.min(rx, ry)
+    return (Math.max(u, v) - 1) * r > 1 ? Infinity : ((u ** n + v ** n) ** (1 / n) - 1) * r
+  }
   const parte = (x: number, y: number, rx: number, ry: number, n: number) => {
     if (!triangular) return parteOval(x, y, rx, ry, n)
     // a parte mais larga fica a 70% da meia espessura, para vestibular; dali para lingual, afina ate 40%
@@ -78,15 +91,16 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
     return parteOval(x / (1 - 0.6 * u), y, rx, ry, n)
   }
   /** quanto a face de cima desce entre as cuspides, em mm: o sulco do meio, de mesial a distal, e os dois que o cruzam */
-  const vale = (x: number, y: number) => sulcos * Math.max(Math.exp(-((y / 1.1) ** 2)), 0.8 * Math.exp(-(((Math.abs(x) - 1.4) / 0.8) ** 2)))
-  /** distancia aproximada a superficie, em mm (negativa = dentro), no ponto (x, y) a partir do meio do dente */
-  const superficie = (x: number, y: number, h: number) => {
+  const vale = (x: number, y: number) => !f.bicuspide && sulcos === 0 ? 0 : f.bicuspide ? sulcos * Math.exp(-((y / 1.1) ** 2)) + (y < 0 ? f.bicuspide.lingualMaisBaixa * Math.min(1, -y / 1.5) : 0) : sulcos * Math.max(Math.exp(-((y / 1.1) ** 2)), 0.8 * Math.exp(-(((Math.abs(x) - 1.4) / 0.8) ** 2)))
+  /** as meias larguras numa altura: as mesmas para o corte inteiro */
+  const larguras = (h: number) => ({ md: naTabela(f.md, h), vl: naTabela(f.vl, h), raizes: f.raizes.map((r) => ({ r, md: naTabela(r.md, h), vl: naTabela(r.vl, h) })) })
+  /** distancia aproximada a superficie, em mm (negativa = dentro; Infinity = longe), no ponto (x, y) a partir do meio do dente */
+  const superficie = (x: number, y: number, h: number, l: ReturnType<typeof larguras>) => {
     if (h < 0 || h > f.altura - vale(x, y)) return Infinity
-    let d = h >= f.furca ? parte(x, y, naTabela(f.md, h), naTabela(f.vl, h), f.quina) : Infinity
-    for (const r of f.raizes) {
-      if (h > f.furca + 0.5) continue
+    let d = h >= f.furca ? parte(x, y, l.md * (f.bicuspide && h < f.colo ? 1 - f.bicuspide.escavada * Math.exp(-((y / (0.35 * l.vl)) ** 2)) * Math.min(1, h / 3) : 1), l.vl, f.quina) : Infinity
+    for (const { r, md, vl } of h > f.furca + 0.5 ? [] : l.raizes) {
       const u = h / f.furca
-      d = Math.min(d, parte(x - r.ate[0] - u * (r.de[0] - r.ate[0]), y - r.ate[1] - u * (r.de[1] - r.ate[1]), naTabela(r.md, h), naTabela(r.vl, h), 2.1))
+      d = Math.min(d, parte(x - r.ate[0] - u * (r.de[0] - r.ate[0]), y - r.ate[1] - u * (r.de[1] - r.ate[1]), md, vl, 2.1))
     }
     return d
   }
@@ -94,23 +108,38 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
   const fundo = Math.max(...f.vl.map(([, r]) => r))
   const casca = osso === 'casca' ? naTabela(f.vl, f.colo - 4) - 0.2 : fundo + 1
 
+  // campo sorteado, uma celula a cada 1,3 mm, com passagem suave entre elas
+  const daCelula = (a: number, b: number, c: number) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7 + semente * 53.3) * 43758.5453; return v - Math.floor(v) }
+  const grumo = (x: number, y: number, z: number) => {
+    const [a, b, c] = [x / 1.3, y / 1.3, z / 1.3]
+    const [i, j, k] = [Math.floor(a), Math.floor(b), Math.floor(c)]
+    const suave = (t: number) => t * t * (3 - 2 * t)
+    const [u, v, w] = [suave(a - i), suave(b - j), suave(c - k)]
+    let soma = 0
+    for (const di of [0, 1]) for (const dj of [0, 1]) for (const dk of [0, 1]) soma += (di ? u : 1 - u) * (dj ? v : 1 - v) * (dk ? w : 1 - w) * daCelula(i + di, j + dj, k + dk)
+    return soma
+  }
   const valores = new Float32Array(nx * ny * nz)
   const certo = new Uint8Array(valores.length)
   let voxels = 0
   for (let k = 0; k < nz; k++) {
     const h = f.superior ? 30 - base - k * mm : k * mm - base
     const [cx, cy] = eixo(h)
+    const l = larguras(h)
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-      const [x, y, p] = [i * mm - cx, j * mm - cy, i + nx * (j + ny * k)]
+      const x = i * mm - cx
+      const y = j * mm - cy
+      const p = i + nx * (j + ny * k)
       const longe = Math.abs(y)
       let tom = h > f.colo - 1.5 ? (longe < fundo + 2.5 && h < f.colo + 1 ? T.mole : T.ar)
         : y > casca + 1.6 || y < -fundo - 2.6 ? (longe < fundo + 5 ? T.mole : T.ar) : y > casca || y < -fundo - 1 ? T.cortical : T.osso
-      let [d, qual] = [Infinity, 0]
-      for (const q of [0, -1, 1]) { const e = superficie(x - q * contato, y, h); if (e < d) [d, qual] = [e, q] }
+      let d = Infinity
+      let qual = 0
+      for (const q of DENTES_DA_BOCA) { const e = superficie(x - q * contato, y, h, l); if (e < d) { d = e; qual = q } }
       const xd = x - qual * contato
       if (d <= 0) {
         if (qual === 0) { certo[p] = 1; voxels++ }
-        const camara = h > f.furca + 1 && h > f.colo - 4 && h < f.colo + 3 && Math.hypot(xd / (naTabela(f.md, h) * polpa), y / (naTabela(f.vl, h) * polpa)) < 1
+        const camara = h > f.furca + 1 && h > f.colo - 4 && h < f.colo + 3 && Math.hypot(xd / (l.md * polpa), y / (l.vl * polpa)) < 1
         const u = f.furca > 0 ? Math.min(1, h / f.furca) : 0
         const canal = h > 1 && h < Math.max(f.furca + 1.5, f.colo - 3) && canais.some(([a, b], q) => {
           const r = f.raizes[q]
@@ -122,15 +151,16 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
         if (d < (osso === 'fraco' ? 0.5 : 0.3) && h < f.colo - 1.5) tom = T.ligamento
         if (tom === T.osso || tom === T.ligamento) tom += 220 * Math.sin(i * mm * 2.1 + k * mm * 0.7) * Math.sin(j * mm * 2.3 - i * mm * 0.5) * Math.sin(k * mm * 1.9 + j * mm * 0.6)
       }
+      if (trabeculas > 0 && d > 0 && (tom < T.dentina) && h < f.colo - 1.5 && y <= casca + 1.6 && y >= -fundo - 2.6 && grumo(i * mm, j * mm, k * mm) > 1 - trabeculas) tom = T.dentina
       valores[p] = tom
     }
   }
   let de = valores
   for (const [passo, total] of [[1, nx], [nx, ny], [nx * ny, nz]]) {
     const para = new Float32Array(de.length)
-    for (let i = 0; i < de.length; i++) {
-      const l = Math.floor(i / passo) % total
-      para[i] = (2 * de[i] + de[l > 0 ? i - passo : i] + de[l < total - 1 ? i + passo : i]) / 4
+    for (let i = 0, lugar = 0; i < de.length; lugar = lugar === total - 1 ? 0 : lugar + 1) {
+      const [antes, depois] = [lugar > 0 ? passo : 0, lugar < total - 1 ? passo : 0]
+      for (const ate = i + passo; i < ate; i++) para[i] = (2 * de[i] + de[i - antes] + de[i + depois]) / 4
     }
     de = para
   }
@@ -227,4 +257,22 @@ export const quartoMesial = (b: Boca, r: RegiaoDoDente, corte: number) => {
   const [x0, x1] = [Math.min(...colunas), Math.max(...colunas)]
   const doLado = nele.filter((i) => i % nx < x0 + (x1 - x0) / 4)
   return doLado.filter((i) => r.mascara[inicio + i]).length / doLado.length
+}
+/** raio da divisa em cada corte e angulo, a partir do meio do gabarito */
+function raios(m: Uint8Array, meio: ([number, number] | null)[], c: Tamanho3d) {
+  return meio.map((o, k) => !o ? null : Array.from({ length: 48 }, (_, a) => { const [dx, dy] = [Math.cos(a * Math.PI / 24), Math.sin(a * Math.PI / 24)]; let u = 0
+    for (let r = 0; r < 40; r += 0.25) { const x = Math.round(o[0] + r * dx), y = Math.round(o[1] + r * dy); if (x >= 0 && y >= 0 && x < c.colunas && y < c.linhas && m[x + c.colunas * (y + c.linhas * k)]) u = r } return u }))
+}
+/** RMS, em pontos, do que a divisa sobe e desce em volta da media dos vizinhos (7 cortes x 7 angulos), fora o que o gabarito faz */
+export function aspereza(b: Exame, r: RegiaoDoDente) {
+  const [m, c] = [r.mascara, r.caixa]
+  const certo = copiar(b.certo, new Uint8Array(m.length), b.exame, c)
+  const n = c.colunas * c.linhas
+  const meio = Array.from({ length: c.cortes }, (_, k) => { let [x, y, t] = [0, 0, 0]; for (let i = 0; i < n; i++) if (certo[k * n + i]) { x += i % c.colunas; y += Math.floor(i / c.colunas); t++ } return t > 30 ? [x / t, y / t] as [number, number] : null })
+  const [daTinta, doGabarito] = [raios(m, meio, c), raios(certo, meio, c)]
+  const e = daTinta.map((l, k) => l && l.map((raio, q) => raio - doGabarito[k]![q]))
+  let [s, t] = [0, 0]
+  for (let k = 3; k < c.cortes - 3; k++) { if (![-3, -2, -1, 0, 1, 2, 3].every((d) => e[k + d])) continue
+    for (let q = 0; q < 48; q++) { let v = 0; for (let d = -3; d <= 3; d++) for (let g = -3; g <= 3; g++) v += e[k + d]![(q + g + 48) % 48]; s += (e[k]![q] - v / 49) ** 2; t++ } }
+  return Math.sqrt(s / t)
 }

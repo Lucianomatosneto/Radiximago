@@ -9,7 +9,8 @@
 // uma vez (POST /curation/triagem). Quem decide e um profissional; fica na
 // auditoria (triagem_modalidade) e vira o tipo inicial da ficha.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
@@ -25,6 +26,7 @@ import { fetchOuNulo } from '../../../lib/fetchSeguro'
 const API = process.env.NEXT_PUBLIC_API_URL
 const PERFIS_PERMITIDOS = ['curador', 'administrador']
 const POR_PAGINA = 60
+const MAXIMO_POR_PEDIDO = 200 // o limite do servidor (GET /curation/pending)
 
 interface Item {
   orthanc_reference_id: number
@@ -53,8 +55,18 @@ export default function TriagemPage() {
   const [carregando, setCarregando] = useState(true)
   const [selecionadas, setSelecionadas] = useState<number[]>([])
   const [marcando, setMarcando] = useState(false)
+  const [destino, setDestino] = useState('') // celular: a modalidade escolhida na lista, antes de "Aplicar"
   const [aviso, setAviso] = useState('')
+  // o botao usado some ou desliga logo depois do clique: o foco do teclado vai para o proximo passo, e nao para o alto da pagina
+  const botaoTodas = useRef<HTMLButtonElement>(null)
+  const botaoLimpar = useRef<HTMLButtonElement>(null)
+  const linhaAviso = useRef<HTMLParagraphElement>(null)
+  const botaoUsado = useRef<HTMLElement | null>(null)
+  const barra = useRef<HTMLDivElement>(null)
+  const pedidoRef = useRef(0)
+  const vizinha = useRef<number | null>(null) // a imagem que fica ao lado das ultimas marcadas: o Tab continua dela (RDX-292)
   const [erro, setErro] = useState('')
+  const [cargaFalhou, setCargaFalhou] = useState<[string, number, number] | null>(null) // o que pedir de novo
   const [ampliada, setAmpliada] = useState<number | null>(null)
 
   const { semConexao, verificando, tentarDeNovo } = useVerificarSessao((sessao) => {
@@ -68,42 +80,92 @@ export default function TriagemPage() {
     void carregar(inicial)
   })
 
+  // resposta da marcacao: deu certo, o foco vai para o aviso; deu erro, volta ao botao usado.
+  // So quando ele se perdeu: quem ja seguiu trabalhando fica onde esta
+  useEffect(() => {
+    const ativo = document.activeElement
+    if (ativo && ativo !== document.body && !(ativo as HTMLButtonElement).disabled) return
+    if (aviso) linhaAviso.current?.focus({ preventScroll: true })
+    else if (erro) botaoUsado.current?.focus({ preventScroll: true })
+  }, [aviso, erro])
+
+  function selecionarTodas() {
+    setAviso('')
+    setErro('')
+    flushSync(() => setSelecionadas(itens.map((i) => i.orthanc_reference_id)))
+    if (!botaoTodas.current?.offsetParent) botaoLimpar.current?.focus() // no celular ele some
+  }
+
+  function limparSelecao() {
+    setAviso('')
+    setErro('')
+    flushSync(() => setSelecionadas([]))
+    botaoTodas.current?.focus()
+  }
+
   useEffect(() => {
     if (ampliada === null) return
-    function aoTeclar(e: KeyboardEvent) {
+    function aoTeclar(e: globalThis.KeyboardEvent) {
       if (e.key === 'Escape') setAmpliada(null)
     }
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [ampliada])
 
-  async function carregar(tipo: string, skip = 0) {
+  /** `quantas`: so ao reler a lista depois de marcar, para quem usou "Carregar mais" nao voltar as primeiras (RDX-293) */
+  async function carregar(tipo: string, skip = 0, quantas = POR_PAGINA) {
     setCarregando(true)
     setErro('')
-    const r = await fetchOuNulo(`${API}/curation/pending?skip=${skip}&limit=${POR_PAGINA}&tipo=${encodeURIComponent(tipo)}`, {
-      credentials: 'include',
-    })
-    if (!r || !r.ok) {
-      setErro(r ? await lerErro(r, t('erroCarregar')) : tComum('semConexao'))
-      setCarregando(false)
-      return
-    }
-    const dados = await r.json()
-    setItens((atuais) => (skip ? [...atuais, ...(dados.itens ?? [])] : dados.itens ?? []))
+    setCargaFalhou(null)
+    if (skip) setAviso('')
+    const vez = ++pedidoRef.current // a resposta de um grupo que a pessoa ja deixou nao entra na lista do outro
+    const novos: Item[] = []
+    let dados: { itens?: Item[]; total_pendentes?: number; por_tipo?: Record<string, number> } = {}
+    do {
+      const limite = Math.min(MAXIMO_POR_PEDIDO, quantas - novos.length)
+      const r = await fetchOuNulo(`${API}/curation/pending?skip=${skip + novos.length}&limit=${limite}&tipo=${encodeURIComponent(tipo)}`, {
+        credentials: 'include',
+      })
+      if (!r || !r.ok) {
+        const motivo = r ? await lerErro(r, t('erroCarregar')) : tComum('semConexao')
+        if (vez !== pedidoRef.current) return
+        setErro(motivo)
+        setCargaFalhou([tipo, skip, quantas])
+        setCarregando(false)
+        return
+      }
+      dados = await r.json()
+      if (vez !== pedidoRef.current) return
+      novos.push(...(dados.itens ?? []))
+      if ((dados.itens?.length ?? 0) < limite) break // acabou
+    } while (novos.length < quantas)
+    setItens((atuais) => (skip ? [...atuais, ...novos] : novos))
     setTotal(dados.total_pendentes ?? 0)
     setPorTipo(dados.por_tipo ?? {})
     setCarregando(false)
   }
 
+  /** o botao some no clique: em "Carregar mais", o foco fica na ultima imagem da tela, e nao volta ao alto */
+  function tentarCarregar(pedido: [string, number, number]) {
+    if (pedido[1]) document.querySelector<HTMLElement>(`[data-imagem="${itens.at(-1)?.orthanc_reference_id}"]`)?.focus({ preventScroll: true })
+    void carregar(...pedido)
+  }
+
   function trocarGrupo(tipo: string) {
     setGrupo(tipo)
     setSelecionadas([])
+    setItens([]) // as do grupo de antes nao podem ser marcadas enquanto a lista nova nao chega (RDX-294)
+    setTotal(0)
+    setDestino('')
     setAviso('')
     window.history.replaceState(null, '', `${window.location.pathname}?tipo=${encodeURIComponent(tipo)}`)
     void carregar(tipo)
   }
 
   function alternar(id: number) {
+    // a pessoa seguiu: o aviso preso na barra devolve o espaco as imagens
+    setAviso('')
+    setErro('')
     setSelecionadas((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
   }
 
@@ -113,8 +175,14 @@ export default function TriagemPage() {
 
   async function marcar(tipo: string) {
     if (!selecionadas.length) return
+    botaoUsado.current = document.activeElement as HTMLElement | null
+    const ficam = itens.map((i) => i.orthanc_reference_id)
+    const ultima = Math.max(...selecionadas.map((id) => ficam.indexOf(id)))
+    const livre = (id: number) => !selecionadas.includes(id)
+    vizinha.current = ficam.slice(ultima + 1).find(livre) ?? ficam.slice(0, ultima).findLast(livre) ?? null
     setMarcando(true)
     setErro('')
+    setCargaFalhou(null)
     setAviso('')
     const ids = [...selecionadas].sort((a, b) => a - b)
     const r = await fetchOuNulo(`${API}/curation/triagem`, {
@@ -135,7 +203,24 @@ export default function TriagemPage() {
     const d = await r.json()
     setAviso(t(grupoEModalidade ? 'movidas' : 'marcadas', { n: d.alteradas, tipo: tm(tipo) }))
     setSelecionadas([])
-    void carregar(grupo)
+    setDestino('')
+    setItens((atuais) => atuais.filter((i) => !ids.includes(i.orthanc_reference_id))) // ja sairam deste grupo
+    void carregar(grupo, 0, Math.max(POR_PAGINA, itens.length))
+  }
+
+  // pelo teclado, a imagem com foco nao pode ficar atras da barra presa
+  function mostrarFocada(e: FocusEvent<HTMLElement>) {
+    if (!e.target.matches(':focus-visible') || !barra.current) return
+    e.target.style.scrollMarginTop = `calc(var(--altura-topo, 0px) + ${barra.current.offsetHeight + 8}px)`
+    e.target.scrollIntoView?.({ block: 'nearest' })
+  }
+
+  function tabDoAviso(e: KeyboardEvent<HTMLElement>) {
+    if (e.key !== 'Tab' || e.shiftKey) return
+    const alvo = document.querySelector<HTMLElement>(`[data-imagem="${vizinha.current}"]`)
+    if (!alvo) return
+    e.preventDefault()
+    alvo.focus({ preventScroll: true })
   }
 
   if (semConexao) return <AvisoSemConexao aoTentar={tentarDeNovo} ocupado={verificando} />
@@ -173,13 +258,15 @@ export default function TriagemPage() {
           </div>
 
           {/* barra de acoes presa no topo ao rolar */}
-          <div data-barra-grade className="barra-presa flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur">
+          <div ref={barra} className="barra-presa">
+          <div data-barra-grade className="flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur compacta:gap-y-1.5 compacta:p-2 max-[340px]:gap-y-0.5!">
             <label className="flex min-w-0 max-w-full items-center gap-2 text-sm text-ink-2">
-              {t('mostrar')}
+              <span className="compacta:sr-only">{t('mostrar')}</span>
               <select
                 value={grupo}
+                disabled={marcando} // trocar no meio do envio trazia a lista do grupo de antes
                 onChange={(e) => trocarGrupo(e.target.value)}
-                className="min-w-0 rounded-lg border border-base-border bg-base-surface2 px-2 py-1 text-sm text-ink"
+                className="min-w-0 rounded-lg border border-base-border bg-base-surface2 px-2 py-1 text-sm max-[420px]:px-1 max-[420px]:text-[13px] text-ink"
               >
                 {grupos.map((m) => (
                   <option key={m} value={m}>
@@ -188,19 +275,19 @@ export default function TriagemPage() {
                 ))}
               </select>
             </label>
-            <button type="button" onClick={() => setSelecionadas(itens.map((i) => i.orthanc_reference_id))} className="text-sm text-brand-300 hover:underline">
+            <button type="button" ref={botaoTodas} onClick={selecionarTodas} disabled={!itens.length} className={`text-sm text-brand-300 hover:underline disabled:opacity-40 ${selecionadas.length === itens.length ? 'compacta:hidden' : ''}`}>
               {t('selecionarTodas')}
             </button>
             {selecionadas.length > 0 && (
               <>
                 <span className="text-sm font-medium text-ink">{t('selecionadas', { n: selecionadas.length })}</span>
-                <button type="button" onClick={() => setSelecionadas([])} className="text-sm text-slate-400 hover:underline">
+                <button type="button" ref={botaoLimpar} onClick={limparSelecao} className="text-sm text-slate-400 hover:underline">
                   {t('limpar')}
                 </button>
               </>
             )}
-            <div role="group" aria-label={t('marcarComo')} className="ml-auto flex flex-wrap items-center gap-2">
-              <span aria-hidden="true" className="text-xs text-ink-2">
+            <div role="group" aria-label={t('marcarComo')} className="ml-auto flex flex-wrap items-center gap-2 compacta:ml-0 compacta:gap-y-0.5 max-sm:w-full">
+              <span aria-hidden="true" className="text-xs text-ink-2 max-[420px]:w-full">
                 {grupoEModalidade ? t('moverPara') : t('marcarComoCurto')}
               </span>
               {/* abrindo uma modalidade (ex.: Interproximal), as imagens que nao
@@ -211,28 +298,57 @@ export default function TriagemPage() {
                   type="button"
                   disabled={!selecionadas.length || marcando}
                   onClick={() => void marcar(tipo)}
-                  className="rounded-lg border border-brand/50 bg-brand/10 px-3 py-1.5 text-sm font-medium text-brand-texto hover:bg-brand-hover/20 disabled:opacity-40"
+                  className="compacta:hidden rounded-lg border border-brand/50 bg-brand/10 px-3 py-1.5 text-sm font-medium text-brand-texto hover:bg-brand-hover/20 disabled:opacity-40"
                 >
                   {tm(tipo)}
                 </button>
               ))}
+              {/* celular: os botoes ocupavam quase a tela (RDX-264). A lista mostra todas as opcoes, e so vale com
+                  "Aplicar": trocar o tipo de um lote nao pode depender de um toque por engano */}
+              <span className="hidden min-w-0 max-w-full flex-wrap items-center gap-1.5 compacta:flex">
+                <select
+                  value={destino}
+                  onChange={(e) => setDestino(e.target.value)}
+                  disabled={!selecionadas.length || marcando}
+                  aria-label={t('marcarComo')}
+                  className="min-w-0 max-w-full rounded-lg border border-base-border bg-base-surface2 px-2 py-1 text-sm max-[340px]:px-1 max-[340px]:text-[13px] text-ink disabled:opacity-40"
+                >
+                  <option value="">{t('escolha')}</option>
+                  {TIPOS_EXAME.filter((tipo) => tipo !== grupo).map((tipo) => <option key={tipo} value={tipo}>{tm(tipo)}</option>)}
+                </select>
+                <button
+                  type="button"
+                  disabled={!destino || destino === grupo || !selecionadas.length || marcando}
+                  onClick={() => void marcar(destino)}
+                  className="shrink-0 rounded-lg border border-brand/50 bg-brand/10 px-2 py-1 text-sm font-medium text-brand-texto disabled:opacity-40"
+                >
+                  {t('aplicar')}
+                </button>
+              </span>
             </div>
           </div>
-
+          {/* RDX-291: a resposta fica presa com a barra: aparece onde a pessoa estiver, sem tirar ela do lugar na lista */}
           {aviso && (
-            <p role="status" className="rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
+            <p ref={linhaAviso} tabIndex={-1} onKeyDown={tabDoAviso} role="status" className="mt-2 rounded-lg border border-emerald-500/40 bg-base-surface px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
               {aviso}
             </p>
           )}
           {erro && (
-            <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+            <p role="alert" className="mt-2 rounded-lg border border-red-500/40 bg-base-surface px-3 py-2 text-sm text-red-700 dark:text-red-300">
               {erro}
+              {cargaFalhou && (
+                <button type="button" onClick={() => tentarCarregar(cargaFalhou)} className="ml-2 font-semibold underline">
+                  {tComum('tentarDeNovo')}
+                </button>
+              )}
             </p>
           )}
+          </div>
 
+          {carregando && itens.length === 0 && <p role="status" className="text-sm text-slate-400">{tComum('carregando')}</p>}
           {!carregando && itens.length === 0 && !erro && <p className="text-sm text-slate-400">{t('vazio')}</p>}
 
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <ul onFocus={mostrarFocada} className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
             {itens.map((item) => {
               const id = item.orthanc_reference_id
               const marcada = selecionadas.includes(id)
@@ -241,6 +357,7 @@ export default function TriagemPage() {
                   <button
                     type="button"
                     aria-pressed={marcada}
+                    data-imagem={id}
                     aria-label={t('imagem', { id })}
                     onClick={() => alternar(id)}
                     className={`block w-full overflow-hidden rounded-xl border-2 bg-black transition ${
@@ -271,7 +388,7 @@ export default function TriagemPage() {
           {itens.length < total && (
             <button
               type="button"
-              disabled={carregando}
+              disabled={carregando || marcando}
               onClick={() => void carregar(grupo, itens.length)}
               className="rounded-lg border border-base-border px-4 py-2 text-sm text-ink hover:bg-white/5"
             >

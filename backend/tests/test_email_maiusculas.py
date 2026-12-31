@@ -250,3 +250,141 @@ def test_banco_fora_do_ar_por_inteiro_na_redefinicao_nao_derruba_a_tarefa(monkey
     monkeypatch.setattr(auth, "SessionLocal", cair)
     auth._redefinir_se_houver_conta("pessoa@exemplo-radix.com.br", "pt")
     assert "tambem nao pode ser gravada" in caplog.text
+
+
+# ---------------------------------------------------------------- sobras da revisao do PR 828 (RDX-255)
+def _com_i_turco(endereco: str) -> str:
+    """o banco e o Python poem esta letra em minusculas de jeitos diferentes. O dominio o formulario ja grava em minusculas"""
+    nome, dominio = endereco.split("@")
+    return f"\u0130{nome}@{dominio.lower()}"
+
+
+def test_cadastro_de_instituicao_reconhece_conta_antiga_com_i_turco(client, db, endereco, enviados):
+    from sqlalchemy import text
+
+    grafia = _com_i_turco(endereco)
+    conta = _conta(db, grafia)
+    try:
+        r = client.post("/instituicoes/cadastro", json={**INSTITUICAO, "admin_email": grafia})
+        assert r.status_code in (200, 201), r.text
+        assert db.query(PedidoInstituicao).filter(PedidoInstituicao.admin_email == email_para_gravar(grafia)).count() == 0
+        assert [p for p, _ in enviados] == [grafia] and "#token=" not in enviados[0][1]
+    finally:
+        db.rollback()
+        db.execute(text("SET LOCAL session_replication_role = replica"))
+        db.query(PedidoInstituicao).filter(PedidoInstituicao.admin_email == email_para_gravar(grafia)).delete()
+        db.query(User).filter(User.id == conta.id).delete()
+        db.commit()
+
+
+@pytest.mark.parametrize("pedidos", [1, 2])
+def test_confirmacoes_no_mesmo_instante_nao_dao_erro_500(client, db, endereco, enviados, monkeypatch, pedidos):
+    """dois cliques no mesmo link, ou dois links do mesmo endereco: uma conta so, e uma resposta que se entende"""
+    import re
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    assert client.post("/auth/request-access", json={**PESSOA, "email": endereco}).status_code == 201
+    codigos = [re.search(r"#token=([\w-]+)", enviados[-1][1]).group(1)] * 2
+    if pedidos == 2:  # um pedido de antes, com outra grafia, ainda com o link valido
+        novo = db.query(AccessRequest).filter(AccessRequest.email == endereco.lower()).one()
+        codigos[1] = "link-de-antes-" + uuid.uuid4().hex
+        db.add(AccessRequest(nome=novo.nome, email=endereco.swapcase(), senha_hash=novo.senha_hash, perfil_solicitado=novo.perfil_solicitado, status=novo.status,
+                             token_confirmacao_hash=auth._resumo_token(codigos[1]), token_confirmacao_expira_em=novo.token_confirmacao_expira_em))
+        db.commit()
+
+    juntos, de_verdade, vez = threading.Barrier(2), auth.verificar_senha, []
+
+    def verificar(*args):
+        vez.append(1)
+        if pedidos == 1:
+            time.sleep(0.5)  # o segundo clique chega enquanto o primeiro ainda confere a senha
+        elif len(vez) <= 2:
+            juntos.wait(10)  # as duas ja leram o pedido, e nenhuma criou a conta
+        return de_verdade(*args)
+
+    monkeypatch.setattr(auth, "verificar_senha", verificar)
+    with ThreadPoolExecutor(2) as fios:
+        respostas = list(fios.map(lambda c: client.post("/auth/confirm-email", json={"token": c, "senha": SENHA}), codigos))
+    assert sorted(r.json().get("aprovado") is True for r in respostas) == [False, True], [r.text for r in respostas]
+    outra = next(r for r in respostas if r.json().get("aprovado") is not True)
+    assert (outra.status_code, "já" in outra.text) == ((400, True) if pedidos == 1 else (200, True)), outra.text
+    db.expire_all()
+    from sqlalchemy import func
+
+    assert db.query(User).filter(func.lower(User.email) == endereco.lower()).count() == 1
+
+
+@pytest.mark.parametrize("instituicao", [False, True])
+def test_confirmacoes_com_senha_errada_no_mesmo_instante_contam_todas(client, db, endereco, enviados, monkeypatch, instituicao):
+    import re
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    modulo, modelo, coluna, rota = ((instituicoes_router, PedidoInstituicao, PedidoInstituicao.admin_email, "/instituicoes/confirmar-email") if instituicao
+                                    else (auth, AccessRequest, AccessRequest.email, "/auth/confirm-email"))
+    r = (client.post("/instituicoes/cadastro", json={**INSTITUICAO, "admin_email": endereco}) if instituicao
+         else client.post("/auth/request-access", json={**PESSOA, "email": endereco}))
+    assert r.status_code == 201, r.text
+    codigo = re.search(r"#token=([\w-]+)", enviados[-1][1]).group(1)
+
+    def errada(*_args):
+        time.sleep(0.3)  # tempo de sobra para a outra confirmacao chegar
+        return False
+
+    monkeypatch.setattr(modulo, "verificar_senha", errada)
+    with ThreadPoolExecutor(2) as fios:
+        respostas = list(fios.map(lambda _: client.post(rota, json={"token": codigo, "senha": "Outra-Frase-2026"}).status_code, range(2)))
+    assert respostas == [401, 401]
+    db.expire_all()
+    assert db.query(modelo).filter(coluna == email_para_gravar(endereco)).one().tentativas_confirmacao == 2
+
+
+@pytest.mark.parametrize("quem", ["estudante", "professor", "instituicao"])
+def test_formulario_reenviado_durante_a_confirmacao_nao_muda_o_pedido_confirmado(client, db, endereco, enviados, monkeypatch, quem):
+    import re
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.core.security import verificar_senha
+
+    instituicao = quem == "instituicao"
+    modulo, confirmar = (instituicoes_router, "/instituicoes/confirmar-email") if instituicao else (auth, "/auth/confirm-email")
+
+    def cadastrar(senha):
+        if instituicao:
+            return client.post("/instituicoes/cadastro", json={**INSTITUICAO, "admin_email": endereco, "admin_senha": senha})
+        return client.post("/auth/request-access", json={**PESSOA, "perfil_solicitado": quem, "email": endereco, "senha": senha})
+
+    primeiro = cadastrar(SENHA)
+    assert primeiro.status_code == 201, primeiro.text
+    codigo = re.search(r"#token=([\w-]+)", enviados[-1][1]).group(1)
+    conferindo, reenviado = threading.Event(), threading.Event()
+
+    def verificar(*args):
+        conferindo.set()
+        reenviado.wait(1.5)  # sem a espera, o segundo formulario termina aqui no meio
+        return verificar_senha(*args)
+
+    monkeypatch.setattr(modulo, "verificar_senha", verificar)
+
+    def reenviar():
+        assert conferindo.wait(10)
+        r = cadastrar("Outra-Frase-Forte-2026")
+        reenviado.set()
+        return r
+
+    with ThreadPoolExecutor(2) as fios:
+        confirmacao = fios.submit(client.post, confirmar, json={"token": codigo, "senha": SENHA})
+        segundo = fios.submit(reenviar).result()
+    assert confirmacao.result().status_code == 200, confirmacao.result().text
+    assert (segundo.status_code, segundo.json()) == (primeiro.status_code, primeiro.json())
+    db.expire_all()
+    if quem == "estudante":  # a conta nasce na hora
+        assert verificar_senha(SENHA, conta_com_email(db, endereco).senha_hash)
+    pedidos = (db.query(PedidoInstituicao).filter(PedidoInstituicao.admin_email == email_para_gravar(endereco)).all() if instituicao
+               else db.query(AccessRequest).filter(AccessRequest.email == email_para_gravar(endereco)).all())
+    assert len(pedidos) == 1 and pedidos[0].email_confirmado_em
+    assert verificar_senha(SENHA, pedidos[0].admin_senha_hash if instituicao else pedidos[0].senha_hash)
+    assert "#token=" not in enviados[-1][1]  # quem ja confirmou recebe o aviso, e nao um link novo

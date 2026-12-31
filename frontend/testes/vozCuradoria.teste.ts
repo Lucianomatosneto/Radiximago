@@ -208,4 +208,157 @@ caso('nao no meio da descricao e texto', 'não há lesão visível', r => r.coma
     chk(`"${fala}" nao oferece acrescentar o dente`, !botao(fala))
   chk('"paciente 36" nao ganha botao', !interpretar('paciente 36', base, vocab, {}).naoReconhecidos[0]?.sugestoes.some((x) => x.rotulo.startsWith('Dente')))
 }
+// RDX-268, teste da v219 com a voz do Luciano: as 5 transcricoes reais de "radiografia periapical do dente trinta e
+// seis", com o Tipo em destaque e o termo "Periapical" no vocabulario, como na instalacao
+{
+  const base = { ...vazia, dentes: [], tipo_radiografia: '' } as typeof vazia
+  const comTermo = [...vocab, { id: 9, termo: 'Periapical', sinonimos: [] }, { id: 10, termo: 'Feminino', sinonimos: [] }]
+  const chk = (nome: string, v: boolean) => { if (!v) falhas++; console.log(v ? 'OK  ' : 'FALHA', nome) }
+  const ler = (fala: string, etapa: OpcoesInterpretar['etapa'] = 'tipo') => interpretar(fala, base, comTermo, { etapa })
+  const rotulos = (r: ReturnType<typeof ler>) => r.naoReconhecidos.flatMap((n) => n.sugestoes.map((s) => s.rotulo)).join('|')
+  for (const fala of ['Radiografia. Periapical do dente 36', 'A diografia. Periapical do dente 30 e 6', 'A diografia. Periapical. Dente. 30. E6', 'Radiografia. Periapical. Dente. Trinta e seis']) {
+    const r = ler(fala)
+    chk(`"${fala}": tipo, e nenhum achado`, r.ficha.tipo_radiografia === 'periapical' && !r.ficha.termos.length && !r.ficha.achados_detalhe && !r.alteracoes.some((a) => a.campo === 'alteracoes_observadas'))
+    if (fala.includes('30. E6')) chk('com ponto no meio: so pergunta, com o botao Dente 36', !r.ficha.dentes.length && r.naoReconhecidos.length === 1 && rotulos(r) === 'Dente 36')
+    else chk('dente 36', r.ficha.dentes.join() === '36' && !r.naoReconhecidos.length)
+  }
+  chk('com Achados em destaque, "Periapical" e o termo', ler('Periapical', 'achados').ficha.termos.join() === '9')
+  chk('"feminino" e o sexo, mesmo havendo o termo', ler('feminino', 'genero').ficha.genero === 'feminino' && !ler('feminino', 'genero').ficha.termos.length)
+  chk('"lesão periapical" continua achado, sem trocar o tipo', ler('lesão periapical', 'achados').alteracoes.some((a) => a.campo === 'alteracoes_observadas') && ler('lesão periapical').ficha.tipo_radiografia === '')
+  chk('"dentes 20 e 1, 36 e 40 e5"', ler('dentes 20 e 1, 36 e 40 e5').ficha.dentes.join() === '21,36,45')
+  chk('"30 e 6" com Dentes em destaque', ler('30 e 6', 'dentes').ficha.dentes.join() === '36')
+  chk('"dente 30" sozinho: duvida, sem inventar achado', ler('dente 30').naoReconhecidos.length === 1 && rotulos(ler('dente 30')) === '')
+  // so o numero saiu errado: o que vem depois do "e" ja e outra coisa
+  for (const fala of ['dente 30 e uma cárie em dentina', 'cárie em dentina no dente 30 e uma restauração', 'dentes 30 e 3 6', 'dente 40 e 2 marcações'])
+    chk(`"${fala}" nao inventa dente`, !ler(fala).ficha.dentes.length && !rotulos(ler(fala)).includes('Dente 3') && !(ler(fala).ficha.achados ?? []).some((a) => a.dentes.length))
+  chk('"dente 36, 40 e 2 marcações" fica so com o 36', ler('dente 36, 40 e 2 marcações').ficha.dentes.join() === '36')
+  chk('"dente 30 e 6 periapical": pergunta', !ler('dente 30 e 6 periapical').ficha.dentes.length && rotulos(ler('dente 30 e 6 periapical')).includes('Dente 36'))
+  for (const fala of ['corrigir dente 30. E6 para 46', 'tira o dente 30. E6', 'remover dente 30. E6'])
+    chk(`"${fala}" nao oferece acrescentar o 36`, !rotulos(ler(fala)).includes('Dente 36'))
+  for (const fala of ['remover dente 30 e 6', 'tirar o dente 30 e 6'])
+    chk(`"${fala}" nao acrescenta o 36`, !ler(fala).ficha.dentes.length)
+  chk('"apagar" e "corrigir" entendem "30 e 6"', interpretar('apagar dente 30 e 6', { ...base, dentes: [36] }, comTermo, {}).ficha.dentes.length === 0
+    && interpretar('corrigir dente 46 para 30 e 6', { ...base, dentes: [46] }, comTermo, {}).ficha.dentes.join() === '36')
+  chk('"dentes 36, 40 e 2 dentes inclusos" fica so com o 36', ler('dentes 36, 40 e 2 dentes inclusos').ficha.dentes.join() === '36')
+  for (const fala of ['cisto periapical', 'região periapical', 'abscesso periapical', 'achado cisto periapical', 'marcação um cisto periapical', 'achado cisto no dente 36 periapical',
+    'marcação um cisto no dente 36 periapical', 'reabsorsão radicular externa periapical', 'cisto no periapical', 'cisto e periapical', 'lesão no dente 36, periapical'])
+    chk(`"${fala}" nao troca o tipo`, ler(fala).ficha.tipo_radiografia === '')
+  chk('"idade 35 dente 36 periapical" e "cisto. periapical": o tipo', ler('idade 35 dente 36 periapical').ficha.tipo_radiografia === 'periapical' && ler('cisto. periapical').ficha.tipo_radiografia === 'periapical')
+  chk('"masculino, periapical" preenche os dois', ler('masculino periapical').ficha.tipo_radiografia === 'periapical' && ler('masculino periapical').ficha.genero === 'masculino')
+  chk('"dente. 30 e 6 anos" nao vira dente', !ler('dente. 30 e 6 anos').ficha.dentes.length && !rotulos(ler('dente. 30 e 6 anos')).includes('Dente 36'))
+}
+// RDX-271, da revisao da RDX-268: falas que gravavam errado sem avisar
+{
+  const chk = (nome: string, v: boolean) => { if (!v) falhas++; console.log(v ? 'OK  ' : 'FALHA', nome) }
+  const com = (fala: string, dentes: number[] = [], etapa?: OpcoesInterpretar['etapa']) => interpretar(fala, { ...vazia, dentes }, vocab, { etapa })
+  const idade = (fala: string, etapa?: OpcoesInterpretar['etapa']) => { const f = com(fala, [], etapa).ficha; return `${f.idade_min}-${f.idade_max}` }
+  for (const [fala, certo] of [['idade 30 e 6', '36-36'], ['idade 40 e 5 anos', '45-45'], ['idade 60 e 9, sexo f', '69-69'], ['idade 50 e6 anos', '56-56'], ['idade 30 a 36', '30-36'],
+    ['idade entre 30 e 40 anos', '30-40'], ['idade 8 anos', '8-8'], ['idade trinta e seis', '36-36'], ['idade de 5 a 8 anos', '5-8']])
+    chk(`"${fala}" = ${certo}`, idade(fala) === certo)
+  chk('"30 e 6 anos" com Idade em destaque', idade('30 e 6 anos', 'idade') === '36-36')
+  const d = com('idade 30. E 6')
+  chk('"idade 30. E 6": pergunta', idade('idade 30. E 6') === '-' && d.naoReconhecidos[0]?.sugestoes[0]?.rotulo === 'Idade: 36 anos' && d.naoReconhecidos[0].sugestoes[0].aplicar({ ...vazia }).idade_min === '36')
+  for (const fala of ['remover dente 36', 'remova o dente 36', 'tira o dente 36', 'tirar os dentes 36 e 37', 'excluir dente 30 e 6', 'apagar dente 36'])
+    for (const etapa of [undefined, 'idade', 'dentes', 'tipo'] as const)
+      chk(`"${fala}" tira (${etapa ?? 'sem destaque'})`, com(fala, [11, 36, 37], etapa).ficha.dentes.join() === (fala.includes('37') ? '11' : '11,37'))
+  chk('"tira o dente 36, dente 21": tira um e poe o outro', com('tira o dente 36, dente 21', [36]).ficha.dentes.join() === '21')
+  for (const [fala, certo] of [['idade 30 e 5 a 40 anos', '35-40'], ['idade 30 a 40 e 5 anos', '30-45'], ['idade 5 a 30', '5-30'], ['idade 30 e 40 anos', '30-40'], ['idade 40 a 30', '30-40'], ['idade de 6 e 30 anos', '6-30']])
+    chk(`"${fala}" = ${certo}`, idade(fala) === certo)
+  for (const fala of ['idade 30 e 6 dente 36', 'idade 30 e 6 marcação um cárie em dentina', 'idade 30, 6', 'idade 30. 6', 'idade 30 e seis', 'idade 30. E6'])
+    chk(`"${fala}": pergunta 36, sem gravar faixa`, idade(fala) === '-' && com(fala).naoReconhecidos.some((n) => n.sugestoes[0]?.rotulo === 'Idade: 36 anos'))
+  chk('"idade 30 e 6 dente 46" ainda poe o dente', com('idade 30 e 6 dente 46').ficha.dentes.join() === '46')
+  // negacao e narrativa nao sao pedido
+  for (const fala of ['não remover dente 36', 'não tirar o dente 36', 'paciente vai tirar o dente 36', 'indicação de remover o dente 36', 'não apagar dente 36', 'não corrigir dente 36 para 46',
+    'indicação: remover dente 36', 'conduta: extração, remover dente 36', 'paciente vai fazer cirurgia, tirar o dente 36', 'cisto no dente 11, remover dente 36', 'cisto no dente 11: remover dente 36', 'reabsorsão radicular externa no dente 11, remover dente 36', 'não remover o dente 36 e o dente 46'])
+    for (const etapa of [undefined, 'idade', 'dentes'] as const) {
+      const r = com(fala, [11, 36], etapa)
+      chk(`"${fala}" nao mexe nos dentes (${etapa ?? 'sem destaque'})`, r.ficha.dentes.join() === '11,36' && r.naoReconhecidos.length > 0)
+    }
+  chk('"remover o dente 36 e o dente 46" tira os dois', com('remover o dente 36 e o dente 46', [11, 36, 46]).ficha.dentes.join() === '11' && com('remover dente 36 e dente 46', [11]).ficha.dentes.join() === '11')
+  for (const etapa of [undefined, 'idade', 'dentes'] as const) {
+    chk(`pedido com cortesia (${etapa ?? 'sem destaque'})`, ['por favor corrigir dente 36 para 46', 'errei, corrigir dente 36 para 46', 'desculpa corrigir dente 36 para 46'].every((f) => com(f, [36], etapa).ficha.dentes.join() === '46')
+      && ['agora apagar dente 36', 'pode tirar o dente 36', 'quero apagar dente 36'].every((f) => !com(f, [36], etapa).ficha.dentes.length))
+  }
+  for (const fala of ['remover dente 50 e dente 46', 'remover dente 30 e 6 e dente 46'])
+    chk(`"${fala}" nao acrescenta o 46`, com(fala, [11]).ficha.dentes.join() === '11' && com(fala, [11]).naoReconhecidos.length > 0)
+  const doisTextos = interpretar('apagar descrição e apagar observações, apagar dente 36', { ...vazia, dentes: [36], descricao_didatica: 'Um.', observacoes_internas: 'Dois.' }, vocab, {}).ficha
+  chk('pedidos de apagar em sequencia valem todos', !doisTextos.descricao_didatica && !doisTextos.observacoes_internas && !doisTextos.dentes.length)
+  chk('"cisto: periapical" e a mesma frase: nao troca o tipo', interpretar('cisto: periapical', { ...vazia, tipo_radiografia: 'panoramica' }, [{ id: 9, termo: 'Periapical', sinonimos: [] }], {}).ficha.tipo_radiografia === 'panoramica')
+  chk('frase nova: "indicação de cirurgia. remover dente 36" tira', !com('indicação de cirurgia. remover dente 36', [36]).ficha.dentes.length)
+  chk('"dente 46 e 25 anos" guarda o 46', com('dente 46 e 25 anos').ficha.dentes.join() === '46' && com('dentes 46 e 47 e 30 anos').ficha.dentes.join() === '46,47')
+  chk('"idade 30 e seis anos": uma duvida so', com('idade 30 e seis anos').naoReconhecidos.length === 1)
+  chk('"não apagar descrição" nao apaga', interpretar('não apagar descrição', { ...vazia, descricao_didatica: 'Texto.' }, vocab, {}).ficha.descricao_didatica === 'Texto.')
+  chk('"por favor, retirar o dente 36" tira', com('por favor, retirar o dente 36', [36]).ficha.dentes.length === 0 && com('deletar dente 36', [36]).ficha.dentes.length === 0)
+  chk('"corrigir idade 35, dente 46" preenche os dois', com('corrigir idade 35, dente 46').ficha.dentes.join() === '46' && idade('corrigir idade 35, dente 46') === '35-35')
+  chk('"dente 46, 25 e 30 anos": so o 46', com('dente 46, 25 e 30 anos').ficha.dentes.join() === '46')
+  for (const fala of ['remover também o dente 36', 'remover ele, o dente 36', 'corrigir dente 46 para 30. E6']) {
+    const r = com(fala, [11])
+    chk(`"${fala}" nao acrescenta: pergunta`, r.ficha.dentes.join() === '11' && r.naoReconhecidos.length > 0)
+  }
+  chk('"prótese removível. dente 36" acrescenta', com('prótese removível. dente 36').ficha.dentes.join() === '36' && com('prótese removível dente 36').ficha.dentes.join() === '36')
+  chk('"remover dente 36" na Descricao continua texto', com('Remover dente 36 foi indicado', [36], 'descricao').ficha.descricao_didatica.includes('Remover dente 36') && com('Remover dente 36 foi indicado', [36], 'descricao').ficha.dentes.join() === '36')
+  chk('"dente 36, 25 a 30 anos": so o 36', com('dente 36, 25 a 30 anos').ficha.dentes.join() === '36' && com('dente 36, 25 anos').ficha.dentes.join() === '36')
+  chk('"dentes 36, 37 e 38, idade 25": lista inteira', com('dentes 36, 37 e 38, idade 25').ficha.dentes.join() === '36,37,38')
+}
+// RDX-267, das revisoes dos PRs 838, 841 e 843
+{
+  const chk = (nome: string, v: boolean) => { if (!v) falhas++; console.log(v ? 'OK  ' : 'FALHA', nome) }
+  const comTermo = [...vocab, { id: 9, termo: 'Periapical', sinonimos: [] }]
+  const ler = (fala: string, etapa?: OpcoesInterpretar['etapa']) => interpretar(fala, { ...vazia, tipo_radiografia: '' }, comTermo, { etapa })
+  for (const fala of ['exame periapical', 'raio x periapical', 'raio-x: periapical', 'exame: periapical', 'incidência periapical', 'radiografia digital periapical'])
+    for (const etapa of [undefined, 'tipo'] as const) {
+      const r = ler(fala, etapa)
+      chk(`"${fala}" e o tipo (${etapa ?? 'sem destaque'})`, r.ficha.tipo_radiografia === 'periapical' && !r.ficha.termos.length && !r.naoReconhecidos.length)
+    }
+  for (const fala of ['cisto no exame periapical', 'lesão no raio x periapical', 'achado no exame periapical'])
+    chk(`"${fala}" nao troca o tipo`, ler(fala).ficha.tipo_radiografia === '')
+  chk('"impressão digital" continua duvida', ler('impressão digital').naoReconhecidos[0]?.texto === 'impressão digital')
+  chk('"dente 36 x" continua duvida', ler('dente 36 x').naoReconhecidos.length === 1)
+  chk('os dentes falados vao na alteracao, e os tirados nao', ler('dente 36').alteracoes[0].dentes?.join() === '36' && !ler('remover dente 36').alteracoes[0].dentes)
+  chk('"dentário 36" pode ser outra coisa: repetir o dente nao a responde', ler('dentário 36').naoReconhecidos[0]?.dentes === undefined)
+  const i = ler('idade 30 e 6 periapical')
+  chk('"idade 30 e 6 periapical": pergunta a idade e preenche o tipo', i.ficha.tipo_radiografia === 'periapical' && !i.ficha.termos.length && i.naoReconhecidos[0]?.sugestoes[0]?.rotulo === 'Idade: 36 anos')
+  for (const [fala, certo] of [['dentes 46, 47 e 30 anos', '46,47'], ['dente 46, 47 e 30 anos', '46,47'], ['dentes 46, 25 e 30 anos', '46'], ['dentes 36, 12 e 14 anos', '36'], ['dente 46, 25 e 30 anos', '46'],
+    ['dentes 46, 47, 25 e 30 anos', '46,47'], ['dentes 46, 47, 25 a 30 anos', '46,47']])
+    chk(`"${fala}" guarda ${certo}`, ler(fala).ficha.dentes.join() === certo)
+  chk('com Dentes em destaque, "46, 25 e 30 anos" guarda so o 46', ler('46, 25 e 30 anos', 'dentes').ficha.dentes.join() === '46')
+  for (const [fala, dentes] of [['dentino 36', '36'], ['gente trinta e seis', '36'], ['do dentino 36 e 37', '36,37'], ['dente 30. E6', '36'], ['fratura dentino 36', undefined], ['dentino 36 fraturado', undefined], ['imagem estranha', undefined]] as const)
+    chk(`duvida "${fala}": ${dentes ? `so sobre ${dentes}` : 'tem mais que o dente'}`, ler(fala).naoReconhecidos.length === 1 && ler(fala).naoReconhecidos[0].dentes?.join() === dentes)
+}
+// RDX-279, teste da v220: a frase inteira do tipo era sinonimo de um termo (aprendida com "Lembrar") e virava achado
+{
+  const chk = (nome: string, v: boolean) => { if (!v) falhas++; console.log(v ? 'OK  ' : 'FALHA', nome) }
+  for (const sinonimos of [[], ['Radiografia periapical'], ['Radiografia periapical do dente']]) {
+    const comTermo = [...vocab, { id: 9, termo: 'Periapical', sinonimos: sinonimos.map((sinonimo) => ({ sinonimo })) }, { id: 10, termo: 'Oclusal', sinonimos: [] }]
+    const ler = (fala: string, etapa?: OpcoesInterpretar['etapa']) => interpretar(fala, { ...vazia, tipo_radiografia: 'oclusal' }, comTermo, { etapa })
+    const nome = sinonimos[0] ?? 'sem sinonimo'
+    for (const etapa of [undefined, 'tipo', 'dentes', 'achados'] as const)
+      for (const fala of ['Radiografia periapical do dente. 30 e 6.', 'Rádio grafia periapical do dente 36']) {
+        const r = ler(fala, etapa)
+        chk(`[${nome}] "${fala}" (${etapa ?? 'sem destaque'}): tipo e dente`, r.ficha.tipo_radiografia === 'periapical' && r.ficha.dentes.join() === '36' && !r.ficha.termos.length && !r.naoReconhecidos.length)
+      }
+    chk(`[${nome}] com Achados em destaque, "periapical" sozinho e o termo`, ler('periapical', 'achados').ficha.termos.join() === '9' && ler('periapical', 'achados').ficha.tipo_radiografia === 'oclusal')
+    chk(`[${nome}] "radiografia com cisto periapical" nao troca o tipo`, ler('radiografia com cisto periapical', 'tipo').ficha.tipo_radiografia === 'oclusal')
+  }
+  const rotulos = (etapa?: OpcoesInterpretar['etapa']) =>
+    interpretar('Ocluso', { ...vazia, tipo_radiografia: '' }, vocab, { etapa }).naoReconhecidos[0]?.sugestoes.map((s) => s.rotulo) ?? []
+  chk('com o Tipo em destaque, "Ocluso" sugere primeiro Oclusal', rotulos('tipo')[0] === 'Tipo: Oclusal')
+  chk('com Achados em destaque, "Ocluso" sugere primeiro o dente incluso', /incluso/i.test(rotulos('achados')[0]))
+}
+// RDX-282, fotos do teste da v220
+{
+  const chk = (nome: string, v: boolean) => { if (!v) falhas++; console.log(v ? 'OK  ' : 'FALHA', nome) }
+  const ler = (fala: string, etapa?: OpcoesInterpretar['etapa']) => interpretar(fala, { ...vazia, tipo_radiografia: '' }, vocab, { etapa })
+  for (const [fala, rotulo, valor] of [['Ótima', 'Qualidade: Ótima', 'otima'], ['boa', 'Qualidade: Boa', 'boa'], ['Ruim.', 'Qualidade: Insatisfatória', 'insatisfatoria']] as const)
+    for (const etapa of [undefined, 'tipo', 'idade', 'dentes', 'achados'] as const) {
+      const r = ler(fala, etapa)
+      const sug = r.naoReconhecidos[0]?.sugestoes[0]
+      chk(`"${fala}" (${etapa ?? 'sem destaque'}): pergunta se e a qualidade, sem preencher`, r.naoReconhecidos.length === 1 && r.ficha.qualidade_tecnica === vazia.qualidade_tecnica && sug?.rotulo === rotulo && sug.aplicar(r.ficha).qualidade_tecnica === valor)
+    }
+  chk('com Qualidade em destaque, "Ótima" preenche', ler('Ótima', 'qualidade').ficha.qualidade_tecnica === 'otima')
+  for (const [fala, etapa] of [['Obrigado', 'dentes'], ['99', 'dentes'], ['Obrigado', 'idade'], ['Obrigado', 'genero'], ['ruído', 'qualidade'], ['19 e 12', 'dentes']] as const)
+    chk(`"${fala}" (${etapa}): a duvida mostra so o que foi falado`, ler(fala, etapa).naoReconhecidos.map((n) => n.texto).join('|') === fala)
+  chk('"dentes 99" falado inteiro continua inteiro', ler('dentes 99', 'dentes').naoReconhecidos[0]?.texto === 'dentes 99')
+  chk('com Dentes em destaque, numero que nao e dente nao sugere achado', ler('19 e 12', 'dentes').naoReconhecidos[0].sugestoes.length === 0)
+}
 process.exit(falhas ? 1 : 0)

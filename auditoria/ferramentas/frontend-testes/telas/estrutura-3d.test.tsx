@@ -294,6 +294,24 @@ describe('estrutura em 3D', () => {
     expect(cena.destruir).toHaveBeenCalled()
   })
 
+  it('RDX-234: clique duplo no X: o segundo nao aciona o botao de baixo; passado meio segundo, os cliques voltam', async () => {
+    await new Promise((ok) => setTimeout(ok, 600)) // o X do teste anterior
+    const debaixo = vi.fn()
+    const botao = document.body.appendChild(document.createElement('button'))
+    botao.addEventListener('click', debaixo)
+    const { onFechar } = await abrir({ status: 500, corpo: 'x' })
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar o 3D (Esc)' }))
+    expect(onFechar).toHaveBeenCalledTimes(1)
+    fireEvent.click(botao)
+    expect(debaixo).not.toHaveBeenCalled()
+    fireEvent.click(botao, { clientX: 300, clientY: 200 }) // noutro lugar, e um clique de verdade
+    expect(debaixo).toHaveBeenCalledTimes(1)
+    await new Promise((ok) => setTimeout(ok, 600))
+    fireEvent.click(botao)
+    expect(debaixo).toHaveBeenCalledTimes(2)
+    botao.remove()
+  })
+
   it('sem conexao e resposta sem detalhe', async () => {
     await abrir('SEM_CONEXAO')
     expect((await screen.findByRole('alert')).textContent).toBe('Sem conexão com o servidor. Tente de novo.')

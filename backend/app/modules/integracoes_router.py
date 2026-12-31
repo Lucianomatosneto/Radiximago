@@ -93,6 +93,8 @@ def _ultimo_ensaio(pasta_backups: Path) -> Optional[dict]:
         data = datetime.fromisoformat(dados["data"].replace("Z", "+00:00"))
         return {
             "aprovado": dados["aprovado"] is True,
+            # tabelas que o ensaio nao pode comparar com o banco do sistema (RDX-258); resultado antigo nao diz
+            "sem_comparar": int(dados.get("sem_comparar", 0)),
             "arquivo": str(dados["arquivo"]),
             "data": data.isoformat(),
             "dias_desde": round((datetime.now(timezone.utc) - data).total_seconds() / 86400, 1),

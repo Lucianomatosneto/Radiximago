@@ -3,7 +3,6 @@
 from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException, Response, status
-from sqlalchemy import exists, or_
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -16,6 +15,7 @@ from app.modules.achados import Achado, ErroTecnico, regiao_e_origem
 from app.modules.curations import AlteracaoObservada
 from app.modules.segmentacoes_pessoais import religar_ao_exame
 
+from .rascunho import tem_trabalho_ligado
 from .common import STATUS_EDITAVEIS, _buscar_ficha, _perfil_de, e_rascunho_do_professor, _registrar_auditoria, _registrar_historico, _valor, reserva_ativa
 from .router import router
 from .schemas import CurationCreate, CurationUpdate
@@ -342,7 +342,7 @@ def editar_curadoria(
     exigir_dentes_validos(dados.dentes)
     situacao_nova = normalizar_situacao(dados.situacao_dentes) if dados.situacao_dentes is not None else ficha.situacao_dentes
     exigir_deciduos_coerentes(
-        dados.denticao.value if dados.denticao is not None else ficha.denticao,
+        (dados.denticao.value if dados.denticao else None) if "denticao" in dados.model_fields_set else ficha.denticao,
         dados.dentes if dados.dentes is not None else ficha.dentes,
         situacao_nova,
     )
@@ -352,8 +352,10 @@ def editar_curadoria(
             dados.tipo_radiografia.value if dados.tipo_radiografia is not None else ficha.tipo_radiografia,
         )
 
-    idade_min_final = dados.idade_min if dados.idade_min is not None else ficha.idade_min
-    idade_max_final = dados.idade_max if dados.idade_max is not None else ficha.idade_max
+    # nestes campos, null enviado de proposito esvazia; campo ausente continua sem mudar nada (RDX-269)
+    enviados = dados.model_fields_set
+    idade_min_final = dados.idade_min if "idade_min" in enviados else ficha.idade_min
+    idade_max_final = dados.idade_max if "idade_max" in enviados else ficha.idade_max
     for rotulo, valor in (("idade_min", idade_min_final), ("idade_max", idade_max_final)):
         if valor is not None and not (0 <= valor <= 120):
             raise HTTPException(status_code=422, detail=f"{rotulo} deve estar entre 0 e 120.")
@@ -378,18 +380,15 @@ def editar_curadoria(
         ficha.tipo_radiografia = dados.tipo_radiografia.value
     if dados.dentes is not None:
         ficha.dentes = dados.dentes
-    if dados.denticao is not None:
-        ficha.denticao = dados.denticao.value
+    if "denticao" in enviados:
+        ficha.denticao = dados.denticao.value if dados.denticao else None
     if dados.situacao_dentes is not None:
         ficha.situacao_dentes = situacao_nova
     if dados.estruturas_extradentais is not None:
         ficha.estruturas_extradentais = list(dict.fromkeys(e.value for e in dados.estruturas_extradentais)) or None
-    if dados.idade_min is not None:
-        ficha.idade_min = dados.idade_min
-    if dados.idade_max is not None:
-        ficha.idade_max = dados.idade_max
-    if dados.genero is not None:
-        ficha.genero = dados.genero.value
+    ficha.idade_min, ficha.idade_max = idade_min_final, idade_max_final
+    if "genero" in enviados:
+        ficha.genero = dados.genero.value if dados.genero else None
     if dados.achado_principal is not None:
         ficha.achado_principal = dados.achado_principal.value
     if dados.marcacoes is not None:
@@ -402,8 +401,8 @@ def editar_curadoria(
         ficha.alteracoes_observadas = [a.value for a in dados.alteracoes_observadas]
     if dados.regioes_imagem is not None:
         ficha.regioes_imagem = _regioes_unicas(dados.regioes_imagem)
-    if dados.qualidade_tecnica is not None:
-        ficha.qualidade_tecnica = dados.qualidade_tecnica.value
+    if "qualidade_tecnica" in enviados:
+        ficha.qualidade_tecnica = dados.qualidade_tecnica.value if dados.qualidade_tecnica else None
     if dados.dificuldade is not None:
         ficha.dificuldade = dados.dificuldade.value
     if dados.descricao_didatica is not None:
@@ -518,22 +517,6 @@ def editar_curadoria(
     }
 
 
-def _tem_trabalho_ligado(db: Session, curation_id: int) -> bool:
-    """
-    A ficha tem algo alem do historico: pintura (pessoal ou oficial), anexo,
-    anotacao... Olha TODAS as tabelas que apontam para a ficha, para que uma
-    tabela criada no futuro ja nasca protegida.
-    """
-    ligacoes = [
-        coluna
-        for tabela in Curation.metadata.tables.values()
-        if tabela.name != CurationHistory.__tablename__
-        for coluna in tabela.columns
-        if any(fk.target_fullname == "curations.id" for fk in coluna.foreign_keys)
-    ]
-    return bool(db.query(or_(*(exists().where(c == curation_id) for c in ligacoes))).scalar())
-
-
 @router.post("/{curation_id}/soltar", status_code=status.HTTP_204_NO_CONTENT)
 def soltar_ficha_nao_salva(
     curation_id: int,
@@ -556,7 +539,7 @@ def soltar_ficha_nao_salva(
         and ficha.curador_id == usuario.id
         and ficha.status in STATUS_EDITAVEIS
         and ficha.salvo_em is None
-        and not _tem_trabalho_ligado(db, curation_id)
+        and not tem_trabalho_ligado(db, curation_id)
     ):
         # so tem o historico de criacao: apaga isso e a ficha
         db.query(CurationHistory).filter(CurationHistory.curation_id == ficha.id).delete(synchronize_session=False)

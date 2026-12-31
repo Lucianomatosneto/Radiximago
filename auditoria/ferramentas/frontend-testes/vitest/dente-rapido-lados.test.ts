@@ -2,7 +2,7 @@
 // 212: um clique errado tirava ate um terco da raiz, e faltava esmalte na coroa do molar.
 import { describe, expect, it } from 'vitest'
 import { calcularDente, type RegiaoDoDente } from '../../../../frontend/src/lib/denteRapido'
-import { boca, dice, ladosNoMesmoCorte, noCorte, pedidoDe, quartoMesial, TIPOS, type Boca } from './apoio-dentes-rapidos'
+import { aspereza, boca, dice, ladosNoMesmoCorte, noCorte, pedidoDe, quartoMesial, TIPOS, type Boca } from './apoio-dentes-rapidos'
 
 /** os quatro lados a `v` do caminho da coroa a ponta da raiz; a tela leva a 1/4 */
 const ladosA = (b: Boca, v = 0.25) => {
@@ -208,6 +208,43 @@ describe('dente rápido, os lados como guia', () => {
     expect(daRaiz.reduce((s, k) => s + noCorte(b, r, k).sobra, 0) / daRaiz.length).toBeLessThan(0.03)
   })
 
+  // O aviso parava antes do fim da raiz, justo onde mais falta tinta
+  it.each([...TIPOS.map((t) => [t, 0.3] as const), ['incisivoInferior', 1] as const])('RDX-228, %s com raiz e osso de tons iguais e voxel dito de %s mm: o aviso de forma estimada vai até a ponta da raiz', (tipo, mm) => {
+    const b = { ...boca(tipo, { osso: 'parecido', erro: 0 }), espacamento: [mm, mm, mm] as [number, number, number] } // 1 mm: exame sem calibracao
+    const m = ladosNoMesmoCorte(b, b.marcas)
+    const { estimados } = calcularDente(pedidoDe(b, m))
+    for (const { corte } of m.apices) expect(estimados.some(([de, ate]) => corte >= de && corte <= ate), `ponta no corte ${corte}, aviso ${JSON.stringify(estimados)}`).toBe(true)
+  })
+
+  // Teste do Luciano na v222 (dente 15): nodulos num lado da raiz, e sulcos ao longo dela
+  it.each([['preMolarSuperior', 0.5, 0.963], ['incisivoSuperior', 0.44, 0.969], ['preMolarInferior', 0.48, 0.96]] as const)('RDX-300, %s com grumos claros de osso encostados na raiz: a superfície sai lisa', (tipo, teto, minimo) => {
+    const b = boca(tipo, { grao: 200, trabeculas: 0.45, erro: 0 })
+    const r = calcularDente(pedidoDe(b, ladosNoMesmoCorte(b, b.marcas)))
+    expect(aspereza(b, r)).toBeLessThan(teto)
+    expect(dice(b, r)).toBeGreaterThan(minimo)
+  })
+
+  // Achado da revisao do PR 884: alisar tudo piorava a raiz que ja estava certa (0,973 e 0,981)
+  it.each([['incisivoSuperior', true, 0.982], ['preMolarSuperior', false, 0.9825]] as const)('RDX-300, %s sem grumos (triangular: %s): a raiz quase não muda', (tipo, triangular, minimo) => {
+    const b = boca(tipo, { triangular, erro: 0 })
+    expect(dice(b, calcularDente(pedidoDe(b, ladosNoMesmoCorte(b, b.marcas))))).toBeGreaterThan(minimo)
+  })
+
+  // RDX-306: em dentes reais de tomografias publicas, faltava tinta em pedacos do mesmo tom do dente. A forma esperada tem a
+  // raiz quase reta; na curva, a tinta parava antes do lado de fora
+  it.each([
+    ['incisivoInferior', 3, 7, 0.795], ['incisivoInferior', 3, 3, 0.795], ['incisivoInferior', -3, 7, 0.89], ['preMolarSuperior', 4, 7, 0.91],
+  ] as const)('RDX-306, %s com a raiz curva (%s mm, semente %s): a tinta segue a curva', (tipo, curva, semente, minimo) => {
+    const b = boca(tipo, { curva, semente, erro: 0 })
+    expect(dice(b, calcularDente(pedidoDe(b, ladosNoMesmoCorte(b, b.marcas))))).toBeGreaterThan(minimo)
+  })
+
+  // Achado da revisao do PR 788: o metal largo ocupava o lugar em que se mede a dentina
+  it.each([['molarInferior', 0.943], ['molarSuperior', 0.905]] as const)('RDX-223, %s com metal de 65%% da largura e osso pouco contrastado: o dente continua inteiro', (tipo, minimo) => {
+    const b = boca(tipo, { osso: 'fraco', pino: 12000, polpa: 0.65, erro: 0 })
+    expect(dice(b, calcularDente(pedidoDe(b, ladosNoMesmoCorte(b, b.marcas))))).toBeGreaterThan(minimo)
+  })
+
   // O miolo que nao segue mais a cuspide chegava ao ar por cima da parte mais baixa da coroa, e aos sulcos
   it('molar inclinado, com sulcos: o ar acima da face de cima não é pintado', () => {
     for (const [inclina, cuspide] of [[[-0.28, -0.21], [-2.9, -1.8]], [[0.17, 0.32], [2.7, 2.4]]] as [number, number][][]) {
@@ -219,6 +256,33 @@ describe('dente rápido, os lados como guia', () => {
         if (r.mascara[n] && b.valores[i] < 0) noAr++
       }
       expect(noAr / r.voxels, `inclinado ${inclina}`).toBeLessThan(0.01)
+    }
+  }, 60_000)
+
+  // RDX-249, teste do Luciano de 30/12/2026 (dente 15): a coroa saia aberta, sem o esmalte das cuspides. Em exame
+  // artificial acontece com os lados marcados abaixo da parte mais larga da coroa, ou a cuspide antes da ponta
+  it.each([
+    ['preMolarSuperior', 0.4, 0], ['preMolarSuperior', 0.45, 0], ['preMolarSuperior', 0.25, 2], ['preMolarSuperior', 0.4, 2],
+    ['preMolarInferior', 0.4, 2], ['molarSuperior', 0.4, 2],
+  ] as const)('%s com os lados a %s do caminho e a cúspide marcada %s mm antes da ponta: a coroa sai fechada', (tipo, v, antes) => {
+    for (const osso of ['comum', 'fraco'] as const) {
+      const b = boca(tipo, { osso, grao: 150, sulcos: 1.5, semente: 11 })
+      const { marcas, ponta } = ladosA(b, v)
+      const paraRaiz = Math.sign(ponta - marcas.coroa.corte)
+      const r = calcularDente(pedidoDe(b, { ...marcas, coroa: { ...marcas.coroa, corte: marcas.coroa.corte + paraRaiz * Math.round(antes / 0.3) } }))
+      const caso = `osso ${osso}`
+      // o topo da coroa, da ponta marcada certa ate 2,5 mm para a raiz
+      const topo = [2, 3, 4, 5, 6, 7, 8].map((k) => noCorte(b, r, marcas.coroa.corte + paraRaiz * k).pintado)
+      expect(Math.min(...topo), caso).toBeGreaterThan(0.8)
+      expect(topo.reduce((s, x) => s + x, 0) / topo.length, caso).toBeGreaterThan(0.92)
+      expect(dice(b, r), caso).toBeGreaterThan(0.955)
+    }
+  }, 60_000)
+
+  it('pré-molar de cima marcado como a tela conduz: coroa e raiz escavada saem certas', () => {
+    for (const osso of ['comum', 'fraco'] as const) {
+      const b = boca('preMolarSuperior', { osso, grao: 150, sulcos: 1.5, semente: 11 })
+      expect(dice(b, calcularDente(pedidoDe(b, ladosA(b).marcas))), osso).toBeGreaterThan(0.97)
     }
   }, 60_000)
 })

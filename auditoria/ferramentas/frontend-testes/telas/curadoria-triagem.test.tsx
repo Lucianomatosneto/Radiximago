@@ -5,7 +5,7 @@
 // e panoramica; periapical, interproximal e oclusal (mesmo DICOM) ficam como
 // "intraoral". Aqui o curador ve as miniaturas, seleciona varias e diz o tipo
 // de uma vez. Dados inventados; miniaturas trocadas por <img> simples.
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TriagemPage from '../../../../frontend/src/app/curadoria/triagem/page'
@@ -176,4 +176,150 @@ describe('corrigir uma modalidade', () => {
     const opcoes = Array.from((screen.getByRole('combobox', { name: 'Mostrar' }) as HTMLSelectElement).options).map((o) => o.value)
     expect(opcoes).toEqual(expect.arrayContaining(['periapical', 'interproximal', 'intraoral']))
   })
+})
+
+describe('RDX-289: sobras da Triagem no celular', () => {
+  it('trocar de grupo esquece a modalidade escolhida na lista', async () => {
+    const usuario = userEvent.setup()
+    await abrir(rotas({ 'GET /curation/pending?skip=0&limit=60&tipo=panoramica': { corpo: { itens: [ITEM(31)], total_pendentes: 1, por_tipo: POR_TIPO } } }))
+    await screen.findByRole('img', { name: 'Imagem 11' })
+    await usuario.click(cartao(11))
+    const lista = within(screen.getByRole('group', { name: 'Marcar as selecionadas como' })).getByRole('combobox') as HTMLSelectElement
+    await usuario.selectOptions(lista, 'oclusal')
+    expect(lista.value).toBe('oclusal')
+    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Mostrar' }), 'panoramica')
+    await screen.findByRole('img', { name: 'Imagem 31' })
+    await usuario.click(cartao(31))
+    expect(lista.value).toBe('')
+  })
+
+  it('o foco do teclado não se perde: Limpar volta para "Selecionar todas", e marcar leva ao aviso', async () => {
+    const usuario = userEvent.setup()
+    await abrir(rotas({ 'POST /curation/triagem': { corpo: { alteradas: 3, ignoradas: 0 } } }))
+    await screen.findByRole('img', { name: 'Imagem 11' })
+    await usuario.click(screen.getByRole('button', { name: 'Selecionar todas' }))
+    await usuario.click(screen.getByRole('button', { name: 'Limpar seleção' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Selecionar todas' }))
+    await usuario.click(screen.getByRole('button', { name: 'Selecionar todas' }))
+    await usuario.click(within(screen.getByRole('group', { name: 'Marcar as selecionadas como' })).getByRole('button', { name: 'Periapical' }))
+    expect(document.activeElement).toBe(await screen.findByRole('status'))
+  })
+})
+
+describe('RDX-293: aplicar não perde o lugar de quem usou "Carregar mais"', () => {
+  /** um servidor com `total` imagens no grupo, que pagina de verdade; as movidas saem */
+  function servidorComMuitas(total: number) {
+    let ficam = Array.from({ length: total }, (_, i) => i + 1)
+    const pagina = (skip: number, limit: number) => () => ({ corpo: { itens: ficam.slice(skip, skip + limit).map(ITEM), total_pendentes: ficam.length, por_tipo: { intraoral: ficam.length } } })
+    const paginas: Record<string, Rota> = {}
+    for (const [skip, limit] of [[0, 60], [60, 60], [120, 60], [180, 60], [0, 120], [0, 200], [200, 40]]) paginas[`GET /curation/pending?skip=${skip}&limit=${limit}&tipo=intraoral`] = pagina(skip, limit)
+    return rotas({ ...paginas, 'POST /curation/triagem': (p) => {
+      const ids = (p.corpo as { orthanc_reference_ids: number[] }).orthanc_reference_ids
+      ficam = ficam.filter((x) => !ids.includes(x))
+      return { corpo: { alteradas: ids.length, ignoradas: 0 } }
+    } })
+  }
+  it.each([[200, 1, ['skip=0&limit=120']], [260, 3, ['skip=0&limit=200', 'skip=200&limit=40']]])('com %i no grupo e %i vez(es) "Carregar mais"', async (total, vezes, releitura) => {
+    const servidor = await abrir(servidorComMuitas(total))
+    await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(60))
+    for (let n = 1; n <= vezes; n++) {
+      fireEvent.click(screen.getByRole('button', { name: /Carregar mais/ }))
+      await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(60 * (n + 1)))
+    }
+    fireEvent.click(cartao(100))
+    servidor.pedidos.length = 0
+    fireEvent.click(within(screen.getByRole('group', { name: 'Marcar as selecionadas como' })).getByRole('button', { name: 'Oclusal' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Imagem 100' })).toBeNull())
+    expect(screen.getAllByRole('img')).toHaveLength(60 * (vezes + 1)) // a mesma quantidade de antes
+    expect(cartao(101)).toBeTruthy()
+    expect(servidor.pedidos.filter((p) => p.caminho.startsWith('/curation/pending')).map((p) => p.caminho.split('?')[1].replace('&tipo=intraoral', ''))).toEqual(releitura)
+  })
+
+  it('durante o envio não dá para trocar de grupo; se a releitura falha, a imagem movida já saiu da tela', async () => {
+    let soltar = () => {}
+    let enviado = false
+    await abrir(rotas({
+      [LISTA]: () => (enviado ? { status: 500, corpo: { detail: 'Falha de ensaio.' } } : { corpo: { itens: [ITEM(11), ITEM(12), ITEM(13)], total_pendentes: 3, por_tipo: POR_TIPO } }),
+      'POST /curation/triagem': { corpo: { alteradas: 1, ignoradas: 0 } },
+    }))
+    await screen.findByRole('img', { name: 'Imagem 11' })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', async (u: string, i?: RequestInit) => {
+      if (i?.method === 'POST') { await new Promise<void>((ok) => { soltar = ok }); enviado = true }
+      return direto(u, i)
+    })
+    fireEvent.click(cartao(11))
+    const mostrar = screen.getByRole('combobox', { name: 'Mostrar' }) as HTMLSelectElement
+    fireEvent.click(within(screen.getByRole('group', { name: 'Marcar as selecionadas como' })).getByRole('button', { name: 'Oclusal' }))
+    expect(mostrar.disabled).toBe(true)
+    await act(async () => soltar())
+    expect((await screen.findByRole('alert')).textContent).toContain('Falha de ensaio.')
+    vi.unstubAllGlobals()
+    expect(mostrar.disabled).toBe(false)
+    expect(screen.queryByRole('button', { name: 'Imagem 11' })).toBeNull()
+    expect(cartao(12)).toBeTruthy()
+  })
+
+  it('a lista de um grupo que a pessoa já deixou não entra na do outro', async () => {
+    await abrir(rotas({ 'GET /curation/pending?skip=0&limit=60&tipo=panoramica': { corpo: { itens: [ITEM(31)], total_pendentes: 1, por_tipo: POR_TIPO } } }))
+    await screen.findByRole('img', { name: 'Imagem 11' })
+    let soltar = () => {}
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', async (u: string, i?: RequestInit) => {
+      const r = await direto(u, i)
+      if (String(u).includes('tipo=intraoral')) await new Promise<void>((ok) => { soltar = ok })
+      return r
+    })
+    const mostrar = screen.getByRole('combobox', { name: 'Mostrar' })
+    fireEvent.change(mostrar, { target: { value: 'panoramica' } })
+    await screen.findByRole('img', { name: 'Imagem 31' })
+    fireEvent.change(mostrar, { target: { value: 'intraoral' } })
+    fireEvent.change(mostrar, { target: { value: 'panoramica' } })
+    await screen.findByRole('img', { name: 'Imagem 31' })
+    await act(async () => { soltar(); await new Promise((ok) => setTimeout(ok, 30)) })
+    vi.unstubAllGlobals()
+    expect(screen.queryByRole('img', { name: 'Imagem 11' })).toBeNull()
+  })
+})
+
+it('RDX-294: ao trocar de grupo, as imagens do grupo anterior saem na hora, e a lista vazia só é dita quando a nova chega', async () => {
+  let soltar = () => {}
+  await abrir(rotas({ 'GET /curation/pending?skip=0&limit=60&tipo=panoramica': { corpo: { itens: [ITEM(31)], total_pendentes: 1, por_tipo: POR_TIPO } } }))
+  await screen.findByRole('img', { name: 'Imagem 11' })
+  const direto = globalThis.fetch
+  vi.stubGlobal('fetch', async (u: string, i?: RequestInit) => { await new Promise<void>((ok) => { soltar = ok }); return direto(u, i) })
+  fireEvent.change(screen.getByRole('combobox', { name: 'Mostrar' }), { target: { value: 'panoramica' } })
+  expect(screen.queryByRole('button', { name: 'Imagem 11' })).toBeNull()
+  expect(screen.queryByText('Nenhuma imagem deste grupo na fila.')).toBeNull()
+  expect(screen.getByRole('status').textContent).toBe('Carregando...')
+  await act(async () => soltar())
+  vi.unstubAllGlobals()
+  expect(await screen.findByRole('img', { name: 'Imagem 31' })).toBeTruthy()
+})
+
+it('RDX-295: a carga falhou: "Tentar de novo" pede a mesma lista', async () => {
+  let falhar = true
+  const servidor = await abrir(rotas({ [LISTA]: () => (falhar ? { status: 500, corpo: { detail: 'Falha de ensaio.' } } : { corpo: { itens: [ITEM(11)], total_pendentes: 1, por_tipo: POR_TIPO } }) }))
+  expect((await screen.findByRole('alert')).textContent).toContain('Falha de ensaio.')
+  expect((screen.getByRole('button', { name: 'Selecionar todas' }) as HTMLButtonElement).disabled).toBe(true) // sem imagens, o clique so apagava o erro
+  falhar = false
+  fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+  expect(await screen.findByRole('img', { name: 'Imagem 11' })).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(servidor.pedidos.filter((p) => p.caminho === LISTA.slice(4))).toHaveLength(2)
+})
+
+it('RDX-295: "Tentar de novo" em "Carregar mais": o foco fica na última imagem da tela', async () => {
+  let falhar = true
+  const muitas = Array.from({ length: 70 }, (_, i) => ITEM(i + 1))
+  await abrir(rotas({
+    [LISTA]: { corpo: { itens: muitas.slice(0, 60), total_pendentes: 70, por_tipo: POR_TIPO } },
+    'GET /curation/pending?skip=60&limit=60&tipo=intraoral': () => (falhar ? { status: 500, corpo: {} } : { corpo: { itens: muitas.slice(60), total_pendentes: 70, por_tipo: POR_TIPO } }),
+  }))
+  fireEvent.click(await screen.findByRole('button', { name: /Carregar mais/ }))
+  const deNovo = await screen.findByRole('button', { name: 'Tentar de novo' })
+  falhar = false
+  fireEvent.click(deNovo)
+  await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(70))
+  expect(document.activeElement).toBe(cartao(60))
 })

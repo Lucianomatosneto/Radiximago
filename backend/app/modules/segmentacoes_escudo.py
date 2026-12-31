@@ -49,6 +49,8 @@ class EscudoDaEstrutura(Base):
     orthanc_reference_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("orthanc_references.id", ondelete="SET NULL"), nullable=True, index=True)
     series_instance_uid: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
     nome: Mapped[str] = mapped_column(String(60), nullable=False)
+    # RDX-232: enquanto nao ha tinta, so a linha sabe de que dente e a estrutura
+    dente: Mapped[int | None] = mapped_column(Integer, nullable=True)
     pontos: Mapped[list] = mapped_column(JSON, nullable=False)  # [[x, y], ...], fracoes da imagem axial
     # o mesmo, na imagem mostrada nesses planos: o corte axial de cima vem primeiro. Nulo = sem linha ali
     sagital: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
@@ -267,5 +269,5 @@ def devolver_com_a_recuperada(db: Session, area: Area, nome: str, lote: str) -> 
 
 def copiar_escudo(db: Session, e: EscudoDaEstrutura, para: Area) -> None:
     db.add(EscudoDaEstrutura(
-        **para._asdict(), **{c: getattr(e, c) for c in ("nome", "pontos", "sagital", "coronal", "corte_inicial", "corte_final", "ligada", "cortes", "linhas", "colunas")},
+        **para._asdict(), **{c: getattr(e, c) for c in ("nome", "dente", "pontos", "sagital", "coronal", "corte_inicial", "corte_final", "ligada", "cortes", "linhas", "colunas")},
     ))

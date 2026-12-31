@@ -1,6 +1,8 @@
 // RDX-178: o dente rapido no motor de imagem real. A esfera do exame sintetico faz o papel
 // do dente: 6 cliques nos quadros e a linha escudo tem de pintar no lugar certo, de uma
 // ponta a outra, e abrir o 3D. A qualidade da conta esta em vitest/dente-rapido.test.ts. Arrastar um ponto refaz; um Ctrl+Z tira tudo.
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { foto, irParaCorte, medir } from './apoio'
 import { abrirEstacao, CENTRO, CORTES, CORTE_DA_ESFERA, LADO, type Guardada, type P2d } from './apoio-pintura'
@@ -60,7 +62,7 @@ function bloco() {
   return { curation_id: 101, nome: 'Dente 11', dente: 11, cor: '#e69f00', cortes_pintados: { axial: 20 }, interpolado: true, dimensoes: [nx, ny, nz], espacamento_mm: [0.5, 0.5, 0.5], origem_mm: [0, 0, 0], voxels_pintados: 1600, volume_mm3: 200, calibrado: true, dados: bits.toString('base64'), grade_paciente_mm: null }
 }
 
-test('6 pontos e a linha escudo: pintado no lugar certo e o 3D aberto; arrastar refaz; um Ctrl+Z tira tudo', async ({ page }) => {
+test('6 pontos e a linha escudo: pintado no lugar certo e o 3D aberto; arrastar refaz; um Ctrl+Z volta o ajuste, e outro tira tudo', async ({ page }) => {
   const guardadas = await abrirEstacao(page)
   await page.route('**/ficha/101/estrutura3d**', (r) => responder(r, bloco()))
   for (const p of PLANOS) await irParaCorte(page, p, CORTE_DA_ESFERA)
@@ -139,9 +141,168 @@ test('6 pontos e a linha escudo: pintado no lugar certo e o 3D aberto; arrastar 
   await expect(janela).toHaveCount(0)
   expect((await conferir(page, guardadas)).dentro).toBeGreaterThanOrEqual(0.98)
 
-  // um Ctrl+Z: tudo sai, e os 6 pontos ficam
+  // RDX-242: um Ctrl+Z traz o ponto e a pintura de antes de arrastar
+  const doMesial = () => page.locator('[data-quadro-pintura="axial"] [data-ponto-dente="mesial"] circle').boundingBox()
+  pedidos.length = 0
+  await page.keyboard.press('Control+z')
+  await expect.poll(() => pedidos, { timeout: 60_000 }).toEqual(['desfazer', 'lote'])
+  await expect(page.getByText(/^Ajuste desfeito: “Dente 11”/)).toBeVisible()
+  expect(Math.abs((await doMesial())!.x - alvo!.x)).toBeLessThan(1)
+  expect((await conferir(page, guardadas)).coroa).toBeCloseTo(feito.coroa, 5)
+
+  // o seguinte: tudo sai, e os 6 pontos ficam
   await page.keyboard.press('Control+z')
   await expect.poll(() => guardadas.length, { timeout: 60_000 }).toBe(0)
   await expect(painel.getByRole('button', { name: 'Calcular o dente' })).toBeEnabled()
   await expect(page.locator('[data-quadro-pintura="axial"] [data-ponto-dente]')).toHaveCount(4)
+})
+
+test('RDX-233: clique em cima de um ponto já marcado, num corte vizinho: o aviso aparece no quadro, também em tela de notebook', async ({ page }) => {
+  // em tela cheia, o navegador do GitHub nao deixa mudar o tamanho da janela
+  await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('sem tela cheia neste ensaio')) })
+  await page.setViewportSize({ width: 1278, height: 808 })
+  await abrirEstacao(page)
+  for (const p of PLANOS) await irParaCorte(page, p, CORTE_DA_ESFERA)
+  await page.locator('[data-modo="segmentar"]').click()
+  for (const p of PLANOS) await expect(page.locator(`[data-quadro-pintura="${p}"][data-corte="${CORTE_DA_ESFERA}"] [data-pintura]`)).toBeVisible()
+  const painel = page.locator('[data-painel-pintura]')
+  await painel.getByRole('combobox', { name: 'Dente (FDI)' }).selectOption('11')
+  await painel.getByRole('button', { name: /^\+ Criar/ }).click()
+  await page.keyboard.press('n')
+  const aviso = page.locator('[data-quadro-pintura="sagital"] [data-recusa-do-dente]')
+  const coroa = await naTela(page, 'sagital', 0, 0.96)
+  await page.mouse.click(...coroa)
+  await expect(aviso).toContainText('Antes, desenhe a linha escudo')
+  await expect(aviso).toBeInViewport({ ratio: 1 })
+  await foto(page, 'rdx-233-aviso')
+  expect(await ilegiveis(page, '[data-recusa-do-dente]')).toEqual([])
+  await painel.locator('[data-dente-rapido]').getByRole('button', { name: 'Desenhar a linha' }).click()
+  const e = await esfera(page, 'axial')
+  const canto = (a: number): [number, number] => [e.x + 1.5 * e.rx * Math.cos(a), e.y + 1.5 * e.ry * Math.sin(a)]
+  await page.mouse.move(...canto(0))
+  await page.mouse.down()
+  for (let i = 1; i < 16; i += 1) await page.mouse.move(...canto((i * Math.PI) / 8), { steps: 3 })
+  await page.mouse.up()
+  await expect(page.getByText('Linha escudo salva.')).toBeVisible()
+  await page.mouse.click(...coroa)
+  await expect(painel.locator('[data-pedido]')).toContainText('Ponto 2 de 6')
+  await expect(aviso).toHaveCount(0)
+  await page.waitForTimeout(700) // mais que um clique duplo
+  await page.mouse.click(...coroa)
+  await expect(aviso).toContainText('Nenhum ponto novo')
+  await expect(aviso).toBeInViewport({ ratio: 1 })
+  // RDX-298: sem cobrir o ponto, que esta na metade de baixo; e o contrario na de cima
+  const caixaDoAviso = async () => { const c = (await aviso.boundingBox())!; return [c.y, c.y + c.height] }
+  expect((await caixaDoAviso())[1]).toBeLessThan(coroa[1] - 10)
+  const noAlto = await naTela(page, 'sagital', 0, -0.96)
+  await page.mouse.click(...noAlto)
+  await expect(painel.locator('[data-pedido]')).toContainText('Ponto 3 de 6')
+  await page.waitForTimeout(700)
+  await page.mouse.click(...noAlto)
+  await expect(aviso).toContainText('Nenhum ponto novo')
+  expect((await caixaDoAviso())[0]).toBeGreaterThan(noAlto[1] + 10)
+  // no celular, o aviso cabe no quadro
+  await page.setViewportSize({ width: 390, height: 844 })
+  const quadro = page.locator('[data-quadro-pintura="sagital"]')
+  await expect.poll(async () => (await quadro.boundingBox())!.width).toBeLessThan(300)
+  await page.waitForTimeout(700)
+  await page.mouse.click(...(await naTela(page, 'sagital', 0, 0.96)))
+  await expect(aviso).toHaveText(/^Nenhum ponto novo: aqui já há um \(borda da coroa\), deste corte ou de um vizinho\.$/)
+  const [q, c] = [(await quadro.boundingBox())!, (await aviso.boundingBox())!]
+  expect(c.y).toBeGreaterThanOrEqual(q.y)
+  expect(c.y + c.height).toBeLessThanOrEqual(q.y + q.height)
+  await foto(page, 'rdx-298-celular')
+  // nos 4 idiomas, em pe e deitado
+  const frases = ['pt', 'en', 'es', 'fr'].flatMap((l) => {
+    const { recusa, foraDaLinha, faltaDente, ponto } = JSON.parse(readFileSync(path.join(__dirname, `../../../../frontend/messages/${l}.json`), 'utf8')).Segmentacao.denteRapido
+    const nome = ponto.apiceDe.replace('{n}', '1').replace('{total}', '3')
+    return [...Object.values<string>(recusa), foraDaLinha, faltaDente].map((f: string) => f.replace('{nome}', nome).split(/(?<=\.) /)[0])
+  })
+  for (const [width, height] of [[390, 844], [844, 390], [360, 740]]) {
+    await page.setViewportSize({ width, height })
+    await expect.poll(async () => (await quadro.boundingBox())!.width).toBeLessThan(300)
+    await page.waitForTimeout(700)
+    const b = (await quadro.boundingBox())!
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.8)
+    await page.waitForTimeout(700)
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.8) // em cima do que acabou de entrar
+    await expect(aviso).toBeVisible()
+    const passam = await aviso.evaluate((el, lista) => {
+      const q = el.parentElement!.getBoundingClientRect()
+      return lista.filter((f) => { el.textContent = f; const c = el.getBoundingClientRect(); return c.top < q.top || c.bottom > q.bottom })
+    }, frases)
+    expect(passam, `${width}x${height}`).toEqual([])
+  }
+})
+
+test('RDX-298: em quadro inclinado, o aviso não fica atrás da faixa que o explica', async ({ page }) => {
+  await abrirEstacao(page)
+  for (const p of PLANOS) await irParaCorte(page, p, CORTE_DA_ESFERA)
+  await page.locator('[data-modo="segmentar"]').click()
+  await expect(page.locator('[data-quadro-pintura="axial"] [data-pintura]')).toBeVisible()
+  const painel = page.locator('[data-painel-pintura]')
+  await painel.getByRole('combobox', { name: 'Dente (FDI)' }).selectOption('11')
+  await painel.getByRole('button', { name: /^\+ Criar/ }).click()
+  await page.keyboard.press('n')
+  await page.locator('[data-plano="axial"]').click({ position: { x: 60, y: 120 } })
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press('}')
+  const sagital = page.locator('[data-quadro-pintura="sagital"]')
+  await expect(page.locator('[data-plano="axial"]').getByText(/∠/)).toBeVisible()
+  const q = (await sagital.boundingBox())!
+  await page.waitForTimeout(1200)
+  await page.mouse.click(q.x + q.width / 2, q.y + q.height * 0.3)
+  const [aviso, faixa] = [sagital.locator('[data-recusa-do-dente]'), sagital.getByText(/^Este quadro está inclinado/)]
+  await expect(aviso).toContainText('este quadro está inclinado')
+  await expect(faixa).toBeVisible()
+  const [a, f] = [(await aviso.boundingBox())!, (await faixa.boundingBox())!]
+  expect(a.y + a.height).toBeLessThanOrEqual(f.y)
+})
+
+test('RDX-298: clique com a imagem do corte novo ainda chegando: a tela diz que não valeu', async ({ page }) => {
+  await abrirEstacao(page)
+  for (const p of PLANOS) await irParaCorte(page, p, CORTE_DA_ESFERA)
+  await page.locator('[data-modo="segmentar"]').click()
+  await expect(page.locator('[data-quadro-pintura="sagital"] [data-pintura]')).toBeVisible()
+  const painel = page.locator('[data-painel-pintura]')
+  await painel.getByRole('combobox', { name: 'Dente (FDI)' }).selectOption('11')
+  await painel.getByRole('button', { name: /^\+ Criar/ }).click()
+  await page.keyboard.press('n')
+  let soltar = () => {}
+  const espera = new Promise<void>((ok) => { soltar = ok })
+  await page.route('**/reconstrucao/55/plano.png**', async (r) => { await espera; await r.fallback() })
+  await irParaCorte(page, 'sagital', CORTE_DA_ESFERA + 2)
+  const quadro = page.locator(`[data-quadro-pintura="sagital"][data-corte="${CORTE_DA_ESFERA + 2}"]`)
+  await expect(quadro).toBeVisible()
+  await expect(quadro.locator('[data-pintura]')).toHaveCount(0)
+  await page.mouse.click(...(await naTela(page, 'sagital', 0, 0.5)))
+  await expect(quadro.locator('[data-recusa-do-dente]')).toContainText('ainda estava trocando de corte')
+  soltar()
+})
+
+// Teste do Luciano na v222: com Linhas na mao, a tecla N nao fazia nada, e o traco da linha escudo movia as linhas de referencia
+test('RDX-301: com a ferramenta Linhas, a tecla N e "Desenhar a linha" passam para a pintura, e as linhas não se movem', async ({ page }) => {
+  await abrirEstacao(page)
+  for (const p of PLANOS) await irParaCorte(page, p, CORTE_DA_ESFERA)
+  await page.locator('[data-modo="segmentar"]').click()
+  await expect(page.locator('[data-quadro-pintura="axial"] [data-pintura]')).toBeVisible()
+  const painel = page.locator('[data-painel-pintura]')
+  await painel.getByRole('combobox', { name: 'Dente (FDI)' }).selectOption('11')
+  await painel.getByRole('button', { name: /^\+ Criar/ }).click()
+  const linhas = page.getByRole('navigation', { name: 'Ferramentas' }).getByRole('button', { name: /^Linhas/ })
+  const denteRapido = painel.getByRole('button', { name: /^Dente rápido/ })
+  await linhas.click()
+  await page.keyboard.press('n')
+  await expect(denteRapido).toHaveAttribute('aria-pressed', 'true')
+  // de novo com as Linhas, e agora pelo botao
+  await linhas.click()
+  await painel.locator('[data-dente-rapido]').getByRole('button', { name: 'Desenhar a linha' }).click()
+  const cortes = () => Promise.all(PLANOS.map((p) => page.locator(`[data-barra-cortes="${p}"]`).inputValue()))
+  const antes = await cortes()
+  const e = await esfera(page, 'axial')
+  await page.mouse.move(e.x + 1.5 * e.rx, e.y)
+  await page.mouse.down()
+  for (let i = 1; i < 16; i += 1) await page.mouse.move(e.x + 1.5 * e.rx * Math.cos((i * Math.PI) / 8), e.y + 1.5 * e.ry * Math.sin((i * Math.PI) / 8), { steps: 3 })
+  await page.mouse.up()
+  await expect(page.getByText('Linha escudo salva.')).toBeVisible()
+  expect(await cortes()).toEqual(antes)
 })

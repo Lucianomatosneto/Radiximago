@@ -66,6 +66,7 @@ function Bancada({ nome, numero, comLinha, mostra }: { nome: string; numero: num
   return (
     <>
       <div data-testid="painel">{dente.controles}{dente.resultado}</div>
+      <div data-testid="recusa">{dente.recusa && `${dente.recusa.plano}: ${dente.recusa.texto}`}</div>
       <div data-testid="sementes">{sementes.controles}</div>
       {dente.janela}
       {(['axial', 'sagital', 'coronal'] as const).map((plano) => <div key={plano} data-testid={plano}>{Array.from({ length: 1 }, () => dente.camada({ plano, corte: vista[plano], largura: 100, altura: 100, porPonto: 1 }))}</div>)}
@@ -244,6 +245,183 @@ describe('Dente rápido nas telas', () => {
     abrir()
     await denteProntoEFechado()
     expect(screen.getByText(/^Nos cortes axiais \d+ a \d+, quase não há borda/)).toBeTruthy()
+  })
+
+  // teste do Luciano na v216: o Ctrl+Z tirava o dente inteiro, deixava o ponto no lugar novo e dizia que "voltou ao que era antes"
+  it('RDX-242: depois de arrastar um ponto e marcar outro, cada Ctrl+Z volta um ajuste, com a pintura dele; o último tira o dente', async () => {
+    const s = abrir()
+    await denteProntoEFechado()
+    const pintura = () => { const lotes = s.alteracoes().filter((c) => c.caminho.endsWith('/lote')); return lotes[lotes.length - 1].corpo as { cortes: unknown; dente_rapido: { pontos: unknown[] } } }
+    const primeira = pintura()
+    const { mesial: m, distal, vestibular, lingual } = b.marcas
+    await arrastar(m, { ...m, coluna: m.coluna - 3 })
+    await waitFor(() => expect(s.feitos()).toHaveLength(3))
+    await waitFor(() => expect(botao('Ver em 3D')).toBeTruthy())
+    const segunda = pintura()
+    expect(segunda.dente_rapido.pontos).not.toEqual(primeira.dente_rapido.pontos)
+    await clicar({ coluna: Math.round((m.coluna + distal.coluna) / 2), linha: Math.round((vestibular.linha + lingual.linha) / 2), corte: m.corte })
+    await waitFor(() => expect(s.feitos()).toHaveLength(5))
+    await waitFor(() => expect(botao('Ver em 3D')).toBeTruthy())
+    expect(pintura().dente_rapido.pontos).toHaveLength(7)
+    for (const [era, pedidos] of [[segunda, 7], [primeira, 9]] as const) {
+      await act(async () => { expect(dente.voltar()).toBe(true) })
+      expect(await screen.findByText('Ajuste desfeito: “Dente 11” voltou aos pontos de antes. Para tirar o dente, desfaça de novo.')).toBeTruthy()
+      expect(s.feitos()).toHaveLength(pedidos)
+      expect(pintura()).toEqual(era)
+    }
+    await act(async () => { expect(dente.voltar()).toBe(true) })
+    expect(await screen.findByText('“Dente 11” voltou ao que era antes.')).toBeTruthy()
+    expect(s.feitos().slice(9)).toEqual(['lote/desfazer'])
+  })
+
+  // revisao do PR 879: sequencias em que a lista de ajustes ficava velha ou incompleta
+  describe('RDX-242: a lista de ajustes acompanha o dente pintado', () => {
+    const pronto = () => waitFor(() => expect(botao('Ver em 3D').disabled).toBe(false))
+    const coluna = () => dentes[0].pontos.find((p) => p.papel === 'mesial')!.coluna
+    const mover = async (d: number) => {
+      const { mesial: m } = b.marcas
+      const de = dentes[0] ? coluna() : m.coluna
+      const era = dentes
+      await arrastar({ ...m, coluna: de }, { ...m, coluna: de + d })
+      await waitFor(() => expect(dentes).not.toBe(era))
+      await pronto()
+    }
+    const desfazerAjuste = async () => {
+      await act(async () => { expect(dente.voltar()).toBe(true) })
+      await screen.findByText(/^Ajuste desfeito/)
+      await pronto()
+    }
+
+    it('o dente saiu pelo botão "Desfazer": o Ctrl+Z do dente seguinte não traz os pontos do primeiro', async () => {
+      abrir()
+      await denteProntoEFechado()
+      await mover(-3)
+      fireEvent.click(botao(/^Desfazer/))
+      await waitFor(() => expect(botao('Calcular o dente').disabled).toBe(false))
+      for (let i = 0; i < 4; i++) await act(async () => { dente.voltar() })
+      expect(pedido()).toMatch(/Ponto 3 de 6/)
+      for (const v of seis().slice(2)) await clicar(v)
+      await waitFor(() => expect(janela()).toBeTruthy())
+      fireEvent.click(botao('fechar 3D'))
+      await act(async () => { dente.voltar() })
+      expect(await screen.findByText('“Dente 11” voltou ao que era antes.')).toBeTruthy()
+      expect(banco).toEqual([])
+    })
+
+    it('Ctrl+Z cancelado, ou sem resposta, não perde o ajuste: o seguinte continua dali', async () => {
+      let falhas = 0
+      abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => (falhas-- > 0 ? { status: 422, corpo: { detail: 'Não coube.' } } : aceita(p) as { corpo: unknown }) } })
+      await denteProntoEFechado()
+      const inicial = coluna()
+      await mover(-3)
+      const deVerdade = globalThis.Worker
+      vi.stubGlobal('Worker', function Worker() { return { onmessage: null, postMessage: () => undefined, terminate: vi.fn() } })
+      await act(async () => { dente.voltar() })
+      fireEvent.click(botao('Cancelar'))
+      vi.stubGlobal('Worker', deVerdade)
+      const { mesial: m } = b.marcas
+      const era = dentes
+      await arrastar({ ...m, coluna: inicial }, { ...m, coluna: inicial - 2 }) // da posicao a que o Ctrl+Z levou
+      await waitFor(() => expect(dentes).not.toBe(era))
+      await pronto()
+      falhas = 1
+      await act(async () => { dente.voltar() })
+      expect(await screen.findByText(/Não coube\./)).toBeTruthy()
+      await desfazerAjuste() // repete a volta que falhou
+      expect(coluna()).toBe(inicial - 3)
+      await desfazerAjuste()
+      expect(coluna()).toBe(inicial)
+    })
+
+    it('mudou a linha escudo, e depois um ponto: o Ctrl+Z devolve o ponto', async () => {
+      abrir()
+      await denteProntoEFechado()
+      const inicial = coluna()
+      await act(async () => { comum.mudar('escudos', (l: Escudo[]) => l.map((e) => ({ ...e, corte_final: e.corte_final - 1 })), []) })
+      await mover(-3)
+      await desfazerAjuste()
+      expect(coluna()).toBe(inicial)
+    })
+
+    it('dente de outra visita, ponto levado para fora da linha: o Ctrl+Z devolve o ponto', async () => {
+      const s = abrir()
+      await denteProntoEFechado()
+      const inicial = coluna()
+      s.tela.unmount()
+      abrir()
+      await pronto()
+      const { mesial: m } = b.marcas
+      await arrastar(m, { ...m, coluna: 2 })
+      expect(botao('Calcular o dente')).toBeTruthy() // a conta recusou, e o dente pintado e o de antes
+      await desfazerAjuste()
+      expect(coluna()).toBe(inicial)
+      expect(screen.queryByRole('button', { name: 'Calcular o dente' })).toBeNull()
+    })
+
+    it.each(['antes', 'depois'])('trocou o nome do dente %s do ajuste: o Ctrl+Z ainda devolve o ponto', async (quando) => {
+      abrir()
+      await denteProntoEFechado()
+      const inicial = coluna()
+      const trocarNome = () => act(async () => {
+        banco = banco.map((l) => ({ ...l, nome: 'Incisivo' }))
+        dentes = dentes.map((d) => ({ ...d, nome: 'Incisivo' }))
+        comum.mudar('estrutura', (e) => e && { ...e, nome: 'Incisivo' }, null)
+        comum.mudar('escudos', (lista) => lista.map((e) => ({ ...e, nome: 'Incisivo' })), [])
+        comum.mudar('nomeTrocado', { de: 'dente 11', para: 'Incisivo' }, null)
+      })
+      if (quando === 'antes') await trocarNome()
+      await mover(-3)
+      if (quando === 'depois') await trocarNome()
+      await desfazerAjuste()
+      expect(coluna()).toBe(inicial)
+      expect(noBanco()).toBeGreaterThan(0)
+    })
+
+    it('os pontos de antes não cabem mais na linha escudo: a tela diz, e o Ctrl+Z seguinte tira o dente', async () => {
+      abrir()
+      await denteProntoEFechado()
+      await mover(-3)
+      await act(async () => { comum.mudar('escudos', (l: Escudo[]) => l.map((e) => ({ ...e, ligada: false })), []) })
+      await act(async () => { dente.voltar() })
+      expect(noBanco()).toBeGreaterThan(0)
+      await act(async () => { dente.voltar() })
+      expect(await screen.findByText('“Dente 11” voltou ao que era antes.')).toBeTruthy()
+      expect(banco).toEqual([])
+    })
+
+    it('dente de outra visita, só a linha escudo mudou: o Ctrl+Z não mexe nele', async () => {
+      const s = abrir()
+      await denteProntoEFechado()
+      s.tela.unmount()
+      abrir()
+      await pronto()
+      await act(async () => { comum.mudar('escudos', (l: Escudo[]) => l.map((e) => ({ ...e, corte_final: e.corte_final - 1 })), []) })
+      const pintura = banco
+      for (let i = 0; i < 3; i++) await act(async () => { expect(dente.voltar()).toBe(false) })
+      expect(banco).toBe(pintura)
+      expect(dentes[0].pontos).toHaveLength(6)
+    })
+
+    it('o número de raízes acompanha os pontos: dente de 1 raiz refeito com 2 não volta pela metade', async () => {
+      abrir()
+      await denteProntoEFechado()
+      await mover(-3)
+      fireEvent.click(botao(/^Desfazer/))
+      await waitFor(() => expect(botao('Calcular o dente').disabled).toBe(false))
+      for (let i = 0; i < 5; i++) await act(async () => { dente.voltar() })
+      expect(pedido()).toMatch(/Ponto 2 de 6/)
+      fireEvent.click(botao('2'))
+      const [, apice, ...lados] = seis()
+      const era = dentes
+      for (const v of [apice, { ...apice, coluna: apice.coluna + 6 }, ...lados]) await clicar(v)
+      await waitFor(() => expect(dentes).not.toBe(era))
+      expect(dentes[0].raizes).toBe(2)
+      await waitFor(() => expect(janela()).toBeTruthy())
+      fireEvent.click(botao('fechar 3D'))
+      await act(async () => { dente.voltar() })
+      expect(await screen.findByText('“Dente 11” voltou ao que era antes.')).toBeTruthy()
+      expect(banco).toEqual([])
+    })
   })
 
   it('um Ctrl+Z tira a gravação inteira; os pontos ficam, e o próximo tira o último ponto', async () => {
@@ -654,6 +832,82 @@ describe('Dente rápido nas telas', () => {
     expect(screen.getByText(/^O Dente rápido precisa do número/)).toBeTruthy()
   })
 
+  // RDX-233, teste do Luciano na v215 (dente 46): um clique para marcar a raiz se perdeu, e nada foi dito
+  const recusa = () => screen.getByTestId('recusa').textContent
+  /** passa o tempo de um clique duplo */
+  const depois = () => { const agora = Date.now(); vi.spyOn(Date, 'now').mockReturnValue(agora + 2000) }
+  it('clique que não vale diz por quê, no quadro em que foi: em cima de outro ponto, fora da imagem, trocando de corte, sem linha escudo', async () => {
+    const s = abrir()
+    await clicar(b.marcas.coroa)
+    expect(recusa()).toBe('')
+    const aoLado = { ...b.marcas.coroa, corte: b.marcas.coroa.corte + 2 }
+    await clicar(aoLado) // o segundo clique de um duplo: o ponto entrou, e nao ha o que dizer
+    expect(recusa()).toBe('')
+    depois()
+    await clicar(aoLado) // 2 cortes ao lado: pega o ponto que ja existe
+    expect(recusa()).toMatch(/^axial: Nenhum ponto novo: aqui já há um \(borda da coroa\).*Para marcar ponta da raiz/)
+    expect(pedido()).toContain('Ponto 2 de 6')
+    await act(async () => { dente.pressionar('coronal', 10, 1.2, 0.5, naTela) })
+    expect(recusa()).toBe('coronal: O clique não valeu: foi fora da imagem do exame.')
+    await act(async () => { dente.recusar('sagital', 'trocandoCorte') })
+    expect(recusa()).toMatch(/^sagital: .*ainda estava trocando de corte/)
+    await clicar(b.marcas.apices[0])
+    expect(recusa()).toBe('') // o clique seguinte, certo, limpa
+    await clicar({ ...b.marcas.mesial, coluna: 2 }) // aceito, para arrastar, mas ja avisado
+    expect(recusa()).toMatch(/^axial: Há ponto fora da linha escudo/)
+    await clicar(b.marcas.distal)
+    expect(recusa()).toBe('')
+    expect(pedido()).toMatch(/Ponto 5 de 6.*Há ponto fora da linha escudo/) // o painel lembra enquanto ele estiver la
+    await arrastar({ ...b.marcas.mesial, coluna: 2 }, b.marcas.mesial)
+    expect(pedido()).not.toContain('fora da linha escudo')
+    expect(recusa()).toBe('')
+    s.tela.unmount()
+    abrir({ comLinha: false })
+    await clicar(b.marcas.coroa)
+    expect(recusa()).toMatch(/^axial: Antes, desenhe a linha escudo/)
+  })
+
+  it('RDX-298: o segundo clique de um duplo não avisa nem tira o aviso do primeiro; em cima de outro ponto, avisa', async () => {
+    abrir()
+    await clicar(b.marcas.coroa)
+    await act(async () => { dente.recusar('axial', 'trocandoCorte') }) // o primeiro levou o axial a outro corte
+    expect(recusa()).toBe('')
+    await clicar(b.marcas.apices[0])
+    await clicar(b.marcas.coroa) // depressa, mas em outro ponto
+    expect(recusa()).toMatch(/^axial: Nenhum ponto novo: aqui já há um \(borda da coroa\)/)
+    const fora = { ...b.marcas.mesial, coluna: 2 }
+    await clicar(fora)
+    await clicar(fora)
+    expect(recusa()).toMatch(/^axial: Há ponto fora da linha escudo/)
+  })
+
+  it('RDX-298: o aviso sai ao desenhar a linha escudo e ao trocar de estrutura', async () => {
+    abrir({ comLinha: false })
+    const avisado = async () => { await clicar(b.marcas.coroa); expect(recusa()).toMatch(/Antes, desenhe a linha escudo/) }
+    await avisado()
+    await act(async () => { comum.mudar('desenhandoEscudo', true, false) })
+    expect(recusa()).toBe('')
+    await avisado()
+    await act(async () => { comum.mudar('estrutura', { nome: 'Dente 21', dente: 21, cor: '#fff' }, null) })
+    expect(recusa()).toBe('')
+  })
+
+  it('clique recusado não apaga o erro da gravação, e "espere a conta" sai quando ela para', async () => {
+    abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': { status: 422, corpo: { detail: 'Não coube.' } } } })
+    for (const v of seis()) await clicar(v)
+    await screen.findByText('Não coube.')
+    depois()
+    await clicar(b.marcas.lingual)
+    expect(recusa()).toMatch(/^axial: Aqui já há um ponto \(palatino\)/)
+    expect(screen.getByText('Não coube.')).toBeTruthy()
+    vi.stubGlobal('Worker', function Worker() { return { onmessage: null, postMessage: () => undefined, terminate: vi.fn() } })
+    await arrastar(b.marcas.mesial, { ...b.marcas.mesial, coluna: b.marcas.mesial.coluna + 1 })
+    await clicar(b.marcas.coroa)
+    expect(recusa()).toBe('axial: O clique não valeu: espere a conta terminar.')
+    fireEvent.click(botao('Cancelar'))
+    expect(recusa()).toBe('')
+  })
+
   it('ponto fora da linha escudo: diz o que fazer, e corrigir o ponto calcula', async () => {
     const s = abrir()
     const longe = { ...b.marcas.mesial, coluna: 2 }
@@ -860,6 +1114,8 @@ describe('Dente rápido nas telas', () => {
     const { mesial } = b.marcas
     await arrastar(mesial, { ...mesial, coluna: mesial.coluna + 5 })
     await waitFor(() => expect(botao(/^Desfazer/).disabled).toBe(false))
+    await act(async () => { expect(dente.voltar()).toBe(true) }) // RDX-242: o primeiro volta o ajuste
+    await screen.findByText(/^Ajuste desfeito/)
     await act(async () => { expect(dente.voltar()).toBe(true) })
     await waitFor(() => expect(screen.getByText(/A pintura de antes está em “Estruturas apagadas”/)).toBeTruthy())
     expect(noBanco()).toBe(0)
@@ -960,7 +1216,7 @@ describe('Dente rápido nas telas', () => {
     await arrastar(mesial, { ...mesial, coluna: mesial.coluna + 5 })
     await waitFor(() => expect(dentes).not.toBe(antigos))
     await waitFor(() => expect(botao('Ver em 3D').disabled).toBe(false))
-    await act(async () => { dente.voltar() })
+    fireEvent.click(botao(/^Desfazer/)) // o botao tira a gravacao inteira; o Ctrl+Z voltaria so o ajuste (RDX-242)
     await waitFor(() => expect(banco).toEqual([]))
     // o servidor devolve a pintura e os pontos de antes
     dentes = [{ ...antigos[0], raizes: 1 }]

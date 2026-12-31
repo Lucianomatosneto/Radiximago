@@ -991,6 +991,15 @@
     }
   },
   "Curadoria": {
+    "desistir": {
+      "botao": "Desistir do rascunho",
+      "titulo": "Apagar este rascunho?",
+      "texto": "Tudo o que está nesta ficha será apagado, e a imagem volta para a fila. Isto não pode ser desfeito. O giro da imagem continua como está.",
+      "confirmar": "Apagar o rascunho",
+      "cancelar": "Continuar na ficha",
+      "erro": "Não foi possível apagar o rascunho.",
+      "feito": "Rascunho apagado. A imagem voltou para a fila."
+    },
     "inicio": "Início",
     "titulo": "Curadoria",
     "fila": {
@@ -1028,6 +1037,8 @@
       "imagemAnterior": "Imagem anterior",
       "proximaImagem": "Próxima imagem",
       "imagemXdeY": "Imagem {atual} de {total}",
+      "identificacao": "Ficha nº {ficha} · imagem nº {imagem}",
+      "abrindo": "{numero, plural, =0 {Abrindo a imagem…} other {Abrindo a imagem #…}}",
       "salvar": "Salvar",
       "salvando": "Salvando...",
       "aprovar": "✓ Aprovar",
@@ -1062,8 +1073,16 @@
       "faixaAnonimizacao": "Valide a anonimização para liberar a ficha",
       "faixaAnonimizacaoAcao": "Ir para anonimização",
       "progresso": "{feitas} de {total}",
-      "salvoHaSegundos": "Salvo há {s} s",
-      "salvoHaMinutos": "Salvo há {min} min",
+      "salvoHaSegundos": "Rascunho guardado há {s} s",
+      "salvoHaMinutos": "Rascunho guardado há {min} min",
+      "salvoHaHoras": "Rascunho guardado há {h} h",
+      "salvoHaDias": "Rascunho guardado há {d, plural, one {1 dia} other {# dias}}",
+      "rascunhoDica": "A ficha é guardada sozinha como rascunho. Nada foi publicado: só Aprovar publica.",
+      "naoGuardado": "Mudança ainda não guardada",
+      "sairSemGuardar": "A última mudança não foi guardada. Para sair assim mesmo, repita o comando.",
+      "mudancaPerdida": "A última mudança na ficha não foi guardada. Abra a imagem de novo e confira.",
+      "erroDeOutraImagem": "{numero, plural, =0 {Sobre a imagem anterior} other {Sobre a imagem #}}: {motivo} Abra essa imagem de novo e confira.",
+      "podeTerConcluido": "O pedido pode ter sido concluído mesmo assim: confira antes de repetir.",
       "indice": "Índice da ficha",
       "recolherFicha": "Recolher ficha",
       "expandirFicha": "Expandir ficha"
@@ -1232,6 +1251,7 @@
         "observacoes": "Sem observações"
       },
       "cartoesPosicao": "Cartões {inicio}–{fim} de {total} · Tab avança, Shift+Tab volta, ← → escolhem a opção",
+      "irParaAcoes": "Ir para Salvar e concluir",
       "doExame": "do exame"
     },
     "macroErroCriar": "Não foi possível criar a macro.",
@@ -1326,7 +1346,7 @@
         "inicio": {
           "titulo": "Como funciona",
           "texto": "A ficha tem 5 seções, sempre na mesma ordem. A seção em destaque (borda verde-azulada) é onde você está — e é para onde vai o que você falar. A trilha de bolinhas no topo mostra o que já foi concluído (✓ verde) e o que falta.",
-          "fazer1": "Clique no microfone (ou Alt+V), fale e clique de novo.",
+          "fazer1": "Aperte espaço (ou clique no microfone, ou Alt+V) e fale. Espaço de novo pausa.",
           "fazer2": "Use ↓ ↑ (ou ▼ ▲) para passar de seção. Clique no “?” de cada seção para ver exemplos do que falar.",
           "fazer3": "Se uma seção não tiver nada, clique “Nada a registrar” (ou fale). Assim nada fica esquecido em branco.",
           "dica": "A voz nunca preenche por adivinhação: palavras parecidas aparecem em “Dúvidas” para você confirmar. A aprovação é sempre manual."
@@ -1814,6 +1834,7 @@
     "backupBanco": "do banco",
     "backupImagens": "das imagens",
     "linhaEnsaio": "Restauração testada em {data}: a cópia do banco abriu e os dados voltaram.",
+    "linhaEnsaioSemComparar": "Restauração testada em {data}: a cópia do banco abriu, mas não foi possível comparar os dados com os do sistema. O teste se repete sozinho em uma semana.",
     "alertas": {
       "backup_banco_ausente": "Nenhum backup do banco de dados encontrado.",
       "backup_banco_vazio": "O último backup do banco de dados está VAZIO (0 bytes).",
@@ -2380,20 +2401,10 @@
   },
   "Voz": {
     "titulo": "Curadoria por voz",
-    "abrirPainel": "Abrir a curadoria por voz (Alt+V para falar)",
-    "recolher": "Recolher",
-    "falar": "Falar (Alt+V)",
-    "parar": "Parar e preencher (Alt+V)",
-    "gravando": "Gravando…",
-    "transcrevendo": "Transcrevendo no servidor local…",
-    "instrucao": "Clique no microfone, fale e clique de novo.",
+    "transcrevendo": "Transcrevendo… {s} s",
     "privacidade": "O áudio é transcrito no próprio Rádix Imago e não é guardado.",
     "ouvido": "Ouvido",
     "preenchido": "Preenchido pela voz",
-    "conferirTudo": "Conferi tudo ✓",
-    "aproximada": "palavra parecida, confira",
-    "marcarConferido": "Marcar como conferido",
-    "naoReconhecido": "Não reconhecido",
     "voceQuisDizer": "Você quis dizer",
     "campoDescricao": "Descrição",
     "campoAchados": "Achados detalhados",
@@ -2401,7 +2412,6 @@
     "descartar": "Descartar",
     "desfazer": "Desfazer",
     "rodape": "Salva como rascunho • aprovar continua manual",
-    "aConferir": "{quantidade} a conferir",
     "indisponivel": "Ditado por voz indisponível no momento.",
     "semSuporte": "Este navegador não permite gravar áudio.",
     "semPermissao": "Sem acesso ao microfone. Permita o uso do microfone para este site.",
@@ -2410,7 +2420,8 @@
     "entrarDeNovo": "Entrar de novo (abre outra aba), depois volte e aperte espaço.",
     "erroMuitos": "Muitos trechos seguidos. Aguarde um minuto.",
     "nadaOuvido": "Nenhuma fala foi detectada. Tente de novo, mais perto do microfone.",
-    "nadaEntendido": "Nada foi reconhecido nesse trecho.",
+    "falaDeOutraImagem": "A imagem mudou antes de a fala ser entendida, e nada foi preenchido. Se ainda valer, fale de novo.",
+    "falasPerdidas": "{n, plural, one {1 fala não foi usada} other {# falas não foram usadas}}: a tela mudou antes de o ditado ser entendido. Se ainda valer, fale de novo.",
     "ajudaTitulo": "Como falar",
     "ajuda1": "Dados: “ok” (anonimização), “pe/in/o/pan” (tipo), “idade 35”, “sexo m/f”, “dentes 36 e 37”, “qualidade boa”.",
     "ajuda2": "Achados: “um lesão periapical no dente 36”, “dois cárie em dentina”. Imagem normal: “sem alterações”.",
@@ -2426,16 +2437,20 @@
     "duvidas": "Dúvidas ({quantidade}) — confirme antes de entrar na ficha",
     "lembrar": "Lembrar esta correção (ensinar o sistema)",
     "ajuda9": "Macros: “macro periapical normal” aplica a frase pronta cadastrada (menu ⚡ Macros).",
-    "escutando": "🎙️ Microfone aberto — fale o item aceso",
-    "ouvindoFala": "🎙️ Ouvindo…",
-    "pausado": "Microfone pausado (Alt+V reabre)",
     "pausarEscuta": "Pausar microfone (Alt+V)",
     "retomarEscuta": "Abrir microfone (Alt+V)",
-    "enterIniciar": "⏎ Pressione Enter para iniciar a curadoria (abre o microfone)",
-    "pausadoAprovar": "Microfone fechado — aperte Enter para aprovar",
     "naoEntendi": "Não entendi: “{texto}”. Fale de novo a opção.",
     "espacoAudioDica": "Pressione espaço para curar com áudio (ferramenta em teste)",
-    "microfoneLigado": "Microfone ligado"
+    "microfoneLigado": "Microfone ligado",
+    "maisFalas": "(mais {n} na fila)",
+    "transcricaoLenta": "Está demorando mais que o normal.",
+    "demorouDemais": "O serviço de voz demorou demais, e essa fala não foi usada. Fale de novo.",
+    "falaAtrasada": "Você disse isto antes de fechar o microfone. Ainda vale?",
+    "quantasFalas": "({n} falas)",
+    "valeParaOAceso": "Vale para o item aceso.",
+    "acendaOItem": "Clique antes no item a que ela se refere.",
+    "usarFala": "Usar esta fala",
+    "entendi": "Entendi"
   },
   "Macros": {
     "tituloPrefixo": "Macros da",
@@ -3115,6 +3130,7 @@
       "duvida": "Não deu para confirmar se a pintura entrou. Confira os cortes e, se faltar, tente de novo: repetir não duplica nada."
     },
     "denteRapido": {
+      "ajusteDesfeito": "Ajuste desfeito: “{nome}” voltou aos pontos de antes. Para tirar o dente, desfaça de novo.",
       "faltaDente": "O Dente rápido precisa do número do dente. Em Nova estrutura, escolha Dente e o número.",
       "faltaEscudo": "Antes, desenhe a linha escudo em volta do dente, com folga: no axial, ela separa dos vizinhos; no sagital ou no coronal, acompanha a raiz. Os pontos ficam dentro dela.",
       "raizes": "Raízes a marcar",
@@ -3178,7 +3194,17 @@
       "deixar": "Deixar como está",
       "procurando": "Procurando os pontos deste dente…",
       "linhaNoComprimento": "Dica: desenhe a linha também no {plano}, no corte do meio do dente. Ela acompanha a inclinação da raiz e marca a ponta.",
-      "linhaNoAxial": "Dica: desenhe a linha também no {plano}. Ela separa o dente dos vizinhos."
+      "linhaNoAxial": "Dica: desenhe a linha também no {plano}. Ela separa o dente dos vizinhos.",
+      "recusa": {
+        "semLinha": "Antes, desenhe a linha escudo.",
+        "esperaConta": "O clique não valeu: espere a conta terminar.",
+        "foraDaImagem": "O clique não valeu: foi fora da imagem do exame.",
+        "trocandoCorte": "O clique não valeu: o quadro ainda estava trocando de corte. Clique de novo.",
+        "quadroInclinado": "O clique não valeu: este quadro está inclinado. Clique em \"Restaurar ângulos\" e marque de novo.",
+        "pontoAMais": "ponto a mais",
+        "jaTemPonto": "Aqui já há um ponto ({nome}). Para movê-lo, arraste.",
+        "jaTemPontoEFalta": "Nenhum ponto novo: aqui já há um ({nome}), deste corte ou de um vizinho. Para movê-lo, arraste. Para marcar {falta}, aproxime a imagem ou vá a outro corte."
+      }
     },
     "propagar": {
       "botao": "Propagar ±2 cortes",
@@ -3251,10 +3277,10 @@
       "fechar": "Fechar estruturas apagadas",
       "carregando": "Carregando…",
       "nenhuma": "Nenhuma estrutura apagada para recuperar.",
-      "detalhe": "{total, plural, one {1 corte} other {# cortes}}, guardada até {ate, date, short}",
+      "detalhe": "{total, plural, one {1 corte} other {# cortes}}, apagada em {em, date, short}, {em, time, short}, e guardada até {ate, date, short}",
       "recuperar": "Recuperar",
       "recuperarDica": "Recuperar {nome}: {total, plural, one {1 corte} other {# cortes}}",
-      "limite": "Ficam aqui as 10 últimas apagadas deste exame, por até 30 dias."
+      "limite": "Cada uma fica aqui por 30 dias, até 200 por exame."
     },
     "escudo": {
       "naoSalvaTitulo": "Linha escudo não salva",
@@ -4137,6 +4163,8 @@
     "marcarComoCurto": "Marcar como:",
     "explicaCorrigir": "Para corrigir uma modalidade: em \"Mostrar\" escolha a modalidade (por exemplo, Interproximal), selecione as que não são dela e mova para a modalidade certa.",
     "moverPara": "Mover para:",
+    "aplicar": "Aplicar",
+    "escolha": "Escolha…",
     "movidas": "{n, plural, one {1 imagem movida} other {# imagens movidas}} para {tipo}."
   },
   "Reconstrucao": {
@@ -5253,7 +5281,7 @@
       "semSuporte": "Este navegador não grava vídeo. Use o Chrome, o Edge ou o Firefox atualizados.",
       "aviso": "Só a imagem entra no vídeo, com a marca \"uso educacional\". Medidas e textos da tela não entram."
     },
-    "tresDAguarda": "O 3D aparece quando o volume terminar de carregar ({pct}%). Os cortes já podem ser usados.",
+    "tresDAguarda": "O 3D aparece quando o volume terminar de carregar ({pct}%). O corte do meio já está na tela.",
     "apagarEstaMedida": "Apagar esta medida (Ctrl+Z traz de volta)",
     "passarCortes": "Passar os cortes do quadro ativo",
     "passarDez": "Passar 10 cortes",
@@ -5376,7 +5404,7 @@
       "voltarDica": "Voltar à tela anterior. Nada do que está aberto se perde.",
       "ficha": "Ficha",
       "semFicha": "Este exame foi aberto sem ficha. Para pintar e ver estruturas, abra o exame pela pesquisa ou pela curadoria.",
-      "esperaVolume": "As ferramentas de pintura aparecem aqui quando o volume terminar de carregar. Os cortes já podem ser vistos.",
+      "esperaVolume": "As ferramentas de pintura aparecem aqui quando o volume terminar de carregar.",
       "naoCalibradoDica": "A escala deste exame ainda não foi conferida. Os valores em milímetros são aproximados.",
       "situacao": "{plano} · corte {n}/{total} · zoom {zoom}%",
       "ver": {

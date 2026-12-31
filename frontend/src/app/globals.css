@@ -2,6 +2,12 @@
 
 /* .tela-estacao (Estacao, Pintura e Imagens selecionadas) e escura nos dois temas (RDX-126) */
 @custom-variant dark (&:is(.dark *, .tela-estacao *));
+/* RDX-289: celular em pe OU deitado. Deitado passa de 640 px de largura, mas tem uns 360 de altura */
+@custom-variant compacta {
+  @media (width < 40rem), (height <= 480px) {
+    @slot;
+  }
+}
 
 @theme {
   --color-base: rgb(var(--rgb-base));
