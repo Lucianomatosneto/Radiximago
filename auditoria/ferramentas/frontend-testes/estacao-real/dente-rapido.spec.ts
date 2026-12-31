@@ -158,6 +158,8 @@ test('6 pontos e a linha escudo: pintado no lugar certo e o 3D aberto; arrastar 
 })
 
 test('RDX-233: clique em cima de um ponto já marcado, num corte vizinho: o aviso aparece no quadro, também em tela de notebook', async ({ page }) => {
+  // em tela cheia, o navegador do GitHub nao deixa mudar o tamanho da janela
+  await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('sem tela cheia neste ensaio')) })
   await page.setViewportSize({ width: 1278, height: 808 })
   await abrirEstacao(page)
   for (const p of PLANOS) await irParaCorte(page, p, CORTE_DA_ESFERA)
