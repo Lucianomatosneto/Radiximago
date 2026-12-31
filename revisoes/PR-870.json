@@ -19,5 +19,25 @@
       "Impede: trocar de grupo durante o envio mostra a lista do grupo anterior"
     ],
     "quando": "2026-12-31T02:27:40+00:00"
+  },
+  {
+    "pr": 870,
+    "sha": "1a8529e5203424f9fefcf202c35289db420a4c5e",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 870)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Aplicar mantem a quantidade e o lugar.",
+      "arquitetura": "So a pagina da Triagem.",
+      "seguranca": "Fecha a troca de grupo durante o envio.",
+      "desempenho": "Pedidos de ate 200, para quando vem menos.",
+      "qualidade": "Parada simples e segura.",
+      "testes": "Os 4 novos falham com a pagina anterior.",
+      "regressoes": "18 de tela e 25 de navegador passam."
+    },
+    "achados": [
+      "Anterior ao PR: marcar imagem do grupo de antes enquanto a lista nova carrega (RDX-294)"
+    ],
+    "quando": "2026-12-31T02:35:18+00:00"
   }
 ]
