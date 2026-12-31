@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "O teste espera a carga acabar antes do 2o traco e passa 10 vezes seguidas em maquina ocupada; se a tela recusar traco sem motivo, corrigir a tela"
   ],
   "responsavel": "Rodada Radix 2026-12-30 12h",
-  "reservada_em": "2026-12-31T11:02:28+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-31T11:02:28+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T11:03:11+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: devolvida: entrou a RDX-300 (P1), que passa na frente. Causa ja vista: o 2o traco cai enquanto a tela rele o corte, e ela recusa com aviso"
     }
   ]
 }
