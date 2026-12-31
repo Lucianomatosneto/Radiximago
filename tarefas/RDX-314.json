@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 2,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "arquivos DICOM guardados identicos (hash) antes e depois da troca e da volta",
@@ -14,12 +14,12 @@
     "roteiro da troca na producao escrito, com copia do volume conferida, para o Luciano autorizar depois"
   ],
   "responsavel": "Rodada Radix 2026-12-31 17h",
-  "reservada_em": "2026-12-31T20:40:59+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "Ler docs/HOMOLOGACAO.md e homologacao.yml; ensaiar ida e volta das duas imagens no mesmo volume",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-31T18:17:54+00:00",
@@ -35,6 +35,11 @@
       "quando": "2026-12-31T20:40:59+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T21:11:02+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "em_testes: Ensaio completo passou no GitHub (execucao 53038273657): volta no mesmo volume funciona"
     }
   ]
 }
