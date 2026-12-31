@@ -1,0 +1,31 @@
+{
+  "id": "RDX-313",
+  "titulo": "Tirar o OHIF, etapa 3: desligar o conteiner e limpar configuracao, testes e documentos",
+  "descricao": "Decisao do Luciano em 31/12/2026: 'ja pode eliminar o ohif deixando somente o nativo'. So depois de a etapa 2 estar publicada e conferida na tela por ele. Docker (4 arquivos), pasta ohif/, NEXT_PUBLIC_OHIF_URL, OHIF_BASE_URL, painel de integracoes, politica de moldura, ajuda, lista de componentes, bancada do OHIF e documentos. O nativo usa /dicom-web da propria tela, pela portaria do Orthanc: conferir que nada passa pelo radix-ohif. Uma das 7 verificacoes obrigatorias chama-se 'Bancada do visualizador (OHIF de verdade)': manter o nome, porque mudar a regra de protecao e nivel 3. O endereco viewer.radiximago.com.br no tunel e no DNS e passo do Luciano.",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-312"
+  ],
+  "criterios": [
+    "O sistema sobe e abre imagens sem o radix-ohif, em ambiente descartavel",
+    "Caminho de volta testado",
+    "Pedido de publicacao diz que muda o Docker"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T17:29:55+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
