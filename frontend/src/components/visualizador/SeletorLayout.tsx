@@ -118,9 +118,11 @@ export default function SeletorLayout({
             ))}
           </div>
 
-          <p className="mb-2 mt-4 text-[11px] font-semibold uppercase tracking-[.14em] text-slate-400">
+          {/* o tamanho tem lugar reservado: ao aparecer, ele quebrava a linha, a grade descia
+              e o clique caia fora do quadradinho escolhido (RDX-311) */}
+          <p className="mb-2 mt-4 flex items-baseline justify-between gap-2 text-[11px] font-semibold uppercase tracking-[.14em] text-slate-400">
             {t('personalizar')}{' '}
-            <span className="normal-case tracking-normal text-brand-300">
+            <span className="w-9 shrink-0 whitespace-nowrap text-right normal-case tracking-normal text-brand-300">
               {hover ? `${hover.linhas} × ${hover.colunas}` : ''}
             </span>
           </p>

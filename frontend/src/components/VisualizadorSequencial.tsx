@@ -26,7 +26,7 @@ import { BotaoAnexosImagem } from './anexos/AnexosCuradoria'
 const EstacaoTrabalho = dynamic(() => import('./estacao/EstacaoTrabalho'), { ssr: false })
 import type { Marcacao } from '../lib/marcacoes'
 import { estudoDe } from '../lib/viewerUrl'
-import VisualizadorNativo2D from './visualizador/VisualizadorNativo2D'
+import VisualizadorNativo2D, { type VisorNativoHandle } from './visualizador/VisualizadorNativo2D'
 import type { InfoCompartilhamento } from './compartilhar/AnotacoesCompartilhadas'
 import { textoMarcacao } from '../lib/descricaoCuradoria'
 import { girarMarcacoes } from '../lib/orientacao'
@@ -98,6 +98,9 @@ function montarUrlGrade(itensPagina: ItemSequencia[], grade: Grade): string | nu
   }
 }
 
+/** acima disto, so o quadro escolhido mostra a barra de ferramentas: num quadro pequeno ela cobre a imagem */
+const MAX_BARRAS = 4
+
 interface Props {
   itens: ItemSequencia[]
   indiceInicial: number
@@ -114,7 +117,7 @@ interface Props {
    *  Nativo passa a ser o PADRÃO em todos os fluxos (default true), atualizando
    *  a decisão de 13/12 ("padrão segue OHIF até validar no ar"). Só vale para
    *  imagem única com estudo DICOM; sem DICOM cai no padrão. O alternador
-   *  OHIF⇄nativo continua disponível, e a grade segue no OHIF. */
+   *  OHIF⇄nativo continua disponível. */
   preferirNativo?: boolean
 }
 
@@ -183,7 +186,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const [erro, setErro] = useState('')
   const [telaCheia, setTelaCheia] = useState(false)
   // alternador: visor 2D nativo (padrao desde 20/12/2026, Fluxo de Acesso v6) x
-  // OHIF (so em imagem unica, nao na grade). O alternador OHIF⇄nativo continua.
+  // OHIF. O alternador OHIF⇄nativo continua.
   const [nativo, setNativo] = useState(preferirNativo)
   const [infoSerie, setInfoSerie] = useState<InfoSerie | null>(null)
   // tomografia: abre na Estacao; "Voltar" da Estacao guarda aqui qual imagem
@@ -253,13 +256,11 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // ferramentas so, imagens lado a lado, como nos PACS. Se alguma imagem
   // da pagina nao tiver estudo no OHIF, cai na grade de imagens simples.
   const urlGrade = emGrade ? montarUrlGrade(itensPagina, grade) : null
-  // GRID NATIVO (beta): so em grades PEQUENAS (ate 4 quadros = 2x2) e com todos
-  // os itens da pagina tendo estudo DICOM. Cada quadro e um VisualizadorNativo2D
-  // com motor proprio; limitamos a 4 para nao estourar os contextos WebGL do
-  // navegador (grades maiores, 8/10, seguem no OHIF). Ver PLANO do grid nativo.
-  const MAX_CELULAS_NATIVO = 4
+  // GRID NATIVO: todos os tamanhos do seletor, se todos os itens da pagina tem estudo
+  // DICOM. Ate 31/12/2026 parava em 4 imagens, porque cada uma tinha a propria area de
+  // desenho; agora todas dividem uma (RDX-311, entrarNoMotor2d em lib/estacao/motor.ts).
   const todosComEstudoPagina = itensPagina.length > 0 && itensPagina.every((it) => !!estudoDe(it.viewer_url))
-  const podeNativoGrade = emGrade && celulas <= MAX_CELULAS_NATIVO && todosComEstudoPagina
+  const podeNativoGrade = emGrade && todosComEstudoPagina
   const origemOhif = origemDe(itens.find((i) => i.viewer_url)?.viewer_url ?? null)
 
   // Ao clicar numa imagem dentro do OHIF, ele avisa qual estudo ficou
@@ -292,14 +293,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     for (const item of emGrade ? itensPagina : [itens[indice]]) {
       const uid = estudoDe(item?.viewer_url ?? null)
       if (!uid) continue
-      // o OHIF aberto pode ainda ter o arquivo de ANTES do giro gravado
-      // (girado so na tela): as marcacoes vao na posicao desse arquivo
-      const desfazer = (360 - (giroSalvoNaTela[item.curation_id] ?? 0)) % 360
-      const naImagemCarregada = desfazer
-        ? girarMarcacoes(item.marcacoes ?? [], desfazer as 90 | 180 | 270)
-        : (item.marcacoes ?? [])
-      const locais = item.marcacoes_locais ?? []
-      const locaisNaImagem = desfazer ? girarMarcacoes(locais, desfazer as 90 | 180 | 270) : locais
+      const { curador: naImagemCarregada, locais: locaisNaImagem } = marcacoesNoArquivoAberto(item)
       estudos[uid] = [
         ...naImagemCarregada.map((m, i) => ({
           ...m,
@@ -311,7 +305,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           texto: `${tLocais('rotulo', { nome: item.compartilhamento?.remetente_nome ?? '' })}: ${textoMarcacao(m)}`,
         })),
       ]
-      if (marcacoesLigadas.includes(item.curation_id) || locais.length > 0) visiveis.push(uid)
+      if (marcacoesLigadas.includes(item.curation_id) || locaisNaImagem.length > 0) visiveis.push(uid)
     }
     // quadro de informacoes na metade direita: o OHIF deixa esse espaco livre
     // so na area das imagens (a barra de ferramentas continua inteira)
@@ -339,6 +333,27 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const gravandoGiro = useRef<Record<number, boolean>>({})
   const relogioGiro = useRef<Record<number, ReturnType<typeof setTimeout>>>({})
   const ohifAbertoRef = useRef(false)
+  // visores nativos na tela, por imagem: o giro e pedido a eles (RDX-311)
+  const visores = useRef(new Map<number, VisorNativoHandle>())
+  const guardarVisor = (id: number) => (v: VisorNativoHandle | null) => {
+    if (v) visores.current.set(id, v)
+    else visores.current.delete(id)
+  }
+  /** gira a imagem aberta num visualizador, que continua com o arquivo que ja carregou */
+  function girarNoVisor(item: ItemSequencia, graus: 90 | -90): boolean {
+    const visor = visores.current.get(item.curation_id)
+    if (!visor) return comandoOhif(item, graus > 0 ? 'rotateViewportCW' : 'rotateViewportCCW')
+    visor.girar(graus)
+    return true
+  }
+
+  // o visualizador aberto pode ainda ter o arquivo de ANTES do giro gravado
+  // (girado so na tela): as marcacoes vao na posicao desse arquivo
+  function marcacoesNoArquivoAberto(item: ItemSequencia): { curador: Marcacao[]; locais: Marcacao[] } {
+    const desfazer = (360 - (giroSalvoNaTela[item.curation_id] ?? 0)) % 360
+    const acertar = (lista: Marcacao[]) => (desfazer ? girarMarcacoes(lista, desfazer as 90 | 180 | 270) : lista)
+    return { curador: acertar(item.marcacoes ?? []), locais: acertar(item.marcacoes_locais ?? []) }
+  }
 
   function comandoOhif(item: ItemSequencia, comando: 'rotateViewportCW' | 'rotateViewportCCW'): boolean {
     const uid = estudoDe(item.viewer_url ?? null)
@@ -368,15 +383,15 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
       giroConfirmado.current[id] = paraTodos ? 'todos' : 'tela'
     }
     // 1) gira na tela, na hora
-    const noOhif = comandoOhif(item, 'rotateViewportCW')
-    if (!noOhif) setRotacaoTela((atual) => ({ ...atual, [id]: ((atual[id] ?? 0) + 90) % 360 }))
+    const noVisor = girarNoVisor(item, 90)
+    if (!noVisor) setRotacaoTela((atual) => ({ ...atual, [id]: ((atual[id] ?? 0) + 90) % 360 }))
     if (!podeSalvarGiro || giroConfirmado.current[id] !== 'todos') return
     // 2) curadoria: grava no arquivo, por tras (junta cliques seguidos)
     setErroGiro('')
     giroPendente.current[id] = ((giroPendente.current[id] ?? 0) + 90) % 360
     setSalvandoGiro(true)
     clearTimeout(relogioGiro.current[id])
-    relogioGiro.current[id] = setTimeout(() => gravarGiro(item, noOhif), 700)
+    relogioGiro.current[id] = setTimeout(() => gravarGiro(item, noVisor), 700)
   }
 
   function algumGiroEmAndamento() {
@@ -386,7 +401,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     )
   }
 
-  async function gravarGiro(item: ItemSequencia, noOhif: boolean) {
+  async function gravarGiro(item: ItemSequencia, noVisor: boolean) {
     const id = item.curation_id
     if (gravandoGiro.current[id]) return // termina a atual e depois grava o resto
     const graus = giroPendente.current[id] ?? 0
@@ -415,22 +430,22 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     if (ok) {
       // o arquivo (e as marcacoes no banco) agora estao girados
       setMarcacoesGiradas((atual) => ({ ...atual, [id]: girarMarcacoes(atual[id] ?? original, graus as 90 | 180 | 270) }))
-      if (noOhif) {
+      if (noVisor) {
         setGiroSalvoNaTela((atual) => ({ ...atual, [id]: ((atual[id] ?? 0) + graus) % 360 }))
       } else {
-        // sem OHIF: troca a imagem pela versao gravada e tira o giro de tela
+        // sem visualizador: troca a imagem pela versao gravada e tira o giro de tela
         setRotacaoTela((atual) => ({ ...atual, [id]: (((atual[id] ?? 0) - graus) % 360 + 360) % 360 }))
         setVersaoArquivo((atual) => ({ ...atual, [id]: (atual[id] ?? 0) + 1 }))
       }
     } else {
       // nao gravou: desfaz o giro mostrado na tela
-      if (noOhif) {
-        for (let k = 0; k < graus / 90; k++) comandoOhif(item, 'rotateViewportCCW')
+      if (noVisor) {
+        for (let k = 0; k < graus / 90; k++) girarNoVisor(item, -90)
       } else {
         setRotacaoTela((atual) => ({ ...atual, [id]: (((atual[id] ?? 0) - graus) % 360 + 360) % 360 }))
       }
     }
-    if (giroPendente.current[id]) void gravarGiro(item, noOhif)
+    if (giroPendente.current[id]) void gravarGiro(item, noVisor)
     else setSalvandoGiro(algumGiroEmAndamento())
   }
   const girarImagemRef = useRef<() => void>(() => {})
@@ -540,9 +555,14 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     const uid = estudoDe(item.viewer_url ?? null)
     setFocoMarcacao(uid && indiceMarcacao !== null ? { uid, indice: indiceMarcacao } : null)
   }
+  // so esta marcacao aparece no visor nativo; de novo, ou Esc, volta a mostrar todas
+  const [isoladas, setIsoladas] = useState<Record<number, number | null>>({})
+  const isoladasRef = useRef(isoladas)
+  isoladasRef.current = nativo ? isoladas : {} // no OHIF, quem guarda e ele
   function isolarMarcacaoDe(item: ItemSequencia, indiceMarcacao: number) {
     const uid = estudoDe(item.viewer_url ?? null)
     alternarMarcacaoDe(item.curation_id, true)
+    setIsoladas((atual) => ({ ...atual, [item.curation_id]: atual[item.curation_id] === indiceMarcacao ? null : indiceMarcacao }))
     const janela = ohifRef.current?.contentWindow
     if (uid && janela && origemOhif) janela.postMessage({ tipo: 'radix-isolar', uid, indice: indiceMarcacao }, origemOhif)
   }
@@ -672,6 +692,23 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     const right = Math.max(quadro.left + quadro.width, imagem.left + imagem.width)
     const bottom = Math.max(quadro.top + quadro.height, imagem.top + imagem.height)
     return { left, top, width: right - left, height: bottom - top }
+  }
+
+  /** o que todo visor nativo desta tela recebe, sozinho ou no mosaico */
+  function propsNativo(item: ItemSequencia) {
+    const { curador, locais } = marcacoesNoArquivoAberto(item)
+    return {
+      ref: guardarVisor(item.curation_id),
+      marcacoes: curador,
+      marcacoesSugeridas: locais,
+      mostrarMarcacoes: mostraMarcacaoDe(item),
+      holofote,
+      focoMarcacao: focoMarcacao?.uid === estudoDe(item.viewer_url) ? focoMarcacao?.indice : null,
+      marcacaoIsolada: isoladas[item.curation_id] ?? null,
+      aoIsolarMarcacao: (i: number) => isolarMarcacaoDe(item, i),
+      // chamado a cada carga: o visor passou a ter o arquivo gravado, ja girado
+      aoInfoCalibracao: () => setGiroSalvoNaTela((atual) => (atual[item.curation_id] ? { ...atual, [item.curation_id]: 0 } : atual)),
+    }
   }
 
   function propsSelos(item: ItemSequencia) {
@@ -807,22 +844,28 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     }
   }, [])
 
-  useEffect(() => {
-    function aoTeclar(evento: KeyboardEvent) {
-      if (estacaoAbertaRef.current) return
-      if (evento.key === 'ArrowRight') irParaProxima()
-      else if (evento.key === 'ArrowLeft') irParaAnterior()
-      else if ((evento.key === 'k' || evento.key === 'K') && !evento.ctrlKey && !evento.metaKey && !evento.altKey) {
-        const alvo = evento.target as HTMLElement | null
-        if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.isContentEditable)) return
-        alternarTodasMarcacoes()
-      }
-      else if (evento.key === 'Escape' && !document.fullscreenElement) onFechar()
+  // refeita a cada desenho (RDX-311): presa a imagem escolhida, ela seguia com o layout e as
+  // marcacoes de antes, e a seta nao saia da pagina depois de trocar de layout
+  const aoTeclarRef = useRef<(evento: KeyboardEvent) => void>(() => {})
+  aoTeclarRef.current = (evento) => {
+    if (estacaoAbertaRef.current) return
+    if (evento.key === 'Escape') {
+      if (Object.values(isoladasRef.current).some((i) => i !== null)) setIsoladas({}) // volta a mostrar todas
+      else if (!document.fullscreenElement) onFechar()
+      return
     }
+    // quem escreve, ou passa os cortes na barra, usa as setas ali
+    const alvo = evento.target as HTMLElement | null
+    if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.isContentEditable)) return
+    if (evento.key === 'ArrowRight') irParaProxima()
+    else if (evento.key === 'ArrowLeft') irParaAnterior()
+    else if ((evento.key === 'k' || evento.key === 'K') && !evento.ctrlKey && !evento.metaKey && !evento.altKey) alternarTodasMarcacoes()
+  }
+  useEffect(() => {
+    const aoTeclar = (evento: KeyboardEvent) => aoTeclarRef.current(evento)
     document.addEventListener('keydown', aoTeclar)
     return () => document.removeEventListener('keydown', aoTeclar)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [indice])
+  }, [])
 
   async function alternarTelaCheia() {
     if (!document.fullscreenElement) {
@@ -1174,32 +1217,51 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
         </div>
 
         {nativo && podeNativoGrade ? (
-          // GRID NATIVO (beta, ate 2x2): uma grade CSS de visores nativos
-          // independentes, um por estudo. Cada um com suas marcacoes. Layouts
-          // maiores (8/10) nao caem aqui (podeNativoGrade limita a 4).
+          // GRID NATIVO: uma grade CSS de visores nativos, um por estudo, cada um com
+          // suas marcacoes. Trocar de layout abre de novo os quadros (a "key"), como no
+          // OHIF: as marcacoes e o giro ja gravado voltam a partir do arquivo.
           <div
+            key={urlGrade}
             className="grid h-full w-full gap-1 px-14 sm:px-16"
             style={{
               gridTemplateColumns: `repeat(${grade.colunas}, minmax(0, 1fr))`,
               gridTemplateRows: `repeat(${grade.linhas}, minmax(0, 1fr))`,
             }}
           >
-            {itensPagina.map((item) => {
+            {itensPagina.map((item, k) => {
               const est = estudoDe(item.viewer_url)
+              const idx = inicioPagina + k
+              const ativa = idx === indice
               return (
-                <div key={item.curation_id} className="relative min-h-0 min-w-0 overflow-hidden rounded-md bg-black">
+                // tocar em qualquer ponto do quadro o escolhe: os dados embaixo, a tecla R e,
+                // com muitas imagens, a barra de ferramentas passam a ser os dele
+                <div
+                  key={item.curation_id}
+                  data-celula={k}
+                  data-ativa={ativa || undefined}
+                  onPointerDownCapture={() => setIndice(idx)}
+                  onFocusCapture={() => setIndice(idx)}
+                  // clique duplo na imagem: so ela (nao nos botoes, onde dois cliques sao dois giros)
+                  onDoubleClick={(e) => {
+                    if (!(e.target as HTMLElement).closest('button, input, g')) escolherGrade({ linhas: 1, colunas: 1 })
+                  }}
+                  className="relative min-h-0 min-w-0 overflow-hidden rounded-md bg-black"
+                >
                   {est && (
                     <VisualizadorNativo2D
-                      key={`nativo-grade-${item.curation_id}`}
                       estudo={est}
                       serie={null}
-                      marcacoes={item.marcacoes ?? []}
-                      mostrarMarcacoes={mostraMarcacaoDe(item)}
+                      barraLarga
+                      recolhivel={false}
+                      barraOculta={celulas > MAX_BARRAS && !ativa}
+                      {...propsNativo(item)}
                     />
                   )}
-                  <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-brand-300">
+                  <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-sky-300">
                     #{item.numero}
                   </span>
+                  {ativa && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-md ring-2 ring-inset ring-brand/80" />}
+                  <SelosImagem {...propsSelos(item)} className="bottom-2 right-2" />
                 </div>
               )
             })}
@@ -1299,16 +1361,13 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           </div>
         ) : nativo && estudoAtual ? (
           // VISOR NATIVO (beta, so imagem unica): desenha a imagem e as
-          // marcacoes do curador com o Cornerstone, no lugar do OHIF. A grade
-          // de varios estudos nao vem para ca (fica no OHIF). Giro e marcacoes
-          // locais ainda nao entram no nativo aqui.
+          // marcacoes do curador com o Cornerstone, no lugar do OHIF.
           <div className="relative h-full w-full flex-1">
             <VisualizadorNativo2D
               key={`nativo-${atual.curation_id}`}
               estudo={estudoAtual}
               serie={serieAtual?.series_instance_uid ?? null}
-              marcacoes={marcacoes}
-              mostrarMarcacoes={mostrarMarcacao}
+              {...propsNativo(atual)}
             />
           </div>
         ) : urlComSerie ? (
@@ -1346,7 +1405,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           </div>
         )}
 
-        {/* alternador beta OHIF x nativo (imagem unica, ou grade pequena ate 2x2) */}
+        {/* alternador OHIF x nativo */}
         {((!emGrade && estudoAtual) || podeNativoGrade) && (
           <button
             type="button"

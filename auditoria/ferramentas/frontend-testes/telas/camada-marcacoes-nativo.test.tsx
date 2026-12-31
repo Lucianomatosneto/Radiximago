@@ -4,8 +4,8 @@
 // frontend/src/components/visualizador/CamadaMarcacoesNativo.tsx. Desenha as
 // marcacoes (curador + sugeridas) usando a MESMA geometria do Radix, com o
 // `paraTela` vindo do visor (aqui, um visor FALSO que projeta 0-1 -> 0-100).
-import { cleanup, render } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, render } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import CamadaMarcacoesNativo from '../../../../frontend/src/components/visualizador/CamadaMarcacoesNativo'
 import type { Marcacao } from '../../../../frontend/src/lib/marcacoes'
 import type { Visor2d, VistaVisor2d } from '../../../../frontend/src/lib/estacao/motor2d'
@@ -88,5 +88,46 @@ describe('CamadaMarcacoesNativo', () => {
       <CamadaMarcacoesNativo visor={visorFalso(null)} marcacoes={[OVAL]} sugeridas={[]} mostrar />,
     )
     expect(container.querySelector('svg')).toBeNull()
+  })
+})
+
+// RDX-311: o que o OHIF fazia com as marcacoes nas Imagens selecionadas
+describe('destacar e isolar uma marcacao do curador', () => {
+  const OUTRA: Marcacao = { ...OVAL, id: 'c2', x: 0.6 }
+  const montar = (p: { mostrar?: boolean; foco?: number | null; isolada?: number | null; holofote?: boolean; aoIsolar?: (i: number) => void }) =>
+    render(<CamadaMarcacoesNativo visor={visorFalso(VISTA)} marcacoes={[OVAL, OUTRA]} sugeridas={[SETA]} mostrar {...p} />).container
+  const numeros = (c: HTMLElement) => [...c.querySelectorAll('text')].map((x) => x.textContent)
+  const destacada = (c: HTMLElement) => c.querySelector('[data-destacada] text')?.textContent ?? null
+
+  it('em foco: vai para a frente, as outras ficam claras, e a sugerida não muda', () => {
+    const c = montar({ foco: 0 })
+    expect(numeros(c)).toEqual(['1', '2', '1']) // sugerida, a outra, e a destacada por ultimo (por cima)
+    expect(destacada(c)).toBe('1')
+    expect([...c.querySelectorAll('svg > g')].map((g) => g.getAttribute('opacity'))).toEqual([null, '0.35', null])
+  })
+  it('em foco aparece mesmo com as marcações desligadas ou isolada outra', () => {
+    expect(numeros(montar({ mostrar: false, foco: 1 }))).toEqual(['1', '2'])
+    cleanup()
+    const c = montar({ isolada: 0, foco: 1 })
+    expect(numeros(c)).toEqual(['1', '1', '2'])
+    expect(destacada(c)).toBe('2')
+  })
+  it('isolada: só ela; se a lista encurtou, mostra todas; o holofote clareia só a destacada', () => {
+    expect(numeros(montar({ isolada: 1 }))).toEqual(['1', '2'])
+    cleanup()
+    expect(numeros(montar({ isolada: 7 }))).toEqual(['1', '1', '2'])
+    cleanup()
+    expect(montar({ holofote: true }).querySelectorAll('mask path')).toHaveLength(2)
+    cleanup()
+    expect(montar({ holofote: true, foco: 1 }).querySelectorAll('mask path')).toHaveLength(1)
+  })
+  it('clicar numa marcação do curador pede para isolar; na sugerida, não', () => {
+    const aoIsolar = vi.fn()
+    const c = montar({ aoIsolar })
+    const [sugerida, , segunda] = c.querySelectorAll('svg > g')
+    fireEvent.click(sugerida)
+    expect(aoIsolar).not.toHaveBeenCalled()
+    fireEvent.click(segunda)
+    expect(aoIsolar).toHaveBeenCalledWith(1)
   })
 })

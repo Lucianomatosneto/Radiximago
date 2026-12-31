@@ -100,7 +100,7 @@ export function iniciarMotor(): Promise<void> {
         preferSizeOverAccuracy: false,
         // o padrao abre 7 areas de desenho na placa de video por motor, e o
         // navegador so aceita 16 na pagina toda. Aqui uma basta: os planos e o 3D
-        // dividem a primeira, e cada quadro 2D tem o proprio motor (N2-01)
+        // dividem a primeira (N2-01), e as imagens 2D dividem outra (RDX-311)
         webGlContextCount: 1,
         // qualidade total: nunca reduzir o volume (nem no fim, nem enquanto carrega)
         lossyDownsampling: { final: false, interactive: false, interleavedLoading: false },
@@ -235,7 +235,7 @@ export type UsoDoMotor = 'estacao' | 'visor2d'
  * Um motor atende uma tela de cada vez.
  */
 const guardados: { motor: Motor; uso: UsoDoMotor }[] = []
-/** uma grade com muitas imagens abre muitos motores, e o navegador so aceita 16 areas na pagina */
+/** o navegador so aceita 16 areas de desenho na pagina */
 export const MAXIMO_DE_GUARDADOS = 4
 let motoresCriados = 0
 const emUso = new WeakSet()
@@ -290,6 +290,40 @@ export function devolverMotor(motor: Motor, uso: UsoDoMotor, { volumeId, termina
   }
   if (terminar) void terminar.then(guardar, guardar)
   else guardar()
+}
+
+/**
+ * MOTOR DIVIDIDO (RDX-311, 31/12/2026). O navegador aceita 16 areas de desenho na pagina, e
+ * com um motor por imagem o mosaico parava em 4. Agora todas as imagens 2D abertas dividem um
+ * motor e uma area: ele desenha um quadro de cada vez e copia para a tela, como ja faz com os
+ * planos da Estacao. O motor so e devolvido quando a ultima imagem fecha. Se a placa parar, quem tentar de novo
+ * primeiro abre outro, e os demais entram nele.
+ */
+let dividido: { motor: Motor; quadros: Set<string> } | null = null
+/** quem ficou num motor cuja placa parou, ate fechar ou tentar de novo */
+const parados = new Map<Motor, Set<string>>()
+
+export function entrarNoMotor2d(quadro: string): Motor {
+  if (dividido && semAreaDeDesenho(dividido.motor)) {
+    parados.set(dividido.motor, dividido.quadros)
+    dividido = null
+  }
+  dividido ??= { motor: pedirMotor('visor2d'), quadros: new Set() }
+  dividido.quadros.add(quadro)
+  return dividido.motor
+}
+
+export function sairDoMotor2d(motor: Motor, quadro: string) {
+  const quadros = dividido?.motor === motor ? dividido.quadros : parados.get(motor)
+  if (!quadros?.delete(quadro)) return // ja saiu
+  if (quadros.size > 0) {
+    soltarQuadro(motor, quadro)
+    try { motor.disableElement(quadro) } catch { /* a placa parou, ou o quadro nem chegou a ligar */ }
+    return
+  }
+  parados.delete(motor)
+  if (dividido?.motor === motor) dividido = null
+  devolverMotor(motor, 'visor2d')
 }
 
 /**
