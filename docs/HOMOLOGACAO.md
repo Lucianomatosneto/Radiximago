@@ -73,4 +73,5 @@ Outros comandos: `estado` mostra o que está ligado e quanta memória usa; `apag
 - `docker-compose.homologacao.yml` usa os mesmos serviços da produção, com outro nome de projeto, outros nomes, portas e volumes. `backend/tests/test_homologacao.py` compara as duas montagens e reprova qualquer coisa dividida.
 - `scripts/homologacao.ps1` só age numa pasta que ele mesmo criou, com o git dela.
 - `backend/scripts/semear_homologacao.py` recusa qualquer banco sem "homologacao" no nome.
+- `.github/workflows/orthanc-troca.yml` usa a montagem dela para ensaiar a troca do Orthanc: ver `docs/TROCA_DO_ORTHANC.md`.
 - `.github/workflows/homologacao.yml` liga duas instalações juntas, com o Docker de verdade, e compara um retrato da primeira antes e depois de ligar, usar e apagar a segunda.
