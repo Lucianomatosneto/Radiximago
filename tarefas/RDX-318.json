@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "causa confirmada com dado, e teste que falha sem a correcao",
@@ -18,12 +18,17 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Reproduzir com referencia inativa e com identificador invalido; usar o dado do Luciano quando chegar",
   "historico": [
     {
       "quando": "2026-12-31T22:24:16+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T22:24:39+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Achado do teste da v225. Consulta so de leitura pedida ao Luciano para confirmar a causa"
     }
   ]
 }
