@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "arquivos DICOM guardados identicos (hash) antes e depois da troca e da volta",
@@ -18,7 +18,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 892,
-  "evidencias": [],
+  "evidencias": [
+    "PR 892; ensaio 53039433502: 1.12.11 -> 1.13.1 -> 1.12.11 -> 1.13.1 no mesmo volume, arquivos identicos; volta pela copia tambem"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -45,6 +47,11 @@
       "quando": "2026-12-31T21:11:04+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "em_revisao: Revisao pedida; depois: pode-integrar 892 e merge"
+    },
+    {
+      "quando": "2026-12-31T22:15:04+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "concluida: Integrado, nada publicado. Roteiro em docs/TROCA_DO_ORTHANC.md. Falta no roteiro (revisao): o que fazer com a copia antiga quando o passo 3 diz PENDENTE, e refazer os passos 2 e 3 se o 4 for retomado outro dia; acertar antes da RDX-254"
     }
   ]
 }
