@@ -24,6 +24,7 @@ import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import type { Cena3dEstrutura, Vista3d } from './cena3dEstrutura'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, FOCO, FUNDO, VIDRO } from '../estacao/estilo'
 
+const CLIQUE_DUPLO_MS = 500
 const VISTAS: Vista3d[] = ['frente', 'tras', 'direita', 'esquerda', 'cima', 'baixo']
 
 function baixar(url: string, nome: string) {
@@ -163,13 +164,21 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
   const tamanho = tamanhoMm && t('tamanho', { x: mm(tamanhoMm[0]), y: mm(tamanhoMm[1]), z: mm(tamanhoMm[2]) })
   const planos = dados ? Object.entries(dados.cortes_pintados) : []
 
+  /** RDX-234: o segundo clique de um duplo caia no botao que fica por baixo do X (ja foi "Sair da conta") */
+  function fecharNoX() {
+    const engolir = (ev: Event) => { ev.preventDefault(); ev.stopPropagation() }
+    window.addEventListener('click', engolir, true)
+    setTimeout(() => window.removeEventListener('click', engolir, true), CLIQUE_DUPLO_MS)
+    onFechar()
+  }
+
   if (!lugar) return null
   return createPortal(
     <div ref={janelaRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('titulo', { nome })} className="tela-estacao outline-none fixed inset-0 z-[70] flex flex-col text-slate-100" style={{ background: FUNDO }}>
       <header className={`m-2 flex items-center gap-3 rounded-xl px-4 py-2 ${VIDRO}`}>
         <Box className="h-5 w-5 text-brand-300" aria-hidden="true" />
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{t('titulo', { nome })}</h2>
-        <button type="button" onClick={onFechar} className={`rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white ${FOCO}`} aria-label={t('fechar')} title={t('fechar')}>
+        <button type="button" onClick={fecharNoX} className={`rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white ${FOCO}`} aria-label={t('fechar')} title={t('fechar')}>
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </header>

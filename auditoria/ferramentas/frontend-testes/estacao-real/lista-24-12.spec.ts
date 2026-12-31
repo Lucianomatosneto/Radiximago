@@ -103,6 +103,48 @@ test('RDX-127: com a Estação em tela cheia, o 3D da estrutura aparece e recebe
   await expect(janela).toHaveCount(0)
 })
 
+test('RDX-234: clique duplo no X do 3D não sai da conta nem recolhe o painel, e "Sair" fica longe dele', async ({ page }) => {
+  await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('sem tela cheia neste ensaio')) })
+  const g = await abrirEstacao(page, `${CALIBRADO}.1`, false)
+  const saidas: string[] = []
+  page.on('request', (q) => { if (q.url().includes('/auth/logout')) saidas.push(q.url()) })
+  await page.getByRole('button', { name: 'Pintar estruturas na tomografia (seu uso)' }).click()
+  await page.getByRole('button', { name: /^\+ Criar/ }).click()
+  await expect.poll(() => g.length).toBe(1)
+  const ver = page.getByRole('button', { name: `Ver ${g[0].nome} em 3D` })
+  await ver.click()
+  const janela = page.getByRole('dialog', { name: new RegExp(g[0].nome) })
+  const fechar = janela.locator('header').getByRole('button')
+  const inicial = page.viewportSize()!
+  const larguras = [1024, 1280, 1920] // as estreitas, na RDX-193
+  const lugares: number[] = []
+  for (const width of larguras) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect.poll(async () => width - (await fechar.boundingBox())!.x).toBeLessThan(80)
+    lugares.push((await fechar.boundingBox())!.x)
+  }
+  await page.setViewportSize(inicial)
+  await fechar.dblclick()
+  await expect(janela).toHaveCount(0)
+  await expect(ver).toBeVisible()
+  await page.waitForTimeout(700)
+  await expect(ver).toBeVisible()
+  expect(saidas).toEqual([])
+  await ver.click() // os cliques voltaram a valer
+  await expect(janela).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(janela).toHaveCount(0)
+  // passado o clique duplo, um clique ali tambem nao sai da conta
+  const sair = page.locator('[data-estacao] header').first().getByRole('button', { name: 'Sair da conta' })
+  for (const [i, width] of larguras.entries()) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(sair, `${width}`).toBeInViewport({ ratio: 1 })
+    const s = (await sair.boundingBox())!
+    expect(lugares[i] - (s.x + s.width), `${width}: folga entre "Sair" e o X`).toBeGreaterThan(30)
+  }
+  await page.setViewportSize(inicial)
+})
+
 test('a falha do ZIP aparece com o menu Salvar fechado', async ({ page }) => {
   await abrirEstacao(page, `${CALIBRADO}.1`, false)
   await page.route(/zip/i, async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.fulfill({ status: 500, headers: { 'Access-Control-Allow-Origin': new URL(page.url()).origin, 'Access-Control-Allow-Credentials': 'true' }, json: { detail: 'falhou' } }) })
@@ -131,6 +173,9 @@ test('RDX-193: na barra curta, os botões, o menu Salvar e o aviso cabem na tela
     await page.setViewportSize({ width, height })
     // a barra se arruma depois que o tamanho novo e medido
     await expect(barra.getByRole('button', { name: 'Sair' }), `${width}`).toBeInViewport({ ratio: 1 })
+    // RDX-234: longe do canto, onde fica o X do 3D (a 24 pontos da borda, com 32 de largura)
+    const s = (await barra.getByRole('button', { name: 'Sair' }).boundingBox())!
+    expect(width - (s.x + s.width), `${width}: "Sair" longe do X do 3D`).toBeGreaterThan(80)
     for (const b of await barra.getByRole('button').all()) if (await b.isVisible()) await expect(b, `${width}`).toBeInViewport({ ratio: 1 })
     await barra.locator('[data-menu-acoes]').click()
     for (const n of [/Imagens \(ZIP\)/, /DICOM \(ZIP\)/]) await expect(barra.getByRole('button', { name: n }), `${width}`).toBeInViewport({ ratio: 1 })

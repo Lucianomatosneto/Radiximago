@@ -1745,6 +1745,16 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         {/* 22/12/2026 (pedido do Luciano): PINTURA em destaque, no topo à direita.
             Na nova tela ela fica no modo Segmentar. */}
         {!novaTela && botaoPintura}
+        {/* RDX-234: nunca no canto direito, onde fica o X que fecha o 3D: o segundo clique saia da conta */}
+        {!embutida && (
+          <>
+            <button type="button" onClick={() => void sair()} disabled={saindo} aria-label={t(saindo ? 'saindo' : 'sair')} title={t(saindo ? 'saindo' : 'sair')} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white">
+              <LogOut aria-hidden="true" className="h-4 w-4" />
+              <span role="status" className={saindo ? '' : 'hidden xl:inline'}>{t(saindo ? 'saindo' : 'sair')}</span>
+            </button>
+            {!compacta && <div className="h-6 w-px bg-white/10" />}
+          </>
+        )}
         <button type="button" onClick={trocarDeTela} aria-pressed={novaTela} aria-label={t('modos.trocar')} title={t(novaTela ? 'modos.voltarDica' : 'modos.trocarDica')}
           className={`flex h-8 w-9 shrink-0 items-center justify-center rounded-lg transition ${novaTela ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
           <LayoutDashboard aria-hidden="true" className="h-4 w-4" />
@@ -1763,15 +1773,6 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         <button type="button" onClick={() => setPainel((v) => !v)} aria-pressed={painel} aria-label={painel ? t('fecharPainel') : t('abrirPainel')} title={`${painel ? t('fecharPainel') : t('abrirPainel')} (P)`} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           {painel ? <PanelRightClose aria-hidden="true" className="h-4 w-4" /> : <PanelRightOpen aria-hidden="true" className="h-4 w-4" />}
         </button>
-        {!embutida && (
-          <>
-            {!compacta && <div className="h-6 w-px bg-white/10" />}
-            <button type="button" onClick={() => void sair()} disabled={saindo} aria-label={t(saindo ? 'saindo' : 'sair')} title={t(saindo ? 'saindo' : 'sair')} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white">
-              <LogOut aria-hidden="true" className="h-4 w-4" />
-              <span role="status" className={saindo ? '' : 'hidden xl:inline'}>{t(saindo ? 'saindo' : 'sair')}</span>
-            </button>
-          </>
-        )}
       </header>
       {novaTela && (
         <BarraDosModos modo={painel ? modoAtual : null} aoEscolher={escolherModo} medidas={medidas.length} layouts={botoesDeLayout} estreita={barraCurta} emDuasFileiras={painelEmbaixo}
