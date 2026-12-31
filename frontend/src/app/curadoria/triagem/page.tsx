@@ -9,7 +9,7 @@
 // uma vez (POST /curation/triagem). Quem decide e um profissional; fica na
 // auditoria (triagem_modalidade) e vira o tipo inicial da ficha.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -61,6 +61,8 @@ export default function TriagemPage() {
   const botaoLimpar = useRef<HTMLButtonElement>(null)
   const linhaAviso = useRef<HTMLParagraphElement>(null)
   const botaoUsado = useRef<HTMLElement | null>(null)
+  const barra = useRef<HTMLDivElement>(null)
+  const vizinha = useRef<number | null>(null) // a imagem que fica ao lado das ultimas marcadas: o Tab continua dela (RDX-292)
   const [erro, setErro] = useState('')
   const [ampliada, setAmpliada] = useState<number | null>(null)
 
@@ -85,18 +87,22 @@ export default function TriagemPage() {
   }, [aviso, erro])
 
   function selecionarTodas() {
+    setAviso('')
+    setErro('')
     flushSync(() => setSelecionadas(itens.map((i) => i.orthanc_reference_id)))
     if (!botaoTodas.current?.offsetParent) botaoLimpar.current?.focus() // no celular ele some
   }
 
   function limparSelecao() {
+    setAviso('')
+    setErro('')
     flushSync(() => setSelecionadas([]))
     botaoTodas.current?.focus()
   }
 
   useEffect(() => {
     if (ampliada === null) return
-    function aoTeclar(e: KeyboardEvent) {
+    function aoTeclar(e: globalThis.KeyboardEvent) {
       if (e.key === 'Escape') setAmpliada(null)
     }
     window.addEventListener('keydown', aoTeclar)
@@ -106,6 +112,7 @@ export default function TriagemPage() {
   async function carregar(tipo: string, skip = 0) {
     setCarregando(true)
     setErro('')
+    if (skip) setAviso('')
     const r = await fetchOuNulo(`${API}/curation/pending?skip=${skip}&limit=${POR_PAGINA}&tipo=${encodeURIComponent(tipo)}`, {
       credentials: 'include',
     })
@@ -144,6 +151,10 @@ export default function TriagemPage() {
   async function marcar(tipo: string) {
     if (!selecionadas.length) return
     botaoUsado.current = document.activeElement as HTMLElement | null
+    const ficam = itens.map((i) => i.orthanc_reference_id)
+    const ultima = Math.max(...selecionadas.map((id) => ficam.indexOf(id)))
+    const livre = (id: number) => !selecionadas.includes(id)
+    vizinha.current = ficam.slice(ultima + 1).find(livre) ?? ficam.slice(0, ultima).findLast(livre) ?? null
     setMarcando(true)
     setErro('')
     setAviso('')
@@ -168,6 +179,21 @@ export default function TriagemPage() {
     setSelecionadas([])
     setDestino('')
     void carregar(grupo)
+  }
+
+  // pelo teclado, a imagem com foco nao pode ficar atras da barra presa
+  function mostrarFocada(e: FocusEvent<HTMLElement>) {
+    if (!e.target.matches(':focus-visible') || !barra.current) return
+    e.target.style.scrollMarginTop = `calc(var(--altura-topo, 0px) + ${barra.current.offsetHeight + 8}px)`
+    e.target.scrollIntoView?.({ block: 'nearest' })
+  }
+
+  function tabDoAviso(e: KeyboardEvent<HTMLElement>) {
+    if (e.key !== 'Tab' || e.shiftKey) return
+    const alvo = document.querySelector<HTMLElement>(`[data-imagem="${vizinha.current}"]`)
+    if (!alvo) return
+    e.preventDefault()
+    alvo.focus({ preventScroll: true })
   }
 
   if (semConexao) return <AvisoSemConexao aoTentar={tentarDeNovo} ocupado={verificando} />
@@ -205,7 +231,7 @@ export default function TriagemPage() {
           </div>
 
           {/* barra de acoes presa no topo ao rolar */}
-          <div className="barra-presa">
+          <div ref={barra} className="barra-presa">
           <div data-barra-grade className="flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur compacta:gap-y-1.5 compacta:p-2 max-[340px]:gap-y-0.5!">
             <label className="flex min-w-0 max-w-full items-center gap-2 text-sm text-ink-2">
               <span className="compacta:sr-only">{t('mostrar')}</span>
@@ -275,7 +301,7 @@ export default function TriagemPage() {
           </div>
           {/* RDX-291: a resposta fica presa com a barra: aparece onde a pessoa estiver, sem tirar ela do lugar na lista */}
           {aviso && (
-            <p ref={linhaAviso} tabIndex={-1} role="status" className="mt-2 rounded-lg border border-emerald-500/40 bg-base-surface px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
+            <p ref={linhaAviso} tabIndex={-1} onKeyDown={tabDoAviso} role="status" className="mt-2 rounded-lg border border-emerald-500/40 bg-base-surface px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
               {aviso}
             </p>
           )}
@@ -288,7 +314,7 @@ export default function TriagemPage() {
 
           {!carregando && itens.length === 0 && !erro && <p className="text-sm text-slate-400">{t('vazio')}</p>}
 
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <ul onFocus={mostrarFocada} className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
             {itens.map((item) => {
               const id = item.orthanc_reference_id
               const marcada = selecionadas.includes(id)
@@ -297,6 +323,7 @@ export default function TriagemPage() {
                   <button
                     type="button"
                     aria-pressed={marcada}
+                    data-imagem={id}
                     aria-label={t('imagem', { id })}
                     onClick={() => alternar(id)}
                     className={`block w-full overflow-hidden rounded-xl border-2 bg-black transition ${

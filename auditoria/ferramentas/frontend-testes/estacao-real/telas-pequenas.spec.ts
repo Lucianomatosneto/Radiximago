@@ -291,3 +291,39 @@ for (const idioma of ['pt', 'en', 'es', 'fr']) {
     expect(falta).toBeLessThanOrEqual(1)
   })
 }
+
+for (const [width, height] of [[844, 390], [390, 844], [1278, 808]]) {
+  test(`RDX-292: Triagem em ${width} x ${height}, só com teclado: depois do aviso, o Tab continua na imagem vizinha, fora da barra`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    let movida = false
+    const muitas = Array.from({ length: 60 }, (_, i) => ({ ...IMAGENS[0], orthanc_reference_id: i + 1 }))
+    await page.route('**/curation/pending?*', (r) => (r.request().url().includes('skip=0') ? responder(r, { itens: movida ? muitas.filter((x) => x.orthanc_reference_id !== 40) : muitas, total_pendentes: 90, por_tipo: { periapical: 90 } }) : r.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"Falha de ensaio."}' })))
+    await page.route('**/curation/triagem', (r) => { movida = true; return responder(r, { alteradas: 1 }) })
+    await page.goto('/curadoria/triagem?tipo=periapical')
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(60)
+    const barra = page.locator('.barra-presa')
+    const imagem = (n: number) => page.getByRole('button', { name: `Imagem ${n}`, exact: true })
+    const livreDaBarra = async (n: number) => {
+      const [i, b] = [(await imagem(n).boundingBox())!, (await barra.boundingBox())!]
+      return i.y - b.y - b.height
+    }
+    await imagem(40).press('Space')
+    const lista = barra.getByRole('group').getByRole('combobox')
+    if (await lista.isVisible()) {
+      await lista.selectOption({ label: 'Oclusal' })
+      await barra.getByRole('button', { name: 'Aplicar' }).press('Enter')
+    } else await barra.getByRole('button', { name: 'Oclusal' }).press('Enter')
+    const aviso = page.getByRole('status').filter({ hasText: 'Oclusal' })
+    await expect(aviso).toBeFocused()
+    await expect(imagem(40)).toHaveCount(0)
+    await page.keyboard.press('Tab')
+    await expect(imagem(41)).toBeFocused()
+    await expect.poll(() => livreDaBarra(41)).toBeGreaterThanOrEqual(0)
+    for (let n = 0; n < 12; n++) await page.keyboard.press('Shift+Tab') // seis imagens para tras: cada uma tem dois botoes
+    await expect(imagem(34)).toBeFocused()
+    await expect.poll(() => livreDaBarra(34)).toBeGreaterThanOrEqual(0)
+    await page.getByRole('button', { name: /Carregar mais/ }).click()
+    await expect(page.getByRole('alert').filter({ hasText: 'Falha de ensaio.' })).toBeInViewport({ ratio: 1 })
+    await expect(aviso).toHaveCount(0)
+  })
+}
