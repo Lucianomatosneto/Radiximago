@@ -245,3 +245,21 @@ export const quartoMesial = (b: Boca, r: RegiaoDoDente, corte: number) => {
   const doLado = nele.filter((i) => i % nx < x0 + (x1 - x0) / 4)
   return doLado.filter((i) => r.mascara[inicio + i]).length / doLado.length
 }
+/** raio da divisa em cada corte e angulo, a partir do meio do gabarito */
+function raios(m: Uint8Array, meio: ([number, number] | null)[], c: Tamanho3d) {
+  return meio.map((o, k) => !o ? null : Array.from({ length: 48 }, (_, a) => { const [dx, dy] = [Math.cos(a * Math.PI / 24), Math.sin(a * Math.PI / 24)]; let u = 0
+    for (let r = 0; r < 40; r += 0.25) { const x = Math.round(o[0] + r * dx), y = Math.round(o[1] + r * dy); if (x >= 0 && y >= 0 && x < c.colunas && y < c.linhas && m[x + c.colunas * (y + c.linhas * k)]) u = r } return u }))
+}
+/** RMS, em pontos, do que a divisa sobe e desce em volta da media dos vizinhos (7 cortes x 7 angulos), fora o que o gabarito faz */
+export function aspereza(b: Exame, r: RegiaoDoDente) {
+  const [m, c] = [r.mascara, r.caixa]
+  const certo = copiar(b.certo, new Uint8Array(m.length), b.exame, c)
+  const n = c.colunas * c.linhas
+  const meio = Array.from({ length: c.cortes }, (_, k) => { let [x, y, t] = [0, 0, 0]; for (let i = 0; i < n; i++) if (certo[k * n + i]) { x += i % c.colunas; y += Math.floor(i / c.colunas); t++ } return t > 30 ? [x / t, y / t] as [number, number] : null })
+  const [daTinta, doGabarito] = [raios(m, meio, c), raios(certo, meio, c)]
+  const e = daTinta.map((l, k) => l && l.map((raio, q) => raio - doGabarito[k]![q]))
+  let [s, t] = [0, 0]
+  for (let k = 3; k < c.cortes - 3; k++) { if (![-3, -2, -1, 0, 1, 2, 3].every((d) => e[k + d])) continue
+    for (let q = 0; q < 48; q++) { let v = 0; for (let d = -3; d <= 3; d++) for (let g = -3; g <= 3; g++) v += e[k + d]![(q + g + 48) % 48]; s += (e[k]![q] - v / 49) ** 2; t++ } }
+  return Math.sqrt(s / t)
+}
