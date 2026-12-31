@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 879,
+    "sha": "8593383ce1ddaae6d8d7b517a43fbde4c0ef0d06",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (Dente rapido)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "nao atende depois de um Ctrl+Z cancelado nem depois de mudar a linha escudo",
+      "arquitetura": "deduz o que esta pintado, em vez de guardar",
+      "seguranca": "so telas",
+      "desempenho": "aceitavel",
+      "qualidade": "ha saida sem recado",
+      "testes": "faltam 4 sequencias",
+      "regressoes": "duas confirmadas"
+    },
+    "achados": [
+      "impede: pontos novos trocados por antigos depois do botao Desfazer",
+      "impede: numero de raizes nao guardado",
+      "impede: defeito original volta depois de Ctrl+Z cancelado",
+      "impede: ajuste depois de mudar a linha escudo nao entra na lista"
+    ],
+    "quando": "2026-12-31T07:27:28+00:00"
+  }
+]
