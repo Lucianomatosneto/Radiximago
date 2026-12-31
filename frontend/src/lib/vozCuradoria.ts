@@ -108,6 +108,8 @@ export interface ResultadoVoz {
   alteracoes: Alteracao[]
   naoReconhecidos: NaoReconhecido[]
   comandos: ComandoVoz[]
+  /** a fala tentou confirmar este item, mas falta a frase certa: a tela a mostra (RDX-262) */
+  dica?: 'anonimizacao'
 }
 
 export type ComandoVoz = 'desfazer' | 'salvar' | 'proxima_secao' | 'secao_anterior' | 'nada_a_registrar'
@@ -395,9 +397,10 @@ type Guia =
   | 'dentes' | 'qualidade' | 'idade' | 'sexo' | 'alteracao' | 'achado' | 'outro' | 'marcacao' | 'tipo'
   | 'fim' | 'desfazer' | 'salvar' | 'corrigir' | 'apagar' | 'proxima_secao' | 'secao_anterior' | 'macro' | 'nada_a_registrar' | 'anonimizacao' | 'erro'
 const GUIAS: [string, Guia][] = ([
-  ['anonimizacao', 'anonimizacao'],
-  ['anonimizada', 'anonimizacao'],
-  ['anonimizado', 'anonimizacao'],
+  ['anonimizacao confirmada', 'anonimizacao'],
+  ['anonimizacao confirmado', 'anonimizacao'],
+  ['anonimizada confirmada', 'anonimizacao'],
+  ['anonimizado confirmado', 'anonimizacao'],
   ['erros tecnicos', 'erro'],
   ['erro tecnico', 'erro'],
   ['nada a registrar', 'nada_a_registrar'],
@@ -545,11 +548,19 @@ const NADA_NA_ETAPA: Partial<Record<EtapaFicha, string[]>> = {
   descricao: [...NEGATIVAS, 'sem descricao', 'sem descricao didatica'],
   observacoes: [...NEGATIVAS, 'sem observacao', 'sem observacoes', 'sem observacoes internas'],
 }
-const CONFIRMA_ANONIMIZACAO = [
+/** So a frase "anonimização confirmada" marca o item: com o microfone aberto, uma conversa por perto diz "ok" e "sim"
+ *  (RDX-262, decisao do Luciano de 31/12/2026). Estas falas nao marcam: a tela responde com a frase certa */
+const NAO_BASTA_PARA_ANONIMIZACAO = [
   'ok', 'okay', 'oquei', 'oque', 'ok ok', 'sim', 'certo', 'confirmo', 'confirma', 'pode', 'pode ser',
   'anonimizada', 'anonimizado', 'anonimizacao', 'anonimizacao validada', 'anonimizada ok', 'ok anonimizada',
   'validada', 'validado', 'confirmada', 'confirmado', 'conferida', 'conferido',
 ]
+/** a frase inteira, com o item aceso; o reconhecimento as vezes parte a palavra ("anônima ação confirmada") */
+function confirmaAnonimizacao(falaInteira: string): boolean {
+  const palavras = falaInteira.replace(/^(ok|okay|oquei) /, '').split(' ')
+  if (!/^confirmad[ao]$/.test(palavras.pop() ?? '') || palavras.includes('nao')) return false
+  return semelhanca(palavras.join(''), 'anonimizacao') >= 0.75
+}
 /** palavra-guia acrescentada a fala quando o item esta em destaque */
 const GUIA_DA_ETAPA: Partial<Record<EtapaFicha, string>> = {
   tipo: 'tipo',
@@ -583,20 +594,17 @@ export function interpretar(
   // holofote num item: a secao dele vale como secao ativa
   const etapa = opcoes.etapa
   if (etapa && !opcoes.secaoAtiva) opcoes = { ...opcoes, secaoAtiva: SECAO_DA_ETAPA[etapa] }
-  // "Anonimização" em destaque: "ok" / "anonimizada" / "sim" confirma
-  if (etapa === 'anonimizacao' && CONFIRMA_ANONIMIZACAO.includes(falaInteira)) {
+  if (etapa === 'anonimizacao' && confirmaAnonimizacao(falaInteira)) {
     ficha = { ...ficha, anonimizacao_validada: true }
     alteracoes.push({ campo: 'anonimizacao', descricao: 'Anonimização validada' })
     return { ficha, alteracoes, naoReconhecidos, comandos }
   }
+  if (etapa === 'anonimizacao' && NAO_BASTA_PARA_ANONIMIZACAO.includes(falaInteira)) {
+    return { ficha, alteracoes, naoReconhecidos, comandos, dica: 'anonimizacao' }
+  }
   // atalhos de uma palavra (fala inteira), validos com "Dados" em destaque
-  // ou sem secao: "ok" (anonimizacao), "m"/"f" (sexo), "pan"/"in"/"pe"/"o"
+  // ou sem secao: "m"/"f" (sexo), "pan"/"in"/"pe"/"o"
   if (!opcoes.secaoAtiva || opcoes.secaoAtiva === 'dados') {
-    if (['ok', 'anonimizada', 'anonimizado'].includes(falaInteira) && (!etapa || etapa === 'anonimizacao')) {
-      ficha = { ...ficha, anonimizacao_validada: true }
-      alteracoes.push({ campo: 'anonimizacao', descricao: 'Anonimização validada' })
-      return { ficha, alteracoes, naoReconhecidos, comandos }
-    }
     const g = GENEROS_CURTOS.find((o) => o.formas.includes(falaInteira))
     if (g) {
       ficha = { ...ficha, genero: g.valor }
@@ -1287,12 +1295,10 @@ export function interpretar(
       }
 
       if (g === 'anonimizacao') {
-        // "anonimização ok" / "anonimizada": confirma a anonimizacao
-        let k = j
-        while (k < tokens.length && ['ok', 'validada', 'confirmada', 'sim', 'conferida'].includes(tokens[k].n)) k++
+        // a frase inteira, no meio de outras: "anonimização confirmada, tipo pe, idade 35"
         ficha = { ...ficha, anonimizacao_validada: true }
         anotar('anonimizacao', 'Anonimização validada')
-        i = k
+        i = j
         continue
       }
 
@@ -1481,15 +1487,6 @@ export function interpretar(
         inicioFrase = { alteracoes: alteracoes.length, duvidas: naoReconhecidos.length }
         verboSolto = fraseIncerta = false
       }
-      i++
-      continue
-    }
-
-    // "Dados" em destaque: "ok" confirma a anonimizacao
-    if (opcoes.secaoAtiva === 'dados' && (!etapa || etapa === 'anonimizacao') && tok.n === 'ok') {
-      fecharPendente()
-      ficha = { ...ficha, anonimizacao_validada: true }
-      anotar('anonimizacao', 'Anonimização validada')
       i++
       continue
     }

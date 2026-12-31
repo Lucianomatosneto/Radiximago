@@ -101,8 +101,16 @@ caso('atalho tipo in depois de tipo', 'tipo in', r => r.ficha.tipo_radiografia =
 caso('tomografia', 'tomografia', r => r.ficha.tipo_radiografia === 'tomografia')
 caso('sexo m', 'sexo m', r => r.ficha.genero === 'masculino')
 caso('f sozinho com dados ativa', 'F.', r => r.ficha.genero === 'feminino', 'dados')
-caso('ok anonimiza', 'ok', r => r.ficha.anonimizacao_validada === true, 'dados')
-caso('anonimizada ok na frase', 'anonimizada ok, tipo pe, sexo f, idade 35', r =>
+// RDX-262: so a frase "anonimização confirmada" marca; uma conversa perto do microfone aberto nao pode confirmar
+const naoMarcou = (r: ReturnType<typeof interpretar>) => !r.ficha.anonimizacao_validada && !r.alteracoes.some((a) => a.campo === 'anonimizacao')
+for (const fala of ['ok', 'Okay.', 'sim', 'certo', 'pode ser', 'confirmado', 'Ok, anonimizada.', 'anonimizada', 'anonimização', 'anonimização validada', 'anonimização não confirmada', 'não confirmada', 'consulta confirmada', 'ok, está confirmada'])
+  for (const onde of [{ etapa: 'anonimizacao' }, { secaoAtiva: 'dados' }, {}] as const)
+    caso(`nao anonimiza (${JSON.stringify(onde)}): ${fala}`, fala, naoMarcou, undefined, onde)
+for (const fala of ['ok', 'sim', 'confirmado', 'anonimizada', 'Anonimização validada.'])
+  caso(`diz a frase certa: ${fala}`, fala, r => r.dica === 'anonimizacao' && r.naoReconhecidos.length === 0, undefined, { etapa: 'anonimizacao' })
+for (const fala of ['anonimização confirmada', 'Anonimização confirmada.', 'anonimizacao confirmada', 'Anonimização, confirmada.', 'Ok, anonimização confirmada.', 'anonimização confirmado', 'anonimizada confirmada', 'Anônima ação confirmada'])
+  caso(`anonimiza: ${fala}`, fala, r => r.ficha.anonimizacao_validada === true && r.dica === undefined && itemResolvidoPelaFala('anonimizacao', r), undefined, { etapa: 'anonimizacao' })
+caso('anonimizacao confirmada na frase', 'anonimização confirmada, tipo pe, sexo f, idade 35', r =>
   r.ficha.anonimizacao_validada === true && r.ficha.tipo_radiografia === 'periapical' && r.ficha.genero === 'feminino' && r.ficha.idade_min === '35' && r.ficha.idade_max === '35')
 caso('um lesao periapical liga a marcacao 1', 'um lesão periapical no dente 36', r => {
   const a = r.ficha.achados ?? []
@@ -120,12 +128,10 @@ caso('erros tecnicos com guia (panoramica)', 'erro técnico rotação da cabeça
 caso('corte de cone nao vale para panoramica', 'erro técnico corte de cone', r => (r.ficha.erros_tecnicos ?? []).length === 0)
 caso('erro solto com secao ativa', 'imagem fantasma', r => (r.ficha.erros_tecnicos ?? []).join() === 'imagem_fantasma', 'erro_tecnico')
 caso('sem erro tecnico vira nada a registrar', 'sem erro técnico', r => r.comandos.join() === 'nada_a_registrar', 'erro_tecnico')
-caso('ok no comeco da frase com dados ativa', 'ok, pan, sexo f, idade 42', r => r.ficha.anonimizacao_validada === true && r.ficha.tipo_radiografia === 'panoramica' && r.ficha.genero === 'feminino', 'dados')
+caso('ok no comeco da frase com dados ativa: preenche o resto', 'ok, pan, sexo f, idade 42', r => naoMarcou(r) && r.ficha.tipo_radiografia === 'panoramica' && r.ficha.genero === 'feminino', 'dados')
 caso('numero no comeco de cada frase vira marcacao', 'um lesão periapical no dente 36. dois cárie em dentina', r =>
   r.naoReconhecidos.length === 0 && (r.ficha.achados ?? []).length === 2 && (r.ficha.achados ?? [])[1].marcacoes.join() === 'b', 'achados')
 // holofote item por item (etapa): a fala sem palavra-guia vai para o item
-caso('etapa anonimizacao: sim', 'sim', r => r.ficha.anonimizacao_validada === true, undefined, { etapa: 'anonimizacao' })
-caso('etapa anonimizacao: anonimizada', 'anonimizada', r => r.ficha.anonimizacao_validada === true, undefined, { etapa: 'anonimizacao' })
 caso('etapa tipo: panorâmica', 'panorâmica', r => r.ficha.tipo_radiografia === 'panoramica', undefined, { etapa: 'tipo' })
 caso('etapa tipo: in', 'in', r => r.ficha.tipo_radiografia === 'interproximal', undefined, { etapa: 'tipo' })
 caso('etapa idade: so o numero', '35', r => r.ficha.idade_min === '35' && r.ficha.idade_max === '35', undefined, { etapa: 'idade' })
@@ -142,7 +148,7 @@ caso('proximo vira comando', 'Próximo.', r => r.comandos.join() === 'proxima_se
 caso('pronto vira comando', 'pronto', r => r.comandos.join() === 'proxima_secao', undefined, { etapa: 'descricao' })
 caso('voltar vira comando', 'voltar', r => r.comandos.join() === 'secao_anterior', undefined, { etapa: 'idade' })
 caso('proximo ao dente na descricao e texto', 'lesão próximo ao dente 36', r => r.comandos.length === 0 && r.ficha.descricao_didatica.length > 0, undefined, { etapa: 'descricao' })
-caso('avanca: ok na anonimizacao', 'OK.', r => itemResolvidoPelaFala('anonimizacao', r), undefined, { etapa: 'anonimizacao' })
+caso('nao avanca: ok na anonimizacao', 'OK.', r => !itemResolvidoPelaFala('anonimizacao', r), undefined, { etapa: 'anonimizacao' })
 caso('avanca: idade preenchida', '42', r => itemResolvidoPelaFala('idade', r), undefined, { etapa: 'idade' })
 caso('nao avanca: fala de outro item', 'sexo f', r => !itemResolvidoPelaFala('idade', r), undefined, { etapa: 'idade' })
 caso('nao avanca: achados com marcacao sem achado', 'um lesão periapical', r => !itemResolvidoPelaFala('achados', r), undefined, { etapa: 'achados' })
@@ -178,9 +184,6 @@ caso('nao no meio da descricao e texto', 'não há lesão visível', r => r.coma
   const base = { ...vazia, anonimizacao_validada: false } as typeof vazia
   const chk = (nome: string, v: boolean) => { if (!v) falhas++; console.log(v ? 'OK  ' : 'FALHA', nome) }
   const e = (texto: string, etapa: string) => interpretar(texto, base, vocab, { etapa: etapa as never })
-  chk('anonimizacao: "Okay."', e('Okay.', 'anonimizacao').ficha.anonimizacao_validada === true)
-  chk('anonimizacao: "Ok, anonimizada."', e('Ok, anonimizada.', 'anonimizacao').ficha.anonimizacao_validada === true)
-  chk('anonimizacao: "Certo."', e('Certo.', 'anonimizacao').ficha.anonimizacao_validada === true)
   chk('tipo: "Pão."', e('Pão.', 'tipo').ficha.tipo_radiografia === 'panoramica')
   chk('genero: "Feminina."', e('Feminina.', 'genero').ficha.genero === 'feminino')
   chk('qualidade: "Bom."', e('Bom.', 'qualidade').ficha.qualidade_tecnica === 'boa')

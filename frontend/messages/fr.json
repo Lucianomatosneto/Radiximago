@@ -1105,7 +1105,7 @@
       "anos": "ans",
       "ate": "à",
       "opcional": "(facultatif)",
-      "chaveAnonimizacao": "ok / anonymisée",
+      "chaveAnonimizacao": "anonimização confirmada",
       "chaveTipo": "pan · rc · ra · o · tomo",
       "chaveIdade": "35",
       "chaveSexo": "m / f",
@@ -1303,11 +1303,11 @@
       "comoFalar": "Avec cette section en évidence, dites (commandes en portugais) :",
       "comum": "Toujours : “próxima seção”, “seção anterior”, “nada a registrar”, “desfazer”, “salvar”. Micro : Alt+V.",
       "dados": {
-        "falar1": "ok   (ou “anonimizada”)  → anonymisation",
+        "falar1": "anonimização confirmada  → anonymisation",
         "falar2": "pe • in • o • pan • tomografia  → type",
         "falar3": "idade 35   •   sexo m   (ou f)",
         "falar4": "dentes 11 e 21   •   qualidade boa",
-        "dica": "Chaque champ montre son mot-clé (🎤) quand cette section est en évidence. Vous pouvez tout dire en une seule phrase : “ok, pe, sexo f, idade 35, dentes 11 e 21, qualidade boa”."
+        "dica": "Chaque champ montre son mot-clé (🎤) quand cette section est en évidence. Vous pouvez tout dire en une seule phrase : “anonimização confirmada, pe, sexo f, idade 35, dentes 11 e 21, qualidade boa”."
       },
       "erro_tecnico": {
         "falar1": "corte de cone   •   subexposição",
@@ -1355,8 +1355,8 @@
           "titulo": "1. Données de l’image",
           "texto": "Identifiez la radiographie et confirmez qu’elle est anonymisée.",
           "fazer1": "Vérifiez l’image : aucun nom, date de naissance ni autre donnée du patient.",
-          "fazer2": "Cochez l’anonymisation (ou dites “ok”). Les dents se marquent directement sur l’odontogramme, sans quadrant.",
-          "falar1": "ok, pe, sexo f, idade 35",
+          "fazer2": "Cochez l’anonymisation (ou dites “anonimização confirmada”). Les dents se marquent directement sur l’odontogramme, sans quadrant.",
+          "falar1": "anonimização confirmada, pe, sexo f, idade 35",
           "falar2": "dentes 11 e 21, qualidade boa"
         },
         "erro_tecnico": {
@@ -2423,7 +2423,7 @@
     "falaDeOutraImagem": "L’image a changé avant que vos paroles soient comprises : rien n’a été rempli. Si c’est toujours valable, répétez.",
     "falasPerdidas": "{n, plural, one {1 phrase n’a pas été utilisée} other {# phrases n’ont pas été utilisées}} : l’écran a changé avant que la dictée soit comprise. Si c’est toujours valable, répétez.",
     "ajudaTitulo": "Comment parler (commandes en portugais)",
-    "ajuda1": "Données : “ok” (anonymisation), “pe/in/o/pan” (type), “idade 35”, “sexo m/f”, “dentes 36 e 37”, “qualidade boa”.",
+    "ajuda1": "Données : “anonimização confirmada” (anonymisation), “pe/in/o/pan” (type), “idade 35”, “sexo m/f”, “dentes 36 e 37”, “qualidade boa”.",
     "ajuda2": "Observations : “um lesão periapical no dente 36”, “dois cárie em dentina”. Image normale : “sem alterações”.",
     "ajuda3": "Erreur technique : “corte de cone”, “subexposição” ; ou “sem erro técnico”.",
     "ajuda4": "Le mot-clé de chaque champ apparaît (🎤) dans la section en évidence.",
@@ -2440,6 +2440,7 @@
     "pausarEscuta": "Mettre le micro en pause (Alt+V)",
     "retomarEscuta": "Ouvrir le micro (Alt+V)",
     "naoEntendi": "Je n’ai pas compris : « {texto} ». Redites l’option.",
+    "digaAnonimizacao": "Dites « anonimização confirmada ».",
     "espacoAudioDica": "Appuyez sur espace pour curer par la voix (outil en test)",
     "microfoneLigado": "Micro allumé",
     "maisFalas": "({n} de plus en attente)",
