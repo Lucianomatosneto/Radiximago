@@ -39,5 +39,25 @@
       "menor: foco perdido quando a alca sai do quadro pelas setas (ja existia)"
     ],
     "quando": "2026-12-31T07:17:02+00:00"
+  },
+  {
+    "pr": 878,
+    "sha": "40a627375525c5fb023339c21fdfcd31ccd19f78",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (telas)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "8 alcas sem se cobrir a partir de 24 pontos, nos tres quadros; junto da borda, a do meio sai quando cobriria a do canto",
+      "arquitetura": "regra por sobreposicao, sem limite fixo",
+      "seguranca": "nada mudou em permissao ou dados",
+      "desempenho": "sem risco a vista",
+      "qualidade": "atende",
+      "testes": "220 de tela passam; o caso da borda falha sem a mudanca",
+      "regressoes": "nenhuma encontrada"
+    },
+    "achados": [
+      "menor: foco perdido quando a alca sai do quadro pelas setas (RDX-299)"
+    ],
+    "quando": "2026-12-31T07:27:26+00:00"
   }
 ]
