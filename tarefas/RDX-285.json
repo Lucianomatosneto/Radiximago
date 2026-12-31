@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "cada item com teste; o segundo, no navegador"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 859,
-  "evidencias": [],
+  "evidencias": [
+    "PR 859 integrado; revisao separada aprovada; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T22:25:53+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: mesmo PR da RDX-284"
+    },
+    {
+      "quando": "2026-12-31T00:11:15+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: integrado, nao publicado; microfone real nao testado"
     }
   ]
 }
