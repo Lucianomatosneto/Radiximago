@@ -159,6 +159,24 @@ describe('RDX-286: a ajuda, o aviso do audio e o que a voz preencheu, no painel 
     expect(escuta.atual).toBeNull() // o atalho nao pede o microfone
   })
 
+  it.each([['ja aberto', false], ['ainda pedindo permissao', true]])('microfone %s quando chega a resposta "fora do ar": ele fecha sozinho', async (_nome, pedindo) => {
+    let responder = (_: unknown) => {}
+    let permitir = () => {}
+    servidor()
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', (u: string, i?: RequestInit) => (String(u).endsWith('/voz/saude') ? new Promise((ok) => { responder = ok }) : direto(u, i)))
+    if (pedindo) escuta.permissao = new Promise((ok) => { permitir = ok })
+    montarTela(<PainelVoz fichaId={1} form={FORM} onAplicar={vi.fn()} onSalvar={vi.fn()} />)
+    altV()
+    if (!pedindo) await screen.findByText('Microfone ligado')
+    const atual = escuta.atual!
+    await act(async () => responder({ ok: true, json: async () => ({ disponivel: false }) }))
+    if (pedindo) { atual.parada = false; await act(async () => permitir()) }
+    expect(atual.parada).toBe(true)
+    expect(screen.queryByText('Microfone ligado')).toBeNull()
+    expect(microfoneBotao().getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('a fala preenche a ficha, entra na lista "Preenchido pela voz", e "Desfazer" volta atras', async () => {
     const usuario = userEvent.setup()
     const s = servidor()

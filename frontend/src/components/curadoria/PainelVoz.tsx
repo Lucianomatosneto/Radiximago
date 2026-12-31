@@ -432,7 +432,8 @@ export default function PainelVoz({
     const escuta = new EscutaContinua({ onTrecho: aoTrecho, onFalando: setFalando })
     escutaRef.current = escuta
     const falha = await escuta.iniciar()
-    if (desmontadoRef.current) return escuta.parar() // o painel saiu durante o pedido de permissao: o microfone nao fica aberto
+    // o painel saiu, ou o servico respondeu que esta fora do ar, durante o pedido de permissao: o microfone nao fica aberto
+    if (desmontadoRef.current || escutaRef.current !== escuta) return escuta.parar()
     if (falha) {
       setErro(t(falha))
       escutaRef.current = null
@@ -440,6 +441,16 @@ export default function PainelVoz({
     }
     setIniciada(true)
   }, [aoTrecho, t])
+
+  // aberto antes de saber que o servico esta fora do ar: fecha, porque o botao fica desativado (RDX-286)
+  useEffect(() => {
+    if (disponivel !== false) return
+    escutaRef.current?.parar()
+    escutaRef.current = null
+    setIniciada(false)
+    setEscutando(false)
+    setFalando(false)
+  }, [disponivel])
 
   // abre/fecha conforme o passo: fechado no "Aprovar" e na pausa manual
   useEffect(() => {
@@ -679,7 +690,7 @@ export default function PainelVoz({
   // o Esc fecha a ajuda tambem com o foco fora do painel (na ficha ou em lugar nenhum)
   useEffect(() => {
     if (!ajuda) return
-    const tecla = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape' && !janelaPorCima(null, true)) setAjuda(false) }
+    const tecla = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !janelaPorCima(null, true)) setAjuda(false) }
     document.addEventListener('keydown', tecla)
     return () => document.removeEventListener('keydown', tecla)
   }, [ajuda])
