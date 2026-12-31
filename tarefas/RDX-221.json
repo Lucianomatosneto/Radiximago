@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "observacao",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "aguardando_autorizacao",
   "depende_de": [],
   "criterios": [
     "Causa vista nos registros do horario, ou encerrada como reinicio da instalacao com a hora conferida"
@@ -22,6 +22,11 @@
       "quando": "2026-12-29T02:52:12+00:00",
       "quem": "Conversa da rodada 2026-12-28 20h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T18:20:46+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "aguardando_autorizacao: Dependia de um dado do computador do Luciano (hora da instalacao), pedido e recebido em 31/12"
     }
   ]
 }
