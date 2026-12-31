@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "ajuda e aviso a vista a partir do painel do titulo, sem codigo morto; cada item com teste"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 867,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-31T00:53:15+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_testes: testes locais passam"
+    },
+    {
+      "quando": "2026-12-31T00:53:17+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_revisao: pedida revisao separada"
     }
   ]
 }
