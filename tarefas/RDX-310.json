@@ -1,0 +1,30 @@
+{
+  "id": "RDX-310",
+  "titulo": "Superficie do 3D enrugada: alisar o volume antes de montar a malha",
+  "descricao": "Pedido do Luciano em 31/12: 'esta muito ruim a superficie dos 3d'. Medido com o vtk.js da tela (RDX-305): a tinta entra como 0 ou 1 em cenaDaEstrutura (cena3dEstrutura.ts, marching cubes em 0,5 e windowed sinc 0,1), e o degrau dos voxels aparece ate com tinta perfeita. Pre-molar artificial, angulo medio entre faces vizinhas, tinta perfeita: 4,4 graus hoje; 3,4 com media gaussiana de 1,2 voxel antes; 3,1 com 1,6. Tinta do Dente rapido: 5,2; 3,5; 3,1. Volume da malha: 590,1 hoje, 591,0 e 592,3 mm3. O limiar do corte foi escolhido para manter o volume pintado. So ensaio: 1 dente, sem PR. Caminho mais simples que o da RDX-176 (bloqueada).",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Angulo entre faces menor que hoje em dente artificial, com volume a no maximo 1% do pintado",
+    "Estrutura fina (canal, pino, raiz fina) nao some nem engorda; na duvida, usar a superficie de hoje",
+    "Tela, foto e STL usam a mesma malha, fechada; 'Sem suavizar' continua; a tinta salva nao muda",
+    "Vale tambem para a estrutura dentro do 3D da tomografia"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T17:13:35+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
