@@ -401,8 +401,9 @@ const VEZES_NA_BORDA = 2
 const PARTE_COM_BORDA = 0.6
 /** trecho menor que esta parte da altura do dente e grao da imagem, e nao falta de borda */
 const TRECHO_MINIMO = 0.05
-/** em quantos mm do fim da raiz o trecho estimado se estende ate ele */
-const PERTO_DA_PONTA_MM = 3
+/** a que distancia do fim da raiz o trecho estimado se estende ate ele, em partes do comprimento do dente: em mm, dependeria
+ *  da calibracao do exame */
+const PERTO_DO_FIM = 0.14
 /** buraco de poucos cortes entre dois trechos estimados nao interrompe o trecho */
 const CORTES_DE_FOLGA = 2
 
@@ -769,5 +770,6 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
   for (let i = 0; i < n; i++) { if (!noTubo[i]) mascara[i] = 0; voxels += mascara[i] }
   const ignorados = (marcas.extras ?? []).filter((p) => (mascara[lugarNaCaixa(p, c)] === 1) !== p.dentro)
   aoAndar?.(1)
-  return { caixa: c, mascara, voxels, aviso: null, ignorados, estimados: trechosEstimados(bordaPorCorte(mascara, tons, c), c.corte, marcas.apices.map((p) => p.corte), PERTO_DA_PONTA_MM / e[2]) }
+  const apices = marcas.apices.map((p) => p.corte)
+  return { caixa: c, mascara, voxels, aviso: null, ignorados, estimados: trechosEstimados(bordaPorCorte(mascara, tons, c), c.corte, apices, PERTO_DO_FIM * Math.max(...apices.map((k) => Math.abs(k - marcas.coroa.corte)))) }
 }

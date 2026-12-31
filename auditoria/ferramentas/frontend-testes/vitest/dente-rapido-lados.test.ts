@@ -209,8 +209,8 @@ describe('dente rápido, os lados como guia', () => {
   })
 
   // O aviso parava antes do fim da raiz, justo onde mais falta tinta
-  it.each(TIPOS)('RDX-228, %s com raiz e osso de tons iguais: o aviso de forma estimada vai até a ponta da raiz', (tipo) => {
-    const b = boca(tipo, { osso: 'parecido', erro: 0 })
+  it.each([...TIPOS.map((t) => [t, 0.3] as const), ['incisivoInferior', 1] as const])('RDX-228, %s com raiz e osso de tons iguais e voxel dito de %s mm: o aviso de forma estimada vai até a ponta da raiz', (tipo, mm) => {
+    const b = { ...boca(tipo, { osso: 'parecido', erro: 0 }), espacamento: [mm, mm, mm] as [number, number, number] } // 1 mm: exame sem calibracao
     const m = ladosNoMesmoCorte(b, b.marcas)
     const { estimados } = calcularDente(pedidoDe(b, m))
     for (const { corte } of m.apices) expect(estimados.some(([de, ate]) => corte >= de && corte <= ate), `ponta no corte ${corte}, aviso ${JSON.stringify(estimados)}`).toBe(true)
