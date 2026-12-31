@@ -125,6 +125,7 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
   ("idade 35", "sexo f"...) continuam valendo em qualquer item.
 - **Anonimização**: só a frase "anonimização confirmada" marca (RDX-262, decisão do Luciano de 31/12/2026). "Ok", "sim" ou
   "anonimizada" não marcam, porque uma conversa perto do microfone aberto podia confirmar; a tela responde com a frase certa.
+  A frase precisa ser um trecho próprio da fala, sem negação nem pergunta em volta ("anonimização confirmada?" não marca).
   A marca feita com o mouse ou o teclado não mudou.
 - Idade agora é uma caixa única (idade exata); "Sexo" passou a se chamar
   "Gênero"; a seção Dados não mostra mais status, "Pendente" nem "?"; os

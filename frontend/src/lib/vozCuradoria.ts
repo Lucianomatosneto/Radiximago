@@ -397,10 +397,6 @@ type Guia =
   | 'dentes' | 'qualidade' | 'idade' | 'sexo' | 'alteracao' | 'achado' | 'outro' | 'marcacao' | 'tipo'
   | 'fim' | 'desfazer' | 'salvar' | 'corrigir' | 'apagar' | 'proxima_secao' | 'secao_anterior' | 'macro' | 'nada_a_registrar' | 'anonimizacao' | 'erro'
 const GUIAS: [string, Guia][] = ([
-  ['anonimizacao confirmada', 'anonimizacao'],
-  ['anonimizacao confirmado', 'anonimizacao'],
-  ['anonimizada confirmada', 'anonimizacao'],
-  ['anonimizado confirmado', 'anonimizacao'],
   ['erros tecnicos', 'erro'],
   ['erro tecnico', 'erro'],
   ['nada a registrar', 'nada_a_registrar'],
@@ -461,7 +457,34 @@ function casarFrase(tokens: Token[], i: number, frase: string): number {
   return partes.length
 }
 
+/** Como o reconhecimento escreve "anonimização", antes de "confirmada". Lista fechada: por semelhanca, "será confirmada" e
+ *  "desanonimização confirmada" tambem marcavam */
+const ANONIMIZACAO_FALADA = [['anonimizacao'], ['anonimizada'], ['anonimizado'], ['anonima', 'acao'], ['anonimo', 'acao'], ['a', 'anonimizacao']]
+const DIZ_OK = new Set(['ok', 'okay', 'oquei', 'sim'])
+/** antes ou depois da frase, dizem o contrario dela, ou que ainda falta */
+const DESDIZ = new Set(['nao', 'nem', 'sem', 'falta', 'faltou', 'ainda', 'nunca', 'mas', 'se', 'quando', 'depois', 'talvez', 'errado', 'errada', 'mentira'])
+/** "anonimização confirmada" (RDX-262): quantos tokens a frase ocupa (0 = nao e ela). Tem de ser um trecho proprio, entre
+ *  pontuacoes, e sem negacao nem pergunta em volta: uma conversa perto do microfone nao pode confirmar */
+function casarConfirmacao(tokens: Token[], i: number): number {
+  const forma = ANONIMIZACAO_FALADA.find((f) => f.every((p, k) => tokens[i + k]?.n === p))
+  if (!forma) return 0
+  let j = i + forma.length
+  if (tokens[j]?.pontuacao && tokens[j].bruto !== '?') j++
+  if (!/^confirmad[ao]$/.test(tokens[j]?.n ?? '')) return 0
+  j++
+  let antes = i - 1
+  while (antes >= 0 && (DIZ_OK.has(tokens[antes].n) || (tokens[antes].bruto === ',' && DIZ_OK.has(tokens[antes - 1]?.n ?? '')))) antes--
+  if (antes >= 0 && !tokens[antes].pontuacao) return 0
+  if (tokens[antes]?.bruto === ',' && DESDIZ.has(tokens[antes - 1]?.n ?? '')) return 0
+  if (j < tokens.length && !tokens[j].pontuacao) return 0
+  if (DESDIZ.has(tokens[j + 1]?.n ?? '')) return 0
+  const fimDaFrase = tokens.slice(j).find((t) => /^[.!?]$/.test(t.bruto))
+  return fimDaFrase?.bruto === '?' ? 0 : j - i
+}
+
 function casarGuia(tokens: Token[], i: number): [Guia, number] | null {
+  const confirmacao = casarConfirmacao(tokens, i)
+  if (confirmacao) return ['anonimizacao', confirmacao]
   for (const [frase, guia] of GUIAS) {
     const n = casarFrase(tokens, i, frase)
     if (n) {
@@ -555,12 +578,6 @@ const NAO_BASTA_PARA_ANONIMIZACAO = [
   'anonimizada', 'anonimizado', 'anonimizacao', 'anonimizacao validada', 'anonimizada ok', 'ok anonimizada',
   'validada', 'validado', 'confirmada', 'confirmado', 'conferida', 'conferido',
 ]
-/** a frase inteira, com o item aceso; o reconhecimento as vezes parte a palavra ("anônima ação confirmada") */
-function confirmaAnonimizacao(falaInteira: string): boolean {
-  const palavras = falaInteira.replace(/^(ok|okay|oquei) /, '').split(' ')
-  if (!/^confirmad[ao]$/.test(palavras.pop() ?? '') || palavras.includes('nao')) return false
-  return semelhanca(palavras.join(''), 'anonimizacao') >= 0.75
-}
 /** palavra-guia acrescentada a fala quando o item esta em destaque */
 const GUIA_DA_ETAPA: Partial<Record<EtapaFicha, string>> = {
   tipo: 'tipo',
@@ -594,12 +611,9 @@ export function interpretar(
   // holofote num item: a secao dele vale como secao ativa
   const etapa = opcoes.etapa
   if (etapa && !opcoes.secaoAtiva) opcoes = { ...opcoes, secaoAtiva: SECAO_DA_ETAPA[etapa] }
-  if (etapa === 'anonimizacao' && confirmaAnonimizacao(falaInteira)) {
-    ficha = { ...ficha, anonimizacao_validada: true }
-    alteracoes.push({ campo: 'anonimizacao', descricao: 'Anonimização validada' })
-    return { ficha, alteracoes, naoReconhecidos, comandos }
-  }
-  if (etapa === 'anonimizacao' && NAO_BASTA_PARA_ANONIMIZACAO.includes(falaInteira)) {
+  // fala curta sobre a anonimizacao que nao e a frase ("anonimização ok", "não confirmada"): a tela diz a certa
+  const soDaAnonimizacao = tokens.filter((t) => !t.pontuacao).length <= 6 && /\banonim/.test(falaInteira) && !tokens.some((_, k) => casarGuia(tokens, k))
+  if (etapa === 'anonimizacao' && (NAO_BASTA_PARA_ANONIMIZACAO.includes(falaInteira) || soDaAnonimizacao)) {
     return { ficha, alteracoes, naoReconhecidos, comandos, dica: 'anonimizacao' }
   }
   // atalhos de uma palavra (fala inteira), validos com "Dados" em destaque
