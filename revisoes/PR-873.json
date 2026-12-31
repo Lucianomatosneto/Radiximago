@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 873,
+    "sha": "45db3a859d41f1fd17ccc89802a58eadff980157",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 873)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Defeito reproduzido em teste e coroa fechada com os 6 pontos; falta o exame real.",
+      "arquitetura": "So denteRapido.ts, reaproveita o que existe.",
+      "seguranca": "Conta pura no navegador.",
+      "desempenho": "So uma busca curta a mais; tempo nao medido.",
+      "qualidade": "Clara e comentada, com ressalvas menores.",
+      "testes": "97 passam; 6 dos 7 novos falham sem a mudanca.",
+      "regressoes": "Em 195 sorteios, 65 melhoram e 1 piora mais de 0,01; raiz muito curta piora."
+    },
+    "achados": [
+      "Menor: raiz com metade do comprimento e lados baixos piora ate 0,061 de Dice",
+      "Menor: cuspide marcada 3,3 mm antes continua cortada",
+      "Menor: salto acima de 0,60"
+    ],
+    "quando": "2026-12-31T03:49:40+00:00"
+  }
+]
