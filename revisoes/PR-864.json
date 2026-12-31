@@ -19,5 +19,26 @@
       "Um ponto anterior ao PR virou tarefa propria"
     ],
     "quando": "2026-12-30T23:56:12+00:00"
+  },
+  {
+    "pr": 864,
+    "sha": "8764df8373d5447a6036c38bfa36fd9f48fe9337",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 864)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-255 e RDX-290 atendidas, com teste nas duas rotas.",
+      "arquitetura": "A mesma espera, na mesma ordem, sem dependencia nem migracao.",
+      "seguranca": "Pedido confirmado nao muda mais, nas duas ordens; respostas iguais.",
+      "desempenho": "So espera quem usa o mesmo pedido.",
+      "qualidade": "Pequena e comentada; solta o pedido antes do e-mail.",
+      "testes": "Os 8 novos falham sem a correcao; 600 pedidos misturados sem erro 500.",
+      "regressoes": "175 testes do tema passam."
+    },
+    "achados": [
+      "Menor: falta teste da ordem inversa",
+      "Menor, anterior: dois formularios no mesmo instante criam dois pedidos"
+    ],
+    "quando": "2026-12-31T00:00:48+00:00"
   }
 ]
