@@ -3473,9 +3473,9 @@ describe('nos quadros da Estação', () => {
         expect(ocupado.current).toBe(false)
       })
 
-      it.each([[24, 8], [22, 6]])('RDX-241: limite com %i pontos de largura na tela: %i quadradinhos, e nenhum cobre outro', async (pontos, quantos) => {
+      it.each([[24, 100, 8], [20, 100, 6], [24, -6, 6]])('RDX-241: limite com %i pontos de largura, e a imagem a %i da borda do quadro: %i quadradinhos, e nenhum cobre outro', async (pontos, borda, quantos) => {
         const x = pontos / 0.4 // a linha ocupa 0,4 da largura da imagem
-        await abrir([linha({ pontos: QUADRADO })], [], {}, { encaixe: { origem: [100, 20], x: [x, 0], y: [0, 160] } })
+        await abrir([linha({ pontos: QUADRADO })], [], {}, { encaixe: { origem: [borda, 20], x: [x, 0], y: [0, 160] } })
         const todas = () => Array.from(camadaDo('axial').parentElement!.querySelectorAll<HTMLElement>('[data-alca-do-escudo]'))
         await waitFor(() => expect(todas()).toHaveLength(quantos))
         const caixas = todas().map((a) => [parseFloat(a.style.left), parseFloat(a.style.top)])
