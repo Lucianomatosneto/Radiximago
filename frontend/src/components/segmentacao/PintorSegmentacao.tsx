@@ -1222,7 +1222,8 @@ function PintorSegmentacaoImpl({
       if (ferramenta === 'dente' && !medindo) {
         if (quadro.sementes3d?.gravando) { setAviso(t('quadros.aguarde')); return }
         const [p, r] = [naMascara(ev.clientX, ev.clientY), caixaRef.current?.getBoundingClientRect()]
-        if (!p || !r || !corteTc) { quadro.dente?.recusar(encaixe || quadro.trocando ? 'trocandoCorte' : 'quadroInclinado'); return }
+        if (!corteTc) return
+        if (!p || !r) { quadro.dente?.recusar(corteTc.plano, encaixe || quadro.trocando ? 'trocandoCorte' : 'quadroInclinado'); return }
         if (!quadro.dente?.pressionar(corteTc.plano, corteTc.corte, p.x / w, p.y / h, { largura: r.width, altura: r.height })) return
         ev.currentTarget.setPointerCapture(ev.pointerId)
         prenderCorte()

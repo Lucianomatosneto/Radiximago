@@ -2092,11 +2092,11 @@ describe('nos quadros da Estação', () => {
   })
 
   it.each([[true, 'trocandoCorte'], [false, 'quadroInclinado']])('RDX-233: Dente rápido, clique sem imagem no quadro (trocando de corte: %s): avisa o motivo "%s", e não marca', async (trocando, motivo) => {
-    const dente = { pressionar: vi.fn(), recusar: vi.fn(), arrastar: vi.fn(), soltar: vi.fn(), voltar: () => false, camada: () => null, gravando: false, controles: null, resultado: null, janela: null }
+    const dente = { pressionar: vi.fn(), recusar: vi.fn(), arrastar: vi.fn(), soltar: vi.fn(), voltar: () => false, camada: () => null, gravando: false, controles: null, resultado: null, janela: null, recusa: null }
     await montarQuadros([], {}, { encaixe: null, trocando, dente })
     fireEvent.keyDown(document.body, { key: 'n' })
     tracar('axial', [[50, 20]])
-    expect(dente.recusar.mock.calls).toEqual([[motivo]])
+    expect(dente.recusar.mock.calls).toEqual([['axial', motivo]])
     expect(dente.pressionar).not.toHaveBeenCalled()
   })
 
