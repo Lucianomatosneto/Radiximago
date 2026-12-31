@@ -1,0 +1,28 @@
+{
+  "id": "RDX-309",
+  "titulo": "Testes do Dente rapido no limite do prazo no GitHub depois do PR 885",
+  "descricao": "Com o mesmo codigo do PR 885, o Vitest passou na c69c0758 e falhou na 154234b7: 4 testes por tempo esgotado (molarInferior com antagonista encostado, 2 casos, prazo de 20 s; molarSuperior inclinado, 120 s; ponto fora longe do dente, 60 s). Nenhuma conta errada: sao os prazos. A regra nova deixou a conta cerca de 1,5 vez mais lenta. Pode travar qualquer PR quando a maquina do GitHub estiver lenta. Preferir acelerar acertarPeloTom e a segunda passada de alisarRaiz, com resultado igual, a aumentar prazo.",
+  "prioridade": "P1",
+  "categoria": "testes",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Os 4 testes terminam com folga de pelo menos 30% do prazo no GitHub",
+    "Tinta igual a de antes nos dentes artificiais, ou diferenca medida e revisada"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T16:21:20+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
