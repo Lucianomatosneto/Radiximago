@@ -49,6 +49,14 @@ titulo() { printf '\n### %s\n\n' "$*" | tee -a "$RELATORIO"; }
 no_volume() { docker run --rm -i --network none -v "$VOLUME:/dados:ro" postgres:16-alpine "$@"; }
 igual() { python3 "$AQUI/ensaio.py" comparar "$SAIDA/$1.json" "$SAIDA/$2.json" "${3:-}"; }
 
+# um comando do roteiro da producao, como esta escrito la, so com os nomes da homologacao
+roteiro() {
+  comando=$(awk -v marca="<!-- ensaio: $1 -->" '$0 == marca { achou = 1; next } achou && /^```/ { if (dentro) exit; dentro = 1; next } dentro' docs/TROCA_DO_ORTHANC.md |
+    sed -E 's/radix-(orthanc|backup|api)\b/homologacao-\1/g')
+  [ -n "$comando" ] || { echo "o roteiro nao tem o comando $1" >&2; return 1; }
+  pwsh -NoProfile -Command "$comando"
+}
+
 usar_imagem() {
   cat > "$SAIDA/imagem.yml" <<YML
 services:
@@ -119,18 +127,15 @@ usar_o_sistema antiga A
 anotar "guardado: $(dentro banco | tail -1)"
 
 titulo "2. Cópia do volume, com o Orthanc parado"
-montagem stop radix-orthanc
+docker run -d --name homologacao-backup --network none -v "$VOLUME:/orthanc_data:ro" -v "$SAIDA:/backups" postgres:16-alpine sleep infinity
+roteiro parar
 disco antes
-# as conferencias do roteiro (docs/TROCA_DO_ORTHANC.md), com os nomes daqui
-repetidos=$(docker run --rm --network none --volumes-from homologacao-orthanc:ro --entrypoint python "$(docker inspect -f '{{.Image}}' homologacao-api)" -c "import sqlite3; b = sqlite3.connect('file:/var/lib/orthanc/db/index?immutable=1', uri=True); print(b.execute('PRAGMA integrity_check').fetchone()[0], *(len(b.execute(f'SELECT {c} FROM {t} GROUP BY {c} HAVING COUNT(*) > 1').fetchall()) for t, c in (('Resources', 'publicId'), ('AttachedFiles', 'uuid'))))")
-[ "$repetidos" = "ok 0 0" ]
-anotar "conferência do índice antes da troca: $repetidos"
-docker run --rm --network none -v "$VOLUME:/orthanc_data:ro" -v "$SAIDA:/copia" postgres:16-alpine tar -czf /copia/orthanc.tar.gz -C / orthanc_data
-mkdir "$SAIDA/aberta"
-tar -xzf "$SAIDA/orthanc.tar.gz" -C "$SAIDA/aberta"
-(cd "$SAIDA/aberta/orthanc_data" && find . -type f ! -name 'index*' -exec sha256sum {} + | LC_ALL=C sort -k2) > "$SAIDA/copia.disco"
-diff <(LC_ALL=C sort -k2 "$SAIDA/antes.disco") "$SAIDA/copia.disco"
-anotar "cópia aberta e conferida: $(wc -l < "$SAIDA/copia.disco") arquivos idênticos aos do volume"
+roteiro copiar | tee "$SAIDA/copiar.txt"
+grep -qx "COPIA CONFERIDA" "$SAIDA/copiar.txt"
+anotar "cópia aberta e conferida: $(wc -l < "$SAIDA/antes.disco") arquivos, mais o índice"
+indice=$(roteiro indice)
+[ "$indice" = "ok 0 0" ]
+anotar "conferência do índice: $indice"
 
 # ------------------------------------------------------------------ 3. a ida
 titulo "3. Ida: imagem nova, no mesmo volume"
@@ -185,7 +190,7 @@ fi
 # ------------------------------------------------------------------ 5. a volta, pela copia
 titulo "5. Volta pela cópia: volume apagado e refeito"
 montagem stop radix-orthanc
-docker run --rm -i --network none -v "$VOLUME:/orthanc_data" postgres:16-alpine sh -c 'find /orthanc_data -mindepth 1 -delete && tar -xzf - -C /' < "$SAIDA/orthanc.tar.gz"
+[ "$(roteiro refazer)" = "REFEITO" ]
 ligar_orthanc "$ANTIGA"
 fotografar pela_copia
 igual antes pela_copia exato

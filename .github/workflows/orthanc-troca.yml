@@ -11,6 +11,7 @@ on:
       - "docker-compose.yml"
       - "docker-compose.homologacao.yml"
       - "auditoria/ferramentas/orthanc-troca/**"
+      - "docs/TROCA_DO_ORTHANC.md"
       - ".github/workflows/orthanc-troca.yml"
   workflow_dispatch:
 
