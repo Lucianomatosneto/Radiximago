@@ -96,6 +96,9 @@ test('10 imagens: todas desenhadas, com a marcação no lugar; girar, ampliar e 
   expect(depois.map((d, k) => d !== antes[k])).toEqual(antes.map((_, k) => k === 3))
 
   // a janela mudou de tamanho: todos se reenquadram, com a marcacao no lugar
+  // (em tela cheia, o navegador do GitHub nao deixa mudar a janela)
+  await page.getByRole('button', { name: /Sair da tela cheia/ }).click()
+  await expect(page.getByRole('button', { name: /Sair da tela cheia/ })).toHaveCount(0)
   await page.setViewportSize({ width: 1200, height: 700 })
   await expect.poll(async () => (await desenhos(page))[0]).not.toBe(antes[0])
   await tudoDesenhado(page, 10)
