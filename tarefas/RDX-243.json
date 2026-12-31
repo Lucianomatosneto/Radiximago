@@ -5,18 +5,18 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "Em exame artificial com vao estreito entre os centrais, nenhuma tinta no vao; sem perda de Dice nos demais casos"
   ],
   "responsavel": "Rodada Radix 2026-12-30 12h",
-  "reservada_em": "2026-12-31T07:54:48+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "No proximo teste do dente 11 em exame real, na versao seguinte a 221, tirar foto ampliada dos axiais 135 e 137 e anotar onde o ponto M foi marcado. Se a faixa continuar, medir com esses pontos.",
   "historico": [
     {
       "quando": "2026-12-29T20:12:17+00:00",
@@ -32,6 +32,11 @@
       "quando": "2026-12-31T07:54:48+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T07:54:50+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "bloqueada: Nao se repetiu em exame artificial: incisivo oval e triangular, osso comum e fraco, vao de 0 a 1,5 mm entre os dentes (30 pontos do exame por cm), ponto mesial marcado de 0 a 4 pontos alem da face. No vao, no maximo 1 ponto de tinta alem do contorno (erro de borda); 2 a 3 so no oval com vao de 0,3 mm e o ponto mesial 3 a 4 pontos dentro do vizinho. Sem codigo mudado."
     }
   ]
 }
