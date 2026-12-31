@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "frontend",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "cada item com teste, no navegador quando for de tamanho"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 866,
-  "evidencias": [],
+  "evidencias": [
+    "PR 866 integrado; revisao separada aprovada; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-31T00:15:25+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: pedida revisao separada"
+    },
+    {
+      "quando": "2026-12-31T01:37:05+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: integrado, nao publicado"
     }
   ]
 }
