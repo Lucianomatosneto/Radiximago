@@ -1,0 +1,30 @@
+{
+  "id": "RDX-314",
+  "titulo": "Ensaio da troca do Orthanc (ida e volta) na homologacao, com dados sinteticos",
+  "descricao": "Primeira parte da RDX-254, sem tocar na producao. Na homologacao isolada (workflow homologacao.yml): subir com a imagem 26.6.1 da producao, carregar exames sinteticos, trocar pela imagem do redesign-ui no mesmo volume, comparar, e voltar. Nao criar producaoNNN nem mudar servico de producao.",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "arquivos DICOM guardados identicos (hash) antes e depois da troca e da volta",
+    "anonimizacao, envio, busca e visualizacao testados nas duas imagens",
+    "se a volta nao for possivel no mesmo volume, dizer e ensaiar a volta pela copia",
+    "roteiro da troca na producao escrito, com copia do volume conferida, para o Luciano autorizar depois"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T18:17:54+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
