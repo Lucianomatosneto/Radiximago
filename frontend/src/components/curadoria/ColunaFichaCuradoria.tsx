@@ -165,6 +165,12 @@ function Secao({
   )
 }
 
+/** o item esta inteiro fora da parte da tela que a pessoa ve? */
+function foraDaVista(item: Element): boolean {
+  const r = item.getBoundingClientRect()
+  return r.height > 0 && (r.top >= window.innerHeight || r.bottom <= 0)
+}
+
 export default function ColunaFichaCuradoria({
   form,
   onChange,
@@ -230,7 +236,9 @@ export default function ColunaFichaCuradoria({
   // clique num item so acende (sem pular a rolagem); teclas rolam ate ele
   const porCliqueRef = useRef(false)
 
+  const marcacaoAntesRef = useRef(marcacaoAberta)
   useEffect(() => {
+    const abriuMarcacao = marcacaoAberta && !marcacaoAntesRef.current
     if (porCliqueRef.current) {
       porCliqueRef.current = false
       return
@@ -244,10 +252,22 @@ export default function ColunaFichaCuradoria({
       return
     }
     const alvo = caixa.querySelector<HTMLElement>(`[data-etapa="${etapaAtiva}"]`)
-    // depois de a tela se redesenhar: ao sair da anonimizacao a ficha encolhe, e o navegador desistia da rolagem (RDX-286)
-    const espera = window.setTimeout(() => alvo?.scrollIntoView({ behavior: 'smooth', block: SECAO_DA_ETAPA[etapaAtiva] === 'dados' || etapaAtiva === 'aprovar' ? 'center' : 'start' }), 30)
+    if (!alvo) return
+    // no celular, "Abrir marcação" (botao ou tecla M) mostra a imagem, no alto da pagina: a ficha nao puxa de volta
+    if (abriuMarcacao && window.matchMedia?.('(max-width: 767.98px)').matches) return
+    // Depois de a tela se redesenhar: ao sair da anonimizacao a ficha encolhe, e o navegador desistia da rolagem.
+    // Em computador lento o redesenho demora mais: enquanto o item estiver fora da vista, tenta de novo (RDX-286)
+    let vezes = 0
+    const levar = () => {
+      alvo.scrollIntoView({ behavior: 'smooth', block: SECAO_DA_ETAPA[etapaAtiva] === 'dados' || etapaAtiva === 'aprovar' ? 'center' : 'start' })
+      vezes += 1
+      if (vezes < 6) espera = window.setTimeout(() => { if (foraDaVista(alvo)) levar() }, 300)
+    }
+    let espera = window.setTimeout(levar, 30)
     return () => window.clearTimeout(espera)
+    // so quando o item muda; `marcacaoAberta` conta se ela abriu nesse mesmo instante
   }, [etapaAtiva, horizontal])
+  useEffect(() => { marcacaoAntesRef.current = marcacaoAberta }, [marcacaoAberta])
 
   // imagem nova: a coluna volta ao topo (comeca na anonimizacao)
   useEffect(() => {

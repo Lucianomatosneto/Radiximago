@@ -1710,11 +1710,8 @@ export default function CuradoriaPage() {
   const subirRef = useRef(false)
   useEffect(() => { areaRolavelRef.current?.scrollTo?.({ top: 0 }) }, [fichaAtiva?.curationId])
   useEffect(() => {
-    if (!subirRef.current) return
+    if (subirRef.current) areaRolavelRef.current?.scrollTo?.({ top: 0 })
     subirRef.current = false
-    // depois da rolagem da ficha ate "Achados" (30 ms, em ColunaFichaCuradoria), que levava a pagina junto (RDX-286)
-    const espera = window.setTimeout(() => areaRolavelRef.current?.scrollTo?.({ top: 0 }), 60)
-    return () => window.clearTimeout(espera)
   }, [marcacaoAberta])
 
   // voz: aplica o que foi entendido e salva como rascunho (origem: voz)

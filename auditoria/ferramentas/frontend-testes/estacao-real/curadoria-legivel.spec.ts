@@ -248,10 +248,11 @@ for (const [width, height, tema] of [[1400, 900, 'light'], [1400, 900, 'dark'], 
   })
 }
 
-test('no celular, cada Tab leva ao item seguinte, desde o primeiro (RDX-286)', async ({ page }) => {
+for (const lentidao of [1, 6]) test(`no celular, cada Tab leva ao item seguinte, desde o primeiro, com o processador ${lentidao}x mais lento (RDX-286)`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await abrirCuradoria(page, 'light')
-  await page.waitForTimeout(3000) // so falhava com a tela parada, como a pessoa a encontra
+  await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: lentidao })
+  await page.waitForTimeout(3000)  // so falhava com a tela parada, como a pessoa a encontra
   for (const item of ['tipo', 'idade', 'genero']) {
     await page.keyboard.press('Tab')
     await expect(page.locator(`[data-etapa="${item}"]`).first(), item).toBeInViewport({ ratio: 0.9 })
