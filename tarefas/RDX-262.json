@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "so 'anonimizada' ou 'anonimizacao validada' marcam; teste com 'ok', 'sim' e conversa"
   ],
   "responsavel": "Rodada Radix 2026-12-31 16h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-31T18:49:51+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 891,
@@ -42,6 +42,11 @@
       "quando": "2026-12-31T18:42:40+00:00",
       "quem": "Rodada Radix 2026-12-31 16h",
       "o_que": "em_revisao: PR 891 (2a10945c). Revisao separada pedida. Proxima acao: ler o parecer e as 7 verificacoes. RDX-266 adiantada no computador da rodada, ainda sem envio."
+    },
+    {
+      "quando": "2026-12-31T18:49:51+00:00",
+      "quem": "Rodada Radix 2026-12-31 16h",
+      "o_que": "em_desenvolvimento: Revisao reprovou a 2a10945c: negacao e pergunta ainda marcam. Corrigindo com lista fechada e trecho proprio."
     }
   ]
 }
