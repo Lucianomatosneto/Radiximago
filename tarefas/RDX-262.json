@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "so 'anonimizada' ou 'anonimizacao validada' marcam; teste com 'ok', 'sim' e conversa"
@@ -16,12 +16,17 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Teste que falha primeiro: 'ok' e 'sim' com o item da anonimizacao aceso nao marcam nada e a tela diz a frase certa. Aceitar com e sem acento e variacoes de reconhecimento proximas; textos e ajuda da voz nos 4 idiomas",
   "historico": [
     {
       "quando": "2026-12-30T10:23:57+00:00",
       "quem": "Conversa viva 2026-12-29",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T17:41:14+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Decisao do Luciano em 31/12, na conversa ('pode'): no item da anonimizacao, so a frase 'anonimizacao confirmada' marca; 'ok' e 'sim' continuam valendo nos outros itens."
     }
   ]
 }
