@@ -367,8 +367,10 @@ export default function SegundaOpiniaoPage() {
   const etapaEnviar = modoRevisar && !propria && itens.length > 0 && etapa === itens.length + 1
 
   return (
-    <div className="flex h-screen flex-col bg-base">
-      <main className="flex h-full min-h-0 flex-1 flex-col gap-3 p-4">
+    // em tela pequena a pagina rola, com altura minima para a imagem e para a ficha: presa na
+    // altura da janela, a ficha ficava sem espaco (RDX-266)
+    <div className="flex min-h-screen flex-col bg-base lg:h-screen">
+      <main className="flex flex-1 lg:min-h-0 flex-col gap-3 p-4">
         {/* cabecalho compacto (mesmo padrao da Curadoria) */}
         <div className="flex shrink-0 flex-wrap items-center gap-3">
           <Logo variante="icone" />
@@ -385,13 +387,13 @@ export default function SegundaOpiniaoPage() {
                   aria-selected={aba === a}
                   onClick={() => trocarAba(a)}
                   className={`flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition ${
-                    aba === a ? 'bg-brand/15 text-brand dark:text-brand-300 ring-1 ring-brand/50' : 'text-slate-300 hover:text-white'
+                    aba === a ? 'bg-brand/15 text-brand-300 ring-1 ring-brand/50' : 'text-slate-300 hover:text-white'
                   }`}
                 >
                   {a === 'revisar' ? t('abas.revisar') : t('abas.devolvidas')}
                   <span
                     className={`min-w-5 rounded-full px-1.5 text-[10px] font-bold ${
-                      total ? (a === 'devolvidas' ? 'bg-amber-400 text-black' : 'bg-brand text-black') : 'bg-white/10 text-slate-400'
+                      total ? (a === 'devolvidas' ? 'bg-amber-400 text-black' : 'bg-brand text-white') : 'bg-white/10 text-slate-400'
                     }`}
                   >
                     {total}
@@ -417,7 +419,7 @@ export default function SegundaOpiniaoPage() {
             <button
               type="button"
               onClick={alternarTelaCheia}
-              className="flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 px-3.5 py-1.5 text-xs font-medium text-brand dark:text-brand-300 hover:bg-brand/20"
+              className="flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 px-3.5 py-1.5 text-xs font-medium text-brand-300 hover:bg-brand/20"
             >
               <span aria-hidden="true">⛶</span> {telaCheia ? t('sairTelaCheia') : t('telaCheia')}
             </button>
@@ -426,14 +428,14 @@ export default function SegundaOpiniaoPage() {
 
         {/* area de trabalho: fila | OHIF | painel */}
         <div
-          className={`grid min-h-0 flex-1 gap-3 ${
+          className={`grid min-h-0 flex-1 gap-3 max-lg:grid-rows-[auto_max(22rem,45vh)_max(18rem,34vh)] ${
             // o painel da ficha cede largura ao visualizador abaixo de 1280 px (BUG-21)
             filaAberta
               ? 'lg:grid-cols-[220px_minmax(0,1fr)_minmax(320px,380px)] xl:grid-cols-[280px_minmax(0,1fr)_minmax(380px,460px)]'
               : 'lg:grid-cols-[44px_minmax(0,1fr)_minmax(320px,380px)] xl:grid-cols-[44px_minmax(0,1fr)_minmax(380px,460px)]'
           }`}
         >
-          <aside className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-base-border bg-base-surface">
+          <aside className="flex min-h-0 flex-col overflow-hidden max-lg:max-h-48 rounded-xl border border-base-border bg-base-surface">
             <div className="flex items-center justify-between gap-2 border-b border-base-border px-3 py-2">
               {filaAberta && (
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
@@ -457,7 +459,7 @@ export default function SegundaOpiniaoPage() {
             )}
           </aside>
 
-          <section className="min-h-[50vh] lg:min-h-0">
+          <section className="min-h-0">
             {ativo ? (
               <VisualizadorRevisao
                 carregando={carregandoViewer}
@@ -475,7 +477,7 @@ export default function SegundaOpiniaoPage() {
           </section>
 
           <aside className="flex min-h-0 flex-col overflow-hidden">
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+            <div data-painel-rolagem className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
               {erro && (
                 <p role="alert" className="rounded-lg border border-rose-400/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-200">
                   {erro}
