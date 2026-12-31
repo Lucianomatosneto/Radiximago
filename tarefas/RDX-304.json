@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "backlog",
   "depende_de": [],
   "criterios": [
     "Reproduzido em exame artificial, com teste que falha antes; Dice da coroa sem perda nos outros dentes"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "Hipoteses a testar: CONTRASTE_NA_COROA (90) impede a regra perto do vizinho; o 'fora' entra pelo contato e corre pelo esmalte. Reproduzir em exame artificial com vizinho a menos de 1 mm. Pontos no relatorio da v223 no Projeto",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-31T11:36:07+00:00",
@@ -37,6 +37,11 @@
       "quando": "2026-12-31T17:07:12+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Pronta para pegar, antes da RDX-307: e o defeito visto pelo Luciano"
+    },
+    {
+      "quando": "2026-12-31T17:13:41+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "backlog: Autorizado pelo Luciano em 31/12, na conversa: passa na frente da RDX-303. Ordem depois da RDX-309: RDX-310, RDX-304, RDX-303."
     }
   ]
 }
