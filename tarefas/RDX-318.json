@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "backlog",
   "depende_de": [],
   "criterios": [
     "causa confirmada com dado, e teste que falha sem a correcao",
@@ -18,7 +18,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "Reproduzir com referencia inativa e com identificador invalido; usar o dado do Luciano quando chegar",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-31T22:24:16+00:00",
@@ -29,6 +29,11 @@
       "quando": "2026-12-31T22:24:39+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Achado do teste da v225. Consulta so de leitura pedida ao Luciano para confirmar a causa"
+    },
+    {
+      "quando": "2026-12-31T22:37:04+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "backlog: Causa confirmada em 31/12 com o banco do Luciano: 2377, 2445 e 2447 estao 'solicitada' com orthanc_references.ativo=false, destino fila, identificador valido; a 2504, que abre, esta ativa. A portaria esta certa em recusar."
     }
   ]
 }
