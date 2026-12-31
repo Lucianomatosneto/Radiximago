@@ -1,0 +1,22 @@
+[
+  {
+    "pr": 865,
+    "sha": "19f25850d4d14b53751af660063e977e9820eb6c",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 865)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Audit zerado e lista regerada, conferida item a item.",
+      "arquitetura": "Usa o gerador existente e le as imagens dos compose.",
+      "seguranca": "Remove 4 avisos; fontes oficiais com integridade.",
+      "desempenho": "Sem efeito no sistema.",
+      "qualidade": "Funcao curta; orientacao do Python 3.11 certa.",
+      "testes": "O teste novo falha com a lista anterior.",
+      "regressoes": "Relatorio no formato lido por desempenho.yml."
+    },
+    "achados": [
+      "Menor: PR automatico que troque imagem Docker pede gerar a lista de novo (aceito)"
+    ],
+    "quando": "2026-12-31T00:08:47+00:00"
+  }
+]
