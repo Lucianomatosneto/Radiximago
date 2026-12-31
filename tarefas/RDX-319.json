@@ -1,0 +1,30 @@
+{
+  "id": "RDX-319",
+  "titulo": "Uma imagem so: a seta de proxima fica sobre a barra de cortes, e o botao OHIF sobre as ferramentas",
+  "descricao": "VisualizadorSequencial.tsx: a seta fica no meio da borda direita, onde o VisualizadorNativo2D poe a barra de cortes. Visto na v225 em 1046x661, corte 272: o puxador nao arrasta; clicar em outro ponto da barra funciona. Pela leitura do codigo, a barra ja ficava centrada ali antes da 225. O botao OHIF cobre a ultima ferramenta na mesma tela (some na RDX-312). O PR 893 mexe no mesmo arquivo: esperar integrar. Relatorio v225 no Projeto.",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-311"
+  ],
+  "criterios": [
+    "puxador arrastado de ponta a ponta em 1366x768, 1046x661 e celular, com motor real",
+    "setas continuam clicaveis e pelo teclado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T22:24:19+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
