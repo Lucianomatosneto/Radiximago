@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "backlog",
   "depende_de": [],
   "criterios": [
     "O botao some quando a estrutura e apagada, ou diz o que faz; clicar nele nunca altera outra estrutura; com teste"
@@ -27,6 +27,11 @@
       "quando": "2026-12-31T17:07:16+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Repetido na v223: 'Desfazer Teste raiz (85 cortes)' continua ativo depois de apagar."
+    },
+    {
+      "quando": "2026-12-31T17:16:52+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "backlog: Decisao mais recente do Luciano em 31/12: pendencias do sistema primeiro; pintura e Workstation ficam de lado por enquanto. Substitui a ordem anotada antes, no mesmo dia."
     }
   ]
 }
