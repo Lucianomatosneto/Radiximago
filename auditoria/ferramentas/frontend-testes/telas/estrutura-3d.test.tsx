@@ -304,9 +304,11 @@ describe('estrutura em 3D', () => {
     expect(onFechar).toHaveBeenCalledTimes(1)
     fireEvent.click(botao)
     expect(debaixo).not.toHaveBeenCalled()
+    fireEvent.click(botao, { clientX: 300, clientY: 200 }) // noutro lugar, e um clique de verdade
+    expect(debaixo).toHaveBeenCalledTimes(1)
     await new Promise((ok) => setTimeout(ok, 600))
     fireEvent.click(botao)
-    expect(debaixo).toHaveBeenCalledTimes(1)
+    expect(debaixo).toHaveBeenCalledTimes(2)
     botao.remove()
   })
 

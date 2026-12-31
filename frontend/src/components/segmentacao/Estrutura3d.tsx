@@ -14,7 +14,7 @@
  *    na tomografia original) e foto PNG.
  * Uso educacional: nao e planejamento clinico.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent as CliqueDoReact } from 'react'
 import { createPortal } from 'react-dom'
 import { useLugarDaJanela } from '../useLugarDaJanela'
 import { useFormatter, useTranslations } from 'next-intl'
@@ -165,8 +165,13 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
   const planos = dados ? Object.entries(dados.cortes_pintados) : []
 
   /** RDX-234: o segundo clique de um duplo caia no botao que fica por baixo do X (ja foi "Sair da conta") */
-  function fecharNoX() {
-    const engolir = (ev: Event) => { ev.preventDefault(); ev.stopPropagation() }
+  function fecharNoX(e: CliqueDoReact) {
+    const [x, y] = [e.clientX, e.clientY]
+    const engolir = (ev: MouseEvent) => {
+      if (Math.hypot(ev.clientX - x, ev.clientY - y) > 24) return // foi noutro lugar: e um clique de verdade
+      ev.preventDefault()
+      ev.stopPropagation()
+    }
     window.addEventListener('click', engolir, true)
     setTimeout(() => window.removeEventListener('click', engolir, true), CLIQUE_DUPLO_MS)
     onFechar()
