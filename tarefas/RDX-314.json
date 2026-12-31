@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 2,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "arquivos DICOM guardados identicos (hash) antes e depois da troca e da volta",
@@ -19,12 +19,17 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Ler docs/HOMOLOGACAO.md e homologacao.yml; ensaiar ida e volta das duas imagens no mesmo volume",
   "historico": [
     {
       "quando": "2026-12-31T18:17:54+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T18:18:00+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Nivel 2: so ambiente isolado e dados sinteticos"
     }
   ]
 }
