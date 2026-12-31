@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Um exame artificial com ruido e osso irregular reproduz os nodulos e sulcos, e o teste falha antes da correcao",
@@ -13,12 +13,12 @@
     "O Luciano confere o 3D do mesmo dente 15, com os mesmos pontos"
   ],
   "responsavel": "Rodada Radix 2026-12-30 12h",
-  "reservada_em": "2026-12-31T11:29:01+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "Corrigir a borda (ruido vira nodulo) e a tinta que falta. Ensaio fora do sistema: alisar a mascara 1,5 voxel com limiar 0,40 melhorou coincidencia, falta e aspereza. Scripts no Projeto: claude/auditoria/SCRIPTS_medicao_dente_rapido_2026-12-31.md. Nota final em tomografia nao usada no ajuste",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-31T10:50:34+00:00",
@@ -34,6 +34,11 @@
       "quando": "2026-12-31T11:29:01+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T11:49:55+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_testes: aspereza e Dice medidos; suite da conta rodando"
     }
   ]
 }
