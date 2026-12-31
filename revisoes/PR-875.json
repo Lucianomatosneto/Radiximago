@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 875,
+    "sha": "a2553fa278f30a52aac5eddccc85e9da0d09f19a",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 875)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Em tela de notebook o aviso nao aparece.",
+      "arquitetura": "Usa o espaco do resultado da gravacao.",
+      "seguranca": "Pergunta Trocar fica sem explicacao.",
+      "desempenho": "Sem peso.",
+      "qualidade": "Falta separar o aviso do clique.",
+      "testes": "3 dos 4 falham sem a mudanca; falta visibilidade.",
+      "regressoes": "Apaga mensagens mais importantes e fica preso."
+    },
+    "achados": [
+      "Impede: aviso fora da vista em 1278x808",
+      "Impede: apaga a pergunta Trocar e o erro de gravacao",
+      "Impede: fica preso depois de cancelar a conta"
+    ],
+    "quando": "2026-12-31T04:21:02+00:00"
+  }
+]
