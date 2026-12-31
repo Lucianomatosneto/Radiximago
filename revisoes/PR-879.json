@@ -21,5 +21,27 @@
       "impede: ajuste depois de mudar a linha escudo nao entra na lista"
     ],
     "quando": "2026-12-31T07:27:28+00:00"
+  },
+  {
+    "pr": 879,
+    "sha": "309ad0a05b556e057f12617aca1abafaa4c73b7e",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (Dente rapido)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "nao atende em dente que trocou de nome",
+      "arquitetura": "desenho certo",
+      "seguranca": "so telas",
+      "desempenho": "aceitavel",
+      "qualidade": "o efeito confunde mudou de nome com saiu",
+      "testes": "falta troca de nome; o das raizes nao prova",
+      "regressoes": "troca de nome; Ctrl+Z preso quando a volta nao pode ser calculada"
+    },
+    "achados": [
+      "impede: depois de trocar o nome, Ctrl+Z tira o dente inteiro",
+      "menor: Ctrl+Z preso com linha escudo apertada ou desligada",
+      "menor: teste das raizes nao prova a correcao"
+    ],
+    "quando": "2026-12-31T07:40:53+00:00"
   }
 ]
