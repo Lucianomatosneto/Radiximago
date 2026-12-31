@@ -119,6 +119,15 @@ def test_sbom_lista_todas_as_dependencias_diretas():
         assert ("frontend", nome.lower()) in nomes, f"{nome} (frontend) fora do SBOM"
 
 
+def test_sbom_cita_as_imagens_docker_em_uso():
+    """RDX-288: era um texto fixo no script, e ficou com versoes que o sistema ja nao usava."""
+    sbom = json.loads((DOCS / "sbom" / "radix-imago-sbom.cdx.json").read_text(encoding="utf-8"))
+    citadas = set(re.split(r", | \(", sbom["metadata"]["properties"][0]["value"])[:-1])
+    em_uso = {i for arquivo in RAIZ.glob("docker-compose*.yml")
+              for i in re.findall(r"^\s+image:\s*(\S+)", arquivo.read_text(encoding="utf-8"), re.M)}
+    assert em_uso and citadas == em_uso, "rode scripts/gerar_sbom.py"
+
+
 def test_cabecalho_traz_a_ultima_versao_da_tabela():
     """RDX-018: o alto do documento dizia uma versao e o historico, outra."""
     for nome in ("REGRAS_DE_NEGOCIO", "SEGURANCA", "DADOS_E_PRIVACIDADE", "COMUNICACOES", "CRIPTOGRAFIA", "REGISTROS"):
