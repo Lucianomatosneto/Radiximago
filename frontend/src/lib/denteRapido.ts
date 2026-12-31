@@ -637,7 +637,7 @@ const TROCA_SOLTA = 0.1
 /** De um lado ao outro da divisa, a diferenca de tom que basta para decidir. Com menos que isto, ha osso claro encostado, ou a
  *  tinta parou no meio da dentina */
 const CONTRASTE = 50
-const CONTRASTE_NA_COROA = 80 // o dente vizinho, encostado, tem o mesmo esmalte
+const CONTRASTE_NA_COROA = 90 // o dente vizinho, encostado, tem o mesmo esmalte
 /** ... e entao so entra o que e tao claro quanto o dente ali, encostado na tinta e, na raiz unica, sem passar muito da forma
  *  esperada (1 = divisa dela): mais longe, o claro pode ser a casca do osso */
 const ENCOSTADO = 0.2
