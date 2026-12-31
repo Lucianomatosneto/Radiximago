@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Um exame artificial com ruido e osso irregular reproduz os nodulos e sulcos, e o teste falha antes da correcao",
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 884,
-  "evidencias": [],
+  "evidencias": [
+    "PR 884 integrado (55d125f0). 105 testes da conta passam; revisao separada aprovada. Dentes reais, prova dos 8: aspereza 14% menor com ruido, coincidencia igual (0,835 para 0,836)."
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -44,6 +46,11 @@
       "quando": "2026-12-31T11:49:57+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: pedida revisao separada"
+    },
+    {
+      "quando": "2026-12-31T12:49:12+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: Deixa a raiz menos aspera; NAO resolve a tinta que falta (cerca de um quinto do dente), que segue na RDX-306. Criterio do 3D passou para a RDX-305. Nao publicado; falta o Luciano conferir o dente 15 na tela."
     }
   ]
 }
