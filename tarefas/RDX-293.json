@@ -1,0 +1,27 @@
+{
+  "id": "RDX-293",
+  "titulo": "Triagem: depois de aplicar, a lista volta as 60 primeiras",
+  "descricao": "Da revisao do PR 869: quem usou Carregar mais e aplica perde o lugar (com mouse ou teclado). Reler a mesma quantidade que estava na tela.",
+  "prioridade": "P3",
+  "categoria": "frontend",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "com 120 imagens carregadas, aplicar na 100 mantem o lugar, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T01:55:18+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
