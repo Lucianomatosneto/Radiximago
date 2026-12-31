@@ -3130,6 +3130,7 @@
       "duvida": "No se pudo confirmar si la pintura se guardó. Revise los cortes y, si falta, inténtelo de nuevo: repetir no duplica nada."
     },
     "denteRapido": {
+      "ajusteDesfeito": "Ajuste deshecho: “{nome}” volvió a los puntos de antes. Para quitar el diente, deshaga otra vez.",
       "faltaDente": "El Diente rápido necesita el número del diente. En Nueva estructura, elija Diente y el número.",
       "faltaEscudo": "Antes, dibuje la línea escudo alrededor del diente, con holgura: en el axial, lo separa de los vecinos; en el sagital o el coronal, acompaña la raíz. Los puntos quedan dentro de ella.",
       "raizes": "Raíces por marcar",

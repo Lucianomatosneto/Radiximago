@@ -3130,6 +3130,7 @@
       "duvida": "Impossible de confirmer si la peinture a été enregistrée. Vérifiez les coupes et, si elle manque, réessayez : répéter ne crée pas de doublon."
     },
     "denteRapido": {
+      "ajusteDesfeito": "Ajustement annulé : « {nome} » est revenue aux points d’avant. Pour retirer la dent, annulez encore.",
       "faltaDente": "Dent rapide a besoin du numéro de la dent. Dans Nouvelle structure, choisissez Dent et le numéro.",
       "faltaEscudo": "D’abord, tracez la ligne bouclier autour de la dent, avec un peu de marge : dans la vue axiale, elle la sépare des voisines ; dans la vue sagittale ou coronale, elle suit la racine. Les points restent à l’intérieur.",
       "raizes": "Racines à marquer",

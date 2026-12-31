@@ -3130,6 +3130,7 @@
       "duvida": "It was not possible to confirm whether the painting was saved. Check the slices and, if it is missing, try again: repeating does not duplicate anything."
     },
     "denteRapido": {
+      "ajusteDesfeito": "Adjustment undone: “{nome}” is back to its previous points. To remove the tooth, undo again.",
       "faltaDente": "Quick tooth needs the tooth number. Under New structure, choose Tooth and the number.",
       "faltaEscudo": "First draw the shield line around the tooth, with some slack: on the axial view it separates the neighbours; on the sagittal or coronal view it follows the root. The points stay inside it.",
       "raizes": "Roots to mark",
