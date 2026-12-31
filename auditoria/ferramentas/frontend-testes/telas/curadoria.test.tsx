@@ -1116,6 +1116,20 @@ it('professor no ultimo passo: Enter e setas nao abrem a conferencia de aprovar,
   expect(servidor.alteracoes().map((p) => p.caminho)).toEqual(['/curation/301'])
 })
 
+it('professor no ultimo passo: as setas levam o foco pelos botoes dele, dando a volta (RDX-286)', async () => {
+  await abrirComFicha(rotasPadrao({
+    'GET /auth/me': { corpo: { ...CURADOR, perfil: 'professor' } },
+    'GET /curation/professor/fila': { corpo: { itens: [IMAGEM(301)], total_pendentes: 1 } },
+  }))
+  act(() => voz.at(-1)!.onEtapa('aprovar'))
+  const seta = (key: string) => { fireEvent.keyDown(document, { key }); return document.activeElement?.textContent }
+  expect(seta('ArrowRight')).toBe('Salvar')
+  expect(seta('ArrowRight')).toBe('Enviar ao curador')
+  expect(seta('ArrowLeft')).toBe('Salvar')
+  expect(seta('ArrowLeft')).not.toBe('Salvar')
+  expect(seta('ArrowRight')).toBe('Salvar')
+})
+
 it('voz: "salvar", "proximo campo" e "nada a registrar" ditos para a imagem anterior nao agem na que abriu (RDX-283)', async () => {
   voz.length = 0
   const servidor = await abrirComFicha(rotasPadrao())

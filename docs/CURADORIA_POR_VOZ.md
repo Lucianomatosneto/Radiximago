@@ -23,7 +23,7 @@ Textos livres ("Outro", achados detalhados, descrição) ──► busca por pal
 | Serviço de transcrição | `whisper/app.py`, `whisper/Dockerfile` | Whisper *small* (faster-whisper, int8, CPU). Modelo baixado na construção da imagem; carregado só no primeiro uso; descarregado após 10 min parado. Sem porta publicada. |
 | Ponte no backend | `backend/app/modules/voz_router.py` | `POST /voz/transcrever` (curadoria, 30/min), `GET /voz/saude`. Não grava áudio. |
 | Interpretador | `frontend/src/lib/vozCuradoria.ts` | Regras fixas: palavras-guia, valores, números por extenso, semelhança para erros de transcrição, "Não reconhecido". |
-| Painel | `frontend/src/components/curadoria/PainelVoz.tsx` | Microfone (clique ou **Alt+V**), "a conferir", "Não reconhecido", desfazer, salvamento como rascunho. |
+| Painel | `frontend/src/components/curadoria/PainelVoz.tsx` | Microfone (**espaço**, clique ou **Alt+V**), dúvidas, "Como falar" (ajuda, aviso do áudio, o que a voz preencheu e desfazer), salvamento como rascunho. |
 | Busca por palavras | `backend/app/modules/busca_texto.py` | `unaccent` + busca de texto completo em português + `pg_trgm` (semelhança) + sinônimos. |
 | Vocabulário | `backend/app/modules/vocabulario.py`, `vocabulario_router.py`, `frontend/src/app/vocabulario/page.tsx` | Termos oficiais, sinônimos, código DeCS, ligação ficha↔termo. |
 | Banco de dados | migração `e1b4c7a9d2f6` | extensões `unaccent`, `pg_trgm`; tabelas `termos_vocabulario`, `sinonimos_termo`, `curation_termos`. |
@@ -50,7 +50,7 @@ A imagem fica à esquerda (mesmo tamanho) e **todas as seções da ficha** ficam
 
 - No celular, a imagem fica em cima e a ficha embaixo, e a página rola (RDX-285). O microfone fica sempre na linha do título, também com a imagem ampliada: não há mais um segundo painel flutuante (RDX-284).
 - Uma seção fica **em destaque** (borda teal). Setas **↓/↑** do teclado (fora de campos de texto), botões **▼/▲** ou clique trocam o destaque; a coluna rola sozinha.
-- O painel de voz fica no topo da coluna e mostra **"A fala vai para: …"** — o curador vê o destino antes de falar. Depois de preencher, a coluna rola até a seção que recebeu o dado.
+- O painel de voz fica na linha do título; a fala vai para o item aceso na ficha. Depois de preencher, a coluna rola até a seção que recebeu o dado.
 - Palavra-guia sempre vence o destaque ("dente 36" vai para Dados mesmo com Descrição em destaque).
 - "Abrir marcação" (seção Marcações ou tecla **M**) abre a imagem de marcação grande à esquerda; o visualizador vira miniatura.
 - O OHIF recebe `radixRecolherEstudos=1` e recolhe a coluna "Studies" (os dados agora estão na coluna do Rádix). Requer `docker compose restart radix-ohif`.

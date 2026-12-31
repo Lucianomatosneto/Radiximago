@@ -1775,12 +1775,24 @@ export default function CuradoriaPage() {
     if (etapaAtiva === 'aprovar') setAcaoEscolhida('aprovar')
   }, [etapaAtiva])
   useEffect(() => {
-    if (etapaAtiva !== 'aprovar' || !teclasLivres || ehProfessor) return // o professor nao aprova: usa os botoes dele (RDX-285)
+    if (etapaAtiva !== 'aprovar' || !teclasLivres) return
     const ordem = ['salvar', 'aprovar', 'segunda'] as const
     function tecla(e: KeyboardEvent) {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
       const alvo = document.activeElement
       if (alvo instanceof HTMLElement && (['INPUT', 'TEXTAREA', 'SELECT'].includes(alvo.tagName) || alvo.isContentEditable)) return
+      if (ehProfessor) {
+        // o professor nao aprova (RDX-285). As setas levam o foco pelos botoes dele, e o Enter e o do botao com foco:
+        // sem ter escolhido, o Enter nao faz nada (RDX-286)
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+        const botoes = [...document.querySelectorAll<HTMLButtonElement>('[data-acoes-professor] button:not(:disabled)')]
+        if (!botoes.length) return
+        e.preventDefault()
+        const atual = botoes.indexOf(alvo as HTMLButtonElement)
+        const passo = e.key === 'ArrowRight' ? 1 : -1
+        botoes[atual < 0 ? (passo > 0 ? 0 : botoes.length - 1) : (atual + passo + botoes.length) % botoes.length].focus()
+        return
+      }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
         const passo = e.key === 'ArrowRight' ? 1 : -1
@@ -1954,7 +1966,6 @@ export default function CuradoriaPage() {
   // LINHA DO TITULO, em todos os tipos (23/11/2026 - a imagem ganha altura)
   const topoFicha = fichaAtiva ? (
     <PainelVoz
-      embutido
       semVoz={ehProfessor}
       fichaId={fichaAtiva.curationId}
       form={form}
@@ -1970,7 +1981,6 @@ export default function CuradoriaPage() {
       onAprendeu={carregarRecursosLaudo}
       onDuvidas={setDuvidasVoz}
       onNadaRegistrar={(secao) => { if (aindaNa(fichaAtiva.curationId)) nadaARegistrar(secao ?? secaoAtiva, true) }}
-      continuo
       aoLado={
         <>
           <button

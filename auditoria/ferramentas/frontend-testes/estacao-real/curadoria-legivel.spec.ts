@@ -227,3 +227,45 @@ test('no celular, a imagem seguinte e a marcação aparecem no alto, e não fora
   await expect.poll(aVista).toBe(true)
   await foto(page, 'rdx-285-seguinte')
 })
+
+// RDX-286: a ajuda da voz, o aviso do audio e o Tab no celular
+for (const [width, height, tema] of [[1400, 900, 'light'], [1400, 900, 'dark'], [390, 844, 'light'], [320, 568, 'light']] as const) {
+  test(`"Como falar" em ${width} x ${height}, tema ${tema}: a ajuda e o aviso do áudio cabem na tela e se leem`, async ({ page }) => {
+    await abrirCuradoria(page, tema)
+    await page.setViewportSize({ width, height })
+    await page.getByRole('region', { name: 'Curadoria por voz' }).getByRole('button', { name: 'Como falar', exact: true }).click()
+    const aviso = page.getByText(/O áudio é transcrito no próprio Rádix Imago e não é guardado/)
+    await expect(aviso).toBeInViewport({ ratio: 1 })
+    const caixa = aviso.locator('xpath=ancestor::div[starts-with(@id,"ajuda-voz")]')
+    const c = (await caixa.boundingBox())!
+    expect([c.x >= 0, c.x + c.width <= width, c.y + c.height <= height], JSON.stringify(c)).toEqual([true, true, true])
+    expect(await caixa.evaluate((e) => e.scrollWidth - e.clientWidth), 'texto cortado do lado').toBeLessThanOrEqual(0)
+    await caixa.evaluate((e) => e.setAttribute('data-ensaio', ''))
+    expect(await ilegiveis(page, '[data-ensaio]')).toEqual([])
+    await foto(page, `rdx-286-ajuda-${width}-${tema}`)
+    await page.keyboard.press('Escape')
+    await expect(aviso).toBeHidden()
+  })
+}
+
+for (const lentidao of [1, 6]) test(`no celular, cada Tab leva ao item seguinte, desde o primeiro, com o processador ${lentidao}x mais lento (RDX-286)`, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await abrirCuradoria(page, 'light')
+  await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: lentidao })
+  await page.waitForTimeout(3000)  // so falhava com a tela parada, como a pessoa a encontra
+  for (const item of ['tipo', 'idade', 'genero']) {
+    await page.keyboard.press('Tab')
+    await expect(page.locator(`[data-etapa="${item}"]`).first(), item).toBeInViewport({ ratio: 0.9 })
+  }
+  await foto(page, 'rdx-286-tab-celular')
+})
+
+test('no celular, a tecla M também mostra a marcação no alto (RDX-286)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/curation/501', (r) => responder(r, { ...FICHA, anonimizacao_validada: true }))
+  await abrirCuradoria(page, 'light', 'em_analise', false)
+  await page.waitForTimeout(1000)
+  await page.keyboard.press('m')
+  await page.waitForTimeout(1200) // a rolagem suave da ficha termina
+  expect(await page.locator('main').evaluate((e) => e.scrollTop)).toBeLessThan(5)
+})
