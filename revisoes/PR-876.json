@@ -20,5 +20,26 @@
       "menor: meio segundo sem cliques na pagina toda"
     ],
     "quando": "2026-12-31T05:36:39+00:00"
+  },
+  {
+    "pr": 876,
+    "sha": "60c3b679814287d7f854756a6dc24c3a6cc9a1a6",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (telas)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "fechar o 3D nao saiu da conta em nenhum caso, nem com clique repetido, de 320 a 1920, 4 idiomas",
+      "arquitetura": "o botao so mudou de lugar",
+      "seguranca": "nao muda acesso nem expoe dado",
+      "desempenho": "sem efeito",
+      "qualidade": "mudanca minima, com o motivo comentado",
+      "testes": "os 2 do motor real, o ampliado da RDX-193 e o de tela falham sem o PR e passam com ele",
+      "regressoes": "nenhuma encontrada; 164 de tela, 37 do nivel 2 e tsc"
+    },
+    "achados": [
+      "menor: Sair continua perto de outros botoes e sem confirmacao, como ja era",
+      "menor: o teste nao abre a Estacao com a sequencia de imagens"
+    ],
+    "quando": "2026-12-31T06:33:14+00:00"
   }
 ]
