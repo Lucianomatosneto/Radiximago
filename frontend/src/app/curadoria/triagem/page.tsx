@@ -145,6 +145,8 @@ export default function TriagemPage() {
   function trocarGrupo(tipo: string) {
     setGrupo(tipo)
     setSelecionadas([])
+    setItens([]) // as do grupo de antes nao podem ser marcadas enquanto a lista nova nao chega (RDX-294)
+    setTotal(0)
     setDestino('')
     setAviso('')
     window.history.replaceState(null, '', `${window.location.pathname}?tipo=${encodeURIComponent(tipo)}`)

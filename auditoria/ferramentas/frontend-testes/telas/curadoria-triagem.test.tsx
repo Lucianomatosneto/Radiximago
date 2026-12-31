@@ -281,3 +281,17 @@ describe('RDX-293: aplicar não perde o lugar de quem usou "Carregar mais"', () 
     expect(screen.queryByRole('img', { name: 'Imagem 11' })).toBeNull()
   })
 })
+
+it('RDX-294: ao trocar de grupo, as imagens do grupo anterior saem na hora, e a lista vazia só é dita quando a nova chega', async () => {
+  let soltar = () => {}
+  await abrir(rotas({ 'GET /curation/pending?skip=0&limit=60&tipo=panoramica': { corpo: { itens: [ITEM(31)], total_pendentes: 1, por_tipo: POR_TIPO } } }))
+  await screen.findByRole('img', { name: 'Imagem 11' })
+  const direto = globalThis.fetch
+  vi.stubGlobal('fetch', async (u: string, i?: RequestInit) => { await new Promise<void>((ok) => { soltar = ok }); return direto(u, i) })
+  fireEvent.change(screen.getByRole('combobox', { name: 'Mostrar' }), { target: { value: 'panoramica' } })
+  expect(screen.queryByRole('button', { name: 'Imagem 11' })).toBeNull()
+  expect(screen.queryByText('Nenhuma imagem deste grupo na fila.')).toBeNull()
+  await act(async () => soltar())
+  vi.unstubAllGlobals()
+  expect(await screen.findByRole('img', { name: 'Imagem 31' })).toBeTruthy()
+})
