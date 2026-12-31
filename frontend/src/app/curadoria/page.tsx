@@ -1700,9 +1700,19 @@ export default function CuradoriaPage() {
   // "Abrir marcação": a imagem para marcacao ocupa o quadro do
   // visualizador; fechar devolve o visualizador.
   function alternarMarcacao() {
+    subirRef.current = true
     setMarcacaoAberta((v) => !v)
     setEtapaAtiva('achados')
   }
+  // no celular a pagina rola: imagem nova, ou "Abrir marcação", mostra o alto, onde a imagem esta. Sem isto, a ficha
+  // seguinte aparecia sem a imagem dela (RDX-285)
+  const areaRolavelRef = useRef<HTMLElement | null>(null)
+  const subirRef = useRef(false)
+  useEffect(() => { areaRolavelRef.current?.scrollTo?.({ top: 0 }) }, [fichaAtiva?.curationId])
+  useEffect(() => {
+    if (subirRef.current) areaRolavelRef.current?.scrollTo?.({ top: 0 })
+    subirRef.current = false
+  }, [marcacaoAberta])
 
   // voz: aplica o que foi entendido e salva como rascunho (origem: voz)
   function aplicarVoz(novo: FormularioFicha, curationId: number) {
@@ -1765,7 +1775,7 @@ export default function CuradoriaPage() {
     if (etapaAtiva === 'aprovar') setAcaoEscolhida('aprovar')
   }, [etapaAtiva])
   useEffect(() => {
-    if (etapaAtiva !== 'aprovar' || !teclasLivres) return
+    if (etapaAtiva !== 'aprovar' || !teclasLivres || ehProfessor) return // o professor nao aprova: usa os botoes dele (RDX-285)
     const ordem = ['salvar', 'aprovar', 'segunda'] as const
     function tecla(e: KeyboardEvent) {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
@@ -1786,7 +1796,7 @@ export default function CuradoriaPage() {
     }
     document.addEventListener('keydown', tecla)
     return () => document.removeEventListener('keydown', tecla)
-  }, [etapaAtiva, teclasLivres])
+  }, [etapaAtiva, teclasLivres, ehProfessor])
 
   const numeroAbrindo = ordemInicial.findIndex((i) => i.orthanc_reference_id === criandoId) + 1
 
@@ -1936,6 +1946,10 @@ export default function CuradoriaPage() {
   // cartoes baixos embaixo); periapical e interproximal seguem lado a lado
   const layoutPanoramica = !!fichaAtiva && fichaVisivel && TIPOS_IMAGEM_EM_CIMA.includes(form.tipo_radiografia)
 
+  // no celular, a imagem e a ficha ficam uma embaixo da outra, e a pagina rola (RDX-285)
+  const empilhado = !!fichaAtiva && fichaVisivel && !layoutPanoramica
+
+  // um painel de voz so, tambem com a imagem ampliada: com outro flutuando, o Alt+V ligava os dois (RDX-284)
   // painel da voz + Como laudar, Macros, Descartar e "Imagem X de Y": na
   // LINHA DO TITULO, em todos os tipos (23/11/2026 - a imagem ganha altura)
   const topoFicha = fichaAtiva ? (
@@ -2073,7 +2087,7 @@ export default function CuradoriaPage() {
       {/* Sem overflow-y-auto aqui de proposito: a linha de trabalho ocupa
           100% da altura disponivel - nunca sobra conteudo pra "vazar" e
           forcar rolagem da pagina inteira. */}
-      <main className="flex h-full min-h-0 flex-1 flex-col gap-3 p-4">
+      <main ref={areaRolavelRef} className={`flex h-full min-h-0 flex-1 flex-col gap-3 p-4 ${empilhado ? 'max-md:overflow-y-auto' : ''}`}>
         {(
           /* Cabecalho compacto, uma linha so (o espaco vertical e das
              imagens), no mesmo padrao visual das demais telas: logo,
@@ -2173,7 +2187,7 @@ export default function CuradoriaPage() {
         <div
           ref={visualizadorRef}
           // enquanto pergunta a modalidade, a area de trabalho (vazia) some
-          className={`min-h-0 min-w-0 flex-1 flex-col ${perguntandoModalidade ? 'hidden' : 'flex'}`}
+          className={`min-h-0 min-w-0 flex-1 flex-col ${perguntandoModalidade ? 'hidden' : 'flex'} ${empilhado ? 'max-md:flex-none' : ''}`}
         >
           {/* Tela em DUAS METADES:
               - ESQUERDA: miniaturas (5 por vez) no topo e a imagem;
@@ -2188,14 +2202,15 @@ export default function CuradoriaPage() {
           {/* PANORAMICA (23/11/2026, pedido do Luciano): a imagem e larga,
               entao ocupa os 2/3 de CIMA na largura toda e a ficha fica no
               1/3 de baixo, com as secoes em colunas. Os outros tipos seguem
-              lado a lado (imagem a esquerda, ficha a direita). */}
+              lado a lado (imagem a esquerda, ficha a direita); no celular, um
+              embaixo do outro (RDX-285). */}
           <div
             data-layout={layoutPanoramica ? 'imagem-em-cima' : 'lado-a-lado'}
-            className={`relative flex min-h-0 flex-1 gap-3 ${layoutPanoramica ? 'flex-col' : ''}`}
+            className={`relative flex min-h-0 flex-1 gap-3 ${layoutPanoramica ? 'flex-col' : empilhado ? 'max-md:flex-none max-md:flex-col' : ''}`}
           >
             <div
               className={`flex min-h-0 min-w-0 flex-col gap-3 ${
-                layoutPanoramica ? 'flex-1' : fichaVisivel && fichaAtiva ? 'w-1/2 flex-none' : 'flex-1'
+                layoutPanoramica ? 'flex-1' : empilhado ? 'w-1/2 flex-none max-md:h-[45dvh] max-md:w-full' : 'flex-1'
               }`}
             >
               {/* Fila horizontal - entre a barra de acoes (Salvar/Aprovar/etc)
@@ -2421,7 +2436,7 @@ export default function CuradoriaPage() {
             </div>
 
             {fichaVisivel && fichaAtiva && (
-              <aside className={`flex min-h-0 min-w-0 flex-col gap-2 ${layoutPanoramica ? 'h-[15rem] shrink-0' : 'flex-1'}`}>
+              <aside className={`flex min-h-0 min-w-0 flex-col gap-2 ${layoutPanoramica ? 'h-[15rem] shrink-0' : 'flex-1 max-md:h-[90dvh] max-md:flex-none'}`}>
                 <AvisoTextoNaImagem situacao={textoNaImagem.situacao} regioes={textoNaImagem.regioes} cortes={textoNaImagem.cortes} chave={fichaAtiva.curationId} />
                 {/* P7 (13/12/2026): escolha do modo de curadoria */}
                 <div role="group" aria-label={t('ficha.modo.titulo')} className="flex shrink-0 gap-1 rounded-xl border border-base-border bg-base-surface p-1 text-xs">
@@ -2464,25 +2479,6 @@ export default function CuradoriaPage() {
           </div>
         </div>
       </main>
-
-      {/* Curadoria por voz: no layout normal o painel fica no topo da
-          coluna da ficha (ver acima); no modo "ampliar imagem" (coluna
-          escondida) ele volta a flutuar no canto da tela. */}
-      {fichaAtiva && !fichaVisivel && (
-        <PainelVoz
-          semVoz={ehProfessor}
-          fichaId={fichaAtiva.curationId}
-          form={form}
-          giroDaImagem={giroDaImagem}
-          onAplicar={(novo) => aplicarVoz(novo, fichaAtiva.curationId)}
-          onFalasPerdidas={(n) => setFalasPerdidas((antes) => antes + n)}
-          onSalvar={() => { if (aindaNa(fichaAtiva.curationId)) void salvarRascunho({ origemVoz: true }) }}
-          macros={macros}
-          frasesAprendidas={frasesAprendidas}
-          onAprendeu={carregarRecursosLaudo}
-          onDuvidas={setDuvidasVoz}
-        />
-      )}
 
       {quadroConfirmacao}
       <GuiaLaudo aberto={guiaAberto} onFechar={() => setGuiaAberto(false)} />

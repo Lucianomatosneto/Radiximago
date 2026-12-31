@@ -11,7 +11,7 @@
 // (microfone), o giro da imagem e a COLUNA DA FICHA (ColunaFichaCuradoria),
 // trocada por uma ficha simplificada com os campos que a conferencia usa.
 // Dados inventados; nenhuma imagem real.
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CuradoriaPage from '../../../../frontend/src/app/curadoria/page'
@@ -26,8 +26,9 @@ const acoesDoGiro = vi.hoisted(() => ({ ref: null as null | { current: unknown }
 const roteador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/curadoria' }))
 vi.mock('../../../../frontend/src/components/curadoria/PainelVisualizador', () => ({
-  default: ({ viewerInfo, onAlternarMarcacao }: { viewerInfo: { viewer_url: string | null } | null; onAlternarMarcacao?: () => void }) => (
+  default: ({ viewerInfo, onAlternarMarcacao, onAlternarAjustar }: { viewerInfo: { viewer_url: string | null } | null; onAlternarMarcacao?: () => void; onAlternarAjustar?: () => void }) => (
     <>
+      <button type="button" onClick={onAlternarAjustar}>ampliar a imagem</button>
       <div data-testid="visualizador">{viewerInfo?.viewer_url ?? 'sem imagem'}</div>
       {onAlternarMarcacao ? <span data-testid="pode-marcar" /> : null}
     </>
@@ -1092,6 +1093,27 @@ describe('rascunho: dizer que e, e desistir dele', () => {
     await waitFor(() => expect(screen.queryByText('Reservada.')).toBeNull())
     window.history.replaceState(null, '', '/curadoria')
   })
+})
+
+it('com a imagem ampliada ha um painel de voz so: o Alt+V ligava os dois (RDX-284)', async () => {
+  await abrirComFicha(rotasPadrao())
+  const antes = voz.at(-1)!
+  fireEvent.click(screen.getByRole('button', { name: 'ampliar a imagem' }))
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'ficha simplificada' })).toBeNull())
+  expect(screen.getAllByLabelText('barra da voz')).toHaveLength(1)
+  expect(voz.at(-1)!.fichaId).toBe(antes.fichaId)
+})
+
+it('professor no ultimo passo: Enter e setas nao abrem a conferencia de aprovar, que nao e dele (RDX-285)', async () => {
+  const servidor = await abrirComFicha(rotasPadrao({
+    'GET /auth/me': { corpo: { ...CURADOR, perfil: 'professor' } },
+    'GET /curation/professor/fila': { corpo: { itens: [IMAGEM(301)], total_pendentes: 1 } },
+  }))
+  act(() => voz.at(-1)!.onEtapa('aprovar'))
+  for (const key of ['Enter', 'ArrowRight', 'Enter', 'ArrowLeft', 'ArrowLeft', 'Enter']) fireEvent.keyDown(document, { key })
+  await new Promise((ok) => setTimeout(ok, 100))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(servidor.alteracoes().map((p) => p.caminho)).toEqual(['/curation/301'])
 })
 
 it('voz: "salvar", "proximo campo" e "nada a registrar" ditos para a imagem anterior nao agem na que abriu (RDX-283)', async () => {
