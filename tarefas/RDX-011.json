@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 3,
-  "estado": "aguardando_autorizacao",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "nenhuma credencial valida fora do lugar previsto"
@@ -27,6 +27,11 @@
       "quando": "2026-12-22T16:40:00+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "aguardando_autorizacao: preparar lista e pedir autorizacao"
+    },
+    {
+      "quando": "2026-12-31T18:15:23+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: 31/12: Luciano listou as copias no notebook e rodou a comparacao so com nomes. 8 copias antigas; nenhuma tem item que falte no .env atual; uma e identica a ele. Resultado sem valores."
     }
   ]
 }
