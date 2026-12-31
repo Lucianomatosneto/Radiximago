@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "ao trocar de grupo nada do grupo anterior pode ser marcado, com teste"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 871,
-  "evidencias": [],
+  "evidencias": [
+    "PR 871 integrado; revisao separada aprovada; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-31T02:35:48+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: pedida revisao separada"
+    },
+    {
+      "quando": "2026-12-31T03:49:58+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: integrado, nao publicado"
     }
   ]
 }
