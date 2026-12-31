@@ -1,0 +1,27 @@
+{
+  "id": "RDX-315",
+  "titulo": "Voz: dica do servico de voz para 'anonimização confirmada', medida com audio",
+  "descricao": "Depois da RDX-262 so essa frase marca, mas DICAS_ETAPA['anonimizacao'] (voz_router.py) ainda sugere 'Ok. Anonimizada. Sim. Validada.'. Por a frase inteira na dica pode fazer o ruido virar confirmacao: medir antes, como em docs/CURADORIA_POR_VOZ.md. Junto: a etiqueta da frase sai do cartao em 768 px, e a frase sem pontuacao colada em outra nao marca.",
+  "prioridade": "P3",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Com audio de teste: a frase e reconhecida, e ruido ou conversa nao viram a frase"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T19:14:06+00:00",
+      "quem": "Rodada Radix 2026-12-31 16h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
