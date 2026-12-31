@@ -2700,6 +2700,7 @@
       "pedidoPor": "Pedido por {nome}",
       "revisadoPor": "Dictamen de {nome}",
       "anotacoesPendentes": "{total, plural, one {1 anotación por decidir} other {# anotaciones por decidir}}",
+      "imagemRetirada": "imagen retirada del acervo",
       "soLeitura": "solo lectura"
     },
     "vazio": {
@@ -2734,6 +2735,8 @@
       "carregando": "Cargando el visor…",
       "titulo": "Visor de imágenes (OHIF)",
       "indisponivel": "Imagen no disponible en el visor.",
+      "retirada": "Esta imagen fue retirada del acervo y no se puede abrir.",
+      "retiradaPedido": "La solicitud queda guardada. Si la imagen vuelve al acervo, la solicitud regresa a la cola de quien revisa.",
       "mostrarMarcacoes": "Mostrar marcaciones del curador ({total})",
       "esconderMarcacoes": "Ocultar marcaciones del curador ({total})",
       "semMarcacoesCurador": "El curador no hizo marcaciones en esta imagen",

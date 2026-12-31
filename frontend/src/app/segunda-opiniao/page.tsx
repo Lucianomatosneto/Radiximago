@@ -466,6 +466,7 @@ export default function SegundaOpiniaoPage() {
                 viewerInfo={viewer}
                 marcacoes={ficha?.marcacoes ?? []}
                 marcacoesSugeridas={marcacoesSugeridas}
+                aguardandoParecer={modoRevisar}
                 mostrarMarcacoes={mostrarMarcacoes}
                 onAlternarMarcacoes={() => setMostrarMarcacoes((v) => !v)}
               />

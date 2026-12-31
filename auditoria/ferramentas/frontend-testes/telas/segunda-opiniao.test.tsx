@@ -266,6 +266,16 @@ describe('filas', () => {
     expect(aba(/Para revisar/).textContent).toContain('0')
   })
 
+  it('RDX-318: a fila de quem pediu marca a imagem retirada do acervo', async () => {
+    await abrir(rotasPadrao({
+      [PENDENTES]: { corpo: { itens: [{ ...PEDIDO_PROPRIO, orthanc_reference: { ...PEDIDO_PROPRIO.orthanc_reference, ativo: false } }] } },
+      [RESPONDIDAS]: { corpo: { itens: [] } },
+      'GET /curation/reviews/32/detalhe': { corpo: detalhe(32, 502, { pode_responder: false }) },
+      'GET /curation/502': { corpo: ficha(502) },
+    }))
+    expect(await screen.findByText('imagem retirada do acervo')).toBeTruthy()
+  })
+
   // BUG-21 (06/12/2026): em janela estreita a fila comeca recolhida (o visualizador ganha a largura)
   it('janela de ate 1280 px: a fila comeca recolhida e abre pelo botao', async () => {
     window.innerWidth = 1150

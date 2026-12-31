@@ -121,3 +121,20 @@ describe('alternador nativo / OHIF', () => {
     expect(screen.queryByTestId('stub-nativo')).toBeNull()
   })
 })
+
+// RDX-318: o servidor diz que a imagem saiu do acervo; antes a tela mandava "tentar de novo" para sempre
+describe('imagem retirada do acervo', () => {
+  const RETIRADA = { abrivel: false, codigo: 'imagem_retirada' as const, motivo: 'Esta imagem foi retirada do acervo.', viewer_url: null }
+  it('pedido esperando parecer: diz o motivo e o que acontece com o pedido, sem OHIF nem nova tentativa', () => {
+    montar({ viewerInfo: RETIRADA, aguardandoParecer: true })
+    expect(screen.getByText('Esta imagem foi retirada do acervo e não pode ser aberta.')).toBeTruthy()
+    expect(screen.getByText(/volta para a fila de quem revisa/)).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByTestId('stub-nativo')).toBeNull()
+  })
+  it('parecer já recebido: só o motivo', () => {
+    montar({ viewerInfo: RETIRADA })
+    expect(screen.getByText('Esta imagem foi retirada do acervo e não pode ser aberta.')).toBeTruthy()
+    expect(screen.queryByText(/fila de quem revisa/)).toBeNull()
+  })
+})

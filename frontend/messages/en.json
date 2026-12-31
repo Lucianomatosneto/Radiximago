@@ -2700,6 +2700,7 @@
       "pedidoPor": "Requested by {nome}",
       "revisadoPor": "Opinion by {nome}",
       "anotacoesPendentes": "{total, plural, one {1 note to decide} other {# notes to decide}}",
+      "imagemRetirada": "image removed from the collection",
       "soLeitura": "read only"
     },
     "vazio": {
@@ -2734,6 +2735,8 @@
       "carregando": "Loading the viewer…",
       "titulo": "Image viewer (OHIF)",
       "indisponivel": "Image unavailable in the viewer.",
+      "retirada": "This image was removed from the collection and cannot be opened.",
+      "retiradaPedido": "The request is kept. If the image returns to the collection, the request goes back to the reviewers’ queue.",
       "mostrarMarcacoes": "Show curator markings ({total})",
       "esconderMarcacoes": "Hide curator markings ({total})",
       "semMarcacoesCurador": "The curator made no marks on this image",
