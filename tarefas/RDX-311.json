@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Todos os tamanhos do seletor abrem no nativo, com o motor de imagem real, sem perder a area de desenho",
@@ -15,7 +15,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 893,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -38,6 +38,11 @@
       "quando": "2026-12-31T22:15:22+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "em_testes: PR 893 aberto; motor dividido; bancada de 10 e 20 imagens passou"
+    },
+    {
+      "quando": "2026-12-31T22:15:24+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "em_revisao: Revisao pedida; depois pode-integrar 893"
     }
   ]
 }
