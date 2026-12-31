@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Todos os tamanhos do seletor abrem no nativo, com o motor de imagem real, sem perder a area de desenho",
@@ -23,6 +23,11 @@
       "quando": "2026-12-31T17:29:49+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T17:29:58+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Autorizada pelo Luciano em 31/12"
     }
   ]
 }
