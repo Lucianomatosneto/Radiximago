@@ -230,6 +230,15 @@ describe('dente rápido, os lados como guia', () => {
     expect(dice(b, calcularDente(pedidoDe(b, ladosNoMesmoCorte(b, b.marcas))))).toBeGreaterThan(minimo)
   })
 
+  // RDX-306: em dentes reais de tomografias publicas, faltava tinta em pedacos do mesmo tom do dente. A forma esperada tem a
+  // raiz quase reta; na curva, a tinta parava antes do lado de fora
+  it.each([
+    ['incisivoInferior', 3, 7, 0.795], ['incisivoInferior', 3, 3, 0.795], ['incisivoInferior', -3, 7, 0.89], ['preMolarSuperior', 4, 7, 0.91],
+  ] as const)('RDX-306, %s com a raiz curva (%s mm, semente %s): a tinta segue a curva', (tipo, curva, semente, minimo) => {
+    const b = boca(tipo, { curva, semente, erro: 0 })
+    expect(dice(b, calcularDente(pedidoDe(b, ladosNoMesmoCorte(b, b.marcas))))).toBeGreaterThan(minimo)
+  })
+
   // Achado da revisao do PR 788: o metal largo ocupava o lugar em que se mede a dentina
   it.each([['molarInferior', 0.943], ['molarSuperior', 0.905]] as const)('RDX-223, %s com metal de 65%% da largura e osso pouco contrastado: o dente continua inteiro', (tipo, minimo) => {
     const b = boca(tipo, { osso: 'fraco', pino: 12000, polpa: 0.65, erro: 0 })
