@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 876,
+    "sha": "f718fd0ce92af7061c28162f6e797cd6a8d7604b",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (telas)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "nao atendido: na tela antiga em largura de tablet, o clique repetido sai da conta",
+      "arquitetura": "mudanca pequena; a posicao ainda depende da largura",
+      "seguranca": "nao expoe dado",
+      "desempenho": "sem efeito",
+      "qualidade": "bloqueio de cliques mais amplo que o necessario",
+      "testes": "nao cobrem a tela antiga estreita",
+      "regressoes": "Sair cai sob o X entre 700 e 780 px na tela antiga"
+    },
+    "achados": [
+      "impede: tela antiga entre 700 e 780 px, Sair sob o X do 3D",
+      "menor: teste do clique duplo abre o 3D pela Pintura, sem a barra embaixo",
+      "menor: meio segundo sem cliques na pagina toda"
+    ],
+    "quando": "2026-12-31T05:36:39+00:00"
+  }
+]
