@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 881,
+    "sha": "0818b71cf3dee1d102c77f89f1d55b034264c99e",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (telas)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-297 atende; RDX-298 em parte",
+      "arquitetura": "atende",
+      "seguranca": "atende",
+      "desempenho": "sem risco a vista",
+      "qualidade": "comentario fora do lugar",
+      "testes": "faltam quadro inclinado e celular nos outros idiomas",
+      "regressoes": "aviso atras da faixa do quadro inclinado"
+    },
+    "achados": [
+      "impede: quadro inclinado, aviso ilegivel",
+      "impede: no celular o aviso ainda passa do quadro",
+      "menor: aviso velho ao arrastar o ponto para dentro",
+      "menor: tela antiga pode misturar dois numeros"
+    ],
+    "quando": "2026-12-31T09:08:31+00:00"
+  }
+]
