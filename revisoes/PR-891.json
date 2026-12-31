@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 891,
+    "sha": "2a10945cd213263ca82f162a380d395ae26125b8",
+    "autor": "Rodada Radix 2026-12-31 16h",
+    "revisor": "Agente revisor separado do PR 891",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Em parte: 'ok', 'sim' e 'anonimizada' nao marcam em nenhum item, mas negacao, adiamento e pergunta ainda marcam.",
+      "arquitetura": "Segue a organizacao atual, mas ha dois caminhos para a mesma frase, com regras diferentes.",
+      "seguranca": "Nao expoe dado. A marca obrigatoria para aprovar ainda pode ser posta por fala que diz o contrario.",
+      "desempenho": "Sem efeito relevante.",
+      "qualidade": "Curto e comentado; o limite de semelhanca e largo demais.",
+      "testes": "33 casos falham na base e nenhum no PR; faltam as falas que ainda marcam errado.",
+      "regressoes": "170 combinacoes nos outros itens: so a mudanca esperada. Bancada curadoria-legivel 21 de 21. 'desanonimização confirmada' nao marcava na base e passou a marcar."
+    },
+    "achados": [
+      "Reprovacao 1: semelhanca aceita 'será confirmada', 'nem confirmada', 'foi confirmada?', 'desanonimização confirmada'",
+      "Reprovacao 2: a palavra-guia marca sem olhar o resto: 'confirmada não', 'confirmada? Não.', 'falta a anonimização confirmada'",
+      "Menor: 'anonimização não confirmada' vai para as duvidas, sem a frase certa",
+      "Menor: em 768 px a etiqueta da voz sai do cartao uns 10 px a mais; a antiga ja saia",
+      "Menor: dica do servico de voz sem a frase; medir com audio em tarefa propria"
+    ],
+    "quando": "2026-12-31T18:49:48+00:00"
+  }
+]
