@@ -276,6 +276,13 @@ describe('filas', () => {
     expect(await screen.findByText('imagem retirada do acervo')).toBeTruthy()
   })
 
+  it('RDX-318: a imagem saiu do acervo depois de a fila chegar: o revisor lê o motivo, e não que foi ele quem pediu', async () => {
+    await abrir(rotasPadrao({ 'GET /curation/reviews/31/detalhe': { corpo: detalhe(31, 501, { pode_responder: false }) } }))
+    expect(await screen.findByText('Esta imagem foi retirada do acervo e não pode ser aberta.')).toBeTruthy()
+    expect(screen.queryByText(/Você pediu esta segunda opinião: outro curador/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Enviar parecer' })).toBeNull()
+  })
+
   // BUG-21 (06/12/2026): em janela estreita a fila comeca recolhida (o visualizador ganha a largura)
   it('janela de ate 1280 px: a fila comeca recolhida e abre pelo botao', async () => {
     window.innerWidth = 1150

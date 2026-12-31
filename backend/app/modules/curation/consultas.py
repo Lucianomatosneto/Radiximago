@@ -12,7 +12,7 @@ from fastapi import Depends, HTTPException, Query, Response
 from sqlalchemy import and_, func, not_, or_
 from sqlalchemy.orm import Session
 
-from app.core.acesso_imagens import PERFIS_LEITURA_TOTAL, PERFIS_TUDO
+from app.core.acesso_imagens import PERFIS_VEEM_RETIRADAS
 from app.core.cabecalhos import disposicao_de_arquivo
 from app.core.config import settings
 from app.core.database import devolver_conexao, get_db
@@ -279,9 +279,10 @@ def listar_reviews_pendentes(
     (ainda sem resposta do revisor), com o contexto da ficha e da imagem
     vinculadas para dar visao de qual imagem e qual e o caso.
 
-    Imagem retirada do acervo (RDX-318): a portaria nao a mostra a ninguem da
-    curadoria, entao quem revisa nao recebe o pedido. Quem pediu continua
-    vendo, com "ativo": false. Reativada a imagem, o pedido volta.
+    Imagem retirada do acervo (RDX-318): a portaria nao a mostra ao curador,
+    entao ele nao recebe o pedido de outra pessoa. Quem pediu continua vendo, e
+    tambem administrador e suporte, que abrem a imagem; o item vai com
+    "ativo": false. Reativada a imagem, o pedido volta para todos.
     """
     resultados = (
         db.query(CurationReview, Curation, OrthancReference)
@@ -289,7 +290,11 @@ def listar_reviews_pendentes(
         .join(OrthancReference, OrthancReference.id == Curation.orthanc_reference_id)
         .filter(
             CurationReview.status == StatusRevisao.SOLICITADA.value,
-            or_(OrthancReference.ativo.is_(True), CurationReview.solicitante_id == usuario.id),
+            or_(
+                OrthancReference.ativo.is_(True),
+                CurationReview.solicitante_id == usuario.id,
+                _perfil(usuario) in PERFIS_VEEM_RETIRADAS,
+            ),
         )
         .order_by(CurationReview.id)
         .all()
@@ -424,9 +429,11 @@ def obter_link_visualizador(
             detail=f"Imagem {orthanc_reference_id} nao encontrada em orthanc_references.",
         )
 
-    # a mesma regra da portaria (visualizador_router.py): retirada do acervo, so
-    # administrador e suporte abrem. Antes o link saia e a imagem era recusada (RDX-318)
-    if not imagem.ativo and _perfil(usuario) not in PERFIS_TUDO | PERFIS_LEITURA_TOTAL:
+    # retirada do acervo: so administrador e suporte abrem, como na portaria
+    # (visualizador_router.py). Antes o link saia e a imagem era recusada (RDX-318).
+    # A portaria decide pelo ESTUDO, e aqui vale a IMAGEM: com outra do mesmo estudo
+    # ativa, o link abriria essa outra no lugar da retirada
+    if not imagem.ativo and _perfil(usuario) not in PERFIS_VEEM_RETIRADAS:
         return {
             "abrivel": False,
             "codigo": "imagem_retirada",

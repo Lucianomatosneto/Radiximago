@@ -144,9 +144,26 @@ def test_parecer_devolvido_diz_se_a_imagem_foi_retirada(client, db, cenario):
 
 
 def test_administrador_continua_abrindo_a_imagem_retirada(client, db, cenario, criar_usuario):
-    """A portaria libera tudo ao administrador: o link dele nao muda."""
-    *_, ref = cenario
+    """A portaria libera tudo ao administrador: o que ele ve e faz nao muda."""
+    _, curador_a, _, ficha, ref = cenario
+    _pedir(client, curador_a, ficha)
     ref.ativo = False
     db.commit()
     h = cabecalho_auth(obter_token(client, criar_usuario(perfil=UserRole.administrador).email))
     assert client.get(f"/curation/{ref.id}/viewer-url", headers=h).json()["abrivel"] is True
+    item = next(i for i in client.get("/curation/reviews/pending", headers=h).json()["itens"] if i["curation"]["id"] == ficha.id)
+    assert item["orthanc_reference"]["ativo"] is False  # a fila avisa, para ele poder reativar
+    assert client.get(f"/curation/reviews/{item['id']}/detalhe", headers=h).json()["pode_responder"] is True
+    assert client.post(f"/curation/reviews/{item['id']}/respond", headers=h, json={"classificacao": "concordo"}).status_code == 200
+
+
+def test_retirada_nao_abre_outra_imagem_do_mesmo_estudo(client, db, cenario, criar_ficha):
+    """A portaria decide pelo estudo; o link, pela imagem: nunca a vizinha no lugar da retirada."""
+    _, curador_a, _, ficha, ref = cenario
+    vizinha = db.get(OrthancReference, criar_ficha(status=StatusCuradoria.EM_ANALISE.value).orthanc_reference_id)
+    vizinha.study_instance_uid = ref.study_instance_uid
+    ref.ativo = False
+    db.commit()
+    h = cabecalho_auth(obter_token(client, curador_a.email))
+    assert client.get(f"/curation/{ref.id}/viewer-url", headers=h).json()["codigo"] == "imagem_retirada"
+    assert client.get(f"/curation/{vizinha.id}/viewer-url", headers=h).json()["abrivel"] is True
