@@ -108,6 +108,8 @@ export interface ResultadoVoz {
   alteracoes: Alteracao[]
   naoReconhecidos: NaoReconhecido[]
   comandos: ComandoVoz[]
+  /** a fala tentou confirmar este item, mas falta a frase certa: a tela a mostra (RDX-262) */
+  dica?: 'anonimizacao'
 }
 
 export type ComandoVoz = 'desfazer' | 'salvar' | 'proxima_secao' | 'secao_anterior' | 'nada_a_registrar'
@@ -395,9 +397,6 @@ type Guia =
   | 'dentes' | 'qualidade' | 'idade' | 'sexo' | 'alteracao' | 'achado' | 'outro' | 'marcacao' | 'tipo'
   | 'fim' | 'desfazer' | 'salvar' | 'corrigir' | 'apagar' | 'proxima_secao' | 'secao_anterior' | 'macro' | 'nada_a_registrar' | 'anonimizacao' | 'erro'
 const GUIAS: [string, Guia][] = ([
-  ['anonimizacao', 'anonimizacao'],
-  ['anonimizada', 'anonimizacao'],
-  ['anonimizado', 'anonimizacao'],
   ['erros tecnicos', 'erro'],
   ['erro tecnico', 'erro'],
   ['nada a registrar', 'nada_a_registrar'],
@@ -458,7 +457,44 @@ function casarFrase(tokens: Token[], i: number, frase: string): number {
   return partes.length
 }
 
+/** Como o reconhecimento escreve "anonimização", antes de "confirmada". Lista fechada: por semelhanca, "será confirmada" e
+ *  "desanonimização confirmada" tambem marcavam */
+const ANONIMIZACAO_FALADA = [['anonimizacao'], ['anonimizada'], ['anonimizado'], ['anonima', 'acao'], ['anonimo', 'acao'], ['a', 'anonimizacao']]
+const DIZ_OK = new Set(['ok', 'okay', 'oquei', 'sim'])
+/** coladas a frase, antes ou depois, dizem que ela ainda nao vale */
+const ADIA = new Set(['falta', 'faltou', 'ainda', 'mas', 'se', 'quando', 'depois', 'talvez', 'errado', 'errada', 'mentira'])
+const NEGA = new Set(['nao', 'nem', 'nunca', 'jamais'])
+/** as palavras do trecho vizinho, ate a pontuacao seguinte: `passo` 1 = depois, -1 = antes */
+function trechoVizinho(tokens: Token[], de: number, passo: 1 | -1): string[] {
+  const palavras: string[] = []
+  let k = de
+  while (tokens[k]?.pontuacao) k += passo // reticencias sao tres pontos
+  for (; tokens[k] && !tokens[k].pontuacao; k += passo) palavras.push(tokens[k].n)
+  return palavras
+}
+/** "anonimização confirmada" (RDX-262): quantos tokens a frase ocupa (0 = nao e ela). Tem de ser um trecho proprio, entre
+ *  pontuacoes, e sem negacao nem pergunta em volta: uma conversa perto do microfone nao pode confirmar */
+function casarConfirmacao(tokens: Token[], i: number): number {
+  const forma = ANONIMIZACAO_FALADA.find((f) => f.every((p, k) => tokens[i + k]?.n === p))
+  if (!forma) return 0
+  let j = i + forma.length
+  if (tokens[j]?.pontuacao && tokens[j].bruto !== '?') j++
+  if (!/^confirmad[ao]$/.test(tokens[j]?.n ?? '')) return 0
+  j++
+  let antes = i - 1
+  while (antes >= 0 && (DIZ_OK.has(tokens[antes].n) || (tokens[antes].bruto === ',' && DIZ_OK.has(tokens[antes - 1]?.n ?? '')))) antes--
+  if (antes >= 0 && !tokens[antes].pontuacao) return 0
+  if (j < tokens.length && !tokens[j].pontuacao) return 0
+  for (const vizinho of [trechoVizinho(tokens, antes, -1), trechoVizinho(tokens, j, 1)]) {
+    if (ADIA.has(vizinho[0]) || vizinho.some((p) => NEGA.has(p))) return 0
+  }
+  const fimDaFrase = tokens.slice(j).find((t) => /^[.!?]$/.test(t.bruto))
+  return fimDaFrase?.bruto === '?' ? 0 : j - i
+}
+
 function casarGuia(tokens: Token[], i: number): [Guia, number] | null {
+  const confirmacao = casarConfirmacao(tokens, i)
+  if (confirmacao) return ['anonimizacao', confirmacao]
   for (const [frase, guia] of GUIAS) {
     const n = casarFrase(tokens, i, frase)
     if (n) {
@@ -545,7 +581,9 @@ const NADA_NA_ETAPA: Partial<Record<EtapaFicha, string[]>> = {
   descricao: [...NEGATIVAS, 'sem descricao', 'sem descricao didatica'],
   observacoes: [...NEGATIVAS, 'sem observacao', 'sem observacoes', 'sem observacoes internas'],
 }
-const CONFIRMA_ANONIMIZACAO = [
+/** So a frase "anonimização confirmada" marca o item: com o microfone aberto, uma conversa por perto diz "ok" e "sim"
+ *  (RDX-262, decisao do Luciano de 31/12/2026). Estas falas nao marcam: a tela responde com a frase certa */
+const NAO_BASTA_PARA_ANONIMIZACAO = [
   'ok', 'okay', 'oquei', 'oque', 'ok ok', 'sim', 'certo', 'confirmo', 'confirma', 'pode', 'pode ser',
   'anonimizada', 'anonimizado', 'anonimizacao', 'anonimizacao validada', 'anonimizada ok', 'ok anonimizada',
   'validada', 'validado', 'confirmada', 'confirmado', 'conferida', 'conferido',
@@ -583,20 +621,15 @@ export function interpretar(
   // holofote num item: a secao dele vale como secao ativa
   const etapa = opcoes.etapa
   if (etapa && !opcoes.secaoAtiva) opcoes = { ...opcoes, secaoAtiva: SECAO_DA_ETAPA[etapa] }
-  // "Anonimização" em destaque: "ok" / "anonimizada" / "sim" confirma
-  if (etapa === 'anonimizacao' && CONFIRMA_ANONIMIZACAO.includes(falaInteira)) {
-    ficha = { ...ficha, anonimizacao_validada: true }
-    alteracoes.push({ campo: 'anonimizacao', descricao: 'Anonimização validada' })
-    return { ficha, alteracoes, naoReconhecidos, comandos }
+  // fala curta sobre a anonimizacao que nao e a frase ("anonimização ok", "não confirmada"): a tela diz a certa
+  // so quando nao ha mais nada na fala: "ok, anonimizada, panorâmica" ainda preenche o tipo
+  const soDaAnonimizacao = /\banonim/.test(falaInteira) && !tokens.slice(0, -1).some((t) => t.pontuacao) && !tokens.some((_, k) => casarGuia(tokens, k))
+  if (etapa === 'anonimizacao' && (NAO_BASTA_PARA_ANONIMIZACAO.includes(falaInteira) || soDaAnonimizacao)) {
+    return { ficha, alteracoes, naoReconhecidos, comandos, dica: 'anonimizacao' }
   }
   // atalhos de uma palavra (fala inteira), validos com "Dados" em destaque
-  // ou sem secao: "ok" (anonimizacao), "m"/"f" (sexo), "pan"/"in"/"pe"/"o"
+  // ou sem secao: "m"/"f" (sexo), "pan"/"in"/"pe"/"o"
   if (!opcoes.secaoAtiva || opcoes.secaoAtiva === 'dados') {
-    if (['ok', 'anonimizada', 'anonimizado'].includes(falaInteira) && (!etapa || etapa === 'anonimizacao')) {
-      ficha = { ...ficha, anonimizacao_validada: true }
-      alteracoes.push({ campo: 'anonimizacao', descricao: 'Anonimização validada' })
-      return { ficha, alteracoes, naoReconhecidos, comandos }
-    }
     const g = GENEROS_CURTOS.find((o) => o.formas.includes(falaInteira))
     if (g) {
       ficha = { ...ficha, genero: g.valor }
@@ -631,7 +664,8 @@ export function interpretar(
   // do item ("35" -> "idade 35", "36 e 37" -> "dentes 36 e 37")
   const guiaEtapa = etapa ? GUIA_DA_ETAPA[etapa] : undefined
   let guiaPosta = 0 // letras da palavra-guia que a tela acrescentou: a pessoa nao falou
-  if (guiaEtapa && tokens.length && !casarGuia(tokens, 0) && !casarRemocao(tokens, 0)) {
+  const primeira = tokens.findIndex((t) => !t.pontuacao && !DIZ_OK.has(t.n)) // "ok, anonimização confirmada"
+  if (guiaEtapa && tokens.length && !casarConfirmacao(tokens, primeira) && !casarGuia(tokens, 0) && !casarRemocao(tokens, 0)) {
     texto = `${guiaEtapa} ${texto}`
     tokens = tokenizar(texto)
     guiaPosta = guiaEtapa.length
@@ -1287,12 +1321,10 @@ export function interpretar(
       }
 
       if (g === 'anonimizacao') {
-        // "anonimização ok" / "anonimizada": confirma a anonimizacao
-        let k = j
-        while (k < tokens.length && ['ok', 'validada', 'confirmada', 'sim', 'conferida'].includes(tokens[k].n)) k++
+        // a frase inteira, no meio de outras: "anonimização confirmada, tipo pe, idade 35"
         ficha = { ...ficha, anonimizacao_validada: true }
         anotar('anonimizacao', 'Anonimização validada')
-        i = k
+        i = j
         continue
       }
 
@@ -1481,15 +1513,6 @@ export function interpretar(
         inicioFrase = { alteracoes: alteracoes.length, duvidas: naoReconhecidos.length }
         verboSolto = fraseIncerta = false
       }
-      i++
-      continue
-    }
-
-    // "Dados" em destaque: "ok" confirma a anonimizacao
-    if (opcoes.secaoAtiva === 'dados' && (!etapa || etapa === 'anonimizacao') && tok.n === 'ok') {
-      fecharPendente()
-      ficha = { ...ficha, anonimizacao_validada: true }
-      anotar('anonimizacao', 'Anonimização validada')
       i++
       continue
     }

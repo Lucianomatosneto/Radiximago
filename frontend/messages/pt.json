@@ -1105,7 +1105,7 @@
       "anos": "anos",
       "ate": "até",
       "opcional": "(opcional)",
-      "chaveAnonimizacao": "ok / anonimizada",
+      "chaveAnonimizacao": "anonimização confirmada",
       "chaveTipo": "pan · in · pe · o · tomo",
       "chaveIdade": "35",
       "chaveSexo": "m / f",
@@ -1303,11 +1303,11 @@
       "comoFalar": "Com esta seção em destaque, fale:",
       "comum": "Sempre: “próxima seção”, “seção anterior”, “nada a registrar”, “desfazer”, “salvar”. Microfone: Alt+V.",
       "dados": {
-        "falar1": "ok   (ou “anonimizada”)  → anonimização",
+        "falar1": "anonimização confirmada  → anonimização",
         "falar2": "pe • in • o • pan • tomografia  → tipo",
         "falar3": "idade 35   •   sexo m   (ou f)",
         "falar4": "dentes 11 e 21   •   qualidade boa",
-        "dica": "Cada campo mostra a sua palavra-chave (🎤) quando esta seção está em destaque. Pode falar tudo numa frase só: “ok, pe, sexo f, idade 35, dentes 11 e 21, qualidade boa”."
+        "dica": "Cada campo mostra a sua palavra-chave (🎤) quando esta seção está em destaque. Pode falar tudo numa frase só: “anonimização confirmada, pe, sexo f, idade 35, dentes 11 e 21, qualidade boa”."
       },
       "erro_tecnico": {
         "falar1": "corte de cone   •   subexposição",
@@ -1355,8 +1355,8 @@
           "titulo": "1. Dados da imagem",
           "texto": "Identifique a radiografia e confirme que ela está anonimizada.",
           "fazer1": "Confira a imagem: não pode haver nome, data de nascimento ou outro dado do paciente.",
-          "fazer2": "Marque a anonimização (ou fale “ok”). Os dentes são clicados direto no odontograma, sem quadrante.",
-          "falar1": "ok, pe, sexo f, idade 35",
+          "fazer2": "Marque a anonimização (ou fale “anonimização confirmada”). Os dentes são clicados direto no odontograma, sem quadrante.",
+          "falar1": "anonimização confirmada, pe, sexo f, idade 35",
           "falar2": "dentes 11 e 21, qualidade boa"
         },
         "erro_tecnico": {
@@ -2423,7 +2423,7 @@
     "falaDeOutraImagem": "A imagem mudou antes de a fala ser entendida, e nada foi preenchido. Se ainda valer, fale de novo.",
     "falasPerdidas": "{n, plural, one {1 fala não foi usada} other {# falas não foram usadas}}: a tela mudou antes de o ditado ser entendido. Se ainda valer, fale de novo.",
     "ajudaTitulo": "Como falar",
-    "ajuda1": "Dados: “ok” (anonimização), “pe/in/o/pan” (tipo), “idade 35”, “sexo m/f”, “dentes 36 e 37”, “qualidade boa”.",
+    "ajuda1": "Dados: “anonimização confirmada”, “pe/in/o/pan” (tipo), “idade 35”, “sexo m/f”, “dentes 36 e 37”, “qualidade boa”.",
     "ajuda2": "Achados: “um lesão periapical no dente 36”, “dois cárie em dentina”. Imagem normal: “sem alterações”.",
     "ajuda3": "Erro técnico: “corte de cone”, “subexposição”; ou “sem erro técnico”.",
     "ajuda4": "A palavra-chave de cada campo aparece (🎤) na seção em destaque.",
@@ -2440,6 +2440,7 @@
     "pausarEscuta": "Pausar microfone (Alt+V)",
     "retomarEscuta": "Abrir microfone (Alt+V)",
     "naoEntendi": "Não entendi: “{texto}”. Fale de novo a opção.",
+    "digaAnonimizacao": "Diga “anonimização confirmada”.",
     "espacoAudioDica": "Pressione espaço para curar com áudio (ferramenta em teste)",
     "microfoneLigado": "Microfone ligado",
     "maisFalas": "(mais {n} na fila)",

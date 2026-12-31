@@ -312,7 +312,7 @@ export default function PainelVoz({
     }
     // mostra O QUE foi ouvido quando nada foi entendido (ajuda a perceber
     // ruido, fala cortada ou palavra trocada pelo reconhecimento)
-    if (!r.alteracoes.length && !r.naoReconhecidos.length && !r.comandos.length) setErro(t('naoEntendi', { texto: texto.trim() }))
+    if (!r.alteracoes.length && !r.naoReconhecidos.length && !r.comandos.length) setErro(r.dica ? t('digaAnonimizacao') : t('naoEntendi', { texto: texto.trim() }))
   }
 
   /** manda o audio ao Whisper local e devolve o texto (ou null) */
@@ -360,7 +360,7 @@ export default function PainelVoz({
   // O microfone abre no inicio da curadoria e fica aberto; cada fala (separada por uma pausa curta) preenche o
   // item do holofote, que passa sozinho ao proximo (lib/escutaContinua.ts e itemResolvidoPelaFala).
   // Um trecho de cada vez, na ordem em que foram falados, para o holofote
-  // andar na sequencia certa: "ok" -> "pan" -> "35" -> "f"... O servico de voz
+  // andar na sequencia certa: "anonimização confirmada" -> "pan" -> "35" -> "f"... O servico de voz
   // ja atende um por vez: mandar todos juntos so fazia cada pedido esperar a
   // fila la dentro, ate a internet cortar (RDX-279, v220: 125 s).
   const [escutando, setEscutando] = useState(false)

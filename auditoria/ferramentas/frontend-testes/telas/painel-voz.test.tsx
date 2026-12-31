@@ -213,9 +213,11 @@ describe('o que aparece para cada resposta do servico de voz', () => {
     ['erro sem explicacao', { status: 500, corpo: { outro: 1 } }, 'Não foi possível transcrever o áudio.'],
     ['servidor fora do ar', 'SEM_CONEXAO', 'Não foi possível transcrever o áudio.'],
     ['nenhuma fala no audio', { corpo: { texto: '  ' } }, 'Nenhuma fala foi detectada. Tente de novo, mais perto do microfone.'],
+    ['"ok" na anonimização: diz a frase certa (RDX-262)', { corpo: { texto: 'ok na anonimização' } }, 'Diga “anonimização confirmada”.'],
     ['fala sem nada reconhecido', { corpo: { texto: 'blá blá' } }, 'Não entendi: “blá blá”. Fale de novo a opção.'],
   ]
   it.each(casos)('%s', async (_nome, rota, mensagem) => {
+    voz.respostas['ok na anonimização'] = { dica: 'anonimizacao' }
     servidor(rota)
     montarTela(<PainelVoz fichaId={1} form={FORM} onAplicar={vi.fn()} onSalvar={vi.fn()} />)
     await gravar()
