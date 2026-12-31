@@ -241,28 +241,35 @@ test('RDX-289: Triagem, foco do teclado: com erro volta ao botão usado; quem j�
   await expect(quarta).toBeFocused()
 })
 
-for (const [width, height] of [[320, 568], [844, 390], [1278, 808]]) {
-  test(`RDX-291: Triagem em ${width} x ${height}, com a página rolada: o aviso e o erro aparecem, abaixo da barra`, async ({ page }) => {
+for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1278, 808]]) {
+  test(`RDX-291: Triagem em ${width} x ${height}, com a página rolada: o aviso e o erro aparecem, e a pessoa continua no mesmo lugar`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     let falhar = true
-    await page.route('**/curation/pending?*', (r) => responder(r, { itens: IMAGENS, total_pendentes: 24, por_tipo: { periapical: 24 } }))
-    await page.route('**/curation/triagem', (r) => (falhar ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"Falha de ensaio."}' }) : responder(r, { alteradas: 24 })))
+    const muitas = Array.from({ length: 60 }, (_, i) => ({ ...IMAGENS[0], orthanc_reference_id: i + 1 }))
+    await page.route('**/curation/pending?*', (r) => responder(r, { itens: falhar ? muitas : muitas.filter((x) => x.orthanc_reference_id !== 40), total_pendentes: 60, por_tipo: { periapical: 60 } }))
+    await page.route('**/curation/triagem', (r) => (falhar ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"Falha de ensaio."}' }) : responder(r, { alteradas: 1 })))
     await page.goto('/curadoria/triagem?tipo=periapical')
-    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(24)
-    await page.getByRole('button', { name: 'Selecionar todas' }).click()
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(60)
     const barra = page.locator('[data-barra-grade]')
+    const vizinha = page.getByRole('button', { name: 'Imagem 39', exact: true })
+    await page.getByRole('button', { name: 'Imagem 40', exact: true }).evaluate((e) => e.scrollIntoView({ block: 'end', behavior: 'instant' }))
+    await page.getByRole('button', { name: 'Imagem 40', exact: true }).click()
+    const onde = async () => (await vizinha.boundingBox())!.y
     for (const linha of [page.getByRole('alert').filter({ hasText: 'Falha de ensaio.' }), page.getByRole('status').filter({ hasText: 'Oclusal' })]) {
-      await page.evaluate(() => window.scrollTo({ top: 1200, behavior: 'instant' }))
+      const antes = await onde()
       const lista = barra.getByRole('group').getByRole('combobox')
       if (await lista.isVisible()) {
         await lista.selectOption({ label: 'Oclusal' })
         await barra.getByRole('button', { name: 'Aplicar' }).click()
       } else await barra.getByRole('button', { name: 'Oclusal' }).click()
       await expect(linha).toBeInViewport({ ratio: 1 })
-      await expect.poll(async () => (await linha.boundingBox())!.y - (await barra.boundingBox())!.y - (await barra.boundingBox())!.height).toBeGreaterThanOrEqual(0)
+      await page.waitForTimeout(400)
+      expect(Math.abs((await onde()) - antes), 'a página não saltou').toBeLessThan(120)
       falhar = false
     }
     await foto(page, `rdx-291-triagem-${width}`)
+    await page.getByRole('button', { name: 'Imagem 41', exact: true }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Oclusal' })).toHaveCount(0)
   })
 }
 
