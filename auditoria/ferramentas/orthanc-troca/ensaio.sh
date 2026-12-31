@@ -38,6 +38,7 @@ DICOMWEB_URL=http://radix-orthanc:8042/dicom-web
 ANONIMIZACAO_CHAVE_UID=$(sortear)
 DADOS_PACIENTE_CHAVE=$(sortear)
 WHISPER_CHAVE=$(sortear)
+FRONTEND_URL=http://localhost:3100
 ENV
 
 montagem() { docker compose -f docker-compose.homologacao.yml -f "$SAIDA/imagem.yml" "$@"; }
