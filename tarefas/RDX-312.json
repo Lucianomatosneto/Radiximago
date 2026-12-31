@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [
     "RDX-311"
   ],
@@ -26,6 +26,11 @@
       "quando": "2026-12-31T17:29:52+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T17:30:01+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Autorizada pelo Luciano em 31/12"
     }
   ]
 }
