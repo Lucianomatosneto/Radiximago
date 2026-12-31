@@ -35,13 +35,15 @@ const campo = (plano: PlanoDoCorte) => (plano === 'axial' ? 'pontos' : plano)
 export const desenhoDe = (p: PedidoDaLinha | null | undefined, plano: PlanoDoCorte) => { const d = p?.[campo(plano)]; return d && d !== INTEIRA ? d : undefined }
 export const temDesenho = (p: PedidoDaLinha | null | undefined) => PLANOS.some((plano) => desenhoDe(p, plano))
 
-export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, largura, altura, comTelaParada }: {
+export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, dente, largura, altura, comTelaParada }: {
   curationId: number
   pessoal: boolean
   comum: Comum | undefined
   corteTc: { plano: PlanoDoCorte; corte: number } | undefined
   /** a estrutura que esta sendo pintada */
   nome: string | null
+  /** o numero do dente dela, se for um dente: vai com a linha, que e o que fica quando ainda nao ha tinta (RDX-232) */
+  dente: number | null
   largura: number
   altura: number
   /** espera os tracos a caminho e para a pintura; `reler`: a pintura mudou no servidor;
@@ -117,7 +119,7 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
     let ligada = false
     const certo = await comTelaParada(async () => {
       // RDX-211: so o que mudou. A linha de outro plano pode ter sido desenhada noutra janela
-      const novo = await gravarEscudo(curationId, { nome, pessoal, ...mudanca, ...(temDesenho(mudanca) ? { ligada: true } : {}) })
+      const novo = await gravarEscudo(curationId, { nome, pessoal, ...(dente ? { dente } : {}), ...mudanca, ...(temDesenho(mudanca) ? { ligada: true } : {}) })
       ligada = novo.ligada
       trocar(nome, novo)
     }, false)
