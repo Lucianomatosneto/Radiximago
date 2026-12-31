@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Criar com o mesmo nome usa o numero da linha, com teste"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 881,
-  "evidencias": [],
+  "evidencias": [
+    "PR 881 integrado em redesign-ui (sha revisado ce9ed785), 7 verificacoes verdes; 300 de tela e 4 no motor real"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-31T08:56:32+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: junto com a RDX-298"
+    },
+    {
+      "quando": "2026-12-31T11:02:12+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: 2 reprovacoes corrigidas; revisao final aprovada. Falta publicar e conferir na tela."
     }
   ]
 }
