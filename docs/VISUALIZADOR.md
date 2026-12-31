@@ -9,7 +9,7 @@
 | Tomografia no visualizador em sequência (Pesquisa, Minhas imagens, Compartilhadas comigo) | O visualizador nativo, que passa os cortes; o botão "Estação de trabalho" abre a Estação |
 | Tomografia na tela da imagem aprovada e na segunda opinião | O visualizador nativo, sem botão da Estação |
 | Imagens enviadas ou recebidas (grade de envios) | Radiografia: o nativo. Tomografia: um aviso e um botão que abre o OHIF em outra aba |
-| Várias imagens lado a lado, no visualizador em sequência | O nativo, em grades de até 4 quadros com o exame DICOM disponível; nas maiores, o OHIF; imagem sem exame DICOM aparece como figura parada |
+| Várias imagens lado a lado, no visualizador em sequência | O nativo, em todos os tamanhos do seletor (até 20 quadros, RDX-311), com o exame DICOM disponível; imagem sem exame DICOM aparece como figura parada. Um botão troca para o OHIF, que fica de reserva |
 | Tela "Imagens selecionadas" | O nativo na imagem em foco; as outras aparecem como figura parada |
 
 **Decisão em vigor:** o nativo está substituindo o OHIF. Não criar dependência nova do OHIF, nem removê-lo sem tarefa própria.
@@ -1040,3 +1040,17 @@ O que estes testes **não** garantem: o comportamento da tela cheia de verdade
 na homologação: abrir o visualizador em tela cheia e usar "Baixar" e "Enviar";
 na Estação, rolar o painel até o fim e pedir para apagar um item da pasta.
 
+## Mosaico no nativo, até 20 imagens (31/12/2026, RDX-311)
+
+Primeira etapa da retirada do OHIF. No visualizador em sequência, todos os tamanhos do seletor abrem no nativo.
+
+- **Um motor para todas as imagens 2D abertas.** O navegador aceita 16 áreas de desenho por página. Com uma por imagem, a grade parava em 4. Agora elas dividem uma (`entrarNoMotor2d` e `sairDoMotor2d`, em `lib/estacao/motor.ts`): o motor desenha um quadro de cada vez e copia para a tela. Se a placa de vídeo parar, todos os quadros avisam, e o "Tentar de novo" abre outro motor.
+- **Tamanho do quadro.** O motor é de todos: quando um quadro muda de tamanho, só a imagem dele é reenquadrada. O zoom das vizinhas fica.
+- **Quadro escolhido.** Tocar num quadro o escolhe: a ficha e a tecla R passam a ser dele. Acima de 4 quadros, só o escolhido mostra a barra de ferramentas. Clique duplo abre só aquela imagem.
+- **Giro (botão e tecla R).** Vale também com uma imagem só. Antes, no nativo, o curador gravava o giro sem ver a imagem girar.
+- **Marcações.** Destacar pela ficha, isolar com um clique (de novo, ou Esc, volta) e holofote seguem as regras que o OHIF seguia. As de quem respondeu um compartilhamento aparecem em rosa tracejado.
+- **Setas do teclado.** Trocam de página no layout atual. Numa caixa de texto ou na barra de cortes, valem para ela.
+
+Testes: `estacao-real/mosaico-de-10.spec.ts` (motor de verdade, 10 e 20 imagens), `telas/visualizador-sequencial.test.tsx`, `telas/camada-marcacoes-nativo.test.tsx`, `vitest/estacao-motor.test.ts`.
+
+Limite: com 20 imagens numa tela de notebook, a barra de cortes da tomografia fica do tamanho do puxador; a roda do mouse passa os cortes (RDX-317).

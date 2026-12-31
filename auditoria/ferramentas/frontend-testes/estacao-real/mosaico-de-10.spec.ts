@@ -102,7 +102,6 @@ test('10 imagens: todas desenhadas, com a marcação no lugar; girar, ampliar e 
 
   const { abertas, perdidas } = await areas(page)
   expect(perdidas).toBe(deAntes)
-  console.log(`areas abertas ${abertas}, perdidas ${perdidas}`)
   expect(abertas).toBeLessThanOrEqual(6)
 })
 
