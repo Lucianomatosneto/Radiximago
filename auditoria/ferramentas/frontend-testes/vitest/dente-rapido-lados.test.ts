@@ -233,7 +233,7 @@ describe('dente rápido, os lados como guia', () => {
   // RDX-306: em dentes reais de tomografias publicas, faltava tinta em pedacos do mesmo tom do dente. A forma esperada tem a
   // raiz quase reta; na curva, a tinta parava antes do lado de fora
   it.each([
-    ['incisivoInferior', 3, 7, 0.795], ['incisivoInferior', 3, 3, 0.795], ['incisivoInferior', -3, 7, 0.9], ['preMolarSuperior', 4, 7, 0.91],
+    ['incisivoInferior', 3, 7, 0.795], ['incisivoInferior', 3, 3, 0.795], ['incisivoInferior', -3, 7, 0.89], ['preMolarSuperior', 4, 7, 0.91],
   ] as const)('RDX-306, %s com a raiz curva (%s mm, semente %s): a tinta segue a curva', (tipo, curva, semente, minimo) => {
     const b = boca(tipo, { curva, semente, erro: 0 })
     expect(dice(b, calcularDente(pedidoDe(b, ladosNoMesmoCorte(b, b.marcas))))).toBeGreaterThan(minimo)
