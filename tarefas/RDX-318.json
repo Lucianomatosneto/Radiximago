@@ -1,0 +1,29 @@
+{
+  "id": "RDX-318",
+  "titulo": "Segunda opiniao: imagem de pedido em andamento nao carrega (portaria responde 403)",
+  "descricao": "Teste da v225 em producao (31/12): fichas 2377, 2445 e 2447, pedidos feitos pela propria pessoa (so leitura), mostram 'Nao foi possivel carregar a imagem'; na 2447 a portaria respondeu 403 e o OHIF tambem falhou. A 2504 abriu. Nenhum arquivo do servidor mudou da 224 para a 225. Hipotese, nao confirmada: GET /curation/reviews/pending e viewer-url nao olham orthanc_references.ativo, e a portaria so aceita referencia ativa; ou identificador de estudo invalido/de teste. Dado do banco pedido ao Luciano. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v225_2026-12-31.md",
+  "prioridade": "P1",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "causa confirmada com dado, e teste que falha sem a correcao",
+    "a fila e a portaria usam a mesma regra; se a imagem nao puder abrir, a tela diz o motivo em vez de so 'tentar de novo'",
+    "nenhum perfil passa a ver imagem que nao podia"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T22:24:16+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
