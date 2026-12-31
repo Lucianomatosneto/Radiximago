@@ -19,5 +19,27 @@
       "Menor: nome do grupo em frances com numero de 4 algarismos"
     ],
     "quando": "2026-12-31T01:35:03+00:00"
+  },
+  {
+    "pr": 868,
+    "sha": "1ef5373398e8accf8e9842e90d0af19b46b2fdbb",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 868)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Aviso a vista e a pessoa continua no lugar.",
+      "arquitetura": "A barra presa envolve o aviso, sem rolagem por codigo.",
+      "seguranca": "Nao muda acesso.",
+      "desempenho": "Saiu o calculo de rolagem.",
+      "qualidade": "Curto, fundo opaco.",
+      "testes": "6 dos 8 falham na redesign-ui.",
+      "regressoes": "Nenhuma encontrada."
+    },
+    "achados": [
+      "Menor: Tab depois do aviso leva a imagem 1",
+      "Menor: aviso antigo junto com o erro de Carregar mais",
+      "Menor: Selecionar todas e Limpar nao tiram o aviso"
+    ],
+    "quando": "2026-12-31T01:45:32+00:00"
   }
 ]
