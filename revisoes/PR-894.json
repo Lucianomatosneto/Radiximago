@@ -23,5 +23,29 @@
       "Ja existia: a portaria decide por estudo, entao uma imagem retirada continua acessivel ao curador se outra do mesmo estudo estiver ativa na fila."
     ],
     "quando": "2026-12-31T23:29:03+00:00"
+  },
+  {
+    "pr": 894,
+    "sha": "7b1445608215375b9dfbe705c2e76e683cc2d31f",
+    "autor": "Rodada Radix 2026-12-31 17h",
+    "revisor": "Agente revisor separado (PR 894)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "A regra do servidor atende: curador revisor nao recebe pedido de imagem retirada, solicitante ve marcado, administrador e suporte ficam como antes. Mas a tela passa a dar um motivo falso em outro caso (ver achados), e o criterio pede que ela diga o motivo.",
+      "arquitetura": "PERFIS_VEEM_RETIRADAS fica em acesso_imagens.py, ao lado das regras da portaria, e e usado na fila, no link e no parecer; o link decidir pela imagem esta explicado no comentario.",
+      "seguranca": "Matriz refeita com 6 perfis, 2 destinos e 5 combinacoes de cortes, com fila, link, portaria e parecer: nenhum perfil ganhou acesso; revisor recebe 409 no parecer de imagem retirada; portaria sem mudanca.",
+      "desempenho": "Sem consulta nova; administrador e suporte dispensam a consulta de ativo no parecer. Avaliado por leitura, sem medicao.",
+      "qualidade": "Servidor, docstring e documentacao claros e corretos; em page.tsx o aviso de imagem retirada e deduzido de pode_responder, sem conferir se a imagem foi mesmo retirada.",
+      "testes": "Passaram 30 testes do servidor e 46 das telas; retirar a excecao do administrador da fila ou do parecer, ou o aviso novo da tela, faz um teste falhar. O teste novo da tela usa um link que abre a imagem, por isso nao percebe o aviso falso.",
+      "regressoes": "Para administrador e suporte a fila voltou ao que era, conferido com imagem ativa e inativa; quem abre pedido ja respondido por outro curador passa a ler que a imagem foi retirada, com ela aberta na tela."
+    },
+    "achados": [
+      "Media, nova, motivo da reprovacao: frontend/src/app/segunda-opiniao/page.tsx usa propria && ativo.pode_responder !== false para dizer que a imagem foi retirada. pode_responder tambem vira false quando outro curador ja respondeu. Com a fila carregada antes disso, o revisor le 'Esta imagem foi retirada do acervo e nao pode ser aberta' com a imagem ativa e aberta. Reproduzido com teste temporario. Antes o texto tambem era errado ('Voce pediu...'), mas este afirma algo falso sobre o acervo. Correcao: mostrar o aviso so com viewer?.codigo === 'imagem_retirada' e tratar o ja respondido com texto proprio ou neutro.",
+      "Baixa, nova: o teste novo da tela deve responder viewer-url com codigo imagem_retirada, e falta o caso 'outro curador ja respondeu'.",
+      "Ja existia: para o suporte, o detalhe diz pode_responder=true, mas o envio do parecer responde 403; igual em redesign-ui.",
+      "Ja existia, mantido por decisao do autor: o motivo vindo do servidor aparece so em portugues.",
+      "Ja existia: a portaria decide por estudo, entao a imagem retirada segue acessivel ao curador se outra do mesmo estudo estiver ativa na fila."
+    ],
+    "quando": "2026-12-31T23:33:15+00:00"
   }
 ]
