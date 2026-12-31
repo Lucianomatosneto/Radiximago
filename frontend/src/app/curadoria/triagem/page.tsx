@@ -131,6 +131,9 @@ export default function TriagemPage() {
   }
 
   function alternar(id: number) {
+    // a pessoa seguiu: o aviso preso na barra devolve o espaco as imagens
+    setAviso('')
+    setErro('')
     setSelecionadas((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
   }
 
@@ -202,13 +205,14 @@ export default function TriagemPage() {
           </div>
 
           {/* barra de acoes presa no topo ao rolar */}
-          <div data-barra-grade className="barra-presa flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur compacta:gap-y-1.5 compacta:p-2 max-[340px]:gap-y-0.5!">
+          <div className="barra-presa">
+          <div data-barra-grade className="flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur compacta:gap-y-1.5 compacta:p-2 max-[340px]:gap-y-0.5!">
             <label className="flex min-w-0 max-w-full items-center gap-2 text-sm text-ink-2">
               <span className="compacta:sr-only">{t('mostrar')}</span>
               <select
                 value={grupo}
                 onChange={(e) => trocarGrupo(e.target.value)}
-                className="min-w-0 rounded-lg border border-base-border bg-base-surface2 px-2 py-1 text-sm text-ink"
+                className="min-w-0 rounded-lg border border-base-border bg-base-surface2 px-2 py-1 text-sm max-[420px]:px-1 max-[420px]:text-[13px] text-ink"
               >
                 {grupos.map((m) => (
                   <option key={m} value={m}>
@@ -269,17 +273,18 @@ export default function TriagemPage() {
               </span>
             </div>
           </div>
-
+          {/* RDX-291: a resposta fica presa com a barra: aparece onde a pessoa estiver, sem tirar ela do lugar na lista */}
           {aviso && (
-            <p ref={linhaAviso} tabIndex={-1} role="status" className="rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
+            <p ref={linhaAviso} tabIndex={-1} role="status" className="mt-2 rounded-lg border border-emerald-500/40 bg-base-surface px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
               {aviso}
             </p>
           )}
           {erro && (
-            <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+            <p role="alert" className="mt-2 rounded-lg border border-red-500/40 bg-base-surface px-3 py-2 text-sm text-red-700 dark:text-red-300">
               {erro}
             </p>
           )}
+          </div>
 
           {!carregando && itens.length === 0 && !erro && <p className="text-sm text-slate-400">{t('vazio')}</p>}
 

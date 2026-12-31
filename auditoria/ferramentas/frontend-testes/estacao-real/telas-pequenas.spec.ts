@@ -240,3 +240,54 @@ test('RDX-289: Triagem, foco do teclado: com erro volta ao botão usado; quem j�
   await expect(page.getByRole('status').filter({ hasText: 'Oclusal' })).toBeVisible()
   await expect(quarta).toBeFocused()
 })
+
+for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1278, 808]]) {
+  test(`RDX-291: Triagem em ${width} x ${height}, com a página rolada: o aviso e o erro aparecem, e a pessoa continua no mesmo lugar`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    let falhar = true
+    const muitas = Array.from({ length: 60 }, (_, i) => ({ ...IMAGENS[0], orthanc_reference_id: i + 1 }))
+    await page.route('**/curation/pending?*', (r) => responder(r, { itens: falhar ? muitas : muitas.filter((x) => x.orthanc_reference_id !== 40), total_pendentes: 60, por_tipo: { periapical: 60 } }))
+    await page.route('**/curation/triagem', (r) => (falhar ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"Falha de ensaio."}' }) : responder(r, { alteradas: 1 })))
+    await page.goto('/curadoria/triagem?tipo=periapical')
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(60)
+    const barra = page.locator('[data-barra-grade]')
+    const vizinha = page.getByRole('button', { name: 'Imagem 39', exact: true })
+    await page.getByRole('button', { name: 'Imagem 40', exact: true }).evaluate((e) => e.scrollIntoView({ block: 'end', behavior: 'instant' }))
+    await page.getByRole('button', { name: 'Imagem 40', exact: true }).click()
+    const onde = async () => (await vizinha.boundingBox())!.y
+    for (const linha of [page.getByRole('alert').filter({ hasText: 'Falha de ensaio.' }), page.getByRole('status').filter({ hasText: 'Oclusal' })]) {
+      const antes = await onde()
+      const lista = barra.getByRole('group').getByRole('combobox')
+      if (await lista.isVisible()) {
+        await lista.selectOption({ label: 'Oclusal' })
+        await barra.getByRole('button', { name: 'Aplicar' }).click()
+      } else await barra.getByRole('button', { name: 'Oclusal' }).click()
+      await expect(linha).toBeInViewport({ ratio: 1 })
+      await page.waitForTimeout(400)
+      expect(Math.abs((await onde()) - antes), 'a página não saltou').toBeLessThan(120)
+      falhar = false
+    }
+    await foto(page, `rdx-291-triagem-${width}`)
+    await page.getByRole('button', { name: 'Imagem 41', exact: true }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Oclusal' })).toHaveCount(0)
+  })
+}
+
+for (const idioma of ['pt', 'en', 'es', 'fr']) {
+  test(`RDX-291: Triagem em 390 de largura (${idioma}): o nome do grupo aparece inteiro`, async ({ page, context }) => {
+    await context.addCookies([{ name: 'idioma', value: idioma, url: 'http://127.0.0.1:3790' }])
+    await page.setViewportSize({ width: 390, height: 740 })
+    await page.route('**/curation/pending?*', (r) => responder(r, { itens: IMAGENS, total_pendentes: 124, por_tipo: { intraoral: 124 } }))
+    await page.goto('/curadoria/triagem')
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(24)
+    const falta = await page.locator('[data-barra-grade] select').first().evaluate((el: HTMLSelectElement) => {
+      const livre = el.cloneNode(true) as HTMLSelectElement
+      livre.style.cssText = 'position:absolute;visibility:hidden;width:max-content;max-width:none'
+      document.body.append(livre)
+      const pedida = livre.getBoundingClientRect().width
+      livre.remove()
+      return pedida - el.getBoundingClientRect().width
+    })
+    expect(falta).toBeLessThanOrEqual(1)
+  })
+}
