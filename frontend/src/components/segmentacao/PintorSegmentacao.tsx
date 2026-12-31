@@ -1795,10 +1795,13 @@ function PintorSegmentacaoImpl({
     if (!w) return
     const nome = continuarDe?.nome ?? nomeParaCriar()
     if (renomeando?.qual === chaveDaEstrutura(nome) && !gruposTc.some((g) => g.chave === renomeando.qual)) setRenomeando(null) // sobra: aquela estrutura nao existe mais
+    // so com a linha escudo, o numero esta nela, e vale mais que o do seletor: o nome e o mesmo, e a estrutura tambem (RDX-297)
+    const daLinha = corteTc ? escudo.escudos.find((e) => chaveDaEstrutura(e.nome) === chaveDaEstrutura(nome))?.dente : null
+    const dente = daLinha ?? (continuarDe ? continuarDe.dente : denteNovo === '' ? null : denteNovo)
     if (quadro) {
       // nada vai para o servidor ainda: a estrutura nasce com o 1o traco, no plano em que ele for feito
       const igual = gruposTc.find((g) => g.chave === chaveDaEstrutura(nome))
-      escolherEstrutura({ nome: igual?.nome ?? nome, dente: igual?.dente ?? (continuarDe ? continuarDe.dente : denteNovo === '' ? null : denteNovo), cor: igual?.cor ?? proximaCor(coresDoExame()) })
+      escolherEstrutura({ nome: igual?.nome ?? nome, dente: igual?.dente ?? dente, cor: igual?.cor ?? proximaCor(coresDoExame()) })
       if (!continuarDe) setNomeNovo('')
       setApagar(false)
       return
@@ -1816,7 +1819,7 @@ function PintorSegmentacaoImpl({
       const mesma = corteTc ? gruposTc.find((g) => g.chave === chaveDaEstrutura(nome)) : undefined
       const nova = await criarComAviso(aqui, () => apiSeg.criar(curationId, {
         nome,
-        dente: continuarDe ? continuarDe.dente : denteNovo === '' ? null : denteNovo,
+        dente,
         cor: continuarDe?.cor ?? mesma?.cor ?? proximaCor(coresDoExame()),
         mascara: pngDaMascara(m),
         ...(corteTc ? { plano: corteTc.plano, corte: corteTc.corte } : {}),

@@ -187,4 +187,25 @@ test('RDX-233: clique em cima de um ponto já marcado, num corte vizinho: o avis
   await page.mouse.click(...coroa)
   await expect(aviso).toContainText('Nenhum ponto novo')
   await expect(aviso).toBeInViewport({ ratio: 1 })
+  // RDX-298: sem cobrir o ponto, que esta na metade de baixo; e o contrario na de cima
+  const caixaDoAviso = async () => { const c = (await aviso.boundingBox())!; return [c.y, c.y + c.height] }
+  expect((await caixaDoAviso())[1]).toBeLessThan(coroa[1] - 10)
+  const noAlto = await naTela(page, 'sagital', 0, -0.96)
+  await page.mouse.click(...noAlto)
+  await expect(painel.locator('[data-pedido]')).toContainText('Ponto 3 de 6')
+  await page.waitForTimeout(700)
+  await page.mouse.click(...noAlto)
+  await expect(aviso).toContainText('Nenhum ponto novo')
+  expect((await caixaDoAviso())[0]).toBeGreaterThan(noAlto[1] + 10)
+  // no celular, o aviso cabe no quadro
+  await page.setViewportSize({ width: 390, height: 844 })
+  const quadro = page.locator('[data-quadro-pintura="sagital"]')
+  await expect.poll(async () => (await quadro.boundingBox())!.width).toBeLessThan(300)
+  await page.waitForTimeout(700)
+  await page.mouse.click(...(await naTela(page, 'sagital', 0, 0.96)))
+  await expect(aviso).toHaveText(/^Nenhum ponto novo: aqui já há um \(borda da coroa\), deste corte ou de um vizinho\.$/)
+  const [q, c] = [(await quadro.boundingBox())!, (await aviso.boundingBox())!]
+  expect(c.y).toBeGreaterThanOrEqual(q.y)
+  expect(c.y + c.height).toBeLessThanOrEqual(q.y + q.height)
+  await foto(page, 'rdx-298-celular')
 })
