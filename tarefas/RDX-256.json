@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "observacao",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "aguardando_autorizacao",
   "depende_de": [],
   "criterios": [
     "queda percebida em ate 30 minutos, medida em pelo menos um dia de execucoes"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "No proximo desligamento do notebook ou atualizacao do Radix, Luciano confere se chegou o e-mail da Cloudflare e em quantos minutos",
   "historico": [
     {
       "quando": "2026-12-30T07:41:10+00:00",
@@ -37,6 +37,11 @@
       "quando": "2026-12-31T18:13:31+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: 31/12 15h13: Luciano criou na Cloudflare o aviso 'Radix fora do ar' (Tunnel Health Alert), por e-mail, status Ativado, visto na foto da tela. Falta comprovar que o e-mail chega numa queda de verdade; UptimeRobot fica para depois."
+    },
+    {
+      "quando": "2026-12-31T18:13:34+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "aguardando_autorizacao: Aviso ligado; falta a prova do e-mail"
     }
   ]
 }
