@@ -19,7 +19,7 @@ import { chaveDaEstrutura } from '../../lib/segmentacao3d'
 import { lugarNoPlano, voxelDoPlano, type Tamanho3d } from '../../lib/sementes3d'
 import { calcularDenteEmSegundoPlano } from '../../lib/sementesEmSegundoPlano'
 import Estrutura3d from '../segmentacao/Estrutura3d'
-import { listarDentesRapidos } from '../../lib/segmentacoes'
+import { listarDentesRapidos, type PontosDoDente } from '../../lib/segmentacoes'
 import { useGravarNoVolume, type Modo, type ParaGravar } from './useGravarNoVolume'
 
 /** um ponto marcado a ate tantos cortes daqui aparece apagado, e da para arrastar */
@@ -31,6 +31,8 @@ const MAX_RAIZES = 3
 const CLIQUE_DUPLO_MS = 500
 /** por quanto tempo o aviso do clique recusado fica no quadro */
 const RECUSA_MS = 8000
+
+const iguais = (a: PontosDoDente, b: PontosDoDente | null | undefined) => !!b && JSON.stringify([a.pontos, a.raizes]) === JSON.stringify([b.pontos, b.raizes])
 
 export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: { cena: () => Cena | null; curationId: number; comum: Comum; mostra?: Record<Plano2d, Plano2d>; aoCalibrar?: () => void }): DenteRapido {
   const t = useTranslations('Segmentacao')
@@ -57,8 +59,10 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
   const [recuperada] = useComum(comum, 'recuperada', null)
   const [ferramenta] = useComum(comum, 'ferramenta', 'pincel')
   const [mudandoInteira] = useComum(comum, 'mudandoInteira', false)
-  /** RDX-242: os pontos de antes de cada ajuste no dente ja pintado. Ctrl+Z volta um ajuste por vez, e so depois tira o dente */
-  const antesDosAjustes = useRef<PontoDoDente[][]>([])
+  /** RDX-242: com que pontos foi feito o dente que esta pintado, e os de antes de cada ajuste. Ctrl+Z volta um ajuste por vez,
+   *  e so depois tira o dente. So mudam quando a gravacao da certo */
+  const pintadoCom = useRef<PontosDoDente | null>(null)
+  const anteriores = useRef<PontosDoDente[]>([])
   const conta = useRef<(() => void) | null>(null)
   const arrastando = useRef<{ i: number; antes: PontoDoDente[]; andou: boolean; plano: Plano2d } | null>(null)
   // RDX-233: o clique que nao vale diz por que, no quadro em que foi. Fora do recado da gravacao, que nao pode sumir por isso
@@ -102,10 +106,14 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
     cancelar?.()
     if (cancelar) setFase('livre')
   }
+  function esquecerAjustes() {
+    pintadoCom.current = null
+    anteriores.current = []
+  }
   function comecarDoZero() {
     largarConta()
     arrastando.current = null
-    antesDosAjustes.current = []
+    esquecerAjustes()
     trocarPontos([])
     setRaizes(null)
     setConferir(null)
@@ -151,7 +159,9 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
       setExame(lido)
       setRaizes(achado.raizes)
       trocarPontos(achado.pontos)
-      setGuardado(achado.itens === null || achado.itens.length > 0)
+      const temTinta = achado.itens === null || achado.itens.length > 0
+      setGuardado(temTinta)
+      pintadoCom.current = temTinta ? { pontos: achado.pontos, raizes: achado.raizes } : null
     }).catch(() => undefined) // sem eles, marca de novo: ao gravar, o servidor diz se ja ha um dente
       .finally(() => { if (vale) setProcurando(false) })
     return () => { vale = false; setProcurando(false) }
@@ -160,7 +170,6 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
   useEffect(() => {
     largarConta()
     largarGravacao()
-    antesDosAjustes.current = []
     if (pontosRef.current.length > 0) setMudou(true)
   }, [qualEscudo])
 
@@ -171,21 +180,23 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
     previa.modo = modo
     setPorGravar(previa)
     if (!(await gravar(previa, escudo))) return false
+    anotarGravado(previa.pontosDoDente!, modo)
     setPorGravar(null)
     setGuardado(false) // daqui em diante, quem sabe e `feito`
     if (abrir) setVer3d(previa.estrutura.nome)
     return true
   }
 
-  /** um ponto mudou, ou entrou mais um, com o dente ja pronto */
-  function refazer(antes: PontoDoDente[]) {
-    if (!pintado) antesDosAjustes.current = []
-    else if (!mudou && !porGravar) antesDosAjustes.current.push(antes) // senao, o dente pintado e o de um ajuste anterior, que ja esta na lista
-    void calcular(false)
+  function anotarGravado(novo: PontosDoDente, modo: Modo) {
+    const lista = anteriores.current
+    if (modo !== 'refazer') anteriores.current = [] // "Trocar" tirou a pintura de antes: nao se volta a ela por aqui
+    else if (iguais(novo, lista[lista.length - 1])) lista.pop() // voltou um ajuste
+    else if (pintadoCom.current && !iguais(novo, pintadoCom.current)) lista.push(pintadoCom.current)
+    pintadoCom.current = novo
   }
   /** true = gravou */
-  async function calcular(abrir: boolean) {
-    const pontas = marcasDe(pontosRef.current, raizes)
+  async function calcular(abrir: boolean, com: PontosDoDente = { pontos: pontosRef.current, raizes }) {
+    const pontas = marcasDe(com.pontos, com.raizes)
     if (!escolhida || !pontas) return false
     const marcas = { ...pontas, dente }
     if (!escudo) { setRecado({ texto: t('denteRapido.faltaEscudo'), dica: true }); return false }
@@ -211,7 +222,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
     if (regiao.voxels === 0) { setRecado({ texto: t('escudo.tudoFora'), falha: true }); return false }
     setConferir({ estimados: regiao.estimados, ignorados: regiao.ignorados })
     setMudou(false)
-    return salvar({ regiao, exame: lido.exame, estrutura, pontosDoDente: { pontos: pontosRef.current, raizes } }, abrir)
+    return salvar({ regiao, exame: lido.exame, estrutura, pontosDoDente: com }, abrir)
   }
 
   const parado = fase !== 'livre'
@@ -219,6 +230,15 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
   /** enquanto faltam pontos, o painel lembra do que ficou fora da linha; depois do ultimo, a propria conta diz */
   const temFora = useMemo(() => pontos.some((p) => p.papel !== 'extra' && !naLinha(p)), [pontos, qualEscudo, exame])
   const pintado = guardado || (!!feito && chaveDaEstrutura(feito.nome) === chave)
+  // o dente saiu (o botao "Desfazer", por exemplo): os ajustes eram dele
+  useEffect(() => { if (fase === 'livre' && !pintado && !porGravar) esquecerAjustes() }, [fase, pintado, porGravar])
+  /** os pontos para onde o Ctrl+Z volta, se ha ajuste a desfazer */
+  function ajusteADesfazer(): PontosDoDente | null {
+    if (!pintadoCom.current) return null
+    const [naTela, ultimo] = [{ pontos: pontosRef.current, raizes }, anteriores.current[anteriores.current.length - 1] ?? null]
+    // o ajuste que nao entrou (cancelado, recusado): volta ao dente pintado. A volta que nao entrou: tenta de novo
+    return iguais(naTela, pintadoCom.current) || iguais(naTela, ultimo) ? ultimo : pintadoCom.current
+  }
   const dentroDaImagem = (x: number, y: number) => x >= 0 && y >= 0 && x < 1 && y < 1
   const lados = (plano: Plano2d, e: Tamanho3d) => [plano === 'sagital' ? e.linhas : e.colunas, plano === 'axial' ? e.linhas : e.cortes]
   const voxelEm = (plano: Plano2d, corte: number, x: number, y: number, e: Tamanho3d) => {
@@ -319,7 +339,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
           {!falta && porGravar && !pergunta && <button type="button" onClick={() => void salvar(porGravar, true)} disabled={parado} className={principal}>{t('pendente.tentar')}</button>}
           {!falta && !porGravar && (mudou || !pintado) && <button type="button" onClick={() => void calcular(true)} disabled={parado} className={principal}>{t('denteRapido.calcular')}</button>}
           {!falta && pintado && !mudou && !porGravar && <button type="button" onClick={() => setVer3d(escolhida.nome)} disabled={parado} className={principal}>{t('denteRapido.ver3d')}</button>}
-          <button type="button" onClick={() => { antesDosAjustes.current = []; trocarPontos([]); setConferir(null); largarGravacao(); setMudou(false); esquecerPergunta() }} disabled={parado || pontos.length === 0} className={botao}>{t('denteRapido.recomecar')}</button>
+          <button type="button" onClick={() => { esquecerAjustes(); trocarPontos([]); setConferir(null); largarGravacao(); setMudou(false); esquecerPergunta() }} disabled={parado || pontos.length === 0} className={botao}>{t('denteRapido.recomecar')}</button>
         </div>
       </>
     )
@@ -353,13 +373,12 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
       }
       if (!dentroDaImagem(x, y)) return recusado('denteRapido.recusa.foraDaImagem')
       const voxel = voxelEm(plano, corte, x, y, lido)
-      const antes = pontosRef.current
-      const novos = [...antes, falta ? { ...voxel, papel: falta.papel } : { ...voxel, papel: 'extra' as const, dentro: semDentro }]
+      const novos = [...pontosRef.current, falta ? { ...voxel, papel: falta.papel } : { ...voxel, papel: 'extra' as const, dentro: semDentro }]
       trocarPontos(novos)
       marcadoEm.current = Date.now()
       setRecado(null)
       if (falta && !naLinha(voxel, lido)) setRecusa({ plano, texto: t('denteRapido.foraDaLinha') }) // fica, para arrastar
-      if (!falta) { refazer(antes); return false }
+      if (!falta) { void calcular(false); return false }
       // os quatro lados sao marcados no axial: leva o quadro a altura em que o dente e mais largo
       const altura = pedidos[marcados + 1]?.papel === 'mesial' ? corteDosLados(novos) : null
       if (altura !== null) cena()?.irParaCorte('axial', altura + 1)
@@ -389,20 +408,21 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
       if (!a?.andou) return
       if (cancelou) { trocarPontos(a.antes); return }
       setRecado(null)
-      if (!falta) refazer(a.antes)
+      if (!falta) void calcular(false)
     },
     recusar(plano, motivo) { setRecusa({ plano, texto: t(`denteRapido.recusa.${motivo}`) }) },
     recusa: ferramenta === 'dente' ? recusa : null,
     voltar() {
       if (parado) return true
-      if (feito && chaveDaEstrutura(feito.nome) === chave) {
-        const antes = antesDosAjustes.current.pop()
-        if (!antes) { void desfazer(); return true } // a gravacao inteira, de uma vez
-        trocarPontos(antes)
-        setRecado(null)
-        void calcular(false).then((certo) => { if (certo) setRecado({ texto: t('denteRapido.ajusteDesfeito', { nome: feito.nome }) }) })
+      const volta = ajusteADesfazer()
+      if (volta && escolhida) {
+        const { nome } = escolhida
+        trocarPontos(volta.pontos)
+        setRaizes(volta.raizes)
+        void calcular(false, volta).then((certo) => { if (certo) setRecado({ texto: t('denteRapido.ajusteDesfeito', { nome }) }) })
         return true
       }
+      if (feito && chaveDaEstrutura(feito.nome) === chave) { void desfazer(); return true } // a gravacao inteira, de uma vez
       // ficou sem resposta, e pode ter entrado: sai o dente, e nao o ultimo ponto
       if (escolhida && porGravar && emDuvida(escolhida.nome)) {
         void desfazer(escolhida.nome).then((certo) => { if (certo) { largarGravacao(); setMudou(true) } })

@@ -274,6 +274,109 @@ describe('Dente rápido nas telas', () => {
     expect(s.feitos().slice(9)).toEqual(['lote/desfazer'])
   })
 
+  // revisao do PR 879: sequencias em que a lista de ajustes ficava velha ou incompleta
+  describe('RDX-242: a lista de ajustes acompanha o dente pintado', () => {
+    const pronto = () => waitFor(() => expect(botao('Ver em 3D').disabled).toBe(false))
+    const coluna = () => dentes[0].pontos.find((p) => p.papel === 'mesial')!.coluna
+    const mover = async (d: number) => {
+      const { mesial: m } = b.marcas
+      const de = dentes[0] ? coluna() : m.coluna
+      const era = dentes
+      await arrastar({ ...m, coluna: de }, { ...m, coluna: de + d })
+      await waitFor(() => expect(dentes).not.toBe(era))
+      await pronto()
+    }
+    const desfazerAjuste = async () => {
+      await act(async () => { expect(dente.voltar()).toBe(true) })
+      await screen.findByText(/^Ajuste desfeito/)
+      await pronto()
+    }
+
+    it('o dente saiu pelo botão "Desfazer": o Ctrl+Z do dente seguinte não traz os pontos do primeiro', async () => {
+      abrir()
+      await denteProntoEFechado()
+      await mover(-3)
+      fireEvent.click(botao(/^Desfazer/))
+      await waitFor(() => expect(botao('Calcular o dente').disabled).toBe(false))
+      for (let i = 0; i < 4; i++) await act(async () => { dente.voltar() })
+      expect(pedido()).toMatch(/Ponto 3 de 6/)
+      for (const v of seis().slice(2)) await clicar(v)
+      await waitFor(() => expect(janela()).toBeTruthy())
+      fireEvent.click(botao('fechar 3D'))
+      await act(async () => { dente.voltar() })
+      expect(await screen.findByText('“Dente 11” voltou ao que era antes.')).toBeTruthy()
+      expect(banco).toEqual([])
+    })
+
+    it('Ctrl+Z cancelado, ou sem resposta, não perde o ajuste: o seguinte continua dali', async () => {
+      let falhas = 0
+      abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => (falhas-- > 0 ? { status: 422, corpo: { detail: 'Não coube.' } } : aceita(p) as { corpo: unknown }) } })
+      await denteProntoEFechado()
+      const inicial = coluna()
+      await mover(-3)
+      const deVerdade = globalThis.Worker
+      vi.stubGlobal('Worker', function Worker() { return { onmessage: null, postMessage: () => undefined, terminate: vi.fn() } })
+      await act(async () => { dente.voltar() })
+      fireEvent.click(botao('Cancelar'))
+      vi.stubGlobal('Worker', deVerdade)
+      const { mesial: m } = b.marcas
+      const era = dentes
+      await arrastar({ ...m, coluna: inicial }, { ...m, coluna: inicial - 2 }) // da posicao a que o Ctrl+Z levou
+      await waitFor(() => expect(dentes).not.toBe(era))
+      await pronto()
+      falhas = 1
+      await act(async () => { dente.voltar() })
+      expect(await screen.findByText(/Não coube\./)).toBeTruthy()
+      await desfazerAjuste() // repete a volta que falhou
+      expect(coluna()).toBe(inicial - 3)
+      await desfazerAjuste()
+      expect(coluna()).toBe(inicial)
+    })
+
+    it('mudou a linha escudo, e depois um ponto: o Ctrl+Z devolve o ponto', async () => {
+      abrir()
+      await denteProntoEFechado()
+      const inicial = coluna()
+      await act(async () => { comum.mudar('escudos', (l: Escudo[]) => l.map((e) => ({ ...e, corte_final: e.corte_final - 1 })), []) })
+      await mover(-3)
+      await desfazerAjuste()
+      expect(coluna()).toBe(inicial)
+    })
+
+    it('dente de outra visita, ponto levado para fora da linha: o Ctrl+Z devolve o ponto', async () => {
+      const s = abrir()
+      await denteProntoEFechado()
+      const inicial = coluna()
+      s.tela.unmount()
+      abrir()
+      await pronto()
+      const { mesial: m } = b.marcas
+      await arrastar(m, { ...m, coluna: 2 })
+      expect(botao('Calcular o dente')).toBeTruthy() // a conta recusou, e o dente pintado e o de antes
+      await desfazerAjuste()
+      expect(coluna()).toBe(inicial)
+      expect(screen.queryByRole('button', { name: 'Calcular o dente' })).toBeNull()
+    })
+
+    it('o número de raízes acompanha os pontos: dente de 1 raiz refeito com 2 não volta pela metade', async () => {
+      abrir()
+      await denteProntoEFechado()
+      await mover(-3)
+      fireEvent.click(botao('Recomeçar'))
+      fireEvent.click(botao('2'))
+      const [coroa, apice, ...lados] = seis()
+      const era = dentes
+      for (const v of [coroa, apice, { ...apice, coluna: apice.coluna + 6 }, ...lados]) await clicar(v)
+      await waitFor(() => expect(dentes).not.toBe(era))
+      expect(dentes[0].raizes).toBe(2)
+      await waitFor(() => expect(janela()).toBeTruthy())
+      fireEvent.click(botao('fechar 3D'))
+      await act(async () => { dente.voltar() })
+      expect(await screen.findByText('“Dente 11” voltou ao que era antes.')).toBeTruthy()
+      expect(banco).toEqual([])
+    })
+  })
+
   it('um Ctrl+Z tira a gravação inteira; os pontos ficam, e o próximo tira o último ponto', async () => {
     const s = abrir()
     await denteProntoEFechado()
