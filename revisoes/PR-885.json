@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 885,
+    "sha": "87634e93f925f53b6449a26d5493a886eef9f666",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (Dente rapido)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "falta menos tinta nos dentes reais sem mais sobra na media, mas 3 testes antigos falham",
+      "arquitetura": "uma funcao nova no lugar certo",
+      "seguranca": "conta pura no navegador; nenhuma imagem real no diff",
+      "desempenho": "de 2 a 3 vezes mais lenta; estoura prazos no GitHub",
+      "qualidade": "a trava e um liga-desliga e o comentario das faixas esta errado",
+      "testes": "os 4 novos provam o ganho; 3 antigos falham",
+      "regressoes": "clique pequeno liga ou desliga a regra; ponto dentro piora o dente"
+    },
+    "achados": [
+      "impede: a trava OSSO_MAIS_ESCURO liga e desliga com um clique",
+      "impede: um ponto a mais dentro desliga a melhora e piora o dente",
+      "impede: conta 2 a 3 vezes mais lenta, 4 testes por tempo esgotado no GitHub",
+      "menor: a documentacao diz aspereza 8,3; o certo e 8,2",
+      "menor: a mediana do osso inclui ar e gengiva"
+    ],
+    "quando": "2026-12-31T14:59:22+00:00"
+  }
+]
