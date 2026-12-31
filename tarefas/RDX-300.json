@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Um exame artificial com ruido e osso irregular reproduz os nodulos e sulcos, e o teste falha antes da correcao",
@@ -18,12 +18,17 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Corrigir a borda (ruido vira nodulo) e a tinta que falta. Ensaio fora do sistema: alisar a mascara 1,5 voxel com limiar 0,40 melhorou coincidencia, falta e aspereza. Scripts no Projeto: claude/auditoria/SCRIPTS_medicao_dente_rapido_2026-12-31.md. Nota final em tomografia nao usada no ajuste",
   "historico": [
     {
       "quando": "2026-12-31T10:50:34+00:00",
       "quem": "Conversa-de-publicacao-2026-12-31",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T11:07:24+00:00",
+      "quem": "Conversa-de-publicacao-2026-12-31",
+      "o_que": "planejada: Medido em 12 dentes reais de 3 tomografias publicas (Projeto: claude/auditoria/MEDICAO_dente_rapido_dentes_reais_2026-12-31.md): coincidencia 0,89; 16% do dente sem tinta; com mais ruido na imagem aparecem nodulos e sulcos parecidos com os do dente 15"
     }
   ]
 }
