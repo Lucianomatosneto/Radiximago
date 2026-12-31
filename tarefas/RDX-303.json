@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "backlog",
   "depende_de": [],
   "criterios": [
     "Causa medida; tempo antes e depois registrado, com o mesmo numero de imagens"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "Medir com banco de teste do tamanho da producao, separar servidor de miniaturas, e so entao mudar",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-31T10:50:40+00:00",
@@ -37,6 +37,11 @@
       "quando": "2026-12-31T16:19:05+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Pronta para pegar"
+    },
+    {
+      "quando": "2026-12-31T17:14:42+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "backlog: Decisao do Luciano em 31/12: espera a RDX-310 (superficie do 3D) e a RDX-304 (esmalte), da Workstation, que passam na frente. Voltar a planejada quando as duas terminarem."
     }
   ]
 }
