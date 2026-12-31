@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "testes",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Os 4 testes terminam com folga de pelo menos 30% do prazo no GitHub",
@@ -23,6 +23,11 @@
       "quando": "2026-12-31T16:21:20+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T16:21:22+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Clara; passa na frente da RDX-303"
     }
   ]
 }
