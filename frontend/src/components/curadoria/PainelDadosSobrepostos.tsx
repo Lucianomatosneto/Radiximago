@@ -14,7 +14,7 @@ import { useAcender } from './useAcender'
 // item em destaque (`etapa`) aparece aceso, com a sua PALAVRA-CHAVE de voz
 // (🎤); os outros ficam em cinza, legiveis. Com o item em destaque basta falar
 // o valor ("35" na Idade); a palavra-guia continua valendo em qualquer item:
-//   anonimização: "ok" / "anonimizada"   tipo: "pan", "in", "pe", "o", "tomografia"
+//   anonimização: "anonimização confirmada"   tipo: "pan", "in", "pe", "o", "tomografia"
 //   idade: "idade 35"                     gênero: "m" / "f" (ou masculino/feminino)
 //   dentes: "dentes 36 e 37"              qualidade: "qualidade boa"
 // Dentes sem a etapa de quadrante: odontograma unico (notacao FDI), um

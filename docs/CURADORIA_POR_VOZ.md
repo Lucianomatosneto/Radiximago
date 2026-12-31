@@ -97,7 +97,7 @@ Substitui o checklist de 26 caixinhas "Alterações observadas" e a seção "Ach
 Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Descrição didática → Observações internas**.
 
 - **Holofote**: a seção em destaque fica iluminada e as outras escurecem; cada campo mostra a sua **palavra-chave de voz** (🎤).
-- **Dados**: "ok"/"anonimizada" (anonimização); "pe", "in", "o", "pan", "tomografia" (tipo; "Tomografia (TCFC)" passou a existir); "idade 35" (Idade, antes "Faixa etária"; "até" opcional); "sexo m/f"; "dentes 36 e 37" (odontograma único, sem quadrantes); qualidade técnica em botões lado a lado.
+- **Dados**: "anonimização confirmada" (só esta frase, seção 3.6); "pe", "in", "o", "pan", "tomografia" (tipo; "Tomografia (TCFC)" passou a existir); "idade 35" (Idade, antes "Faixa etária"; "até" opcional); "sexo m/f"; "dentes 36 e 37" (odontograma único, sem quadrantes); qualidade técnica em botões lado a lado.
 - **Achados = marcações**: a imagem de marcação abre sozinha nesta seção; cada marcação (1, 2, 3…) vira um achado (tipo + dente + região). Voz: "um lesão periapical no dente 36. dois cárie em dentina". Achado falado sem número vai para a próxima marcação sem achado. Apagar a marcação apaga o achado. Sem lesões: "Imagem sem alterações". A seção "Achados detalhados" saiu (texto antigo continua visível se existir).
 - **Erro técnico**: lista de 30 erros (`lib/errosTecnicos.ts`; enum `TipoErroTecnico`), mostrando só os possíveis para o tipo de exame — intraorais (gerais), panorâmica (gerais sem corte de cone + específicos) e TCFC (específicos). Salvos junto com a ficha (`PATCH /curation/{id}` → `erros_tecnicos`). Voz: nome do erro; "sem erro técnico" = nada a registrar.
 
@@ -120,10 +120,13 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
   do Luciano em 30/12/2026; antes o primeiro clique só acendia).
   Se o clique muda o destaque, um segundo clique no mesmo lugar em menos de 0,4 s
   não vale: os itens mudam de tamanho, e ele cairia em outro item (RDX-283).
-- Com o item aceso basta falar o **valor**: "ok"/"anonimizada"/"sim"
-  (anonimização), "pan"/"panorâmica" (tipo), "35" (idade), "m"/"feminino"
+- Com o item aceso basta falar o **valor**: "pan"/"panorâmica" (tipo), "35" (idade), "m"/"feminino"
   (gênero), "36 e 37" (dentes), "boa" (qualidade). As palavras-guia
   ("idade 35", "sexo f"...) continuam valendo em qualquer item.
+- **Anonimização**: só a frase "anonimização confirmada" marca (RDX-262, decisão do Luciano de 31/12/2026). "Ok", "sim" ou
+  "anonimizada" não marcam, porque uma conversa perto do microfone aberto podia confirmar; a tela responde com a frase certa.
+  A frase precisa ser um trecho próprio da fala, sem negação nem pergunta em volta ("anonimização confirmada?" não marca).
+  A marca feita com o mouse ou o teclado não mudou.
 - Idade agora é uma caixa única (idade exata); "Sexo" passou a se chamar
   "Gênero"; a seção Dados não mostra mais status, "Pendente" nem "?"; os
   números 1–5 da trilha foram removidos.

@@ -944,7 +944,7 @@ export const TOPICOS_AJUDA: TopicoAjuda[] = [
       resumo: 'Aperte Espaço, fale o item iluminado e o holofote passa sozinho para o próximo.',
       passos: [
         'Na curadoria, aperte Espaço (ou clique no círculo do microfone) para abrir o microfone.',
-        'Fale o valor do item iluminado, por exemplo: "ok" (anonimização), "pan" (tipo), "dentes 36 e 37", "qualidade boa".',
+        'Fale o valor do item iluminado, por exemplo: "anonimização confirmada", "pan" (tipo), "dentes 36 e 37", "qualidade boa".',
         'Faça uma pausa curta: o Rádix entende, preenche e o holofote passa para o próximo item.',
         'Para dizer que não há nada: "não", "sem erro técnico", "sem descrição" ou "sem observações".',
         'Texto corrido: "descrição: ..." e termine com "fim". Comandos: "desfazer", "salvar", "próxima seção".',
@@ -957,7 +957,7 @@ export const TOPICOS_AJUDA: TopicoAjuda[] = [
       resumo: 'Press Space, say the lit item and the spotlight moves on by itself.',
       passos: [
         'In curation, press Space (or click the microphone circle) to open the microphone.',
-        'Say the value of the lit item, e.g. "ok" (anonymization), "pan" (type), "teeth 36 and 37", "quality good".',
+        'Say the value of the lit item, e.g. "anonimização confirmada" (anonymization), "pan" (type), "teeth 36 and 37", "quality good".',
         'Pause briefly: Rádix understands, fills it in and the spotlight goes to the next item.',
         'To say there is nothing: "no", "no technical error", "no description" or "no remarks".',
         'Free text: "description: ..." and end with "end". Commands: "undo", "save", "next section".',

@@ -364,7 +364,7 @@ export default function TriagemPage() {
                       marcada ? 'border-brand-300 ring-2 ring-brand-300/50' : 'border-base-border hover:border-brand-hover/50'
                     }`}
                   >
-                    <MiniaturaFila orthancReferenceId={id} alt={t('imagem', { id })} className="aspect-square w-full object-contain" />
+                    <MiniaturaFila orthancReferenceId={id} tamanho="ampliada" alt={t('imagem', { id })} className="aspect-square w-full object-contain" />
                     {marcada && (
                       <span aria-hidden="true" className="absolute left-2 top-2 rounded-full bg-brand-300 px-1.5 text-xs font-bold text-black">
                         ✓

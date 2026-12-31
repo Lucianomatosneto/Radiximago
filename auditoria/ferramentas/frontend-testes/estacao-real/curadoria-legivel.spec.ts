@@ -40,7 +40,7 @@ for (const tema of ['light', 'dark'] as const) {
     await foto(page, `rdx-163-curadoria-${tema}`)
     for (const [nome, lugar] of [
       ['faixa "Ir para anonimização"', page.getByRole('note').filter({ hasText: 'Ir para anonimização' })],
-      ['palavra da voz', page.getByText('ok / anonimizada').first()],
+      ['palavra da voz', page.getByText('anonimização confirmada').first()],
       ['Macros', page.getByRole('button', { name: /Macros/ })],
     ] as const) {
       await lugar.evaluate((e) => { document.querySelector('[data-ensaio]')?.removeAttribute('data-ensaio'); e.setAttribute('data-ensaio', '') })
