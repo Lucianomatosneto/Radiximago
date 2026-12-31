@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "itens 1 e 2 com teste; item 3 corrigido ou mantido com justificativa"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 864,
-  "evidencias": [],
+  "evidencias": [
+    "PR 864 integrado; revisao separada aprovada; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-30T23:48:29+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: pedida revisao separada"
+    },
+    {
+      "quando": "2026-12-31T00:39:17+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: integrado, nao publicado"
     }
   ]
 }
