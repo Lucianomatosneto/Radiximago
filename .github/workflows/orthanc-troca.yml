@@ -1,0 +1,43 @@
+# ENSAIO DA TROCA DO ORTHANC (RDX-314): da imagem que está no ar para a do ramo, e a volta.
+#
+# Só dados inventados, na montagem da homologação, numa máquina descartada no fim. Não toca na
+# produção. A imagem antiga é a que a produção usa; a nova é a do docker-compose.yml deste ramo.
+# Não é uma das 7 verificações: só roda quando a imagem do Orthanc ou o ensaio mudam.
+name: Ensaio da troca do Orthanc
+
+on:
+  pull_request:
+    paths:
+      - "docker-compose.yml"
+      - "docker-compose.homologacao.yml"
+      - "auditoria/ferramentas/orthanc-troca/**"
+      - ".github/workflows/orthanc-troca.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # a que está no ar (26.6.1). Depois que a troca for publicada, passa a ser a nova.
+  ORTHANC_ANTIGO: orthancteam/orthanc@sha256:83a1f988c9790a8ec018d00bad2d23d29703313e10ec59ecbeb827b5fa8e0aee
+
+jobs:
+  ensaio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Ida e volta
+        env:
+          SAIDA: ${{ runner.temp }}/ensaio
+        run: |
+          mkdir -p "$SAIDA"
+          novo=$(sed -n 's/^ *image: *\(orthancteam\/orthanc@sha256:[0-9a-f]*\).*/\1/p' docker-compose.yml)
+          test -n "$novo"
+          bash auditoria/ferramentas/orthanc-troca/ensaio.sh "$ORTHANC_ANTIGO" "$novo"
+      - name: Relatório
+        if: always()
+        run: cat "$RUNNER_TEMP/ensaio/relatorio.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Registros, se falhou
+        if: failure()
+        run: for c in $(docker ps -a --format '{{.Names}}'); do echo "=== $c"; docker logs --tail 80 "$c" 2>&1; done
