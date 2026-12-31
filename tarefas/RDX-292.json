@@ -1,0 +1,27 @@
+{
+  "id": "RDX-292",
+  "titulo": "Triagem: teclado e aviso, sobras da revisao do PR 868",
+  "descricao": "(1) Tab depois do aviso leva a imagem 1: levar a vizinha da ultima movida, com margem do tamanho da barra. (2) Carregar mais, Selecionar todas e Limpar tiram o aviso antigo.",
+  "prioridade": "P4",
+  "categoria": "frontend",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "cada item com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T01:45:35+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
