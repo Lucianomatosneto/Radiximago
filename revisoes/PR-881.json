@@ -42,5 +42,25 @@
       "menor: quadro inclinado no celular, a faixa cobre o aviso"
     ],
     "quando": "2026-12-31T09:37:15+00:00"
+  },
+  {
+    "pr": 881,
+    "sha": "1eb2a1a72b1a1c6f22cc656416c02c24247315e9",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (telas)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "atende RDX-298 e RDX-297",
+      "arquitetura": "atende",
+      "seguranca": "atende",
+      "desempenho": "sem risco a vista",
+      "qualidade": "atende",
+      "testes": "o novo falha sem a mudanca; 4 no motor real e 300 de tela",
+      "regressoes": "nenhuma encontrada"
+    },
+    "achados": [
+      "menor: imagem que falha de vez, o aviso so repete para clicar de novo"
+    ],
+    "quando": "2026-12-31T09:55:17+00:00"
   }
 ]
