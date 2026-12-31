@@ -109,3 +109,47 @@ test('um corte travado durante o salvamento nao para a carga', async ({ page }) 
   await expect.poll(() => guardadas.length).toBe(1)
   await expect.poll(() => prontos.size, { timeout: 30_000 }).toBeGreaterThanOrEqual(79)
 })
+
+test('RDX-263: o 3D só diz que o corte do meio está na tela quando ele está', async ({ page }) => {
+  // o corte do meio (41) fica preso, enquanto os outros chegam; o 2 segura o fim da carga
+  const porta = () => { let abrir = () => {}; const aberta = new Promise<void>((ok) => { abrir = ok }); return { abrir, aberta } }
+  const presos: Record<string, ReturnType<typeof porta>> = { 41: porta(), 2: porta() }
+  await page.route('**/frames/**', async (r) => {
+    const resposta = await r.fetch()
+    await presos[/\.(\d+)\/frames\//.exec(r.request().url())![1]]?.aberta
+    await r.fulfill({ response: resposta }).catch(() => undefined)
+  })
+  await abrirEstacao(page, `${CALIBRADO}.1`, false, false)
+  const aviso = page.locator('[data-plano="tresD"]').getByRole('status')
+  const naPrevia = () => page.getByTestId('previa-corte-2d').locator('canvas').evaluateAll(([c]) => {
+    if (!c) return 0
+    const copia = Object.assign(document.createElement('canvas'), { width: 60, height: 60 }).getContext('2d')!
+    copia.drawImage(c as HTMLCanvasElement, 0, 0, 60, 60)
+    return copia.getImageData(0, 0, 60, 60).data.filter((v, i) => i % 4 === 0 && v > 60).length
+  })
+  await expect(aviso).toHaveText(/^Carregando o volume… 9[78]%$/)
+  expect(await naPrevia()).toBe(0)
+  presos[41].abrir()
+  await expect(aviso).toHaveText(/O corte do meio já está na tela\.$/)
+  await expect.poll(naPrevia).toBeGreaterThan(20)
+  presos[2].abrir()
+  await expect(page.getByTestId('previa-corte-2d')).toHaveCount(0)
+})
+
+test('RDX-263: o corte do meio falha: o 3D não diz que ele está na tela', async ({ page }) => {
+  let soltar = () => {}
+  const espera = new Promise<void>((ok) => { soltar = ok })
+  await page.route('**/frames/**', async (r) => {
+    const corte = /\.(\d+)\/frames\//.exec(r.request().url())![1]
+    if (corte === '41') return r.fulfill({ status: 500, body: 'x' })
+    const resposta = await r.fetch()
+    if (corte === '2') await espera
+    await r.fulfill({ response: resposta }).catch(() => undefined)
+  })
+  await abrirEstacao(page, `${CALIBRADO}.1`, false, false)
+  const aviso = page.locator('[data-plano="tresD"]').getByRole('status')
+  await expect(aviso).toHaveText(/^Carregando o volume… 9\d%$/)
+  await page.waitForTimeout(3000)
+  await expect(aviso).toHaveText(/^Carregando o volume…/)
+  soltar()
+})
