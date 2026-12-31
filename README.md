@@ -30,6 +30,7 @@ Um documento por assunto. Se dois disserem coisas diferentes, vale o desta tabel
 | Testes do sistema | [`docs/TESTES.md`](docs/TESTES.md) |
 | Verificações automáticas e auditoria | [`auditoria/README.md`](auditoria/README.md) |
 | Ensaiar uma versão antes de publicar | [`docs/HOMOLOGACAO.md`](docs/HOMOLOGACAO.md) |
+| Trocar a versão do servidor de imagens (Orthanc) na produção | [`docs/TROCA_DO_ORTHANC.md`](docs/TROCA_DO_ORTHANC.md) |
 | Site no ar a partir do computador (**em uso**) | [`docs/TUNEL_CLOUDFLARE.md`](docs/TUNEL_CLOUDFLARE.md) |
 | Site em servidor próprio (preparado, **sem uso**) | [`docs/IMPLANTACAO.md`](docs/IMPLANTACAO.md) |
 | Ligar funções desligadas, para avaliar | [`docs/AVALIACAO_LOCAL.md`](docs/AVALIACAO_LOCAL.md) |

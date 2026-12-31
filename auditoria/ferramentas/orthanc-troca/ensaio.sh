@@ -110,6 +110,12 @@ usar_o_sistema() {
   for lote in "${@:2}"; do dentro conferir "$lote" | tail -1 > "$SAIDA/$1.conferir-$lote.json"; done
   dentro anonimizar | tail -1 > "$SAIDA/$1.anonimizar.json"
 }
+# conferir_banco IMAGENS SEM_ARQUIVO: quantas ha no Orthanc, e quantas fichas ficaram sem imagem
+conferir_banco() {
+  situacao=$(dentro banco | tail -1)
+  esperado="{\"arquivo sem registro\": 0, \"imagens\": $1, \"no banco, sem arquivo\": $2}"
+  [ "$situacao" = "$esperado" ] || { echo "banco e Orthanc: esperava $esperado, veio $situacao" >&2; return 1; }
+}
 fotografar() { dentro retrato | tail -1 > "$SAIDA/$1.json"; }
 
 # ------------------------------------------------------------------ 1. como esta hoje
@@ -124,7 +130,8 @@ montagem exec -T radix-api python -m scripts.semear_homologacao preparar
 dentro enviar A
 fotografar antes
 usar_o_sistema antiga A
-anotar "guardado: $(dentro banco | tail -1)"
+conferir_banco 95 0 # 80 cortes da homologacao e 15 do lote A
+anotar "guardadas 95 imagens, todas com ficha no banco"
 
 titulo "2. Cópia do volume, com o Orthanc parado"
 docker run -d --name homologacao-backup --network none -v "$VOLUME:/orthanc_data:ro" -v "$SAIDA:/backups" postgres:16-alpine sleep infinity
@@ -133,6 +140,8 @@ disco antes
 roteiro copiar | tee "$SAIDA/copiar.txt"
 grep -qx "COPIA CONFERIDA" "$SAIDA/copiar.txt"
 anotar "cópia aberta e conferida: $(wc -l < "$SAIDA/antes.disco") arquivos, mais o índice"
+if roteiro copiar > "$SAIDA/copiar2.txt"; then exit 1; fi # a segunda vez nao grava por cima
+grep -q "JA EXISTE" "$SAIDA/copiar2.txt"
 indice=$(roteiro indice)
 [ "$indice" = "ok 0 0" ]
 anotar "conferência do índice: $indice"
@@ -156,7 +165,8 @@ dentro enviar B
 dentro conferir B | tail -1 > "$SAIDA/nova.conferir-B.json"
 fotografar depois_da_ida
 igual antes depois_da_ida
-anotar "exame novo entra pela tela e pelo aparelho, é achado e aberto: $(dentro banco | tail -1)"
+conferir_banco 110 0
+anotar "exame novo entra pela tela e pelo aparelho, é achado e aberto: 110 imagens, todas com ficha"
 montagem stop radix-orthanc
 disco ida
 diff <(grep -Ff <(cut -d' ' -f3 "$SAIDA/antes.disco") "$SAIDA/ida.disco") "$SAIDA/antes.disco"
@@ -165,39 +175,41 @@ if diff "$SAIDA/antes.esquema" "$SAIDA/ida.esquema"; then anotar "desenho do ín
 
 # ------------------------------------------------------------------ 4. a volta, no mesmo volume
 titulo "4. Volta: imagem antiga, no mesmo volume já usado pela nova"
-if ligar_orthanc "$ANTIGA"; then
-  fotografar volta
-  igual depois_da_ida volta exato
-  usar_o_sistema volta A B
-  igual antiga.conferir-A volta.conferir-A exato
-  igual nova.conferir-B volta.conferir-B exato
-  igual antiga.anonimizar volta.anonimizar exato
-  dentro reenviar B
-  fotografar volta_reenvio
-  igual volta volta_reenvio exato
-  dentro enviar C
-  dentro conferir C > /dev/null
-  anotar "VOLTA NO MESMO VOLUME: FUNCIONA. Nada se perdeu, nem o que chegou com a imagem nova: $(dentro banco | tail -1)"
-  fotografar antes_da_segunda_ida
-  ligar_orthanc "$NOVA"
-  fotografar segunda_ida
-  igual antes_da_segunda_ida segunda_ida exato
-  anotar "ida outra vez, depois da volta: tudo igual"
-else
-  anotar "VOLTA NO MESMO VOLUME: NÃO FUNCIONA. A imagem antiga não abriu os dados usados pela nova."
-fi
+ligar_orthanc "$ANTIGA" || { anotar "A VOLTA NO MESMO VOLUME NÃO FUNCIONA: corrigir docs/TROCA_DO_ORTHANC.md"; exit 1; }
+fotografar volta
+igual depois_da_ida volta exato
+usar_o_sistema volta A B
+igual antiga.conferir-A volta.conferir-A exato
+igual nova.conferir-B volta.conferir-B exato
+igual antiga.anonimizar volta.anonimizar exato
+dentro reenviar B
+fotografar volta_reenvio
+igual volta volta_reenvio exato
+dentro enviar C
+dentro conferir C > /dev/null
+conferir_banco 125 0
+anotar "a volta no mesmo volume funciona. Nada se perdeu, nem o que chegou com a imagem nova: 125 imagens, todas com ficha"
+fotografar antes_da_segunda_ida
+ligar_orthanc "$NOVA"
+fotografar segunda_ida
+igual antes_da_segunda_ida segunda_ida exato
+anotar "ida outra vez, depois da volta: tudo igual"
 
 # ------------------------------------------------------------------ 5. a volta, pela copia
 titulo "5. Volta pela cópia: volume apagado e refeito"
-montagem stop radix-orthanc
-[ "$(roteiro refazer)" = "REFEITO" ]
+usar_imagem "$ANTIGA"
+montagem up -d --no-deps radix-orthanc # o roteiro parte da versao antiga ja publicada, ligada
+roteiro refazer | tee "$SAIDA/refazer.txt"
+grep -qx "REFEITO" "$SAIDA/refazer.txt"
+roteiro ligar
 ligar_orthanc "$ANTIGA"
 fotografar pela_copia
 igual antes pela_copia exato
 usar_o_sistema copia A
 igual antiga.conferir-A copia.conferir-A exato
 anotar "tudo o que havia antes da troca voltou igual"
-anotar "o que chegou depois da cópia se perde: $(dentro banco | tail -1)"
+conferir_banco 95 30
+anotar "o que chegou depois da cópia se perde: 30 fichas ficaram sem imagem"
 
 titulo "Resultado"
 anotar "ensaio completo"

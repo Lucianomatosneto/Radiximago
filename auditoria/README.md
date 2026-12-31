@@ -33,6 +33,7 @@ Como cada ferramenta foi instalada e validada, em novembro de 2026: [`INVENTARIO
 | `sonarcloud.yml` | SonarCloud | semanal, manual | Não |
 | `imagens-docker.yml` | Falhas conhecidas nas imagens do Docker | semanal, manual, PR que mexe nela | Só se uma imagem deixar de ser verificada |
 | `homologacao.yml` | Duas instalações juntas, para provar que a homologação não toca na produção | PR que mexe na montagem, manual | Não é uma das 7 |
+| `orthanc-troca.yml` | Troca do Orthanc da produção pelo do ramo, ida e volta, com dados inventados | PR que mexe no `docker-compose.yml` ou no ensaio, manual | Não é uma das 7 |
 | `voz.yml` | Serviço de transcrição montado de verdade | PR que mexe na voz, manual | Não é uma das 7 |
 | `vigia.yml` | Abre o site de fora e avisa por e-mail quando cai | agendado a cada 15 minutos, mas o GitHub atrasa e pula horários; manual; PR que mexe no vigia | Não |
 | `medir-busca.yml` | Tempo da busca com fichas inventadas | **só manual** | Não |
