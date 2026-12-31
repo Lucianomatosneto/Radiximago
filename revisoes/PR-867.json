@@ -40,5 +40,25 @@
       "Menor: fala cortada no meio pelo 'indisponivel' nao e contada"
     ],
     "quando": "2026-12-31T01:22:31+00:00"
+  },
+  {
+    "pr": 867,
+    "sha": "ece145dca680cef9182e875628f5c0cb7875dd5f",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 867)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Primeiro Tab leva ao item tambem em maquina lenta.",
+      "arquitetura": "So na ficha; a pagina volta a ser como era.",
+      "seguranca": "Nao muda acesso nem o painel de voz.",
+      "desempenho": "No maximo 6 tentativas.",
+      "qualidade": "Curto e comentado.",
+      "testes": "O teste falhava no GitHub e agora passa.",
+      "regressoes": "254 testes de tela e 12 de navegador passam."
+    },
+    "achados": [
+      "Menor: a nova tentativa pode desfazer uma rolagem muito rapida logo depois do Tab"
+    ],
+    "quando": "2026-12-31T02:15:26+00:00"
   }
 ]
