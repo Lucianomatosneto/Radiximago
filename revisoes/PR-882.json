@@ -20,5 +20,25 @@
       "menor: a queda grande ainda aparecia no molar de cima com metal so nele"
     ],
     "quando": "2026-12-31T10:57:25+00:00"
+  },
+  {
+    "pr": 882,
+    "sha": "e514ed0a4aa0c25f4bca92aac91ddfd61a4c258f",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (Dente rapido)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "metal largo igual ou melhor que a 214, com recuo raro de ate 0,008; aviso ate a ponta, com e sem calibracao",
+      "arquitetura": "muda so as duas funcoes certas",
+      "seguranca": "conta pura no navegador",
+      "desempenho": "sem peso novo",
+      "qualidade": "clara",
+      "testes": "os 8 novos passam",
+      "regressoes": "nenhuma encontrada"
+    },
+    "achados": [
+      "menor: os 61 casos do revisor foram de 62 a 82 por cento, e nao 65 a 80"
+    ],
+    "quando": "2026-12-31T11:00:26+00:00"
   }
 ]
