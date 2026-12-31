@@ -34,7 +34,8 @@ vi.mock('../../../../frontend/src/lib/estacao/motor2d', () => ({ montarVisor2d: 
 import VisualizadorNativo2D, { type VisorNativoHandle } from '../../../../frontend/src/components/visualizador/VisualizadorNativo2D'
 import { carregarPilha2d } from '../../../../frontend/src/lib/estacao/pilha2d'
 import { montarVisor2d } from '../../../../frontend/src/lib/estacao/motor2d'
-import { montarTela } from './apoio/montar'
+import { girarMarcacoes } from '../../../../frontend/src/lib/orientacao'
+import { comIdioma, montarTela } from './apoio/montar'
 
 const mPilha = carregarPilha2d as unknown as ReturnType<typeof vi.fn>
 const mMontar = montarVisor2d as unknown as ReturnType<typeof vi.fn>
@@ -242,5 +243,38 @@ describe('VisualizadorNativo2D', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
     await waitFor(() => expect(mPilha).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(mMontar).toHaveBeenCalled())
+  })
+
+  // RDX-323: na Curadoria, a marcacao girava duas vezes depois de o giro ser gravado
+  it('giro gravado com a imagem aberta: a marcação fica no lugar do arquivo aberto, e a carga nova recomeça a conta', async () => {
+    mPilha.mockImplementation(async (_e: string, _s: string | null, aoInfo?: (i: object) => void) => { aoInfo?.({ serie: 's', calibracao: null, pixelArquivoMm: 1 }); return ['a'] })
+    const DE_PE = { id: 'm', tipo: 'oval' as const, x: 0.1, y: 0.2, largura: 0.2, altura: 0.2 }
+    const caminho = () => document.querySelector('svg > g path')?.getAttribute('d')
+    const tela = (giro: number, n = DE_PE) => <VisualizadorNativo2D estudo="1.2" serie={null} marcacoes={[n]} giroGravado={giro} />
+    const { rerender } = montarTela(tela(90)) // 90 graus gravados antes de abrir: o arquivo ja veio assim
+    await waitFor(() => expect(caminho()).toBeTruthy())
+    const antes = caminho()
+    for (const graus of [90, 180, 270] as const) {
+      rerender(comIdioma(tela(90 + graus, girarMarcacoes([DE_PE], graus)[0] as typeof DE_PE)))
+      const numeros = (d?: string | null) => (d ?? '').match(/-?[\d.]+/g)!.map((v) => Number(Number(v).toFixed(3)))
+      const centro = (d?: string | null) => { const v = numeros(d); return v.slice(0, 2) }
+      expect(centro(caminho()), `${graus} graus`).toEqual(centro(antes))
+    }
+  })
+
+  it('marcação desenhada depois do giro gravado sai na posição do arquivo novo', async () => {
+    mPilha.mockImplementation(async (_e: string, _s: string | null, aoInfo?: (i: object) => void) => { aoInfo?.({ serie: 's', calibracao: null, pixelArquivoMm: 1 }); return ['a'] })
+    const criar = vi.fn()
+    const tela = (giro: number) => <VisualizadorNativo2D estudo="1.2" serie={null} desenhando="retangulo" onCriarMarcacao={criar} giroGravado={giro} />
+    const { rerender } = montarTela(tela(0))
+    await waitFor(() => expect(screen.getByTestId('camada-desenho-nativo')).toBeTruthy())
+    rerender(comIdioma(tela(90)))
+    const camada = screen.getByTestId('camada-desenho-nativo')
+    fireEvent.pointerDown(camada, { clientX: 10, clientY: 20, pointerId: 1 })
+    fireEvent.pointerMove(camada, { clientX: 30, clientY: 60, pointerId: 1 })
+    fireEvent.pointerUp(camada, { clientX: 30, clientY: 60, pointerId: 1 })
+    // no arquivo aberto: x 0,1 a 0,3 e y 0,2 a 0,6. Girado 90 graus: x 0,4 a 0,8 e y 0,1 a 0,3
+    const m = criar.mock.calls[0][0]
+    expect([m.x, m.y, m.largura, m.altura].map((v: number) => Number(v.toFixed(3)))).toEqual([0.4, 0.1, 0.4, 0.2])
   })
 })

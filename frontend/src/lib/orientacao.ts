@@ -58,3 +58,9 @@ export function girarMarcacoes(marcacoes: Marcacao[], graus: Giro): Marcacao[] {
     return { ...m, x: Math.min(ax, bx), y: Math.min(ay, by), largura: Math.abs(bx - ax), altura: Math.abs(by - ay) }
   })
 }
+
+/** o mesmo giro, com qualquer soma de quartos de volta (negativa, ou mais de uma volta) */
+export function girarQuanto(marcacoes: Marcacao[], graus: number): Marcacao[] {
+  const g = ((graus % 360) + 360) % 360
+  return g ? girarMarcacoes(marcacoes, g as Giro) : marcacoes
+}

@@ -82,6 +82,8 @@ const PainelVisualizador = forwardRef<HTMLElement, {
   onUsarNativo?: (nativo: boolean) => void
   /** de qual imagem e o visor nativo: outra imagem, outro visor (forma armada, giro e inversao nao passam de uma para a outra) */
   chaveImagem?: number
+  /** soma dos giros ja gravados no arquivo (ver VisualizadorNativo2D) */
+  giroGravado?: number
 }>(function PainelVisualizador(
   {
     fichaAtiva,
@@ -105,6 +107,7 @@ const PainelVisualizador = forwardRef<HTMLElement, {
     nativoRef,
     onUsarNativo,
     chaveImagem,
+    giroGravado,
   },
   ref
 ) {
@@ -245,6 +248,7 @@ const PainelVisualizador = forwardRef<HTMLElement, {
             estudo={viewerInfo!.study_instance_uid!}
             serie={viewerInfo?.series_instance_uid ?? null}
             marcacoes={form.marcacoes}
+            giroGravado={giroGravado}
             permitirDesenho={!!onAlternarMarcacao}
             onCriarMarcacao={(m) => onChange({ ...form, marcacoes: [...(form.marcacoes ?? []), m] })}
             aoVerNoOhif={() => setNativo(false)}
