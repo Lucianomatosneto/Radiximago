@@ -1,0 +1,27 @@
+{
+  "id": "RDX-296",
+  "titulo": "Dente rapido: raiz muito curta com os lados marcados baixo piora",
+  "descricao": "Da revisao do PR 873. Raiz com metade do comprimento e lados abaixo de 29 por cento: Dice cai ate 0,061 (0,968 para 0,907), porque a conta alarga um dente ja bem medido. Sugestao do revisor: so alargar se a imagem mostrar o dente mais largo a 25 por cento. Junto: registrar em docs/VISUALIZADOR.md este limite e o da cuspide marcada 3,3 mm antes; media de ruido em duas direcoes na ponta da coroa; preMolarSuperior nos testes gerais; salto acima de 60 por cento.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "raiz curta igual a conta anterior a RDX-249, com teste, e o pre-molar continua fechado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T03:49:43+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
