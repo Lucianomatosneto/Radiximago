@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "na Segunda opiniao, nenhum botao da barra fica coberto, em 1400 px e em tela menor"
   ],
-  "responsavel": "Rodada Radix 2026-12-30 10h",
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 16h",
+  "reservada_em": "2026-12-31T19:30:11+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": 840,
   "evidencias": [],
@@ -52,6 +52,11 @@
       "quando": "2026-12-31T17:29:46+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: O Luciano liberou mais uma tentativa em 31/12, na conversa ('vamos seguir com a sua sugestao'). Terminar o PR 840: falta 1 ponto, descrito no bloqueio (folga de uns 3rem embaixo da barra de cortes no mosaico, com teste que arraste o puxador em 1366x768 e 1024x700). Se for mais simples tirar logo o botao OHIF desta tela, vale: ele autorizou retirar o OHIF."
+    },
+    {
+      "quando": "2026-12-31T19:30:11+00:00",
+      "quem": "Rodada Radix 2026-12-31 16h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
