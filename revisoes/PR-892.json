@@ -1,0 +1,30 @@
+[
+  {
+    "pr": 892,
+    "sha": "c5f3b7c37c3be4edde559aceacf704e5d521e711",
+    "autor": "Rodada Radix 2026-12-31 17h",
+    "revisor": "Agente revisor separado (PR 892)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O registro da execucao 53038273657 (feita sobre a juncao deste commit com eeb0bba3) mostra 1.12.11 -> 1.13.1 -> 1.12.11 -> 1.13.1 e a volta pela copia, com arquivos, anonimizacao, envio, busca e visualizacao comparados; falta o quarto criterio, porque o roteiro para o Luciano tem dois pontos inseguros (passo 4 e refazer pela copia).",
+      "arquitetura": "Reaproveita a montagem da homologacao e o codigo real do Radix (receber_dicom, regras de anonimizacao, portaria), sem mudar o sistema; mas o documento e o workflow novos ficaram fora dos indices que o projeto exige (README.md e auditoria/README.md).",
+      "seguranca": "Nao achei segredo no diff nem no registro (busca por senha, token e secret); senhas sorteadas na hora e dados inventados. A recusa funcionou com .env presente e com sobra de homologacao, e para com Docker fora do ar. O risco esta no roteiro: comando que apaga os dados aparece antes da ordem de parar o Orthanc.",
+      "desempenho": "Nao toca no sistema em uso; o ensaio so roda em PR que mexe na montagem do Orthanc ou no proprio ensaio, com limite de 40 minutos. O tempo da copia no notebook nao foi medido, e o documento diz isso.",
+      "qualidade": "Script claro, com set -euo pipefail valendo nos passos de comparacao; restam falha engolida em anotar \"$(dentro banco)\", volta que falha sem reprovar e a afirmacao errada de que so ImplementationVersionName muda.",
+      "testes": "Fiz 504 mutacoes (muda, some, sobra) no resultado de ensaio.py e nenhuma escapou da comparacao exata; porem 2 testes de test_documentacao_confere.py reprovam neste commit e passam na base.",
+      "regressoes": "Nenhum codigo do sistema muda, mas a integracao deixaria vermelha a verificacao 'Testes do backend' de todo o ramo redesign-ui."
+    },
+    "achados": [
+      "ALTA: a verificacao 'Testes do backend' vai ficar vermelha nesta versao. Rodei backend/tests/test_documentacao_confere.py: 2 reprovam e 9 passam; no redesign-ui de onde o ramo saiu, 11 passam. (a) docs/TROCA_DO_ORTHANC.md nao esta no indice do README.md; (b) orthanc-troca.yml nao esta na tabela de auditoria/README.md. O (b) ja reprovou no GitHub nas duas versoes anteriores (execucoes 53036693134 e 53037389506); o (a) nasceu neste commit.",
+      "ALTA: docs/TROCA_DO_ORTHANC.md, 'So se a versao antiga nao abrir': o comando que APAGA os dados do Orthanc vem antes da frase 'Pare o Orthanc antes' (linhas 80-85), e o comando nao confere se ele esta parado. Quem segue de cima para baixo apaga e regrava os dados com o servidor ligado. Por o 'docker stop' como passo anterior e fazer o comando recusar com o Orthanc ligado.",
+      "MEDIA: passo 4 do roteiro sem saida. O Orthanc ja esta parado. Se o atualizar.ps1 parar antes de trocar (resposta diferente de S, GitHub ou internet falhando, copia do banco falhando), ele escreve 'Nada foi mudado: o site continua na versao de antes', mas as imagens continuam fora do ar, e com 'unless-stopped' o Orthanc parado a mao nao volta sozinho. A orientacao de 'docker start radix-orthanc' so cobre os passos 1 a 3.",
+      "BAIXA: o documento diz que na anonimizacao so muda ImplementationVersionName. O registro mostra que muda tambem ImplementationClassUID (1.2.276.0.7230010.3.0.3.7.0 para ...7.1). O ensaio retira os dois campos da comparacao.",
+      "BAIXA: 'E o caminho ensaiado' (volta por atualizar.ps1 -Versao) diz mais do que o registro prova: o ensaio troca a imagem com docker compose e nao roda o atualizar.ps1. Os comandos marcados rodaram no pwsh do Linux do GitHub, nao no PowerShell 5.1 do Windows. Nao vi neles aspas que o 5.1 quebre, mas isso foi so leitura. Dizer em 'O que o ensaio nao prova'.",
+      "BAIXA: se a volta no mesmo volume falhar, o ensaio so anota 'NAO FUNCIONA' e termina verde, enquanto o documento continuaria dizendo 'Sim'. Agora que o resultado e conhecido, deveria reprovar.",
+      "BAIXA: os numeros de 'banco' sao so impressos, sem conferencia; e, dentro de anotar \"$(dentro banco ...)\", uma falha e engolida (reproduzi: segue com texto vazio). Nesta execucao os numeros sairam certos.",
+      "BAIXA: a conferencia do indice usa immutable=1, que ignora o arquivo index-wal (reproduzi com SQLite: 0 linhas vistas, 2 existentes). Se o 'docker stop' matar o Orthanc no limite de tempo, o passo 3 pode olhar um indice atrasado. Conferir que nao sobrou index-wal com conteudo, ou dar mais tempo ao stop.",
+      "BAIXA: repetir o passo 2 depois da troca grava por cima da copia boa, porque o nome do arquivo e fixo. Recusar se ja existir."
+    ],
+    "quando": "2026-12-31T21:14:32+00:00"
+  }
+]
