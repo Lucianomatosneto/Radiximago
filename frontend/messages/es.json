@@ -3196,6 +3196,7 @@
       "linhaNoComprimento": "Consejo: dibuje la línea también en el {plano}, en el corte del medio del diente. Acompaña la inclinación de la raíz y marca la punta.",
       "linhaNoAxial": "Consejo: dibuje la línea también en el {plano}. Separa el diente de los vecinos.",
       "recusa": {
+        "semLinha": "Antes, dibuje la línea escudo.",
         "esperaConta": "El clic no valió: espere a que termine el cálculo.",
         "foraDaImagem": "El clic no valió: fue fuera de la imagen del examen.",
         "trocandoCorte": "El clic no valió: el cuadro todavía estaba cambiando de corte. Haga clic de nuevo.",
