@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Desenhar a linha escudo e a tecla N largam a ferramenta Linhas; o traco nao move as linhas; teste falha sem a correcao"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-30 12h",
+  "reservada_em": "2026-12-31T11:04:22+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-31T11:04:17+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: clara; a RDX-300 mexe no mesmo arquivo do PR 882 e espera ele entrar"
+    },
+    {
+      "quando": "2026-12-31T11:04:22+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
