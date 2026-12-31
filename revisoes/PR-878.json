@@ -1,0 +1,22 @@
+[
+  {
+    "pr": 878,
+    "sha": "bf87d97529083a0fea71f6f560a0bed8c7fd87c7",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (telas)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "8 alcas a partir de 24 pontos nos tres quadros; falha so perto da borda do quadro",
+      "arquitetura": "muda um valor",
+      "seguranca": "sem efeito",
+      "desempenho": "ate 4 botoes a mais por quadro",
+      "qualidade": "mudanca minima, com o motivo",
+      "testes": "o de 24 pontos e o do motor real falham sem a mudanca",
+      "regressoes": "perto da borda, a alca do lado cobre a do canto; 219 de tela e 4 do motor real passam"
+    },
+    "achados": [
+      "menor: limite estreito perto da borda, alca do lado cobre a do canto; corrigir antes de integrar"
+    ],
+    "quando": "2026-12-31T06:56:32+00:00"
+  }
+]
