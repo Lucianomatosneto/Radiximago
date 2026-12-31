@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Nos dentes reais ja usados (001 a 004), falta menos tinta sem aumentar a que passa para o osso ou o dente vizinho",
@@ -16,9 +16,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 885,
   "evidencias": [],
-  "proxima_acao": "Aprovada a revisao: rodar UMA vez a prova na ROI_L_005 na versao exata e so entao integrar",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-31T12:18:06+00:00",
@@ -39,6 +39,11 @@
       "quando": "2026-12-31T14:28:06+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_testes: PR 885 (87634e93). Conta inteira rodando; revisao separada pedida."
+    },
+    {
+      "quando": "2026-12-31T14:28:10+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "em_revisao: Em revisao separada"
     }
   ]
 }
