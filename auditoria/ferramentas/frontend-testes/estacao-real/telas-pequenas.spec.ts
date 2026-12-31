@@ -210,5 +210,33 @@ for (const idioma of ['pt', 'en', 'es', 'fr']) {
     })
     await foto(page, `rdx-289-triagem-320-${idioma}`)
     expect(falta).toBeLessThanOrEqual(1)
+    await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }))
+    const barra = page.locator('[data-barra-grade]')
+    await expect.poll(async () => { const b = (await barra.boundingBox())!; return 568 - b.y - b.height }, { message: 'metade da tela para as imagens' }).toBeGreaterThanOrEqual(284)
   })
 }
+
+test('RDX-289: Triagem, foco do teclado: com erro volta ao botão usado; quem já seguiu trabalhando não é puxado', async ({ page }) => {
+  let soltar = () => {}
+  let falhar = true
+  await page.route('**/curation/pending?*', (r) => responder(r, { itens: IMAGENS, total_pendentes: 24, por_tipo: { periapical: 24 } }))
+  await page.route('**/curation/triagem', async (r) => {
+    if (falhar) return r.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"Falha de ensaio."}' })
+    await new Promise<void>((ok) => { soltar = ok })
+    return responder(r, { alteradas: 24 })
+  })
+  await page.goto('/curadoria/triagem?tipo=periapical')
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(24)
+  await page.getByRole('button', { name: 'Selecionar todas' }).press('Enter')
+  const oclusal = page.locator('[data-barra-grade]').getByRole('button', { name: 'Oclusal' })
+  await oclusal.press('Enter')
+  await expect(page.getByRole('alert').filter({ hasText: 'Falha de ensaio.' })).toBeVisible()
+  await expect(oclusal).toBeFocused()
+  falhar = false
+  await oclusal.press('Enter')
+  const quarta = page.getByRole('main').getByRole('listitem').nth(3).getByRole('button').first()
+  await quarta.focus()
+  soltar()
+  await expect(page.getByRole('status').filter({ hasText: 'Oclusal' })).toBeVisible()
+  await expect(quarta).toBeFocused()
+})

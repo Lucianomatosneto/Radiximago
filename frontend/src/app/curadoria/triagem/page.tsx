@@ -60,6 +60,7 @@ export default function TriagemPage() {
   const botaoTodas = useRef<HTMLButtonElement>(null)
   const botaoLimpar = useRef<HTMLButtonElement>(null)
   const linhaAviso = useRef<HTMLParagraphElement>(null)
+  const botaoUsado = useRef<HTMLElement | null>(null)
   const [erro, setErro] = useState('')
   const [ampliada, setAmpliada] = useState<number | null>(null)
 
@@ -74,9 +75,14 @@ export default function TriagemPage() {
     void carregar(inicial)
   })
 
+  // resposta da marcacao: deu certo, o foco vai para o aviso; deu erro, volta ao botao usado.
+  // So quando ele se perdeu: quem ja seguiu trabalhando fica onde esta
   useEffect(() => {
+    const ativo = document.activeElement
+    if (ativo && ativo !== document.body && !(ativo as HTMLButtonElement).disabled) return
     if (aviso) linhaAviso.current?.focus({ preventScroll: true })
-  }, [aviso])
+    else if (erro) botaoUsado.current?.focus({ preventScroll: true })
+  }, [aviso, erro])
 
   function selecionarTodas() {
     flushSync(() => setSelecionadas(itens.map((i) => i.orthanc_reference_id)))
@@ -134,6 +140,7 @@ export default function TriagemPage() {
 
   async function marcar(tipo: string) {
     if (!selecionadas.length) return
+    botaoUsado.current = document.activeElement as HTMLElement | null
     setMarcando(true)
     setErro('')
     setAviso('')
@@ -195,7 +202,7 @@ export default function TriagemPage() {
           </div>
 
           {/* barra de acoes presa no topo ao rolar */}
-          <div data-barra-grade className="barra-presa flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur compacta:gap-y-1.5 compacta:p-2">
+          <div data-barra-grade className="barra-presa flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur compacta:gap-y-1.5 compacta:p-2 max-[340px]:gap-y-0.5!">
             <label className="flex min-w-0 max-w-full items-center gap-2 text-sm text-ink-2">
               <span className="compacta:sr-only">{t('mostrar')}</span>
               <select
