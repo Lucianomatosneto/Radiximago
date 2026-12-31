@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "testes",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Os 4 testes terminam com folga de pelo menos 30% do prazo no GitHub",
     "Tinta igual a de antes nos dentes artificiais, ou diferenca medida e revisada"
   ],
   "responsavel": "Rodada Radix 2026-12-31 16h",
-  "reservada_em": "2026-12-31T16:23:07+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -33,6 +33,11 @@
       "quando": "2026-12-31T16:23:07+00:00",
       "quem": "Rodada Radix 2026-12-31 16h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T17:17:25+00:00",
+      "quem": "Rodada Radix 2026-12-31 16h",
+      "o_que": "em_testes: O que mais pesava era montar a boca artificial, e nao a conta. As duas ficaram mais leves com resultado identico (60 bocas, 108 dentes, 300 volumes). Suite completa rodando; PR aberto."
     }
   ]
 }
