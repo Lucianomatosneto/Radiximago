@@ -63,6 +63,8 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
    *  e so depois tira o dente. So mudam quando a gravacao da certo */
   const pintadoCom = useRef<PontosDoDente | null>(null)
   const anteriores = useRef<PontosDoDente[]>([])
+  /** pontos que nao podem mais ser calculados, com a linha escudo de agora: o Ctrl+Z nao fica preso neles */
+  const semVolta = useRef<PontosDoDente | null>(null)
   const conta = useRef<(() => void) | null>(null)
   const arrastando = useRef<{ i: number; antes: PontoDoDente[]; andou: boolean; plano: Plano2d } | null>(null)
   // RDX-233: o clique que nao vale diz por que, no quadro em que foi. Fora do recado da gravacao, que nao pode sumir por isso
@@ -170,6 +172,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
   useEffect(() => {
     largarConta()
     largarGravacao()
+    semVolta.current = null
     if (pontosRef.current.length > 0) setMudou(true)
   }, [qualEscudo])
 
@@ -199,6 +202,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
     const pontas = marcasDe(com.pontos, com.raizes)
     if (!escolhida || !pontas) return false
     const marcas = { ...pontas, dente }
+    semVolta.current = com
     if (!escudo) { setRecado({ texto: t('denteRapido.faltaEscudo'), dica: true }); return false }
     setMudou(true) // ate a conta terminar
     largarGravacao()
@@ -206,6 +210,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
     const caixa = lido && caixaDoDente(marcas, escudo, lido.exame, lido.espacamento)
     if (typeof caixa === 'string') { setRecado({ texto: t(`denteRapido.${caixa}`), falha: true }); return false }
     const valores = caixa && cena()?.lerCaixa(caixa)
+    semVolta.current = null
     if (!lido || !caixa || !valores) { setRecado({ texto: t('sementes3d.semExame'), falha: true }); return false }
     setRecado(null)
     setAndamento(0)
@@ -219,7 +224,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
     conta.current = null
     setFase('livre')
     if (!regiao) return false
-    if (regiao.voxels === 0) { setRecado({ texto: t('escudo.tudoFora'), falha: true }); return false }
+    if (regiao.voxels === 0) { semVolta.current = com; setRecado({ texto: t('escudo.tudoFora'), falha: true }); return false }
     setConferir({ estimados: regiao.estimados, ignorados: regiao.ignorados })
     setMudou(false)
     return salvar({ regiao, exame: lido.exame, estrutura, pontosDoDente: com }, abrir)
@@ -230,14 +235,15 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
   /** enquanto faltam pontos, o painel lembra do que ficou fora da linha; depois do ultimo, a propria conta diz */
   const temFora = useMemo(() => pontos.some((p) => p.papel !== 'extra' && !naLinha(p)), [pontos, qualEscudo, exame])
   const pintado = guardado || (!!feito && chaveDaEstrutura(feito.nome) === chave)
-  // o dente saiu (o botao "Desfazer", por exemplo): os ajustes eram dele
-  useEffect(() => { if (fase === 'livre' && !pintado && !porGravar) esquecerAjustes() }, [fase, pintado, porGravar])
+  // o dente saiu (o botao "Desfazer", por exemplo): os ajustes eram dele. `pintado` nao serve: na troca de nome, falha por um instante
+  useEffect(() => { if (fase === 'livre' && !feito && !guardado && !porGravar) esquecerAjustes() }, [fase, feito, guardado, porGravar])
   /** os pontos para onde o Ctrl+Z volta, se ha ajuste a desfazer */
   function ajusteADesfazer(): PontosDoDente | null {
     if (!pintadoCom.current) return null
+    const sePuder = (p: PontosDoDente | null) => (p && iguais(p, semVolta.current) ? null : p)
     const [naTela, ultimo] = [{ pontos: pontosRef.current, raizes }, anteriores.current[anteriores.current.length - 1] ?? null]
     // o ajuste que nao entrou (cancelado, recusado): volta ao dente pintado. A volta que nao entrou: tenta de novo
-    return iguais(naTela, pintadoCom.current) || iguais(naTela, ultimo) ? ultimo : pintadoCom.current
+    return iguais(naTela, pintadoCom.current) || iguais(naTela, ultimo) ? sePuder(ultimo) : pintadoCom.current
   }
   const dentroDaImagem = (x: number, y: number) => x >= 0 && y >= 0 && x < 1 && y < 1
   const lados = (plano: Plano2d, e: Tamanho3d) => [plano === 'sagital' ? e.linhas : e.colunas, plano === 'axial' ? e.linhas : e.cortes]
