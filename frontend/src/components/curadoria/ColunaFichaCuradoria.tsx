@@ -133,7 +133,7 @@ function Secao({
       {...acender}
       className={`scroll-mt-2 rounded-xl border relative transition-[opacity,border-color,box-shadow] duration-200 ${compacta ? 'h-full p-2' : 'p-3'} ${
         holofote
-          ? `z-10 border-brand bg-base-surface shadow-[0_0_0_3px_rgb(var(--rgb-brand)/0.28),0_0_40px_-2px_rgb(var(--rgb-brand)/0.55)] ${compacta ? '' : 'zoom-[1.5]'}`
+          ? `z-10 border-brand bg-base-surface shadow-[0_0_0_3px_rgb(var(--rgb-brand)/0.28),0_0_40px_-2px_rgb(var(--rgb-brand)/0.55)] ${compacta ? '' : 'md:zoom-[1.5]'}`
           : ativa
             ? 'z-10 border-base-border bg-base-surface'
             : colapsada

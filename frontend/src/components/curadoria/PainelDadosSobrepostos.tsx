@@ -70,7 +70,7 @@ function Item({
       {...acender}
       className={`scroll-my-6 rounded-xl transition-[opacity,box-shadow,background-color] duration-200 ${compacta ? 'px-1.5 py-0.5' : 'px-2.5 py-2'} ${
         ativa
-          ? `relative z-10 bg-base-surface shadow-[0_0_0_2px_rgba(45,212,191,.85),0_0_32px_-4px_rgba(45,212,191,.6)] ${compacta ? '' : 'zoom-[1.5]'}`
+          ? `relative z-10 bg-base-surface shadow-[0_0_0_2px_rgba(45,212,191,.85),0_0_32px_-4px_rgba(45,212,191,.6)] ${compacta ? '' : 'md:zoom-[1.5]'}`
           : apagado
             ? 'saturate-0'
             : ''
@@ -119,6 +119,7 @@ export default function PainelDadosSobrepostos({
   marcacaoAtiva?: boolean
   onAlternarMarcacao?: () => void
 }) {
+  const compacta = useFichaCompacta()
   const t = useTranslations('Curadoria.dadosSobrepostos')
   const tOpcoes = useTranslations('Pesquisa.opcoes')
   const tSit = useTranslations('SituacaoDentaria')
@@ -355,7 +356,7 @@ export default function PainelDadosSobrepostos({
             {t('qualidadeTecnica')}
             <PalavraChave texto={t('chaveQualidade')} visivel={pk('qualidade')} />
           </p>
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className={`grid gap-1.5 ${compacta ? 'grid-cols-4' : 'grid-cols-2 sm:grid-cols-4'}`}>
             {OPCOES_QUALIDADE_TECNICA.map((valor) => (
               <button
                 key={valor}

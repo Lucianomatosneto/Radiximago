@@ -175,3 +175,55 @@ for (const width of [1278, 1024]) {
     expect(fora).toEqual([])
   })
 }
+
+// RDX-285: no celular, a imagem ficava com 100 px de largura ao lado da ficha, e Aprovar saia da tela
+for (const [width, height] of [[390, 844], [360, 740]]) {
+  test(`periapical em ${width} x ${height}: a imagem em cima, a ficha embaixo, e os botões inteiros`, async ({ page }) => {
+    await page.route('**/curation/501', (r) => responder(r, { ...FICHA, salvo_em: '2026-12-01T10:00:00Z' }))
+    await abrirCuradoria(page, 'light', 'em_analise', false)
+    await page.setViewportSize({ width, height })
+    const quadro = (await page.locator('iframe').first().boundingBox())!
+    expect(quadro.width).toBeGreaterThan(width * 0.6)
+    expect(quadro.height).toBeGreaterThan(200)
+    await foto(page, `rdx-285-curadoria-${width}`)
+    // a ficha tem espaco: sobra mais de um terco da tela para os campos, acima dos botoes
+    const campos = page.locator('[data-etapa="anonimizacao"]').locator('xpath=ancestor::div[contains(@class,"overflow-y-auto")][1]')
+    expect((await campos.boundingBox())!.height).toBeGreaterThan(height * 0.35)
+    const dente = page.locator('[data-etapa="dentes"]').getByRole('button', { name: '36', exact: true })
+    await dente.click()
+    await expect(dente).toBeInViewport({ ratio: 1 })
+    expect(await page.locator('[data-etapa="qualidade"] button').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), 'texto maior que o botão').toEqual([])
+    // os numeros dos dentes nao ficam uns sobre os outros
+    const caixas = await page.locator('[data-etapa="dentes"]').getByRole('button', { name: /^[1-4][1-8]$/ }).evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: Math.round(r.y), fim: r.right } }).sort((a, b) => a.y - b.y || a.x - b.x))
+    expect(caixas.filter((c, i) => i > 0 && caixas[i - 1].y === c.y && caixas[i - 1].fim > c.x + 1)).toEqual([])
+    const acoes = page.locator('[data-etapa="aprovar"]')
+    for (const nome of ['Salvar', /^✓ Aprovar/, 'Solicitar segunda opinião', 'Desistir do rascunho']) {
+      const botao = acoes.getByRole('button', { name: nome })
+      await botao.scrollIntoViewIfNeeded()
+      await expect(botao).toBeInViewport({ ratio: 0.95 })
+      await botao.click({ trial: true })
+    }
+    await foto(page, `rdx-285-curadoria-fim-${width}`)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  })
+}
+
+test('no celular, a imagem seguinte e a marcação aparecem no alto, e não fora da tela (RDX-285)', async ({ page }) => {
+  await page.route('**/curation/501', (r) => responder(r, { ...FICHA, anonimizacao_validada: true, salvo_em: '2026-12-01T10:00:00Z' }))
+  await page.route('**/curation/302', (r) => responder(r, { curation_id: 502 }))
+  await page.route('**/curation/502', (r) => responder(r, { ...FICHA, id: 502, descricao_didatica: 'A segunda.' }))
+  await page.route('**/curation/501/approve', (r) => responder(r, {}))
+  await abrirCuradoria(page, 'light', 'em_analise', false)
+  await page.setViewportSize({ width: 390, height: 844 })
+  const aVista = async () => { const c = (await page.locator('[data-layout]').boundingBox())!; return c.y >= 0 && c.y < 400 }
+  const descer = async () => { await page.locator('[data-teste="acao-aprovar"]').scrollIntoViewIfNeeded(); await page.locator('main').evaluate((e) => { e.scrollTop = e.scrollHeight }); await expect.poll(aVista).toBe(false) }
+  await descer()
+  await page.getByRole('button', { name: /Abrir marcação/ }).first().click()
+  await expect.poll(aVista).toBe(true)
+  await descer()
+  await page.locator('[data-teste="acao-aprovar"]').click()
+  await page.getByRole('button', { name: /Aprovar mesmo assim/ }).click()
+  await expect(page.getByText('Ficha nº 502 · imagem nº 302')).toBeVisible()
+  await expect.poll(aVista).toBe(true)
+  await foto(page, 'rdx-285-seguinte')
+})
