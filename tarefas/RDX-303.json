@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Causa medida; tempo antes e depois registrado, com o mesmo numero de imagens"
@@ -32,6 +32,11 @@
       "quando": "2026-12-31T16:19:03+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "backlog: Leitura feita, nada medido ainda. GET /curation/pending (consultas.py, listar_pendentes) repete o mesmo filtro_exame_unico em 4 consultas (por_tipo, total, aguardando_recorte e a lista; e mais uma para quem nao e administrador), cada uma varrendo todos os cortes de tomografia. Hipotese: ler os representantes uma vez so, e tirar o total de por_tipo."
+    },
+    {
+      "quando": "2026-12-31T16:19:05+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Pronta para pegar"
     }
   ]
 }
