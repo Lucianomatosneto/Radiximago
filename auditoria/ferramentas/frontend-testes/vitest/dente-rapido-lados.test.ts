@@ -208,6 +208,20 @@ describe('dente rápido, os lados como guia', () => {
     expect(daRaiz.reduce((s, k) => s + noCorte(b, r, k).sobra, 0) / daRaiz.length).toBeLessThan(0.03)
   })
 
+  // O aviso parava antes do fim da raiz, justo onde mais falta tinta
+  it.each(TIPOS)('RDX-228, %s com raiz e osso de tons iguais: o aviso de forma estimada vai até a ponta da raiz', (tipo) => {
+    const b = boca(tipo, { osso: 'parecido', erro: 0 })
+    const m = ladosNoMesmoCorte(b, b.marcas)
+    const { estimados } = calcularDente(pedidoDe(b, m))
+    for (const { corte } of m.apices) expect(estimados.some(([de, ate]) => corte >= de && corte <= ate), `ponta no corte ${corte}, aviso ${JSON.stringify(estimados)}`).toBe(true)
+  })
+
+  // Achado da revisao do PR 788: o metal largo ocupava o lugar em que se mede a dentina
+  it.each([['molarInferior', 0.943], ['molarSuperior', 0.905]] as const)('RDX-223, %s com metal de 65%% da largura e osso pouco contrastado: o dente continua inteiro', (tipo, minimo) => {
+    const b = boca(tipo, { osso: 'fraco', pino: 12000, polpa: 0.65, erro: 0 })
+    expect(dice(b, calcularDente(pedidoDe(b, ladosNoMesmoCorte(b, b.marcas))))).toBeGreaterThan(minimo)
+  })
+
   // O miolo que nao segue mais a cuspide chegava ao ar por cima da parte mais baixa da coroa, e aos sulcos
   it('molar inclinado, com sulcos: o ar acima da face de cima não é pintado', () => {
     for (const [inclina, cuspide] of [[[-0.28, -0.21], [-2.9, -1.8]], [[0.17, 0.32], [2.7, 2.4]]] as [number, number][][]) {

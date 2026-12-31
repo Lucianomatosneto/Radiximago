@@ -401,6 +401,8 @@ const VEZES_NA_BORDA = 2
 const PARTE_COM_BORDA = 0.6
 /** trecho menor que esta parte da altura do dente e grao da imagem, e nao falta de borda */
 const TRECHO_MINIMO = 0.05
+/** em quantos mm do fim da raiz o trecho estimado se estende ate ele */
+const PERTO_DA_PONTA_MM = 3
 /** buraco de poucos cortes entre dois trechos estimados nao interrompe o trecho */
 const CORTES_DE_FOLGA = 2
 
@@ -486,7 +488,9 @@ export function bordaPorCorte(m: Uint8Array, tons: Uint8Array, { colunas: nx, li
   })
 }
 
-function trechosEstimados(borda: (number | null)[], primeiro: number): [number, number][] {
+/** `apices`: os cortes deles. O fim da raiz e fino, e o grao da imagem ali passa por borda: se o trecho estimado chega perto
+ *  da ponta (`perto`, em cortes), vai ate ela (RDX-228) */
+function trechosEstimados(borda: (number | null)[], primeiro: number, apices: number[], perto: number): [number, number][] {
   const trechos: [number, number][] = []
   borda.forEach((parte, k) => {
     if (parte === null || parte >= PARTE_COM_BORDA) return
@@ -495,7 +499,16 @@ function trechosEstimados(borda: (number | null)[], primeiro: number): [number, 
     else trechos.push([corte, corte])
   })
   const minimo = Math.max(3, TRECHO_MINIMO * borda.filter((parte) => parte !== null).length)
-  return trechos.filter(([de, ate]) => ate - de + 1 >= minimo)
+  const validos = trechos.filter(([de, ate]) => ate - de + 1 >= minimo)
+  if (validos.length === 0) return validos
+  const pintados = borda.flatMap((parte, k) => (parte === null ? [] : [primeiro + k]))
+  const [de, ate] = [pintados[0], pintados.at(-1)!]
+  const [comeco, fim] = [validos[0], validos.at(-1)!]
+  // ate a ponta marcada, e nao so ate onde a tinta foi: ali tambem falta raiz
+  const meio = (de + ate) / 2 // com o dente deitado, os cortes nao dizem onde fica a ponta
+  if (apices.every((k) => k < meio) && comeco[0] - de <= perto) comeco[0] = Math.min(de, ...apices)
+  if (apices.every((k) => k > meio) && ate - fim[1] <= perto) fim[1] = Math.max(ate, ...apices)
+  return validos
 }
 
 /** o indice do voxel na caixa; -1 = fora dela */
@@ -538,17 +551,26 @@ const QUEDA_DA_BORDA = 28
 /** O anel da raiz em que so ha dentina, em partes da meia largura: por dentro ficam o canal, a polpa
  *  larga do dente jovem, um pino ou o material do canal; por fora, a borda */
 const ANEL_DA_DENTINA = [0.55, 0.85]
+/** Metal com dois tercos da largura do dente, ou mais, ocupa tambem o anel, e passava por dentina: a dentina de verdade ficava
+ *  de fora (RDX-223). Miolo quase no branco e anel bem mais claro que a beira: vale o tom da beira */
+const ATE_A_BEIRA = 0.95
+const TOM_DE_METAL = 240
 /** O tom da dentina deste dente: o do meio, no anel. Medir o miolo inteiro nao serve: o que enche o
  *  canal pode ocupar metade dele, e ser mais escuro ou mais claro que a dentina. */
 function tomDaDentina(forma: Forma, tons: Uint8Array, noTubo: Uint8Array, c: Caixa3d, e: Mm): number {
-  const anel: number[] = []
+  const [miolo, anel, beira]: number[][] = [[], [], []]
   // um a cada dois, nas tres direcoes: basta para medir
   for (let k = 0; k < c.cortes; k += 2) for (let j = 0; j < c.linhas; j += 2) for (let x = 0; x < c.colunas; x += 2) {
     const i = x + c.colunas * (j + c.linhas * k)
     const q = noTubo[i] ? forma.doMeio([(c.coluna + x) * e[0], (c.linha + j) * e[1], (c.corte + k) * e[2]]) : null
-    if (q !== null && q >= ANEL_DA_DENTINA[0] && q < ANEL_DA_DENTINA[1]) anel.push(tons[i])
+    if (q === null || q >= ATE_A_BEIRA) continue
+    if (q < MIOLO) miolo.push(tons[i])
+    else if (q >= ANEL_DA_DENTINA[1]) beira.push(tons[i])
+    else if (q >= ANEL_DA_DENTINA[0]) anel.push(tons[i])
   }
-  return anel.sort((a, b) => a - b)[Math.floor(anel.length / 2)] ?? 0
+  const doMeio = (v: number[]) => v.sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? 0
+  const [noMiolo, noAnel, naBeira] = [miolo, anel, beira].map(doMeio)
+  return noMiolo >= TOM_DE_METAL && noAnel - naBeira > BORDA ? naBeira : noAnel
 }
 
 /** a ponta da coroa: procura mais longe, em partes da distancia dela aos lados */
@@ -747,5 +769,5 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
   for (let i = 0; i < n; i++) { if (!noTubo[i]) mascara[i] = 0; voxels += mascara[i] }
   const ignorados = (marcas.extras ?? []).filter((p) => (mascara[lugarNaCaixa(p, c)] === 1) !== p.dentro)
   aoAndar?.(1)
-  return { caixa: c, mascara, voxels, aviso: null, ignorados, estimados: trechosEstimados(bordaPorCorte(mascara, tons, c), c.corte) }
+  return { caixa: c, mascara, voxels, aviso: null, ignorados, estimados: trechosEstimados(bordaPorCorte(mascara, tons, c), c.corte, marcas.apices.map((p) => p.corte), PERTO_DA_PONTA_MM / e[2]) }
 }
