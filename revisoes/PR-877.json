@@ -1,0 +1,22 @@
+[
+  {
+    "pr": 877,
+    "sha": "d0b6016f545ab338e032ffbc02974d83de279661",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (servidor)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "nenhuma sai antes de 30 dias ate 200 por exame e area; acima disso, limite declarado",
+      "arquitetura": "muda um numero, estilo e texto; sem migracao",
+      "seguranca": "mesmas permissoes e prazo; documento de privacidade atualizado",
+      "desempenho": "200 dentes de 80 cortes = 9 MB; listar 23 ms, apagar 89 ms",
+      "qualidade": "mudanca minima e clara",
+      "testes": "o novo falha sem a mudanca nas duas areas; tela e bancada cobrem hora e rolagem",
+      "regressoes": "125 do servidor e 6 de tela passam"
+    },
+    "achados": [
+      "menor: o nome do botao Recuperar nao diz a hora, para leitor de tela"
+    ],
+    "quando": "2026-12-31T06:40:46+00:00"
+  }
+]
