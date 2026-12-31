@@ -177,3 +177,31 @@ describe('corrigir uma modalidade', () => {
     expect(opcoes).toEqual(expect.arrayContaining(['periapical', 'interproximal', 'intraoral']))
   })
 })
+
+describe('RDX-289: sobras da Triagem no celular', () => {
+  it('trocar de grupo esquece a modalidade escolhida na lista', async () => {
+    const usuario = userEvent.setup()
+    await abrir(rotas({ 'GET /curation/pending?skip=0&limit=60&tipo=panoramica': { corpo: { itens: [ITEM(31)], total_pendentes: 1, por_tipo: POR_TIPO } } }))
+    await screen.findByRole('img', { name: 'Imagem 11' })
+    await usuario.click(cartao(11))
+    const lista = within(screen.getByRole('group', { name: 'Marcar as selecionadas como' })).getByRole('combobox') as HTMLSelectElement
+    await usuario.selectOptions(lista, 'oclusal')
+    expect(lista.value).toBe('oclusal')
+    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Mostrar' }), 'panoramica')
+    await screen.findByRole('img', { name: 'Imagem 31' })
+    await usuario.click(cartao(31))
+    expect(lista.value).toBe('')
+  })
+
+  it('o foco do teclado não se perde: Limpar volta para "Selecionar todas", e marcar leva ao aviso', async () => {
+    const usuario = userEvent.setup()
+    await abrir(rotas({ 'POST /curation/triagem': { corpo: { alteradas: 3, ignoradas: 0 } } }))
+    await screen.findByRole('img', { name: 'Imagem 11' })
+    await usuario.click(screen.getByRole('button', { name: 'Selecionar todas' }))
+    await usuario.click(screen.getByRole('button', { name: 'Limpar seleção' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Selecionar todas' }))
+    await usuario.click(screen.getByRole('button', { name: 'Selecionar todas' }))
+    await usuario.click(within(screen.getByRole('group', { name: 'Marcar as selecionadas como' })).getByRole('button', { name: 'Periapical' }))
+    expect(document.activeElement).toBe(await screen.findByRole('status'))
+  })
+})
