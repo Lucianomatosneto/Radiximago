@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Nos dentes reais ja usados (001 a 004), falta menos tinta sem aumentar a que passa para o osso ou o dente vizinho",
@@ -17,8 +17,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 885,
-  "evidencias": [],
-  "proxima_acao": "Aprovada a revisao: prova unica na ROI_L_005 (casos5.json, so no ambiente da rodada) e so entao integrar",
+  "evidencias": [
+    "PR 885 integrado (c69c0758), revisao separada aprovada, 109 testes da conta passam. Prova unica na ROI_L_005 (7 dentes): falta 18,7 para 17,1% e, com ruido, 20,0 para 18,0%; tinta fora 9,7 igual e 11,0 para 10,9%."
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-31T12:18:06+00:00",
@@ -59,6 +61,11 @@
       "quando": "2026-12-31T15:32:55+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: Nova revisao da c69c0758"
+    },
+    {
+      "quando": "2026-12-31T16:18:37+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: Passo pequeno, nao a solucao: o resto esta na RDX-307. Boa parte do ganho da prova vem de um dente so. A regra de aceite foi escrita antes da prova, mas a fila recusou a nota e ela nao ficou gravada aqui antes. A parte estacao-5 do GitHub falhou por tempo e passou na repeticao (RDX-308). Nao publicado."
     }
   ]
 }
