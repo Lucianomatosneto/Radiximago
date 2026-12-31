@@ -383,7 +383,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           quando ha mais de um corte. A roda do mouse continua passando os cortes
           e a barra acompanha (assinarCorte). */}
       {totalCortes > 1 && !erro && (
-        <div className="pointer-events-none absolute bottom-12 right-2 top-[4.75rem] z-10 flex flex-col items-center justify-center gap-1">
+        <div className="pointer-events-none absolute bottom-10 right-2 top-[4.75rem] z-10 flex flex-col items-center justify-center gap-1">
           <span className="rounded bg-black/70 px-1 py-0.5 text-[10px] tabular-nums text-white/85">{corteAtual + 1}/{totalCortes}</span>
           <input
             type="range"
