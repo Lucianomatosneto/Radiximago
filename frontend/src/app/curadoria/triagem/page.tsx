@@ -86,7 +86,7 @@ export default function TriagemPage() {
 
   function selecionarTodas() {
     flushSync(() => setSelecionadas(itens.map((i) => i.orthanc_reference_id)))
-    if (botaoTodas.current?.offsetParent == null) botaoLimpar.current?.focus() // no celular ele some
+    if (!botaoTodas.current?.offsetParent) botaoLimpar.current?.focus() // no celular ele some
   }
 
   function limparSelecao() {
