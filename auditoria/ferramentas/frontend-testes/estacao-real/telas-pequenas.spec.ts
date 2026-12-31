@@ -161,7 +161,7 @@ for (const [tela, rota, endereco, corpo] of [...GRADES, PESQUISA]) {
   }
 }
 
-for (const [width, height] of [[320, 568], [390, 844]]) {
+for (const [width, height] of [[320, 568], [390, 844], [740, 360], [844, 390]]) {
   test(`RDX-264: Triagem em ${width} x ${height}, com imagens selecionadas: a barra presa deixa mais da metade da tela, e mover pede "Aplicar"`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const enviados: unknown[] = []
@@ -170,6 +170,7 @@ for (const [width, height] of [[320, 568], [390, 844]]) {
     await page.goto('/curadoria/triagem?tipo=periapical')
     await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(24)
     await page.getByRole('button', { name: 'Selecionar todas' }).click()
+    await expect(page.getByRole('button', { name: /Limpar/ }), 'o botão usado some, e o foco vai para o próximo').toBeFocused()
     await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }))
     const barra = page.locator('[data-barra-grade]')
     await expect.poll(async () => { const b = (await barra.boundingBox())!; return height - b.y - b.height }).toBeGreaterThanOrEqual(height / 2)
@@ -187,3 +188,55 @@ for (const [width, height] of [[320, 568], [390, 844]]) {
     expect(enviados).toEqual([{ orthanc_reference_ids: IMAGENS.map((i) => i.orthanc_reference_id), tipo: 'oclusal' }])
   })
 }
+
+for (const idioma of ['pt', 'en', 'es', 'fr']) {
+  test(`RDX-289: Triagem em 320 de largura (${idioma}): a lista mostra a modalidade mais comprida inteira`, async ({ page, context }) => {
+    await context.addCookies([{ name: 'idioma', value: idioma, url: 'http://127.0.0.1:3790' }])
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.route('**/curation/pending?*', (r) => responder(r, { itens: IMAGENS, total_pendentes: 24, por_tipo: { periapical: 24 } }))
+    await page.goto('/curadoria/triagem?tipo=periapical')
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(24)
+    expect(await page.evaluate(() => document.documentElement.lang)).toMatch(new RegExp(`^${idioma}`))
+    await page.getByRole('main').getByRole('listitem').first().getByRole('button').first().click()
+    const lista = page.locator('[data-barra-grade]').getByRole('group').getByRole('combobox')
+    const falta = await lista.evaluate((el: HTMLSelectElement) => {
+      const caixa = el.getBoundingClientRect().width
+      const livre = el.cloneNode(true) as HTMLSelectElement // a largura que a lista pede quando nada a aperta
+      livre.style.cssText = 'position:absolute;visibility:hidden;width:max-content;max-width:none'
+      document.body.append(livre)
+      const pedida = livre.getBoundingClientRect().width
+      livre.remove()
+      return pedida - caixa
+    })
+    await foto(page, `rdx-289-triagem-320-${idioma}`)
+    expect(falta).toBeLessThanOrEqual(1)
+    await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }))
+    const barra = page.locator('[data-barra-grade]')
+    await expect.poll(async () => { const b = (await barra.boundingBox())!; return 568 - b.y - b.height }, { message: 'metade da tela para as imagens' }).toBeGreaterThanOrEqual(284)
+  })
+}
+
+test('RDX-289: Triagem, foco do teclado: com erro volta ao botão usado; quem já seguiu trabalhando não é puxado', async ({ page }) => {
+  let soltar = () => {}
+  let falhar = true
+  await page.route('**/curation/pending?*', (r) => responder(r, { itens: IMAGENS, total_pendentes: 24, por_tipo: { periapical: 24 } }))
+  await page.route('**/curation/triagem', async (r) => {
+    if (falhar) return r.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"Falha de ensaio."}' })
+    await new Promise<void>((ok) => { soltar = ok })
+    return responder(r, { alteradas: 24 })
+  })
+  await page.goto('/curadoria/triagem?tipo=periapical')
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(24)
+  await page.getByRole('button', { name: 'Selecionar todas' }).press('Enter')
+  const oclusal = page.locator('[data-barra-grade]').getByRole('button', { name: 'Oclusal' })
+  await oclusal.press('Enter')
+  await expect(page.getByRole('alert').filter({ hasText: 'Falha de ensaio.' })).toBeVisible()
+  await expect(oclusal).toBeFocused()
+  falhar = false
+  await oclusal.press('Enter')
+  const quarta = page.getByRole('main').getByRole('listitem').nth(3).getByRole('button').first()
+  await quarta.focus()
+  soltar()
+  await expect(page.getByRole('status').filter({ hasText: 'Oclusal' })).toBeVisible()
+  await expect(quarta).toBeFocused()
+})
