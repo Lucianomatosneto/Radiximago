@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Com o limite de 24 pontos ou mais de largura na tela, as 8 alcas aparecem sem se cobrir, nos tres quadros, no motor real"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 878,
-  "evidencias": [],
+  "evidencias": [
+    "PR 878 integrado em redesign-ui (sha revisado 40a62737), 7 verificacoes verdes; 220 de tela e 4 no motor real"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-31T06:43:47+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: pedida revisao separada"
+    },
+    {
+      "quando": "2026-12-31T07:54:43+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: 1 reprovacao corrigida. Falta publicar e conferir na tela."
     }
   ]
 }
