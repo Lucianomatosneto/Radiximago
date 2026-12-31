@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 3,
-  "estado": "planejada",
+  "estado": "aguardando_autorizacao",
   "depende_de": [],
   "criterios": [
     "nenhuma credencial valida fora do lugar previsto"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Luciano guarda uma copia do .env atual em lugar seguro e depois apaga as 8 copias antigas",
   "historico": [
     {
       "quando": "2026-12-22T16:38:25+00:00",
@@ -32,6 +32,11 @@
       "quando": "2026-12-31T18:15:23+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: 31/12: Luciano listou as copias no notebook e rodou a comparacao so com nomes. 8 copias antigas; nenhuma tem item que falte no .env atual; uma e identica a ele. Resultado sem valores."
+    },
+    {
+      "quando": "2026-12-31T18:15:26+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "aguardando_autorizacao: Exclusao depende do Luciano, no computador dele"
     }
   ]
 }
