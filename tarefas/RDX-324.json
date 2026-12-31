@@ -1,0 +1,27 @@
+{
+  "id": "RDX-324",
+  "titulo": "Mesmo exame em dois quadros: a regua aparece nos dois, as vezes com valores diferentes",
+  "descricao": "Achado da revisao do PR 893; ja existia. Com o mesmo exame aberto em dois quadros do mosaico, a regua feita num aparece no outro, e os valores podem diferir (11,64 e 2,33 mm no codigo antigo). Entre exames diferentes nao acontece.",
+  "prioridade": "P3",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "O valor da regua e o mesmo em todo quadro que a mostra, e certo na imagem"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T23:05:43+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
