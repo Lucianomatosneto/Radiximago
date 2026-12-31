@@ -542,3 +542,19 @@ def test_mascara_de_pontos_ida_e_volta():
     m = np.zeros((20, 40), dtype=bool)
     m[3:7, 11:29] = True
     assert np.array_equal(_matriz(mascara_de_pontos(m)), m)
+
+
+def test_a_linha_guarda_o_numero_do_dente(exame, client):
+    """RDX-232: com nome livre e ainda sem tinta, o numero so existe na linha; ao recarregar, ele sumia."""
+    assert exame.escudo("Raiz do teste", dente=46).json()["dente"] == 46
+    assert exame.escudo("Raiz do teste", corte_final=18).json()["dente"] == 46  # nao veio: fica como estava
+    assert exame.escudo("Raiz do teste", dente=None).json()["dente"] == 46
+    assert exame.escudo("Raiz do teste", dente=99).status_code == 422
+    assert exame.escudo("Outra").json()["dente"] is None
+    trocar = {"nome": "Raiz do teste", "novo_nome": "Raiz final"}
+    exame.pintar(5, nome="Raiz do teste")
+    assert client.put(f"{exame.url}/estrutura-nome", headers=exame.cabecalho, json=trocar).status_code == 200
+    assert {e["nome"]: e["dente"] for e in exame.escudos()} == {"Raiz final": 46, "Outra": None}
+    if exame.pessoal:
+        assert client.post(f"{exame.url}/publicar", json={"nome": "Raiz final"}, headers=exame.cabecalho).status_code == 201
+        assert [e["dente"] for e in exame.escudos(pessoal=False)] == [46]
