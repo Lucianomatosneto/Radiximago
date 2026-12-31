@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 866,
+    "sha": "3e7c552a78fd710a6edf58f681237a1833875c8c",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 866)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Quatro itens feitos, mas em frances 320 px a barra passa da metade.",
+      "arquitetura": "Variante num so lugar.",
+      "seguranca": "Nao muda acesso.",
+      "desempenho": "Sem consulta nova.",
+      "qualidade": "Falta nao puxar o foco e o caso de erro.",
+      "testes": "Falta altura por idioma e erro do servidor.",
+      "regressoes": "Altura em frances e foco puxado."
+    },
+    "achados": [
+      "Impede: frances 320x568 deixa 276 px, abaixo de 284",
+      "Menor: o aviso puxa o foco de quem ja seguiu",
+      "Menor: com erro o foco se perde",
+      "Menor: celular deitado de 320 px de altura ainda abaixo da metade"
+    ],
+    "quando": "2026-12-31T00:25:31+00:00"
+  }
+]
