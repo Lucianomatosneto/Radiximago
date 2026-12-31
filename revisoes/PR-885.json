@@ -22,5 +22,29 @@
       "menor: a mediana do osso inclui ar e gengiva"
     ],
     "quando": "2026-12-31T14:59:22+00:00"
+  },
+  {
+    "pr": 885,
+    "sha": "c69c0758f74575be3f0a067ae631f3e1d77b4fe9",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (Dente rapido)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "falta menos tinta nos dentes reais sem aumentar a que sobra; faltava a prova final na 005",
+      "arquitetura": "uma funcao no lugar certo, sem dependencia nova",
+      "seguranca": "conta pura no navegador; nenhuma imagem real no diff",
+      "desempenho": "cerca de 1,5 vez a base, em segundo plano",
+      "qualidade": "passagem gradual e corte do ar bem explicados",
+      "testes": "109 passam; os 4 novos falham na base; nenhum limite antigo mudou; falta teste proprio da passagem gradual e do ponto a mais com a regra ligada",
+      "regressoes": "as da versao anterior sumiram; restam casos pequenos e raros"
+    },
+    "achados": [
+      "menor: 004-103b com ruido e cliques 2 pontos fora, tinta no vizinho sobe 4,5%",
+      "menor: no 002-19c a falta aumenta de 0,2 a 1,0%",
+      "menor: molar com casca clara, ponto dentro ainda reduz 4% a 5 cortes",
+      "menor: falta teste da passagem gradual e do ponto a mais com a regra ligada",
+      "menor: documentacao sem numero do tempo"
+    ],
+    "quando": "2026-12-31T16:00:26+00:00"
   }
 ]
