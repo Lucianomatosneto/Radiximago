@@ -1,0 +1,27 @@
+{
+  "id": "RDX-297",
+  "titulo": "Criar de novo com o mesmo nome aproveita o numero guardado na linha escudo",
+  "descricao": "Da revisao do PR 874: ao escrever o nome de uma estrutura que so tem linha e clicar em Criar, com o seletor sem dente, o Dente rapido volta a pedir o numero; com outro dente escolhido, a proxima mudanca na linha troca o numero sem avisar. Junto: teste da troca de estrutura e do Tentar de novo com numero.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Criar com o mesmo nome usa o numero da linha, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T04:07:56+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
