@@ -19,5 +19,26 @@
       "Menor: Esc no guia fecha tambem a ajuda"
     ],
     "quando": "2026-12-31T01:16:33+00:00"
+  },
+  {
+    "pr": 867,
+    "sha": "7fe39a756b7680f60221df7ced6312198779c361",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 867)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Impedimento corrigido e tarefa atendida.",
+      "arquitetura": "Um efeito a mais, nada novo em volta.",
+      "seguranca": "O microfone e encerrado de verdade.",
+      "desempenho": "Sem custo relevante.",
+      "qualidade": "Pequena e comentada; cobre a permissao pendente.",
+      "testes": "Os 2 novos falham com o painel anterior.",
+      "regressoes": "199 testes de tela e ensaio no Chromium passam."
+    },
+    "achados": [
+      "Menor: Esc no guia fecha tambem a ajuda",
+      "Menor: fala cortada no meio pelo 'indisponivel' nao e contada"
+    ],
+    "quando": "2026-12-31T01:22:31+00:00"
   }
 ]
