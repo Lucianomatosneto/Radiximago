@@ -1,0 +1,27 @@
+{
+  "id": "RDX-321",
+  "titulo": "Segunda opiniao e Pesquisa: tres atritos vistos no teste da v225",
+  "descricao": "(1) 'Ajustar' com o item fechado: o primeiro clique so abre o item. (2) Pesquisa: ao marcar a primeira imagem a lista desce, e o clique seguinte pode abrir os detalhes. (3) 'Voltar para pesquisa' nos Detalhes da imagem perde os resultados e a selecao.",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "cada um com teste que falha antes; se for comportamento pedido antes, registrar e nao mudar"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T22:24:24+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
