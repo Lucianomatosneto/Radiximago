@@ -1,0 +1,27 @@
+{
+  "id": "RDX-295",
+  "titulo": "Triagem: dizer que esta carregando, e botao para tentar de novo depois do erro",
+  "descricao": "Da revisao do PR 871: ao trocar de grupo a area fica em branco ate a lista chegar; depois de um erro de carga e preciso trocar de grupo e voltar.",
+  "prioridade": "P4",
+  "categoria": "frontend",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "aviso de carga e Tentar de novo, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T02:39:10+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
