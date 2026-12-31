@@ -3130,6 +3130,7 @@
       "duvida": "Não deu para confirmar se a pintura entrou. Confira os cortes e, se faltar, tente de novo: repetir não duplica nada."
     },
     "denteRapido": {
+      "ajusteDesfeito": "Ajuste desfeito: “{nome}” voltou aos pontos de antes. Para tirar o dente, desfaça de novo.",
       "faltaDente": "O Dente rápido precisa do número do dente. Em Nova estrutura, escolha Dente e o número.",
       "faltaEscudo": "Antes, desenhe a linha escudo em volta do dente, com folga: no axial, ela separa dos vizinhos; no sagital ou no coronal, acompanha a raiz. Os pontos ficam dentro dela.",
       "raizes": "Raízes a marcar",

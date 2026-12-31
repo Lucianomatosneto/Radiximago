@@ -247,6 +247,33 @@ describe('Dente rápido nas telas', () => {
     expect(screen.getByText(/^Nos cortes axiais \d+ a \d+, quase não há borda/)).toBeTruthy()
   })
 
+  // teste do Luciano na v216: o Ctrl+Z tirava o dente inteiro, deixava o ponto no lugar novo e dizia que "voltou ao que era antes"
+  it('RDX-242: depois de arrastar um ponto e marcar outro, cada Ctrl+Z volta um ajuste, com a pintura dele; o último tira o dente', async () => {
+    const s = abrir()
+    await denteProntoEFechado()
+    const pintura = () => { const lotes = s.alteracoes().filter((c) => c.caminho.endsWith('/lote')); return lotes[lotes.length - 1].corpo as { cortes: unknown; dente_rapido: { pontos: unknown[] } } }
+    const primeira = pintura()
+    const { mesial: m, distal, vestibular, lingual } = b.marcas
+    await arrastar(m, { ...m, coluna: m.coluna - 3 })
+    await waitFor(() => expect(s.feitos()).toHaveLength(3))
+    await waitFor(() => expect(botao('Ver em 3D')).toBeTruthy())
+    const segunda = pintura()
+    expect(segunda.dente_rapido.pontos).not.toEqual(primeira.dente_rapido.pontos)
+    await clicar({ coluna: Math.round((m.coluna + distal.coluna) / 2), linha: Math.round((vestibular.linha + lingual.linha) / 2), corte: m.corte })
+    await waitFor(() => expect(s.feitos()).toHaveLength(5))
+    await waitFor(() => expect(botao('Ver em 3D')).toBeTruthy())
+    expect(pintura().dente_rapido.pontos).toHaveLength(7)
+    for (const [era, pedidos] of [[segunda, 7], [primeira, 9]] as const) {
+      await act(async () => { expect(dente.voltar()).toBe(true) })
+      expect(await screen.findByText('Ajuste desfeito: “Dente 11” voltou aos pontos de antes. Para tirar o dente, desfaça de novo.')).toBeTruthy()
+      expect(s.feitos()).toHaveLength(pedidos)
+      expect(pintura()).toEqual(era)
+    }
+    await act(async () => { expect(dente.voltar()).toBe(true) })
+    expect(await screen.findByText('“Dente 11” voltou ao que era antes.')).toBeTruthy()
+    expect(s.feitos().slice(9)).toEqual(['lote/desfazer'])
+  })
+
   it('um Ctrl+Z tira a gravação inteira; os pontos ficam, e o próximo tira o último ponto', async () => {
     const s = abrir()
     await denteProntoEFechado()
@@ -912,6 +939,8 @@ describe('Dente rápido nas telas', () => {
     const { mesial } = b.marcas
     await arrastar(mesial, { ...mesial, coluna: mesial.coluna + 5 })
     await waitFor(() => expect(botao(/^Desfazer/).disabled).toBe(false))
+    await act(async () => { expect(dente.voltar()).toBe(true) }) // RDX-242: o primeiro volta o ajuste
+    await screen.findByText(/^Ajuste desfeito/)
     await act(async () => { expect(dente.voltar()).toBe(true) })
     await waitFor(() => expect(screen.getByText(/A pintura de antes está em “Estruturas apagadas”/)).toBeTruthy())
     expect(noBanco()).toBe(0)
@@ -1012,7 +1041,7 @@ describe('Dente rápido nas telas', () => {
     await arrastar(mesial, { ...mesial, coluna: mesial.coluna + 5 })
     await waitFor(() => expect(dentes).not.toBe(antigos))
     await waitFor(() => expect(botao('Ver em 3D').disabled).toBe(false))
-    await act(async () => { dente.voltar() })
+    fireEvent.click(botao(/^Desfazer/)) // o botao tira a gravacao inteira; o Ctrl+Z voltaria so o ajuste (RDX-242)
     await waitFor(() => expect(banco).toEqual([]))
     // o servidor devolve a pintura e os pontos de antes
     dentes = [{ ...antigos[0], raizes: 1 }]
