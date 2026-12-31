@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "todas as ferramentas do quadro clicaveis em 1366x768 e 1046x661"
@@ -22,6 +22,11 @@
       "quando": "2026-12-31T22:24:21+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T22:24:44+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Achado do teste da v225 (31/12)"
     }
   ]
 }
