@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 889,
+    "sha": "0f6cd43c4832fc662454069bb48e81c0b8ce696a",
+    "autor": "Rodada Radix 2026-12-31 16h",
+    "revisor": "Agente revisor separado do PR 889",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Folga lida no log do Vitest do GitHub deste commit (uma execucao): antagonista de 5,4 a 8,2 s de 20; molar inclinado de 14,5 a 20,8 s de 120; ponto fora de 17,7 a 19,8 s de 60. Tinta: 118 dentes em 64 bocas artificiais, identicos aos da 322276b6. Nenhum prazo aumentado; 4 arquivos, todos do tema.",
+      "arquitetura": "Mantem funcoes e arquivos atuais, sem dependencia nova e sem mudar o que e exportado. casasDaRaiz separa de alisarRaiz o que nao depende da tinta.",
+      "seguranca": "Diff inteiro lido: conta numerica no navegador e testes com dados sinteticos. Nao toca acesso, rede, gravacao, anonimizacao, DICOM nem segredo.",
+      "desempenho": "Local, com ruido. Dente rapido: 15% menos tempo na soma de 118 dentes; no molar, de 11% menos a 3% mais. Semente em 3D: 5% a 16% mais rapida em 8 milhoes de voxels; em volumes menores, sem ganho e talvez um pouco mais lenta. Memoria: cerca de 50 MB a mais em 8 milhoes de voxels. Aceitavel.",
+      "qualidade": "Claro, com o motivo comentado onde a forma mudou. O atalho da semente cercada esta correto e mantem a ordem da fila. tsc sem erros.",
+      "testes": "Divisao conferida no diff: mesmos casos, limites e prazos; de 3479 para 3488 testes. O log da 154234b7 mostra os 4 esgotando o prazo. Nao ha teste novo que compare com a versao anterior; a igualdade foi provada por script da revisao.",
+      "regressoes": "4000 volumes aleatorios em cada uma de 8 funcoes e 64 crescimentos da semente em 3D: nenhuma diferenca. 217 testes locais relacionados e o Vitest completo no GitHub passaram."
+    },
+    "achados": [
+      "Menor: semente em 3D em volume pequeno sem ganho, talvez um pouco mais lenta; nao descrever como ganho geral.",
+      "Menor: pico de memoria um pouco maior; limite de 12 milhoes de voxels nao medido.",
+      "Menor: sementes cercadas contam como prontas antes do primeiro aviso; o andamento pode ter menos avisos."
+    ],
+    "quando": "2026-12-31T17:49:05+00:00"
+  }
+]
