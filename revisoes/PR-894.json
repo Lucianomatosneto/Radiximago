@@ -47,5 +47,28 @@
       "Ja existia: a portaria decide por estudo, entao a imagem retirada segue acessivel ao curador se outra do mesmo estudo estiver ativa na fila."
     ],
     "quando": "2026-12-31T23:33:15+00:00"
+  },
+  {
+    "pr": 894,
+    "sha": "21a96a237f34213434eb648a4cd7770ac062f0fd",
+    "autor": "Rodada Radix 2026-12-31 17h",
+    "revisor": "Agente revisor separado (PR 894)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "O aviso falso que reprovou a versao 7b144560 foi corrigido: a tela distingue pedido ja respondido, imagem retirada e so leitura. As regras de fila, link e parecer, revisadas na versao anterior, atendem a tarefa.",
+      "arquitetura": "A escolha do aviso fica em page.tsx, com os dados que a tela ja tem (status do detalhe e codigo do link), e o PainelParecer nao mudou nesta versao.",
+      "seguranca": "Nenhum arquivo do servidor mudou desde 7b144560, conferido no diff; vale a matriz de 6 perfis executada naquela versao, em que nenhum perfil ganhou acesso. Os textos novos nao expoem dado.",
+      "desempenho": "So uma condicao a mais na tela, sem pedido novo ao servidor; avaliado por leitura.",
+      "qualidade": "A condicao e legivel, comentada e tem saida neutra (so leitura) enquanto o link carrega ou falha; a chave jaRespondida existe nos 4 idiomas (4992 chaves iguais em cada).",
+      "testes": "Passaram os 47 testes de segunda opiniao e o tsc. Com a page.tsx anterior falha o teste de pedido ja respondido; sem a condicao da imagem retirada falha o teste dela.",
+      "regressoes": "Quem pediu continua lendo que foi ele quem pediu (teste existente passou) e quem pode responder nao recebe aviso; o texto novo so aparece com a fila desatualizada."
+    },
+    "achados": [
+      "Baixa, nova, por leitura, nao impede: com a fila desatualizada, se o pedido ja foi respondido e a imagem tambem foi retirada, o quadro da imagem ainda diz que o pedido volta para a fila de quem revisa, porque aguardandoParecer olha a aba e nao o status.",
+      "Ja existia: para o suporte, o detalhe diz pode_responder=true, mas o envio do parecer responde 403.",
+      "Ja existia, mantido por decisao do autor: o motivo vindo do servidor aparece so em portugues.",
+      "Ja existia: a portaria decide por estudo, entao a imagem retirada segue acessivel ao curador se outra do mesmo estudo estiver ativa na fila."
+    ],
+    "quando": "2026-12-31T23:35:05+00:00"
   }
 ]
