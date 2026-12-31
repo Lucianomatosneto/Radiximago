@@ -467,7 +467,8 @@ function PintorSegmentacaoImpl({
   // ---- LINHA ESCUDO (RDX-157): o limite da estrutura que esta sendo pintada
   const [linhaNova, setLinhaNova] = useState<Ponto[] | null>(null)
   const nomeEmUso = corteTc ? (nasceNoTraco ? escolhida?.nome : segs.find((s) => s.id === ativoId)?.nome) ?? null : null
-  const escudo = useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome: nomeEmUso, largura: w, altura: h, comTelaParada })
+  const denteEmUso = (nasceNoTraco ? escolhida?.dente : segs.find((s) => s.id === ativoId)?.dente) ?? null
+  const escudo = useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome: nomeEmUso, dente: denteEmUso, largura: w, altura: h, comTelaParada })
   /** a linha muda com a pintura parada: um traco a caminho poderia ser recusado por ela */
   async function comTelaParada(pedir: () => Promise<void>, reler: boolean, de = nomeEmUso): Promise<boolean> {
     if (conflitos.length > 0 || mudandoInteira || quadro?.sementes3d?.gravando) { setAviso(conflitos.length > 0 ? t('pendente.escolha') : t('escudo.aguarde')); return false }
@@ -1979,7 +1980,7 @@ function PintorSegmentacaoImpl({
   const dentesOrdenados = [...dentesFicha, ...TODOS_OS_DENTES.filter((d) => !dentesFicha.includes(d))]
   const ativo = segs.find((s) => s.id === ativoId) ?? null
   /** gravando, ou no meio de uma conta: nada muda ate acabar */
-  /** RDX-217: so tem a linha escudo. A linha nao guarda o dente nem a cor: o dente vem do nome sugerido */
+  /** RDX-217: so tem a linha escudo. A linha nao guarda a cor; o dente, so nas gravadas depois da RDX-232: nas outras, vem do nome sugerido */
   const soComLinha = planoTc ? escudo.escudos.filter((e) => !gruposTc.some((g) => g.chave === chaveDaEstrutura(e.nome))) : []
   const denteDoNome = (nome: string) => TODOS_OS_DENTES.find((d) => chaveDaEstrutura(nomeSugerido('dente', d)) === chaveDaEstrutura(nome)) ?? null
   const listadas = segs.filter((s) => s.id !== POR_CRIAR)
@@ -2680,7 +2681,7 @@ function PintorSegmentacaoImpl({
                   </li>
                 )
               })}
-              {soComLinha.map(({ nome }) => {
+              {soComLinha.map(({ nome, dente }) => {
                 const emUso = !!escolhida && chaveDaEstrutura(escolhida.nome) === chaveDaEstrutura(nome)
                 return (
                   <li key={chaveDaEstrutura(nome)} data-so-com-linha className="flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-base-border px-1.5 py-1">
@@ -2692,7 +2693,7 @@ function PintorSegmentacaoImpl({
                     {!emUso && (
                       <button
                         type="button"
-                        onClick={() => criar({ nome, dente: denteDoNome(nome), cor: proximaCor(coresDoExame()) })}
+                        onClick={() => criar({ nome, dente: dente ?? denteDoNome(nome), cor: proximaCor(coresDoExame()) })}
                         disabled={criando || carregando || !tam || mudandoInteira}
                         className={`${chip(false)} !px-1.5 !py-0.5 disabled:opacity-40`}
                         title={t(quadro ? 'quadros.escolherDica' : 'tres.continuarDica', { nome })}

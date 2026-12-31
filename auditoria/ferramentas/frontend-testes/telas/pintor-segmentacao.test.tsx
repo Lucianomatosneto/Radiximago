@@ -3975,6 +3975,22 @@ describe('nos quadros da Estação', () => {
       expect(document.querySelector('[data-linha-escudo="axial"] polygon')).toBeTruthy()
       expect(doMetodo(s, 'POST')).toHaveLength(0)
     })
+    // RDX-232, teste do Luciano na v215: depois do F5, "O Dente rapido precisa do numero do dente"
+    it('RDX-232: estrutura de nome livre, só com linha: depois de recarregar, o número do dente vem da linha', async () => {
+      const { s } = await montarQuadros([], comLinhas([linha({ nome: 'Teste molar', dente: 46 })]))
+      fireEvent.click(await screen.findByRole('button', { name: 'Pintar Teste molar' }))
+      tracar('axial', [[25, 15], [30, 15]])
+      await waitFor(() => expect(doMetodo(s, 'POST')).toHaveLength(1))
+      expect(doMetodo(s, 'POST')[0].corpo).toMatchObject({ nome: 'Teste molar', dente: 46 })
+    })
+    it('RDX-232: a linha desenhada leva o número do dente da estrutura escolhida', async () => {
+      const { s } = await montarQuadros([], comLinhas([linha({ nome: 'Teste molar', dente: 46 })]))
+      fireEvent.click(await screen.findByRole('button', { name: 'Pintar Teste molar' }))
+      clicarEm('Desenhar ou refazer uma linha')
+      tracar('axial', [[20, 10], [40, 10], [40, 30], [20, 30]])
+      await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
+      expect(doMetodo(s, 'PUT')[0].corpo).toMatchObject({ nome: 'Teste molar', dente: 46 })
+    })
     // RDX-217, teste do Luciano na v214: criada noutra aba so com a linha, ela nao estava em "Estruturas desta tomografia"
     it('RDX-217: estrutura só com linha está na lista, mesmo sem nenhuma escolhida, e "Pintar" a escolhe com o dente do nome', async () => {
       const { s } = await montarQuadros([], comLinhas([linha({ nome: 'Dente 46' })]))
