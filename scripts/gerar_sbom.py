@@ -9,7 +9,8 @@ Inclui TODOS os componentes, nao so os escolhidos diretamente:
 - telas (frontend): lidas do package-lock.json (lista completa e travada).
 
 Uso (na pasta do projeto, com internet para o pip consultar o PyPI):
-    python scripts/gerar_sbom.py
+    python3.11 scripts/gerar_sbom.py
+Use o Python 3.11, o mesmo dos conteineres: com outro, o pip escolhe outras versoes.
 Saida: docs/sbom/radix-imago-sbom.cdx.json
 Quando rodar: a cada mudanca de biblioteca e antes de cada entrega
 (mesma rotina do pip-audit/npm audit - docs/SEGURANCA.md, secao 7).
