@@ -1,0 +1,27 @@
+{
+  "id": "RDX-308",
+  "titulo": "Teste da tinta na troca de corte falha ao acaso no GitHub (tinta-na-troca.spec.ts:121)",
+  "descricao": "No PR 885, que nao mexe nessa tela, falhou 2 vezes seguidas na parte 5: 'no 34, so depois de o pintor abrir'. No mesmo codigo, passou 3 de 3 na bancada local. Hipotese: maquina lenta sem desenhar por mais de 700 ms no ultimo corte, e o primeiro quadro visto ja tem o pintor aberto.",
+  "prioridade": "P3",
+  "categoria": "testes",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "O teste nao depende da velocidade da maquina e continua falhando se a tinta so vier com o pintor"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T16:06:38+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
