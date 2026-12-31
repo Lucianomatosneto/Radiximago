@@ -1,0 +1,32 @@
+{
+  "id": "RDX-322",
+  "titulo": "Visualizador 2D: a marcacao feita num corte da tomografia aparece em todos os cortes",
+  "descricao": "Lido no codigo da 225: CamadaMarcacoesNativo.tsx desenha todas as marcacoes sem olhar Marcacao.plano e Marcacao.corte; as coordenadas valem so no corte e plano em que foram feitas (lib/marcacoes.ts). Compativel com o teste da v225: a marcacao 1 no mesmo lugar nos cortes 1, 214, 272 e 400 (nao se sabe se aquela marcacao tem corte). MarcadorTomografia e LeituraTomografia ja filtram. O PR 893 mexe no mesmo arquivo: esperar integrar. Relatorio v225 no Projeto.",
+  "prioridade": "P1",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-311"
+  ],
+  "criterios": [
+    "marcacao com corte aparece so no corte e plano dela, com a numeracao conferida (mesmo corte, mesma imagem em todas as telas)",
+    "marcacao de outro plano nao e desenhada no axial",
+    "a tela diz que ha marcacoes em outros cortes e leva ate elas; radiografia sem corte nao muda",
+    "teste com motor real que falha sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T22:25:05+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
