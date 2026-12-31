@@ -18,5 +18,23 @@
       "Impede: teste da RDX-293 espera o texto exato do alerta"
     ],
     "quando": "2026-12-31T02:45:42+00:00"
+  },
+  {
+    "pr": 872,
+    "sha": "05a81114a80e488b99dc0d07750b94053ceee357",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 872)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Aviso de carga e Tentar de novo nos tres casos.",
+      "arquitetura": "Funcao pequena na pagina.",
+      "seguranca": "Nao muda acesso.",
+      "desempenho": "Sem pedido a mais.",
+      "qualidade": "Curto e explicado.",
+      "testes": "Os que cobrem foco e Selecionar todas falham com a versao anterior.",
+      "regressoes": "21 de tela e 25 de navegador passam."
+    },
+    "achados": [],
+    "quando": "2026-12-31T02:50:24+00:00"
   }
 ]
