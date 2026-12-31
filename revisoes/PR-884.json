@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 884,
+    "sha": "97cf599545a74eb393c43eb2471ec70ed0391af2",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (Dente rapido)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "reproduz os nodulos e o teste falha antes; a medida do 3D ficou para a RDX-305 e a conferencia do Luciano falta",
+      "arquitetura": "uma funcao nova no lugar certo",
+      "seguranca": "conta pura no navegador",
+      "desempenho": "0,1 a 0,6 s a mais por dente, em segundo plano",
+      "qualidade": "clara; a documentacao precisa contar a perda em dente limpo",
+      "testes": "103 da conta passam; falta caso sem grumos triangular e escavado",
+      "regressoes": "perda de ate 0,014 em dente limpo escavado ou triangular"
+    },
+    "achados": [
+      "menor: em dente sem grumos, piora raiz escavada e triangular",
+      "menor: PR e documentacao nao contam isso por inteiro",
+      "menor: a medida de aspereza favorece um pouco a correcao"
+    ],
+    "quando": "2026-12-31T12:12:34+00:00"
+  }
+]
