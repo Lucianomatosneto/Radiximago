@@ -123,6 +123,8 @@ interface Forma { lado: (p: Mm) => 0 | typeof DENTRO | typeof FORA; cantos: Mm[]
   raioNaRaiz: (qual: keyof Medidas, v: number) => { de: Mm; para: Mm; raio: number } | null
   /** no miolo da coroa, ou do comeco da raiz, onde ainda ha esmalte */
   noMioloDaCoroa: (p: Mm) => boolean
+  /** na raiz unica: quanto longe do meio (1 = divisa esperada), para que lado (radianos) e a que altura (0 = lados, 1 = ponta); null fora dela */
+  naRaiz: (p: Mm) => [q: number, lado: number, v: number] | null
   /** quanto este lugar fica acima dos quatro lados, para a coroa, em mm */
   altura: (p: Mm) => number }
 
@@ -298,6 +300,16 @@ function formaEsperada(m: MarcasDoDente, e: Mm, medidas: Medidas | null = null):
     const [sx, sy] = naSecao(x - v * px, y - v * py, afina(v, MD_NO_COLO) * a, afina(v, vlNoColo) * b, z)
     return redondo(Math.abs(sx), Math.abs(sy))
   }
+  const naRaiz = (p: Mm): [number, number, number] | null => {
+    const [x, y, z] = noDente(p)
+    const v = -z / maisLonge
+    if (varias || v <= 0 || v >= 1) return null
+    const [px, py] = [x - v * pontas[0][0], y - v * pontas[0][1]]
+    // o que os pontos a mais mudaram na forma vale aqui tambem: senao, alisar desfazia a correcao nos cortes vizinhos
+    const [k, l] = ajustes.length > 0 ? [ajusteEm(0, px < 0 ? -1 : 1, z).largura, ajusteEm(1, py < 0 ? -1 : 1, z).largura] : [1, 1]
+    const [sx, sy] = naSecao(px, py, afina(v, MD_NO_COLO) * a * k, afina(v, vlNoColo) * b * l, z)
+    return [redondo(Math.abs(sx), Math.abs(sy)), Math.atan2(sy, sx), v]
+  }
   // o que cada ponto a mais pede no lado do dente em que ele esta. Nas raizes ja separadas, ele
   // corrige so em volta dele: alargar uma delas pintaria o osso ate a outra
   for (const p of m.extras ?? []) {
@@ -354,7 +366,7 @@ function formaEsperada(m: MarcasDoDente, e: Mm, medidas: Medidas | null = null):
     if (qual === 'mesial' || qual === 'distal') return { de: noLugar(0, maisLargo * ry), para: (qual === 'mesial' ? paraMesial : paraMesial.map((k) => -k)) as Mm, raio: rx }
     return { de: noLugar(0, 0), para: (qual === 'vestibular' ? paraVestibular : paraVestibular.map((k) => -k)) as Mm, raio: ry }
   }
-  return { lado, cantos, raioNaRaiz, doMeio, noMioloDaCoroa, altura: (p) => noDente(p)[2], raioDoExtra: RAIO_DO_EXTRA * menor }
+  return { lado, cantos, raioNaRaiz, doMeio, noMioloDaCoroa, naRaiz, altura: (p) => noDente(p)[2], raioDoExtra: RAIO_DO_EXTRA * menor }
 }
 
 /** a caixa do exame em que a linha escudo cabe */
@@ -469,6 +481,62 @@ function acertarNaBorda(m: Uint8Array, tons: Uint8Array, sementes: Uint8Array, {
 function semPontas(m: Uint8Array, c: Caixa3d): Uint8Array {
   // na beira da caixa a conta repete o ultimo voxel; a media de `alisar` pesa mais o do meio
   return Uint8Array.from(alisar(Float32Array.from(m), c), (v) => (v >= 0.5 ? 1 : 0))
+}
+
+/** A superficie da raiz e lisa, e a do osso, nao: um grumo claro encostado nela virava nodulo, e um vao escuro, sulco (RDX-300).
+ *  Para cada lado e altura, quanto a divisa se afasta da forma esperada; a media com os vizinhos, sem os que destoam, e a divisa
+ *  lisa. Alisar a tinta encolheria a raiz e a ponta */
+const LADOS_DA_RAIZ = 48
+const ALTURAS_DA_RAIZ = 64
+const ATE_ONDE_ALISA = 0.92
+const LONGE_DA_RAIZ = 2
+/** ate onde os vizinhos contam: uns 15 graus para cada lado, e 4% do comprimento da raiz para cima e para baixo */
+const VIZINHOS = [2, 2.5]
+/** o que destoa mais que isto da media (em partes da meia largura) so conta ate aqui */
+const DESTOA = 0.12
+const VEZES_LISA = 3
+// So muda onde a divisa se afasta da lisa. Raiz escavada ou triangular sem grumos se afasta pouco, e alisa-la toda
+// tirava de 0,005 a 0,013 de Dice. Entre um valor e o outro a mudanca cresce aos poucos, para nao criar degrau
+const FICA_COMO_ESTA = 0.05
+const VAI_PARA_A_LISA = 0.1
+/** `soltos`: em volta dos pontos a mais vale o que a pessoa pediu, e nada muda */
+function alisarRaiz(m: Uint8Array, forma: Forma, soltos: Voxel[], c: Caixa3d, e: Mm): Uint8Array {
+  const casas = LADOS_DA_RAIZ * ALTURAS_DA_RAIZ
+  const [pintado, area] = [new Float32Array(casas), new Float32Array(casas)]
+  const [casa, longe] = [new Int32Array(m.length).fill(-1), new Float32Array(m.length)]
+  for (let k = 0, i = 0; k < c.cortes; k++) for (let j = 0; j < c.linhas; j++) for (let x = 0; x < c.colunas; x++, i++) {
+    const aqui = forma.naRaiz([(c.coluna + x) * e[0], (c.linha + j) * e[1], (c.corte + k) * e[2]])
+    if (!aqui || soltos.some((p) => Math.hypot((p.coluna - c.coluna - x) * e[0], (p.linha - c.linha - j) * e[1], (p.corte - c.corte - k) * e[2]) < 2 * forma.raioDoExtra) || aqui[0] > LONGE_DA_RAIZ || aqui[2] > ATE_ONDE_ALISA) continue
+    casa[i] = Math.floor(aqui[2] * ALTURAS_DA_RAIZ) * LADOS_DA_RAIZ + (Math.floor(((aqui[1] + Math.PI) / (2 * Math.PI)) * LADOS_DA_RAIZ) % LADOS_DA_RAIZ)
+    longe[i] = aqui[0]
+    if (aqui[0] < 1) area[casa[i]]++
+    pintado[casa[i]] += m[i]
+  }
+  const espalhar = (de: Float32Array, sigmaLado: number, sigmaAltura: number) => {
+    let atual = de
+    for (const [sigma, lado] of [[sigmaLado, true], [sigmaAltura, false]] as const) {
+      const alcance = Math.ceil(2.5 * sigma)
+      const para = new Float32Array(casas)
+      for (let h = 0; h < ALTURAS_DA_RAIZ; h++) for (let l = 0; l < LADOS_DA_RAIZ; l++) for (let d = -alcance; d <= alcance; d++) {
+        const h2 = lado ? h : h + d
+        if (h2 < 0 || h2 >= ALTURAS_DA_RAIZ) continue
+        para[h * LADOS_DA_RAIZ + l] += atual[h2 * LADOS_DA_RAIZ + (lado ? (l + d + LADOS_DA_RAIZ) % LADOS_DA_RAIZ : l)] * Math.exp(-((d / sigma) ** 2) / 2)
+      }
+      atual = para
+    }
+    return atual
+  }
+  // a area pintada de cada casa, em partes da esperada, diz onde a divisa passa: ela cresce com o quadrado da distancia
+  let [parte, peso]: [Float32Array, Float32Array] = [espalhar(pintado, 0.8, 0.8), espalhar(area, 0.8, 0.8)]
+  const daqui = parte.map((v, i) => (peso[i] > 0 ? Math.sqrt(v / peso[i]) : 0))
+  let lisa = new Float32Array(casas)
+  for (let vez = 0; vez < VEZES_LISA; vez++) {
+    const usar = daqui.map((v, i) => (vez === 0 ? v : Math.max(lisa[i] - DESTOA, Math.min(lisa[i] + DESTOA, v))))
+    ;[parte, peso] = [espalhar(usar.map((v, i) => (area[i] > 0 ? v : 0)), VIZINHOS[0], VIZINHOS[1]), espalhar(area.map((v) => (v > 0 ? 1 : 0)), VIZINHOS[0], VIZINHOS[1])]
+    lisa = parte.map((v, i) => (peso[i] > 0 ? v / peso[i] : 0))
+  }
+  const quanto = daqui.map((v, i) => Math.max(0, Math.min(1, (Math.abs(v - lisa[i]) - FICA_COMO_ESTA) / (VAI_PARA_A_LISA - FICA_COMO_ESTA))))
+  return m.map((v, i) => (casa[i] < 0 || quanto[casa[i]] === 0 ? v : longe[i] < daqui[casa[i]] + quanto[casa[i]] * (lisa[casa[i]] - daqui[casa[i]]) ? 1 : 0))
 }
 
 /** Em cada corte axial da caixa, a parte do contorno em que ha borda na imagem (null = sem dente). */
@@ -765,7 +833,7 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
   mascara = acertarNaBorda(mascara, tons, sementes, c, (tom, x, y, z) => marcas.apices.length > 1 && daDentina > 0 && tom >= daDentina - QUEDA_DA_BORDA
     && forma.altura([(c.coluna + x) * e[0], (c.linha + y) * e[1], (c.corte + z) * e[2]]) > 0)
   aoAndar?.(0.9)
-  mascara = solido(semPontas(mascara, c), miolo, c)
+  mascara = solido(alisarRaiz(semPontas(mascara, c), forma, extras, c, e), miolo, c)
   let voxels = 0
   for (let i = 0; i < n; i++) { if (!noTubo[i]) mascara[i] = 0; voxels += mascara[i] }
   const ignorados = (marcas.extras ?? []).filter((p) => (mascara[lugarNaCaixa(p, c)] === 1) !== p.dentro)

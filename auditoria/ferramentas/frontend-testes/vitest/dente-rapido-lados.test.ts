@@ -2,7 +2,7 @@
 // 212: um clique errado tirava ate um terco da raiz, e faltava esmalte na coroa do molar.
 import { describe, expect, it } from 'vitest'
 import { calcularDente, type RegiaoDoDente } from '../../../../frontend/src/lib/denteRapido'
-import { boca, dice, ladosNoMesmoCorte, noCorte, pedidoDe, quartoMesial, TIPOS, type Boca } from './apoio-dentes-rapidos'
+import { aspereza, boca, dice, ladosNoMesmoCorte, noCorte, pedidoDe, quartoMesial, TIPOS, type Boca } from './apoio-dentes-rapidos'
 
 /** os quatro lados a `v` do caminho da coroa a ponta da raiz; a tela leva a 1/4 */
 const ladosA = (b: Boca, v = 0.25) => {
@@ -214,6 +214,20 @@ describe('dente rápido, os lados como guia', () => {
     const m = ladosNoMesmoCorte(b, b.marcas)
     const { estimados } = calcularDente(pedidoDe(b, m))
     for (const { corte } of m.apices) expect(estimados.some(([de, ate]) => corte >= de && corte <= ate), `ponta no corte ${corte}, aviso ${JSON.stringify(estimados)}`).toBe(true)
+  })
+
+  // Teste do Luciano na v222 (dente 15): nodulos num lado da raiz, e sulcos ao longo dela
+  it.each([['preMolarSuperior', 0.5, 0.963], ['incisivoSuperior', 0.44, 0.969], ['preMolarInferior', 0.48, 0.96]] as const)('RDX-300, %s com grumos claros de osso encostados na raiz: a superfície sai lisa', (tipo, teto, minimo) => {
+    const b = boca(tipo, { grao: 200, trabeculas: 0.45, erro: 0 })
+    const r = calcularDente(pedidoDe(b, ladosNoMesmoCorte(b, b.marcas)))
+    expect(aspereza(b, r)).toBeLessThan(teto)
+    expect(dice(b, r)).toBeGreaterThan(minimo)
+  })
+
+  // Achado da revisao do PR 884: alisar tudo piorava a raiz que ja estava certa (0,973 e 0,981)
+  it.each([['incisivoSuperior', true, 0.982], ['preMolarSuperior', false, 0.9825]] as const)('RDX-300, %s sem grumos (triangular: %s): a raiz quase não muda', (tipo, triangular, minimo) => {
+    const b = boca(tipo, { triangular, erro: 0 })
+    expect(dice(b, calcularDente(pedidoDe(b, ladosNoMesmoCorte(b, b.marcas))))).toBeGreaterThan(minimo)
   })
 
   // Achado da revisao do PR 788: o metal largo ocupava o lugar em que se mede a dentina

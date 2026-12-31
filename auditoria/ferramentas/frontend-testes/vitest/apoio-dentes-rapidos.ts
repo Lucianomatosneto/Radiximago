@@ -59,8 +59,9 @@ export interface Boca { valores: Float32Array; certo: Uint8Array; exame: Tamanho
 
 /** `erro`: quantos voxels a mao erra em cada ponto. `mm`: o voxel de verdade. `pino`: o tom do metal na polpa e no
  *  canal (0 = sem pino). `espessura`: a da raiz, da frente para tras, em partes da do livro. `polpa`: a largura da camara, em partes da do dente.
- *  `cuspide`: onde fica a que a pessoa marca, em mm a partir do meio. `folga`: da linha escudo, em mm. `sulcos`: a fundura deles na face de cima, em mm */
-export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7, pino = 0, polpa = 0.32, esmalte: tomDoEsmalte, gasta = false, triangular = false, espessura = 1, cuspide, folga: folgaMm = 1.5, sulcos = 0 }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number; pino?: number; polpa?: number; esmalte?: number; gasta?: boolean; triangular?: boolean; espessura?: number; cuspide?: [number, number]; folga?: number; sulcos?: number } = {}): Boca {
+ *  `cuspide`: onde fica a que a pessoa marca, em mm a partir do meio. `folga`: da linha escudo, em mm. `sulcos`: a fundura deles na face de cima, em mm.
+ *  `trabeculas`: que parte do osso e de grumos claros como a dentina, de 1 a 2 mm, que apagam o ligamento onde encostam (RDX-300) */
+export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, erro = 1, inclina = [0.12, -0.15], curva = 1.2, semente = 7, pino = 0, polpa = 0.32, esmalte: tomDoEsmalte, gasta = false, triangular = false, espessura = 1, cuspide, folga: folgaMm = 1.5, sulcos = 0, trabeculas = 0 }: { osso?: Osso; grao?: number; mm?: number; erro?: number; inclina?: [number, number]; curva?: number; semente?: number; pino?: number; polpa?: number; esmalte?: number; gasta?: boolean; triangular?: boolean; espessura?: number; cuspide?: [number, number]; folga?: number; sulcos?: number; trabeculas?: number } = {}): Boca {
   const f = { ...FORMAS[tipo], ...(cuspide ? { cuspide } : {}), ...(gasta ? { vl: GASTA } : {}), ...(triangular ? CENTRAL : {}) }
   if (espessura !== 1) f.vl = f.vl.map(([h, r]) => [h, h < f.colo + 3 ? r * espessura : r])
   const T = { ...TONS[osso], esmalte: tomDoEsmalte ?? TONS[osso].esmalte }
@@ -98,6 +99,17 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
   const fundo = Math.max(...f.vl.map(([, r]) => r))
   const casca = osso === 'casca' ? naTabela(f.vl, f.colo - 4) - 0.2 : fundo + 1
 
+  // campo sorteado, uma celula a cada 1,3 mm, com passagem suave entre elas
+  const daCelula = (a: number, b: number, c: number) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7 + semente * 53.3) * 43758.5453; return v - Math.floor(v) }
+  const grumo = (x: number, y: number, z: number) => {
+    const [a, b, c] = [x / 1.3, y / 1.3, z / 1.3]
+    const [i, j, k] = [Math.floor(a), Math.floor(b), Math.floor(c)]
+    const suave = (t: number) => t * t * (3 - 2 * t)
+    const [u, v, w] = [suave(a - i), suave(b - j), suave(c - k)]
+    let soma = 0
+    for (const di of [0, 1]) for (const dj of [0, 1]) for (const dk of [0, 1]) soma += (di ? u : 1 - u) * (dj ? v : 1 - v) * (dk ? w : 1 - w) * daCelula(i + di, j + dj, k + dk)
+    return soma
+  }
   const valores = new Float32Array(nx * ny * nz)
   const certo = new Uint8Array(valores.length)
   let voxels = 0
@@ -126,6 +138,7 @@ export function boca(tipo: TipoDeDente, { osso = 'comum', grao = 100, mm = 0.3, 
         if (d < (osso === 'fraco' ? 0.5 : 0.3) && h < f.colo - 1.5) tom = T.ligamento
         if (tom === T.osso || tom === T.ligamento) tom += 220 * Math.sin(i * mm * 2.1 + k * mm * 0.7) * Math.sin(j * mm * 2.3 - i * mm * 0.5) * Math.sin(k * mm * 1.9 + j * mm * 0.6)
       }
+      if (trabeculas > 0 && d > 0 && (tom < T.dentina) && h < f.colo - 1.5 && y <= casca + 1.6 && y >= -fundo - 2.6 && grumo(i * mm, j * mm, k * mm) > 1 - trabeculas) tom = T.dentina
       valores[p] = tom
     }
   }
@@ -231,4 +244,22 @@ export const quartoMesial = (b: Boca, r: RegiaoDoDente, corte: number) => {
   const [x0, x1] = [Math.min(...colunas), Math.max(...colunas)]
   const doLado = nele.filter((i) => i % nx < x0 + (x1 - x0) / 4)
   return doLado.filter((i) => r.mascara[inicio + i]).length / doLado.length
+}
+/** raio da divisa em cada corte e angulo, a partir do meio do gabarito */
+function raios(m: Uint8Array, meio: ([number, number] | null)[], c: Tamanho3d) {
+  return meio.map((o, k) => !o ? null : Array.from({ length: 48 }, (_, a) => { const [dx, dy] = [Math.cos(a * Math.PI / 24), Math.sin(a * Math.PI / 24)]; let u = 0
+    for (let r = 0; r < 40; r += 0.25) { const x = Math.round(o[0] + r * dx), y = Math.round(o[1] + r * dy); if (x >= 0 && y >= 0 && x < c.colunas && y < c.linhas && m[x + c.colunas * (y + c.linhas * k)]) u = r } return u }))
+}
+/** RMS, em pontos, do que a divisa sobe e desce em volta da media dos vizinhos (7 cortes x 7 angulos), fora o que o gabarito faz */
+export function aspereza(b: Exame, r: RegiaoDoDente) {
+  const [m, c] = [r.mascara, r.caixa]
+  const certo = copiar(b.certo, new Uint8Array(m.length), b.exame, c)
+  const n = c.colunas * c.linhas
+  const meio = Array.from({ length: c.cortes }, (_, k) => { let [x, y, t] = [0, 0, 0]; for (let i = 0; i < n; i++) if (certo[k * n + i]) { x += i % c.colunas; y += Math.floor(i / c.colunas); t++ } return t > 30 ? [x / t, y / t] as [number, number] : null })
+  const [daTinta, doGabarito] = [raios(m, meio, c), raios(certo, meio, c)]
+  const e = daTinta.map((l, k) => l && l.map((raio, q) => raio - doGabarito[k]![q]))
+  let [s, t] = [0, 0]
+  for (let k = 3; k < c.cortes - 3; k++) { if (![-3, -2, -1, 0, 1, 2, 3].every((d) => e[k + d])) continue
+    for (let q = 0; q < 48; q++) { let v = 0; for (let d = -3; d <= 3; d++) for (let g = -3; g <= 3; g++) v += e[k + d]![(q + g + 48) % 48]; s += (e[k]![q] - v / 49) ** 2; t++ } }
+  return Math.sqrt(s / t)
 }
