@@ -1346,7 +1346,7 @@
         "inicio": {
           "titulo": "Comment ça marche",
           "texto": "La fiche a 5 sections, toujours dans le même ordre. La section en évidence (bordure vert d’eau) est celle où vous êtes — et c’est là que va ce que vous dites. La rangée de points en haut montre ce qui est terminé (✓ vert) et ce qui reste.",
-          "fazer1": "Cliquez sur le micro (ou Alt+V), parlez et cliquez de nouveau.",
+          "fazer1": "Appuyez sur espace (ou cliquez sur le micro, ou Alt+V) et parlez. Espace à nouveau met en pause.",
           "fazer2": "Utilisez ↓ ↑ (ou ▼ ▲) pour changer de section. Cliquez sur le « ? » de chaque section pour voir des exemples de ce qu’il faut dire.",
           "fazer3": "Si une section n’a rien, cliquez sur « Rien à enregistrer » (ou dites-le). Ainsi rien n’est oublié en blanc.",
           "dica": "La voix ne complète jamais en devinant : les mots proches apparaissent dans « Doutes » pour que vous les confirmiez. L’approbation est toujours manuelle."

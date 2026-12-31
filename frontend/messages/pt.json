@@ -1346,7 +1346,7 @@
         "inicio": {
           "titulo": "Como funciona",
           "texto": "A ficha tem 5 seções, sempre na mesma ordem. A seção em destaque (borda verde-azulada) é onde você está — e é para onde vai o que você falar. A trilha de bolinhas no topo mostra o que já foi concluído (✓ verde) e o que falta.",
-          "fazer1": "Clique no microfone (ou Alt+V), fale e clique de novo.",
+          "fazer1": "Aperte espaço (ou clique no microfone, ou Alt+V) e fale. Espaço de novo pausa.",
           "fazer2": "Use ↓ ↑ (ou ▼ ▲) para passar de seção. Clique no “?” de cada seção para ver exemplos do que falar.",
           "fazer3": "Se uma seção não tiver nada, clique “Nada a registrar” (ou fale). Assim nada fica esquecido em branco.",
           "dica": "A voz nunca preenche por adivinhação: palavras parecidas aparecem em “Dúvidas” para você confirmar. A aprovação é sempre manual."

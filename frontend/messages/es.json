@@ -1346,7 +1346,7 @@
         "inicio": {
           "titulo": "Cómo funciona",
           "texto": "La ficha tiene 5 secciones, siempre en el mismo orden. La sección destacada (borde verde azulado) es donde usted está — y es adonde va lo que diga. La fila de bolitas de arriba muestra lo que ya se concluyó (✓ verde) y lo que falta.",
-          "fazer1": "Haga clic en el micrófono (o Alt+V), hable y haga clic de nuevo.",
+          "fazer1": "Pulse espacio (o haga clic en el micrófono, o Alt+V) y hable. Espacio de nuevo pausa.",
           "fazer2": "Use ↓ ↑ (o ▼ ▲) para cambiar de sección. Haga clic en el “?” de cada sección para ver ejemplos de qué decir.",
           "fazer3": "Si una sección no tiene nada, haga clic en “Nada que registrar” (o dígalo). Así nada queda olvidado en blanco.",
           "dica": "La voz nunca completa adivinando: las palabras parecidas aparecen en “Dudas” para que usted las confirme. La aprobación es siempre manual."

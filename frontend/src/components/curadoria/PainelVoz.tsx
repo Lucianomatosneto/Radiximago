@@ -200,12 +200,12 @@ export default function PainelVoz({
 
   // historico para "desfazer" (ate 20 passos) - em ref para nao repetir
   // efeitos colaterais quando o React reexecuta atualizacoes de estado
-  const historicoRef = useRef<{ form: FormularioFicha; giro: number }[]>([])
+  const historicoRef = useRef<{ form: FormularioFicha; giro: number; ate: number }[]>([])
   const giroRef = useRef(giroDaImagem)
   giroRef.current = giroDaImagem
   const aplicar = useCallback(
     (novo: FormularioFicha, campos: CampoVoz[]) => {
-      historicoRef.current = [...historicoRef.current.slice(-19), { form: formRef.current, giro: giroRef.current }]
+      historicoRef.current = [...historicoRef.current.slice(-19), { form: formRef.current, giro: giroRef.current, ate: contadorRef.current }]
       setPodeDesfazer(true)
       formRef.current = novo
       formAplicadoRef.current = novo
@@ -218,7 +218,7 @@ export default function PainelVoz({
   const desfazer = useCallback(() => {
     const h = historicoRef.current
     if (!h.length) return
-    const { form: guardado, giro } = h[h.length - 1]
+    const { form: guardado, giro, ate } = h[h.length - 1]
     const graus = (((giroRef.current - giro) % 360) + 360) % 360
     const anterior = graus ? { ...guardado, marcacoes: girarMarcacoes(guardado.marcacoes, graus as Giro) } : guardado
     historicoRef.current = h.slice(0, -1)
@@ -226,6 +226,7 @@ export default function PainelVoz({
     formRef.current = anterior
     formAplicadoRef.current = anterior
     onAplicar(anterior)
+    setPreenchidos((p) => p.filter((x) => x.id <= ate)) // a lista mostra so o que continua na ficha
     setAviso(t('desfeito'))
   }, [onAplicar, t])
 
@@ -453,6 +454,7 @@ export default function PainelVoz({
   }, [iniciada, pausaManual, etapaAtiva])
 
   function alternarEscuta() {
+    if (disponivel === false) return // professor, ou servico fora do ar: o Alt+V nao pede o microfone
     if (!escutaRef.current) void ligarEscuta()
     else setPausaManual((p) => !p)
   }
@@ -674,6 +676,13 @@ export default function PainelVoz({
     </div>
   )
 
+  // o Esc fecha a ajuda tambem com o foco fora do painel (na ficha ou em lugar nenhum)
+  useEffect(() => {
+    if (!ajuda) return
+    const tecla = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape' && !janelaPorCima(null, true)) setAjuda(false) }
+    document.addEventListener('keydown', tecla)
+    return () => document.removeEventListener('keydown', tecla)
+  }, [ajuda])
   function aoTeclar(e: TeclaReact) {
     e.stopPropagation()
     if (e.key !== 'Escape' || !ajuda) return

@@ -258,3 +258,13 @@ test('no celular, cada Tab leva ao item seguinte, desde o primeiro (RDX-286)', a
   }
   await foto(page, 'rdx-286-tab-celular')
 })
+
+test('no celular, a tecla M também mostra a marcação no alto (RDX-286)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/curation/501', (r) => responder(r, { ...FICHA, anonimizacao_validada: true }))
+  await abrirCuradoria(page, 'light', 'em_analise', false)
+  await page.waitForTimeout(1000)
+  await page.keyboard.press('m')
+  await page.waitForTimeout(1200) // a rolagem suave da ficha termina
+  expect(await page.locator('main').evaluate((e) => e.scrollTop)).toBeLessThan(5)
+})

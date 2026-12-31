@@ -154,6 +154,9 @@ describe('RDX-286: a ajuda, o aviso do audio e o que a voz preencheu, no painel 
     montarTela(<PainelVoz fichaId={1} form={FORM} onAplicar={vi.fn()} onSalvar={vi.fn()} />)
     expect(await screen.findByText(/Ditado por voz indisponível/)).toBeTruthy()
     expect((microfoneBotao() as HTMLButtonElement).disabled).toBe(true)
+    altV()
+    await act(async () => {})
+    expect(escuta.atual).toBeNull() // o atalho nao pede o microfone
   })
 
   it('a fala preenche a ficha, entra na lista "Preenchido pela voz", e "Desfazer" volta atras', async () => {
@@ -177,6 +180,9 @@ describe('RDX-286: a ajuda, o aviso do audio e o que a voz preencheu, no painel 
     expect(aplicar).toHaveBeenLastCalledWith(FORM)
     expect(screen.getByText('✓ Última alteração desfeita.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Desfazer/ })).toBeNull() // nada mais a desfazer
+    expect(screen.queryByText('Preenchido pela voz')).toBeNull() // o que foi desfeito sai da lista
+    fireEvent.keyDown(document.body, { key: 'Escape' }) // com o foco fora do painel
+    expect(comoFalar().getAttribute('aria-expanded')).toBe('false')
   })
 })
 
