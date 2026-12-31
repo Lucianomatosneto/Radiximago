@@ -13,7 +13,7 @@
   "properties": [
    {
     "name": "radix:servicos-externos-em-imagens-docker",
-    "value": "axllent/mailpit:v1.35, caddy:2, cloudflare/cloudflared:2026.12.0, nginx:alpine, ohif/app:v3.9.3@sha256:923bd7badd4b727adf4fea4d1fc02f825b005bc91e0e3715868c24695ba9dfc6, orthancteam/orthanc@sha256:50c85939a9b4f5755d09f298e54cba420ec208cd21a5d95e1cb8adc76f181d86, postgres:16, postgres:16-alpine (ver os docker-compose*.yml)"
+    "value": "axllent/mailpit:v1.35, caddy:2, cloudflare/cloudflared:2026.12.0, nginx:alpine, ohif/app:v3.9.3@sha256:923bd7badd4b727adf4fea4d1fc02f825b005bc91e0e3715868c24695ba9dfc6, orthancteam/orthanc@sha256:83a1f988c9790a8ec018d00bad2d23d29703313e10ec59ecbeb827b5fa8e0aee, postgres:16, postgres:16-alpine (ver os docker-compose*.yml)"
    }
   ]
  },
