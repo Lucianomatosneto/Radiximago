@@ -20,5 +20,26 @@
       "menor: a medida de aspereza favorece um pouco a correcao"
     ],
     "quando": "2026-12-31T12:12:34+00:00"
+  },
+  {
+    "pr": 884,
+    "sha": "55d125f082487c1f00368cc8e0e70e705a2d24b4",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (Dente rapido)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "reproduz os nodulos e falha antes da correcao; a parte do 3D esta na RDX-305 e falta o Luciano conferir o dente 15",
+      "arquitetura": "so alisarRaiz mudou; duas constantes e uma rampa",
+      "seguranca": "conta pura no navegador",
+      "desempenho": "uma passada a mais sobre 3.072 casas; nao medido de novo",
+      "qualidade": "clara; ajustar no texto a perda em sulco fundo",
+      "testes": "105 passam; os com grumos falham na base e os sem grumos falham na versao anterior",
+      "regressoes": "perda sem grumos caiu de 0,013 para 0,002 no triangular; em sulco fundo chega a 0,010"
+    },
+    "achados": [
+      "menor: o limite escrito e otimista para sulco fundo (perde ate 0,010)",
+      "menor: o criterio 2 (quanto vem do 3D) segue pendente, na RDX-305"
+    ],
+    "quando": "2026-12-31T12:37:50+00:00"
   }
 ]
