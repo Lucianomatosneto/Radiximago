@@ -510,7 +510,7 @@ const VEZES_LISA = 3
 // tirava de 0,005 a 0,013 de Dice. Entre um valor e o outro a mudanca cresce aos poucos, para nao criar degrau
 const FICA_COMO_ESTA = 0.05
 const VAI_PARA_A_LISA = 0.1
-/** em volta dos pontos a mais vale o que a pessoa pediu */
+/** `soltos`: em volta dos pontos a mais vale o que a pessoa pediu, e nada muda */
 const pertoDeUmPonto = (soltos: Voxel[], forma: Forma, x: number, j: number, k: number, c: Caixa3d, e: Mm) =>
   soltos.some((p) => Math.hypot((p.coluna - c.coluna - x) * e[0], (p.linha - c.linha - j) * e[1], (p.corte - c.corte - k) * e[2]) < 2 * forma.raioDoExtra)
 function alisarRaiz(m: Uint8Array, forma: Forma, soltos: Voxel[], c: Caixa3d, e: Mm): Uint8Array {
@@ -595,7 +595,7 @@ function camadas(m: Uint8Array, { colunas: nx, linhas: ny, cortes: nz }: Tamanho
 const TINTA_EM_VOLTA = 1.5
 const TOM_EM_VOLTA = 3
 const GRAO = 0.6
-const FOLGA_PARA_POR = 0
+const FOLGA_PARA_POR = 0 // sem folga, a troca solta ja e recusada no fim
 const FOLGA_PARA_TIRAR = 0.05
 const VEZES_NO_TOM = 3
 const TROCA_SOLTA = 0.1
@@ -603,24 +603,31 @@ const TROCA_SOLTA = 0.1
  *  tinta parou no meio da dentina */
 const CONTRASTE = 50
 const CONTRASTE_NA_COROA = 80 // o dente vizinho, encostado, tem o mesmo esmalte
-/** ... e entao so entra o que e tao claro quanto o dente ali, encostado na tinta */
+/** ... e entao so entra o que e tao claro quanto o dente ali, encostado na tinta e, na raiz unica, sem passar muito da forma
+ *  esperada (1 = divisa dela): mais longe, o claro pode ser a casca do osso */
 const ENCOSTADO = 0.2
-/** Com esta parte da volta da raiz sem contraste, ou mais, raiz e osso tem o mesmo tom, que ai nao diz nada: nada muda */
-const VOLTA_SEM_BORDA = 0.45
+const PASSA_DA_FORMA = 1.2
+/** Bem fora da raiz, o osso precisa ser mais escuro que a dentina nisto, ao menos. Com raiz e osso do mesmo tom, o tom nao
+ *  diz nada, e nada muda. Em exame artificial com osso assim a diferenca foi de 8 a 27; nos dentes reais medidos, de 31 ou mais */
+const OSSO_MAIS_ESCURO = 30
 /** da coroa (negativo) para a ponta (1), em partes do comprimento da raiz */
 const PARTE_DO_TOM = [-0.4, 0.95]
 const COMECO_DA_RAIZ = 0.05
 /** o esmalte e mais claro que a dentina: conta quase como ela */
 const ESMALTE_ACIMA = 10
-function acertarPeloTom(m: Uint8Array, tons: Uint8Array, daDentina: number, sementes: Uint8Array, forma: Forma, soltos: Voxel[], c: Caixa3d, e: Mm): Uint8Array {
-  const [COROA, RAIZ] = [1, 2]
+function acertarPeloTom(m: Uint8Array, tons: Uint8Array, daDentina: number, sementes: Uint8Array, noTubo: Uint8Array, forma: Forma, soltos: Voxel[], c: Caixa3d, e: Mm): Uint8Array {
+  const [COROA, RAIZ, RAIZ_LONGE] = [1, 2, 3]
   const parte = new Uint8Array(m.length) // 0 = nao mexe
+  const doOsso: number[] = []
   for (let k = 0, i = 0; k < c.cortes; k++) for (let j = 0; j < c.linhas; j++) for (let x = 0; x < c.colunas; x++, i++) {
-    if (sementes[i]) continue
+    if (!noTubo[i] || sementes[i] === DENTRO) continue
     const p: Mm = [(c.coluna + x) * e[0], (c.linha + j) * e[1], (c.corte + k) * e[2]]
     const v = -forma.altura(p) / forma.comprimento
-    if (v > PARTE_DO_TOM[0] && v < PARTE_DO_TOM[1] && !pertoDeUmPonto(soltos, forma, x, j, k, c, e) && !forma.corrigida(p)) parte[i] = v < COMECO_DA_RAIZ ? COROA : RAIZ
+    if (sementes[i] === FORA) { if (v > COMECO_DA_RAIZ && v < PARTE_DO_TOM[1]) doOsso.push(tons[i]) }
+    else if (v > PARTE_DO_TOM[0] && v < PARTE_DO_TOM[1] && !pertoDeUmPonto(soltos, forma, x, j, k, c, e) && !forma.corrigida(p)) parte[i] = v < COMECO_DA_RAIZ ? COROA : (forma.naRaiz(p)?.[0] ?? 0) > PASSA_DA_FORMA ? RAIZ_LONGE : RAIZ
   }
+  doOsso.sort((a, b) => a - b)
+  if (daDentina - (doOsso[Math.floor(doOsso.length / 2)] ?? 0) < OSSO_MAIS_ESCURO) return m
   const semEsmalte = Float32Array.from(tons, (v) => Math.min(v, daDentina + ESMALTE_ACIMA))
   const semGrao = borrar(semEsmalte, c, GRAO)
   let atual = m
@@ -633,11 +640,6 @@ function acertarPeloTom(m: Uint8Array, tons: Uint8Array, daDentina: number, seme
     }
     const [dentro, fora] = [tomDe((n) => n >= 3), tomDe((n) => n <= -3)]
     const contrasteEm = (i: number) => (fora[i] < 0 || dentro[i] < 0 ? 0 : dentro[i] - fora[i])
-    if (vez === 0) {
-      let [volta, semBorda] = [0, 0]
-      for (let i = 0; i < d.length; i++) if (d[i] === -1 && parte[i] === RAIZ) { volta++; if (contrasteEm(i) < CONTRASTE) semBorda++ }
-      if (semBorda >= VOLTA_SEM_BORDA * volta) return m
-    }
     const nova = Uint8Array.from(atual)
     for (let i = 0; i < nova.length; i++) {
       if (!parte[i] || dentro[i] < 0) continue
@@ -953,7 +955,7 @@ export function calcularDente({ valores, caixa: c, exame, espacamento: e, marcas
   aoAndar?.(0.9)
   const lisa = (m: Uint8Array) => alisarRaiz(semPontas(m, c), forma, extras, c, e)
   mascara = lisa(mascara)
-  const peloTom = acertarPeloTom(mascara, tons, daDentina, sementes, forma, extras, c, e)
+  const peloTom = acertarPeloTom(mascara, tons, daDentina, sementes, noTubo, forma, extras, c, e)
   mascara = solido(peloTom === mascara ? mascara : lisa(solido(peloTom, miolo, c)), miolo, c)
   let voxels = 0
   for (let i = 0; i < n; i++) { if (!noTubo[i]) mascara[i] = 0; voxels += mascara[i] }
