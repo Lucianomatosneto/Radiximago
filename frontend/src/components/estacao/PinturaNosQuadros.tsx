@@ -129,8 +129,8 @@ function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, a
   const noCorte = corte === corteParado
   return createPortal(
     // o clique nesta camada nao chega ao quadro pelo React (ela e um portal): avisa daqui
-    // clique direto nela: o corte novo ainda nao tem onde receber (RDX-298)
-    <div ref={camada} onPointerDown={(ev) => { aoAtivar(plano); const r = ev.currentTarget.getBoundingClientRect(); setClique({ noAlto: ev.clientY < r.top + r.height / 2, estreito: r.width < QUADRO_ESTREITO }); if (ev.button === 0 && ev.target === ev.currentTarget) dente?.recusar(plano, 'trocandoCorte') }} data-quadro-pintura={plano} data-corte={noCorte ? corteParado : undefined} className={`absolute inset-0 z-[2] ${pincel ? '' : 'pointer-events-none'}`}>
+    // clique fora da area de pintar: a imagem do corte novo ainda nao chegou (RDX-298)
+    <div ref={camada} onPointerDown={(ev) => { aoAtivar(plano); const r = ev.currentTarget.getBoundingClientRect(); setClique({ noAlto: ev.clientY < r.top + r.height / 2, estreito: r.width < QUADRO_ESTREITO }); if (ev.button === 0 && !(ev.target as Element).closest('[data-pintura], button')) dente?.recusar(plano, 'trocandoCorte') }} data-quadro-pintura={plano} data-corte={noCorte ? corteParado : undefined} className={`absolute inset-0 z-[2] ${pincel ? '' : 'pointer-events-none'}`}>
       {corteParado !== undefined && (
         <PintorSegmentacao
           key={`${plano}:${corteParado}`}
@@ -152,7 +152,8 @@ function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, a
       {!noCorte && corte !== undefined && (
         <TintaDePassagem curationId={curationId} plano={plano} corte={corte - 1} encaixe={encaixe} comum={comum} comSecoes={podeVolumetria} semTintaDesde={semTintaDesde} />
       )}
-      {dente?.recusa?.plano === plano && (
+      {/* no quadro de celular inclinado, a faixa ja diz o mesmo e ocupa o quadro */}
+      {dente?.recusa?.plano === plano && !(clique.estreito && !encaixe && noCorte && painel) && (
         <p role="alert" className={`[text-shadow:none] pointer-events-none absolute inset-x-0 ${lugarDoAviso} z-10 mx-auto w-fit ${clique.estreito ? 'max-w-[94%] px-2 py-1 text-[11px] leading-tight' : 'max-w-[80%] px-3 py-1.5 text-xs'} rounded-lg bg-amber-300 text-center font-semibold text-slate-950 shadow-lg`} data-recusa-do-dente>{clique.estreito ? dente.recusa.texto.split(/(?<=\.) /)[0] : dente.recusa.texto}</p>
       )}
       {!encaixe && painel && (

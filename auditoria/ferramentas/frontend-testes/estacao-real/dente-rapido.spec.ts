@@ -247,9 +247,6 @@ test('RDX-298: em quadro inclinado, o aviso não fica atrás da faixa que o expl
   const sagital = page.locator('[data-quadro-pintura="sagital"]')
   await expect(page.locator('[data-plano="axial"]').getByText(/∠/)).toBeVisible()
   const q = (await sagital.boundingBox())!
-  // logo depois de girar, o quadro ainda se arruma: o clique nao pode se perder calado
-  await page.mouse.click(q.x + q.width / 2, q.y + q.height * 0.3)
-  await expect(sagital.locator('[data-recusa-do-dente]')).toContainText('O clique não valeu')
   await page.waitForTimeout(1200)
   await page.mouse.click(q.x + q.width / 2, q.y + q.height * 0.3)
   const [aviso, faixa] = [sagital.locator('[data-recusa-do-dente]'), sagital.getByText(/^Este quadro está inclinado/)]
@@ -257,4 +254,25 @@ test('RDX-298: em quadro inclinado, o aviso não fica atrás da faixa que o expl
   await expect(faixa).toBeVisible()
   const [a, f] = [(await aviso.boundingBox())!, (await faixa.boundingBox())!]
   expect(a.y + a.height).toBeLessThanOrEqual(f.y)
+})
+
+test('RDX-298: clique com a imagem do corte novo ainda chegando: a tela diz que não valeu', async ({ page }) => {
+  await abrirEstacao(page)
+  for (const p of PLANOS) await irParaCorte(page, p, CORTE_DA_ESFERA)
+  await page.locator('[data-modo="segmentar"]').click()
+  await expect(page.locator('[data-quadro-pintura="sagital"] [data-pintura]')).toBeVisible()
+  const painel = page.locator('[data-painel-pintura]')
+  await painel.getByRole('combobox', { name: 'Dente (FDI)' }).selectOption('11')
+  await painel.getByRole('button', { name: /^\+ Criar/ }).click()
+  await page.keyboard.press('n')
+  let soltar = () => {}
+  const espera = new Promise<void>((ok) => { soltar = ok })
+  await page.route('**/reconstrucao/55/plano.png**', async (r) => { await espera; await r.fallback() })
+  await irParaCorte(page, 'sagital', CORTE_DA_ESFERA + 2)
+  const quadro = page.locator(`[data-quadro-pintura="sagital"][data-corte="${CORTE_DA_ESFERA + 2}"]`)
+  await expect(quadro).toBeVisible()
+  await expect(quadro.locator('[data-pintura]')).toHaveCount(0)
+  await page.mouse.click(...(await naTela(page, 'sagital', 0, 0.5)))
+  await expect(quadro.locator('[data-recusa-do-dente]')).toContainText('ainda estava trocando de corte')
+  soltar()
 })
