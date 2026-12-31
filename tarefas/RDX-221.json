@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "observacao",
   "nivel": 1,
-  "estado": "aguardando_autorizacao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Causa vista nos registros do horario, ou encerrada como reinicio da instalacao com a hora conferida"
@@ -15,7 +15,9 @@
   "tentativas": 0,
   "autorizacao": null,
   "pr": null,
-  "evidencias": [],
+  "evidencias": [
+    "publicacoes.log enviado pelo Luciano em 31/12: producao214 anotada como publicada em 28/12 23:29:57"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -27,6 +29,11 @@
       "quando": "2026-12-31T18:20:46+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "aguardando_autorizacao: Dependia de um dado do computador do Luciano (hora da instalacao), pedido e recebido em 31/12"
+    },
+    {
+      "quando": "2026-12-31T18:20:48+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: Encerrada como reinicio da instalacao com a hora conferida: erro as 23:29:49, 8 s antes do fim da instalacao. Os registros do servidor daquele instante nao foram vistos. Reabrir como tarefa nova se o 502 aparecer fora de uma instalacao. (sem PR: Nada a corrigir no codigo: observacao encerrada pela hora da instalacao)"
     }
   ]
 }
