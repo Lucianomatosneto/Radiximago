@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 3,
-  "estado": "planejada",
+  "estado": "aguardando_autorizacao",
   "depende_de": [],
   "criterios": [
     "nenhuma credencial valida fora do lugar previsto"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Luciano guarda o .env fora do notebook quando tiver pendrive ou gerenciador de senhas; so depois apaga a ultima copia local",
   "historico": [
     {
       "quando": "2026-12-22T16:38:25+00:00",
@@ -52,6 +52,11 @@
       "quando": "2026-12-31T18:17:37+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: 31/12: Luciano nao tem pendrive agora; a copia segura fica para depois. A copia identica continua no notebook."
+    },
+    {
+      "quando": "2026-12-31T18:17:39+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "aguardando_autorizacao: Adiada ate haver pendrive ou gerenciador de senhas"
     }
   ]
 }
