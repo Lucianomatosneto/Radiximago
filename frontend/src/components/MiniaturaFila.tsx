@@ -32,6 +32,7 @@ export default function MiniaturaFila({
   className,
   habilitado = true,
   caminho,
+  tamanho = 'original',
 }: {
   orthancReferenceId: number
   alt: string
@@ -39,6 +40,8 @@ export default function MiniaturaFila({
   habilitado?: boolean
   /** outro endereco da API para a miniatura (ex.: /envios/{id}/preview) */
   caminho?: string
+  /** versao reduzida e leve, para grades em que a imagem so serve para escolher (como na MiniaturaImagem) */
+  tamanho?: 'original' | 'miniatura' | 'ampliada'
 }) {
   const [src, setSrc] = useState('')
   const [erro, setErro] = useState(false)
@@ -77,14 +80,16 @@ export default function MiniaturaFila({
 
     let urlObjeto = ''
     let cancelado = false
+    // saiu da tela: o download para, senao a lista do grupo novo espera pelas imagens do antigo (RDX-303)
+    const download = new AbortController()
 
     async function carregar() {
       try {
         const resposta = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}${caminho ?? `/curation/${orthancReferenceId}/preview`}`,
+          `${process.env.NEXT_PUBLIC_API_URL}${caminho ?? `/curation/${orthancReferenceId}/preview`}${tamanho === 'original' ? '' : `?tamanho=${tamanho}`}`,
           // "priority" (Fetch Priority API) e ignorado silenciosamente em
           // navegadores sem suporte - nao precisa de feature-detection.
-          { credentials: 'include', priority: 'low' } as RequestInit
+          { credentials: 'include', priority: 'low', signal: download.signal } as RequestInit
         )
         if (!resposta.ok) {
           if (!cancelado) setErro(true)
@@ -101,9 +106,10 @@ export default function MiniaturaFila({
     void carregar()
     return () => {
       cancelado = true
+      download.abort()
       if (urlObjeto) URL.revokeObjectURL(urlObjeto)
     }
-  }, [visivel, habilitado, orthancReferenceId, caminho])
+  }, [visivel, habilitado, orthancReferenceId, caminho, tamanho])
 
   return (
     <div ref={containerRef} className={className}>

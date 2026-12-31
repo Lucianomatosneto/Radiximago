@@ -6,13 +6,15 @@ ficha.
 """
 
 
+from typing import Literal
+
 from fastapi import Depends, HTTPException, Query, Response
 from sqlalchemy import and_, func, not_, or_
 from sqlalchemy.orm import Session
 
 from app.core.cabecalhos import disposicao_de_arquivo
 from app.core.config import settings
-from app.core.database import get_db
+from app.core.database import devolver_conexao, get_db
 from app.core.dia_no_brasil import agora_no_brasil
 from app.modules.auth import exigir_perfis, PERFIS_CURADORIA, PERFIS_FICHA_LEITURA
 from app.modules.users import User, perfil_texto
@@ -22,6 +24,7 @@ from app.modules.orthanc_references import (
 )
 from app.modules import orthanc_client
 from app.modules.geometria_imagem import RECORTADA, SEM_BORDA
+from app.modules.search_router import TAMANHOS_REDUZIDOS, reduzir_para_miniatura
 from app.modules.curations import (
     so_fichas_ativas,
     Curation, CurationHistory, CurationReview, CurationReviewNote, SituacaoAnotacao, StatusCuradoria, StatusRevisao,
@@ -486,13 +489,16 @@ def obter_series_do_estudo_pendente(
 @router.get("/{orthanc_reference_id}/preview")
 def obter_preview_pendente(
     orthanc_reference_id: int,
+    tamanho: Literal["original", "miniatura", "ampliada"] = Query(
+        "original", description="Versao reduzida e leve, para as grades de escolha (como em /search)"),
     usuario: User = Depends(exigir_perfis(*PERFIS_FICHA_LEITURA)),
     db: Session = Depends(get_db),
 ):
     """
     Renderizacao PNG (mesmo janelamento automatico do Orthanc usado em
     /search/{curation_id}/preview) para uma imagem ainda sem ficha
-    aprovada - usada como miniatura na fila lateral da tela de Curadoria.
+    aprovada - usada como miniatura na fila lateral da tela de Curadoria e,
+    reduzida, na Triagem da modalidade (RDX-303).
     """
     imagem = (
         db.query(OrthancReference)
@@ -505,11 +511,16 @@ def obter_preview_pendente(
             detail=f"Imagem {orthanc_reference_id} nao encontrada em orthanc_references.",
         )
 
-    conteudo = orthanc_client.obter_preview_instancia(imagem.orthanc_id)
+    orthanc_id = imagem.orthanc_id
+    devolver_conexao(db)  # BUG-15: dezenas de miniaturas juntas ocupavam o banco, e a lista esperava
+    conteudo, tipo = orthanc_client.obter_preview_instancia(orthanc_id), "image/png"
+    if tamanho != "original":
+        conteudo, tipo = reduzir_para_miniatura(conteudo, TAMANHOS_REDUZIDOS[tamanho])
+    extensao = "jpg" if tipo == "image/jpeg" else "png"
     return Response(
         content=conteudo,
-        media_type="image/png",
-        headers={"Content-Disposition": disposicao_de_arquivo(f"radix-imago-imagem-{imagem.id}.png")},
+        media_type=tipo,
+        headers={"Content-Disposition": disposicao_de_arquivo(f"radix-imago-imagem-{orthanc_reference_id}.{extensao}")},
     )
 
 
