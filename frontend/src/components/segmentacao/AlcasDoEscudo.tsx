@@ -17,8 +17,6 @@ const ALCAS: [number, number][] = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [
 /** em pontos da tela: a area de clique, e quanto ela fica para fora, para nao tomar o lugar do pincel */
 const TAMANHO = 24
 const PARA_FORA = 13
-/** com o lado menor que isto na tela, so os cantos */
-const LADO_CURTO = 66
 /** parou de mexer nas setas: grava */
 const ESPERA_DAS_SETAS_MS = 1200
 
@@ -150,22 +148,29 @@ export function useAlcasDoEscudo({ escudo, corteTc, largura, altura, area, naTel
 
   const l = novo ?? limite
   const cabe = (p: Xy) => !!area && p.x >= 0 && p.y >= 0 && p.x <= area.largura && p.y <= area.altura
-  const alcas = !l || !area ? null : ALCAS.map(([ax, ay]) => {
+  /** onde fica cada alca na tela: o meio dela, ja preso ao quadro */
+  function lugarDa([ax, ay]: [number, number]) {
+    if (!l || !area) return null
     const ponto = (a: number, b: number) => naTela(l.x0 + ((a + 1) / 2) * (l.x1 - l.x0), l.y0 + ((b + 1) / 2) * (l.y1 - l.y0))
-    const [centro, pontaA, pontaB] = [ponto(0, 0), ponto(ax || -1, ay || -1), ponto(ax || 1, ay || 1)]
-    if (!centro || !pontaA || !pontaB) return null
+    const [centro, meioDoLado] = [ponto(0, 0), ponto(ax, ay)]
+    if (!centro || !meioDoLado) return null
     const canto = ax !== 0 && ay !== 0
-    if (!canto && !(arrasto.current?.alca[0] === ax && arrasto.current.alca[1] === ay) && Math.hypot(pontaA.x - pontaB.x, pontaA.y - pontaB.y) < LADO_CURTO) return null
-    // o meio da parte do lado que esta a vista: com zoom, o meio do lado pode estar fora do quadro
-    const daLinha = canto ? [ponto(ax, ay)!] : Array.from({ length: 21 }, (_, i) => ponto(ax || (i - 10) / 10, ay || (i - 10) / 10)!).filter(cabe)
     const pega = arrasto.current?.alca[0] === ax && arrasto.current.alca[1] === ay
+    // o meio da parte do lado que esta a vista: com zoom, o meio do lado pode estar fora do quadro
+    const daLinha = canto ? [meioDoLado] : Array.from({ length: 21 }, (_, i) => ponto(ax || (i - 10) / 10, ay || (i - 10) / 10)!).filter(cabe)
     // a que esta na mao nunca some: levada para fora do quadro, fica encostada na borda dele
-    const onde = daLinha[Math.floor(daLinha.length / 2)] ?? (pega ? ponto(ax, ay) : null)
+    const onde = daLinha[Math.floor(daLinha.length / 2)] ?? (pega ? meioDoLado : null)
     if (!onde || (!cabe(onde) && !pega)) return null
-    const meioDoLado = ponto(ax, ay)!
     const [rx, ry] = [meioDoLado.x - centro.x, meioDoLado.y - centro.y]
     const [sx, sy] = [Math.abs(rx) < 1 ? 0 : Math.sign(rx), Math.abs(ry) < 1 ? 0 : Math.sign(ry)]
     const dentro = (v: number, total: number) => Math.max(TAMANHO / 2, Math.min(total - TAMANHO / 2, v))
+    return { ax, ay, canto, pega, sx, sy, x: dentro(onde.x + sx * PARA_FORA, area.largura), y: dentro(onde.y + sy * PARA_FORA, area.altura) }
+  }
+  const lugares = ALCAS.map(lugarDa).filter((a) => a !== null)
+  /** a do meio so aparece onde nao cobre a de um canto (limite estreito, ou encostado na borda do quadro): o canto ajusta os
+   *  dois lados. Era por tamanho, 66 pontos, e faltavam as de cima e de baixo num dente a 100% de zoom (RDX-241) */
+  const cobreCanto = (a: Xy) => lugares.some((c) => c.canto && Math.abs(c.x - a.x) < TAMANHO - 0.01 && Math.abs(c.y - a.y) < TAMANHO - 0.01)
+  const alcas = lugares.filter((a) => a.canto || a.pega || !cobreCanto(a)).map(({ ax, ay, sx, sy, x, y }) => {
     const nome = `${sy < 0 ? 'cima' : sy > 0 ? 'baixo' : ''}${sx < 0 ? 'Esquerda' : sx > 0 ? 'Direita' : ''}`
     return (
       <button
@@ -178,8 +183,8 @@ export function useAlcasDoEscudo({ escudo, corteTc, largura, altura, area, naTel
         className="group absolute z-[5] flex touch-none items-center justify-center outline-none aria-disabled:opacity-50"
         style={{
           width: TAMANHO, height: TAMANHO,
-          left: dentro(onde.x + sx * PARA_FORA, area.largura) - TAMANHO / 2,
-          top: dentro(onde.y + sy * PARA_FORA, area.altura) - TAMANHO / 2,
+          left: x - TAMANHO / 2,
+          top: y - TAMANHO / 2,
           cursor: sx === 0 ? 'ns-resize' : sy === 0 ? 'ew-resize' : sx === sy ? 'nwse-resize' : 'nesw-resize',
         }}
         onMouseDown={(ev) => ev.preventDefault()} // o teclado continua com o quadro
@@ -213,6 +218,6 @@ export function useAlcasDoEscudo({ escudo, corteTc, largura, altura, area, naTel
   return {
     escudo: mudanca ? { ...escudo!, ...mudanca } : escudo,
     ajustando,
-    alcas: alcas && <>{alcas}<p role="status" className="sr-only">{dito}</p></>,
+    alcas: l && area && <>{alcas}<p role="status" className="sr-only">{dito}</p></>,
   }
 }

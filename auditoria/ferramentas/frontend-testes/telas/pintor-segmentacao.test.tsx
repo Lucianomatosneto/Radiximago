@@ -3475,6 +3475,15 @@ describe('nos quadros da Estação', () => {
         expect(ocupado.current).toBe(false)
       })
 
+      it.each([[24, 100, 8], [20, 100, 6], [24, -6, 6]])('RDX-241: limite com %i pontos de largura, e a imagem a %i da borda do quadro: %i quadradinhos, e nenhum cobre outro', async (pontos, borda, quantos) => {
+        const x = pontos / 0.4 // a linha ocupa 0,4 da largura da imagem
+        await abrir([linha({ pontos: QUADRADO })], [], {}, { encaixe: { origem: [borda, 20], x: [x, 0], y: [0, 160] } })
+        const todas = () => Array.from(camadaDo('axial').parentElement!.querySelectorAll<HTMLElement>('[data-alca-do-escudo]'))
+        await waitFor(() => expect(todas()).toHaveLength(quantos))
+        const caixas = todas().map((a) => [parseFloat(a.style.left), parseFloat(a.style.top)])
+        for (const [i, [ax, ay]] of caixas.entries()) for (const [bx, by] of caixas.slice(i + 1)) expect(Math.abs(ax - bx) >= 24 || Math.abs(ay - by) >= 24).toBe(true)
+      })
+
       it('Esc desiste só do ajuste: os pontos já marcados na ferramenta Pontos ficam', async () => {
         await abrir([linha({ pontos: QUADRADO })])
         await waitFor(() => expect(alca('axial', 'cimaDireita')).toBeTruthy())
