@@ -3278,7 +3278,7 @@
       "detalhe": "{total, plural, one {1 slice} other {# slices}}, kept until {ate, date, short}",
       "recuperar": "Recover",
       "recuperarDica": "Recover {nome}: {total, plural, one {1 slice} other {# slices}}",
-      "limite": "The last 10 deleted in this exam stay here, for up to 30 days."
+      "limite": "Each one stays here for 30 days, up to 200 per exam."
     },
     "escudo": {
       "naoSalvaTitulo": "Shield line not saved",

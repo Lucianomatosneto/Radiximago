@@ -3278,7 +3278,7 @@
       "detalhe": "{total, plural, one {1 corte} other {# cortes}}, guardada até {ate, date, short}",
       "recuperar": "Recuperar",
       "recuperarDica": "Recuperar {nome}: {total, plural, one {1 corte} other {# cortes}}",
-      "limite": "Ficam aqui as 10 últimas apagadas deste exame, por até 30 dias."
+      "limite": "Cada uma fica aqui por 30 dias, até 200 por exame."
     },
     "escudo": {
       "naoSalvaTitulo": "Linha escudo não salva",
