@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 882,
+    "sha": "f438ed8bb082dc9fb61039425bed6078090ec09c",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (Dente rapido)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-223 atendido; RDX-228 nao, em exame sem calibracao",
+      "arquitetura": "muda so as duas funcoes certas",
+      "seguranca": "conta pura no navegador",
+      "desempenho": "sem peso",
+      "qualidade": "milimetro onde a conta precisa funcionar sem calibracao",
+      "testes": "falta o caso sem calibracao",
+      "regressoes": "nenhuma encontrada; 85 casos sem metal na raiz sem nenhuma mudanca"
+    },
+    "achados": [
+      "impede: alcance do aviso em mm depende da calibracao",
+      "menor: ate 0,008 pior que a 214 em 3 de 61 casos",
+      "menor: a queda grande ainda aparecia no molar de cima com metal so nele"
+    ],
+    "quando": "2026-12-31T10:57:25+00:00"
+  }
+]
