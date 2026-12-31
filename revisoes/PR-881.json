@@ -62,5 +62,23 @@
       "menor: imagem que falha de vez, o aviso so repete para clicar de novo"
     ],
     "quando": "2026-12-31T09:55:17+00:00"
+  },
+  {
+    "pr": 881,
+    "sha": "ce9ed785484567aa9d781b5f4e3da0a56e8ec63d",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente separado (telas)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "atende RDX-298 e RDX-297",
+      "arquitetura": "sem mudanca",
+      "seguranca": "sem mudanca",
+      "desempenho": "sem mudanca",
+      "qualidade": "atende",
+      "testes": "4 no motor real; a recusa da tela cheia nao afrouxa nada",
+      "regressoes": "nenhuma encontrada"
+    },
+    "achados": [],
+    "quando": "2026-12-31T10:22:22+00:00"
   }
 ]
