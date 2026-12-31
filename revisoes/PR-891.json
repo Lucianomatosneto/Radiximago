@@ -47,5 +47,30 @@
       "Aceito: a frase exata, como trecho proprio de uma conversa, marca"
     ],
     "quando": "2026-12-31T18:59:17+00:00"
+  },
+  {
+    "pr": 891,
+    "sha": "54daabdd82753488095cbd3a12cab61b30253879",
+    "autor": "Rodada Radix 2026-12-31 16h",
+    "revisor": "Agente revisor separado do PR 891",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende a decisao de 31/12: pela voz, so 'anonimização confirmada' marca. Nenhuma fala dos impedimentos anteriores marca, nos 10 itens e sem item. 'ok' e 'sim' iguais nos outros itens.",
+      "arquitetura": "Uma funcao so, casarConfirmacao, com o auxiliar trechoVizinho. Nada duplicado nem dependencia nova.",
+      "seguranca": "Nao expoe dado. Exige a frase inteira como trecho proprio, sem negacao no trecho vizinho nem pergunta. A aprovacao da ficha continua manual.",
+      "desempenho": "Percorre so as palavras da propria fala, no navegador.",
+      "qualidade": "Listas separadas e comentadas; a dica nao descarta mais o resto de uma fala com varios trechos.",
+      "testes": "610 casos passam; os novos falham em 41 no codigo anterior e em 191 na base. painel-voz confere a mensagem com o interpretador simulado.",
+      "regressoes": "60.000 comparacoes com falas aleatorias: zero diferenca para a versao anterior; 54.000 com item aceso, zero para a base. painel-voz 49 de 49 e tsc sem erro."
+    },
+    "achados": [
+      "Menor: negacao a dois trechos da frase nao e vista ('confirmada, ok, não')",
+      "Menor: recuo sem 'não' ainda marca ('confirmada, cancela'); o curador ve e desfaz",
+      "Menor: 'confirmada, não há lesão' nao marca e vira duvida, lado seguro",
+      "Menor: sem pontuacao, frase colada em outra nao marca; medir com audio",
+      "Menor: em 768 px a etiqueta sai do cartao, como a antiga",
+      "Menor: dica do servico de voz sem a frase; tarefa propria com audio"
+    ],
+    "quando": "2026-12-31T19:13:55+00:00"
   }
 ]
