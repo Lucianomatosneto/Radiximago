@@ -1,0 +1,27 @@
+{
+  "id": "RDX-291",
+  "titulo": "Triagem: aviso do resultado fora da vista com a pagina rolada",
+  "descricao": "Da revisao do PR 866: ao aplicar com a pagina rolada, o aviso fica fora da tela e, em 320 px, o Tab seguinte deixa a primeira imagem atras da barra. Junto: nome do grupo cortado em tela estreita.",
+  "prioridade": "P4",
+  "categoria": "frontend",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "aviso a vista depois de aplicar, com teste no navegador"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T01:10:23+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
