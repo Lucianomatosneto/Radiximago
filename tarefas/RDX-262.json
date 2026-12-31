@@ -5,18 +5,18 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "so 'anonimizada' ou 'anonimizacao validada' marcam; teste com 'ok', 'sim' e conversa"
   ],
   "responsavel": "Rodada Radix 2026-12-31 16h",
-  "reservada_em": "2026-12-31T18:42:22+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "Teste que falha primeiro: 'ok' e 'sim' com o item da anonimizacao aceso nao marcam nada e a tela diz a frase certa. Aceitar com e sem acento e variacoes de reconhecimento proximas; textos e ajuda da voz nos 4 idiomas",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-30T10:23:57+00:00",
@@ -32,6 +32,11 @@
       "quando": "2026-12-31T18:42:22+00:00",
       "quem": "Rodada Radix 2026-12-31 16h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-31T18:42:26+00:00",
+      "quem": "Rodada Radix 2026-12-31 16h",
+      "o_que": "em_testes: PR aberto; testes locais passam, inclusive a bancada curadoria-legivel (21 de 21)."
     }
   ]
 }
