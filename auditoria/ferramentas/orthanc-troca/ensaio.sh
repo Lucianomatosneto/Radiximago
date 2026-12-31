@@ -121,6 +121,10 @@ anotar "guardado: $(dentro banco | tail -1)"
 titulo "2. Cópia do volume, com o Orthanc parado"
 montagem stop radix-orthanc
 disco antes
+# as conferencias do roteiro (docs/TROCA_DO_ORTHANC.md), com os nomes daqui
+repetidos=$(docker run --rm --network none --volumes-from homologacao-orthanc:ro --entrypoint python "$(docker inspect -f '{{.Image}}' homologacao-api)" -c "import sqlite3; b = sqlite3.connect('file:/var/lib/orthanc/db/index?immutable=1', uri=True); print(b.execute('PRAGMA integrity_check').fetchone()[0], *(len(b.execute(f'SELECT {c} FROM {t} GROUP BY {c} HAVING COUNT(*) > 1').fetchall()) for t, c in (('Resources', 'publicId'), ('AttachedFiles', 'uuid'))))")
+[ "$repetidos" = "ok 0 0" ]
+anotar "conferência do índice antes da troca: $repetidos"
 docker run --rm --network none -v "$VOLUME:/orthanc_data:ro" -v "$SAIDA:/copia" postgres:16-alpine tar -czf /copia/orthanc.tar.gz -C / orthanc_data
 mkdir "$SAIDA/aberta"
 tar -xzf "$SAIDA/orthanc.tar.gz" -C "$SAIDA/aberta"

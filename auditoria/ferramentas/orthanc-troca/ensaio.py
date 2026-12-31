@@ -276,7 +276,13 @@ def banco() -> dict:
 
 
 def _entrar() -> dict[str, str]:
-    """O login de verdade do administrador, com o codigo de 6 numeros e o termo de ciencia."""
+    """O login de verdade do administrador, com o codigo de 6 numeros e o termo de ciencia.
+    Um so para o ensaio inteiro: o sistema recusa muitos logins seguidos."""
+    from pathlib import Path
+
+    guardada = Path("/tmp/ensaio-sessao.json")  # noqa: S108 - dentro do container, descartado no fim
+    if guardada.exists():
+        return json.loads(guardada.read_text())
     import httpx
     import pyotp
 
@@ -290,7 +296,9 @@ def _entrar() -> dict[str, str]:
         site.post("/auth/login/segundo-fator", json={"desafio": r.json()["desafio"], "codigo": pyotp.TOTP(conta["totp"]).now()}).raise_for_status()
         termo = site.get("/auth/termo-ciencia").raise_for_status().json()
         site.post("/auth/termo-ciencia/aceitar", json={"versao": termo["versao"], "ciente": True}).raise_for_status()
-        return {"Cookie": "; ".join(f"{c.name}={c.value}" for c in site.cookies.jar)}
+        sessao = {"Cookie": "; ".join(f"{c.name}={c.value}" for c in site.cookies.jar)}
+    guardada.write_text(json.dumps(sessao))
+    return sessao
 
 
 def conferir(lote: str) -> dict:
