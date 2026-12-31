@@ -867,6 +867,31 @@ describe('Dente rápido nas telas', () => {
     expect(recusa()).toMatch(/^axial: Antes, desenhe a linha escudo/)
   })
 
+  it('RDX-298: o segundo clique de um duplo não avisa nem tira o aviso do primeiro; em cima de outro ponto, avisa', async () => {
+    abrir()
+    await clicar(b.marcas.coroa)
+    await act(async () => { dente.recusar('axial', 'trocandoCorte') }) // o primeiro levou o axial a outro corte
+    expect(recusa()).toBe('')
+    await clicar(b.marcas.apices[0])
+    await clicar(b.marcas.coroa) // depressa, mas em outro ponto
+    expect(recusa()).toMatch(/^axial: Nenhum ponto novo: aqui já há um \(borda da coroa\)/)
+    const fora = { ...b.marcas.mesial, coluna: 2 }
+    await clicar(fora)
+    await clicar(fora)
+    expect(recusa()).toMatch(/^axial: Há ponto fora da linha escudo/)
+  })
+
+  it('RDX-298: o aviso sai ao desenhar a linha escudo e ao trocar de estrutura', async () => {
+    abrir({ comLinha: false })
+    const avisado = async () => { await clicar(b.marcas.coroa); expect(recusa()).toMatch(/Antes, desenhe a linha escudo/) }
+    await avisado()
+    await act(async () => { comum.mudar('desenhandoEscudo', true, false) })
+    expect(recusa()).toBe('')
+    await avisado()
+    await act(async () => { comum.mudar('estrutura', { nome: 'Dente 21', dente: 21, cor: '#fff' }, null) })
+    expect(recusa()).toBe('')
+  })
+
   it('clique recusado não apaga o erro da gravação, e "espere a conta" sai quando ela para', async () => {
     abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': { status: 422, corpo: { detail: 'Não coube.' } } } })
     for (const v of seis()) await clicar(v)

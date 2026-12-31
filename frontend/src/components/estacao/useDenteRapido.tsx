@@ -53,7 +53,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
   const [ver3d, setVer3d] = useState<string | null>(null)
   const [escolhida] = useComum(comum, 'estrutura', null)
   const [escudos] = useComum(comum, 'escudos', [])
-  const [, setDesenhandoEscudo] = useComum(comum, 'desenhandoEscudo', false)
+  const [desenhandoEscudo, setDesenhandoEscudo] = useComum(comum, 'desenhandoEscudo', false)
   const [semDentro, setSemDentro] = useComum(comum, 'semDentro', true)
   const [nomeTrocado] = useComum(comum, 'nomeTrocado', null)
   const [recuperada] = useComum(comum, 'recuperada', null)
@@ -75,7 +75,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
     const hora = setTimeout(() => setRecusa(null), RECUSA_MS)
     return () => clearTimeout(hora)
   }, [recusa])
-  useEffect(() => setRecusa(null), [fase, ferramenta]) // "espere a conta" nao fica depois que ela para
+  const doDuplo = () => Date.now() - marcadoEm.current <= CLIQUE_DUPLO_MS
   // o arrastar chega mais depressa que a tela redesenha
   const pontosRef = useRef(pontos)
   const cenaAgora = useRef(cena)
@@ -85,6 +85,8 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
   const dente = escolhida?.dente ?? null
   const escudo = escudos.find((e) => e.ligada && chaveDaEstrutura(e.nome) === chave)
   const qualEscudo = escudo && JSON.stringify([escudo.pontos, escudo.sagital ?? null, escudo.coronal ?? null, escudo.corte_inicial, escudo.corte_final])
+  // "espere a conta" nao fica depois que ela para, nem "desenhe a linha" durante o desenho dela, nem o aviso de um dente no outro
+  useEffect(() => setRecusa(null), [fase, ferramenta, chave, qualEscudo, desenhandoEscudo])
   const raizes = raizesEscolhidas ?? (dente ? raizesDe(dente) : 1)
   const pedidos = pedidosDo(raizes)
   const marcados = pontos.filter((p) => p.papel !== 'extra').length
@@ -360,10 +362,11 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
       const lido = cena()?.tamanhoDoExame()?.exame
       // RDX-233: todo clique que nao vale diz por que
       const recusado = (motivo: string) => { setRecusa({ plano, texto: t(motivo) }); return false }
-      setRecusa(null)
-      if (parado) return recusado('denteRapido.recusa.esperaConta')
+      const duplo = doDuplo() // o segundo clique nao tira o aviso do primeiro, nem ganha um so dele
+      if (!duplo) setRecusa(null)
+      if (parado) return !duplo && recusado('denteRapido.recusa.esperaConta')
       if (!dente) return recusado('denteRapido.faltaDente')
-      if (!escudo) return recusado('denteRapido.faltaEscudo')
+      if (!escudo) return recusado('denteRapido.recusa.semLinha')
       if (!lido) return recusado('sementes3d.semExame')
       setExame(lido)
       const [colunas, linhas] = lados(plano, lido)
@@ -383,7 +386,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
       trocarPontos(novos)
       marcadoEm.current = Date.now()
       setRecado(null)
-      if (falta && !naLinha(voxel, lido)) setRecusa({ plano, texto: t('denteRapido.foraDaLinha') }) // fica, para arrastar
+      setRecusa(falta && !naLinha(voxel, lido) ? { plano, texto: t('denteRapido.foraDaLinha') } : null) // fica, para arrastar
       if (!falta) { void calcular(false); return false }
       // os quatro lados sao marcados no axial: leva o quadro a altura em que o dente e mais largo
       const altura = pedidos[marcados + 1]?.papel === 'mesial' ? corteDosLados(novos) : null
@@ -404,7 +407,7 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
     soltar(cancelou) {
       const a = arrastando.current
       arrastando.current = null
-      if (a && !a.andou && !cancelou && Date.now() - marcadoEm.current > CLIQUE_DUPLO_MS) {
+      if (a && !a.andou && !cancelou && !(doDuplo() && a.i === a.antes.length - 1)) {
         // clique em cima de um ponto ja marcado (ou de um corte vizinho): pega para arrastar, e nao marca outro
         const deste = a.antes[a.i]
         const raiz = a.antes.slice(0, a.i + 1).filter((p) => p.papel === 'apice').length
@@ -413,10 +416,11 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar }: 
       }
       if (!a?.andou) return
       if (cancelou) { trocarPontos(a.antes); return }
+      setRecusa(null) // o ponto que estava fora da linha pode ter entrado; se nao, o painel lembra
       setRecado(null)
       if (!falta) void calcular(false)
     },
-    recusar(plano, motivo) { setRecusa({ plano, texto: t(`denteRapido.recusa.${motivo}`) }) },
+    recusar(plano, motivo) { if (!doDuplo()) setRecusa({ plano, texto: t(`denteRapido.recusa.${motivo}`) }) },
     recusa: ferramenta === 'dente' ? recusa : null,
     voltar() {
       if (parado) return true

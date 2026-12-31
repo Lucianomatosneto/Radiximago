@@ -3994,6 +3994,16 @@ describe('nos quadros da Estação', () => {
       await waitFor(() => expect(doMetodo(s, 'POST')).toHaveLength(1))
       expect(doMetodo(s, 'POST')[0].corpo).toMatchObject({ nome: 'Teste molar', dente: 46 })
     })
+    it.each(['', '21'])('RDX-297: "Criar" com o nome de uma que só tem linha usa o número da linha, com "%s" no seletor', async (seletor) => {
+      const { s } = await montarQuadros([], comLinhas([linha({ nome: 'Teste molar', dente: 46 })]))
+      await screen.findByRole('button', { name: 'Pintar Teste molar' })
+      fireEvent.change(screen.getByRole('combobox', { name: 'Dente (FDI)' }), { target: { value: seletor } })
+      fireEvent.change(screen.getByRole('textbox', { name: 'Nome (opcional)' }), { target: { value: 'teste molar' } })
+      fireEvent.click(screen.getByRole('button', { name: /^\+ Criar/ }))
+      tracar('axial', [[25, 15], [30, 15]])
+      await waitFor(() => expect(doMetodo(s, 'POST')).toHaveLength(1))
+      expect(doMetodo(s, 'POST')[0].corpo).toMatchObject({ dente: 46 })
+    })
     it('RDX-232: a linha desenhada leva o número do dente da estrutura escolhida', async () => {
       const { s } = await montarQuadros([], comLinhas([linha({ nome: 'Teste molar', dente: 46 })]))
       fireEvent.click(await screen.findByRole('button', { name: 'Pintar Teste molar' }))
