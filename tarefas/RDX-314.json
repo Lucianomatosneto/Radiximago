@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 2,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "arquivos DICOM guardados identicos (hash) antes e depois da troca e da volta",
@@ -17,7 +17,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 892,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -40,6 +40,11 @@
       "quando": "2026-12-31T21:11:02+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "em_testes: Ensaio completo passou no GitHub (execucao 53038273657): volta no mesmo volume funciona"
+    },
+    {
+      "quando": "2026-12-31T21:11:04+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "em_revisao: Revisao pedida; depois: pode-integrar 892 e merge"
     }
   ]
 }
