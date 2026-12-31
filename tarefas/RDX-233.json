@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Todo clique recusado diz o motivo, nos 4 idiomas"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 875,
-  "evidencias": [],
+  "evidencias": [
+    "PR 875 integrado em redesign-ui (sha revisado 327f4771), 7 verificacoes verdes; 283 testes de tela e 2 no motor de imagem real"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-31T04:14:06+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "em_revisao: pedida revisao separada"
+    },
+    {
+      "quando": "2026-12-31T05:36:41+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: Segunda revisao aprovada; sobras na RDX-298. Falta publicar e conferir na tela. A causa do clique perdido no dente 46 nao foi provada."
     }
   ]
 }
