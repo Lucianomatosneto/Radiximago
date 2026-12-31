@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 874,
+    "sha": "9a77065e72e63d9bced6362fdee3c33d5bceea38",
+    "autor": "Rodada Radix 2026-12-30 12h",
+    "revisor": "Agente revisor separado (PR 874)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Depois de recarregar, a estrutura volta com o numero.",
+      "arquitetura": "Uma coluna nula, mesma regra da pintura.",
+      "seguranca": "Permissao igual; dado registrado no inventario.",
+      "desempenho": "Sem consulta nova.",
+      "qualidade": "Pequena; tela antiga e nova convivem.",
+      "testes": "Os 3 novos falham sem a mudanca.",
+      "regressoes": "271 do servidor e 215 de tela passam."
+    },
+    "achados": [
+      "Menor: Criar de novo com o mesmo nome nao aproveita o numero da linha",
+      "Menor: o numero nao pode ser retirado, so trocado"
+    ],
+    "quando": "2026-12-31T04:07:54+00:00"
+  }
+]
