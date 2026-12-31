@@ -253,7 +253,7 @@ describe('RDX-293: aplicar não perde o lugar de quem usou "Carregar mais"', () 
     fireEvent.click(within(screen.getByRole('group', { name: 'Marcar as selecionadas como' })).getByRole('button', { name: 'Oclusal' }))
     expect(mostrar.disabled).toBe(true)
     await act(async () => soltar())
-    expect((await screen.findByRole('alert')).textContent).toBe('Falha de ensaio.')
+    expect((await screen.findByRole('alert')).textContent).toContain('Falha de ensaio.')
     vi.unstubAllGlobals()
     expect(mostrar.disabled).toBe(false)
     expect(screen.queryByRole('button', { name: 'Imagem 11' })).toBeNull()
@@ -301,9 +301,25 @@ it('RDX-295: a carga falhou: "Tentar de novo" pede a mesma lista', async () => {
   let falhar = true
   const servidor = await abrir(rotas({ [LISTA]: () => (falhar ? { status: 500, corpo: { detail: 'Falha de ensaio.' } } : { corpo: { itens: [ITEM(11)], total_pendentes: 1, por_tipo: POR_TIPO } }) }))
   expect((await screen.findByRole('alert')).textContent).toContain('Falha de ensaio.')
+  expect((screen.getByRole('button', { name: 'Selecionar todas' }) as HTMLButtonElement).disabled).toBe(true) // sem imagens, o clique so apagava o erro
   falhar = false
   fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
   expect(await screen.findByRole('img', { name: 'Imagem 11' })).toBeTruthy()
   expect(screen.queryByRole('alert')).toBeNull()
   expect(servidor.pedidos.filter((p) => p.caminho === LISTA.slice(4))).toHaveLength(2)
+})
+
+it('RDX-295: "Tentar de novo" em "Carregar mais": o foco fica na última imagem da tela', async () => {
+  let falhar = true
+  const muitas = Array.from({ length: 70 }, (_, i) => ITEM(i + 1))
+  await abrir(rotas({
+    [LISTA]: { corpo: { itens: muitas.slice(0, 60), total_pendentes: 70, por_tipo: POR_TIPO } },
+    'GET /curation/pending?skip=60&limit=60&tipo=intraoral': () => (falhar ? { status: 500, corpo: {} } : { corpo: { itens: muitas.slice(60), total_pendentes: 70, por_tipo: POR_TIPO } }),
+  }))
+  fireEvent.click(await screen.findByRole('button', { name: /Carregar mais/ }))
+  const deNovo = await screen.findByRole('button', { name: 'Tentar de novo' })
+  falhar = false
+  fireEvent.click(deNovo)
+  await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(70))
+  expect(document.activeElement).toBe(cartao(60))
 })

@@ -145,6 +145,12 @@ export default function TriagemPage() {
     setCarregando(false)
   }
 
+  /** o botao some no clique: em "Carregar mais", o foco fica na ultima imagem da tela, e nao volta ao alto */
+  function tentarCarregar(pedido: [string, number, number]) {
+    if (pedido[1]) document.querySelector<HTMLElement>(`[data-imagem="${itens.at(-1)?.orthanc_reference_id}"]`)?.focus({ preventScroll: true })
+    void carregar(...pedido)
+  }
+
   function trocarGrupo(tipo: string) {
     setGrupo(tipo)
     setSelecionadas([])
@@ -269,7 +275,7 @@ export default function TriagemPage() {
                 ))}
               </select>
             </label>
-            <button type="button" ref={botaoTodas} onClick={selecionarTodas} className={`text-sm text-brand-300 hover:underline ${selecionadas.length === itens.length ? 'compacta:hidden' : ''}`}>
+            <button type="button" ref={botaoTodas} onClick={selecionarTodas} disabled={!itens.length} className={`text-sm text-brand-300 hover:underline disabled:opacity-40 ${selecionadas.length === itens.length ? 'compacta:hidden' : ''}`}>
               {t('selecionarTodas')}
             </button>
             {selecionadas.length > 0 && (
@@ -331,7 +337,7 @@ export default function TriagemPage() {
             <p role="alert" className="mt-2 rounded-lg border border-red-500/40 bg-base-surface px-3 py-2 text-sm text-red-700 dark:text-red-300">
               {erro}
               {cargaFalhou && (
-                <button type="button" onClick={() => void carregar(...cargaFalhou)} className="ml-2 font-semibold underline">
+                <button type="button" onClick={() => tentarCarregar(cargaFalhou)} className="ml-2 font-semibold underline">
                   {tComum('tentarDeNovo')}
                 </button>
               )}
