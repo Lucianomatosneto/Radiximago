@@ -1,0 +1,28 @@
+{
+  "id": "RDX-323",
+  "titulo": "Curadoria: depois de gravar um giro, as marcacoes aparecem fora do lugar",
+  "descricao": "Achado da revisao do PR 893, reproduzido com o motor real, tambem no codigo de antes (eeb0bba3). O visor nativo continua com o arquivo antigo, girado so na tela, e recebe form.marcacoes ja na posicao do arquivo novo (aoGirarImagem, em frontend/src/app/curadoria/page.tsx): elas giram duas vezes. Risco: o curador redesenha no lugar errado e grava. VisualizadorSequencial ja resolve com marcacoesNoArquivoAberto.",
+  "prioridade": "P1",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Com o motor real, depois de gravar 90, 180 e 270 graus, a marcacao continua sobre o mesmo objeto",
+    "Marcacao desenhada depois do giro e gravada na posicao do arquivo novo"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-31T23:05:40+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
