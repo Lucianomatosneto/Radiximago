@@ -110,11 +110,15 @@ for (const fala of ['ok', 'Okay.', 'sim', 'certo', 'pode ser', 'confirmado', 'Ok
 for (const fala of ['anonimização será confirmada', 'anonimização a ser confirmada', 'anonimização nem confirmada', 'anonimização mal confirmada', 'anonimização foi confirmada?', 'desanonimização confirmada',
   'economização confirmada', 'a sonorização confirmada', 'anonimização confirmada não', 'anonimização confirmada, não', 'anonimização confirmada ainda não', 'Anonimização confirmada? Não.', 'Anonimização confirmada. Não.',
   'anonimização confirmada?', 'anonimização confirmada, certo?', 'não, anonimização confirmada não', 'não, anonimização confirmada', 'sem anonimização confirmada', 'falta a anonimização confirmada', 'falta anonimização confirmada',
-  'ainda não está com a anonimização confirmada', 'você já deixou a anonimização confirmada?', 'anonimização confirmada pelo setor', 'anonimização confirmada, mas falta o nome'])
+  'ainda não está com a anonimização confirmada', 'você já deixou a anonimização confirmada?', 'anonimização confirmada pelo setor', 'anonimização confirmada, mas falta o nome',
+  'anonimização confirmada... Não.', 'anonimização confirmada, acho que não', 'anonimização confirmada, só que não', 'anonimização confirmada, ou não', 'não está, anonimização confirmada', 'ainda não vi, anonimização confirmada'])
   for (const onde of [{ etapa: 'anonimizacao' }, { etapa: 'tipo' }, { etapa: 'dentes' }, { etapa: 'descricao' }, { secaoAtiva: 'dados' }, {}] as const)
     caso(`nao anonimiza (${JSON.stringify(onde)}): ${fala}`, fala, naoMarcou, undefined, onde)
-for (const fala of ['sem erro técnico. anonimização confirmada', 'pan. anonimização confirmada. 35 anos', 'sim, anonimização confirmada, pan', 'ok anonimização confirmada'])
+for (const fala of ['sem erro técnico. anonimização confirmada', 'pan. anonimização confirmada. 35 anos', 'sim, anonimização confirmada, pan', 'ok anonimização confirmada', 'anonimização confirmada. Sem erro técnico.', 'anonimização confirmada, sem alterações', 'anonimização confirmada...'])
   caso(`anonimiza no meio de outras: ${fala}`, fala, r => r.ficha.anonimizacao_validada === true, undefined, { etapa: 'anonimizacao' })
+for (const etapa of ['tipo', 'idade', 'genero', 'dentes', 'qualidade'] as const)
+  caso(`anonimiza com ${etapa} aceso: ok, frase`, 'ok, anonimização confirmada', r => r.ficha.anonimizacao_validada === true, undefined, { etapa })
+caso('nao marca, mas preenche o resto da fala', 'ok, anonimizada, panorâmica', r => naoMarcou(r) && r.ficha.tipo_radiografia === 'panoramica', undefined, { etapa: 'anonimizacao' })
 caso('descricao com a frase dentro continua texto', 'anonimização confirmada pelo setor', r => r.ficha.descricao_didatica === 'Anonimização confirmada pelo setor', undefined, { etapa: 'descricao' })
 for (const fala of ['ok', 'sim', 'confirmado', 'anonimizada', 'Anonimização validada.', 'anonimização ok', 'anonimização não confirmada', 'anonimização confirmada?'])
   caso(`diz a frase certa: ${fala}`, fala, r => r.dica === 'anonimizacao' && r.naoReconhecidos.length === 0, undefined, { etapa: 'anonimizacao' })

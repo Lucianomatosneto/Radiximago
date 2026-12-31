@@ -461,8 +461,17 @@ function casarFrase(tokens: Token[], i: number, frase: string): number {
  *  "desanonimização confirmada" tambem marcavam */
 const ANONIMIZACAO_FALADA = [['anonimizacao'], ['anonimizada'], ['anonimizado'], ['anonima', 'acao'], ['anonimo', 'acao'], ['a', 'anonimizacao']]
 const DIZ_OK = new Set(['ok', 'okay', 'oquei', 'sim'])
-/** antes ou depois da frase, dizem o contrario dela, ou que ainda falta */
-const DESDIZ = new Set(['nao', 'nem', 'sem', 'falta', 'faltou', 'ainda', 'nunca', 'mas', 'se', 'quando', 'depois', 'talvez', 'errado', 'errada', 'mentira'])
+/** coladas a frase, antes ou depois, dizem que ela ainda nao vale */
+const ADIA = new Set(['falta', 'faltou', 'ainda', 'mas', 'se', 'quando', 'depois', 'talvez', 'errado', 'errada', 'mentira'])
+const NEGA = new Set(['nao', 'nem', 'nunca', 'jamais'])
+/** as palavras do trecho vizinho, ate a pontuacao seguinte: `passo` 1 = depois, -1 = antes */
+function trechoVizinho(tokens: Token[], de: number, passo: 1 | -1): string[] {
+  const palavras: string[] = []
+  let k = de
+  while (tokens[k]?.pontuacao) k += passo // reticencias sao tres pontos
+  for (; tokens[k] && !tokens[k].pontuacao; k += passo) palavras.push(tokens[k].n)
+  return palavras
+}
 /** "anonimização confirmada" (RDX-262): quantos tokens a frase ocupa (0 = nao e ela). Tem de ser um trecho proprio, entre
  *  pontuacoes, e sem negacao nem pergunta em volta: uma conversa perto do microfone nao pode confirmar */
 function casarConfirmacao(tokens: Token[], i: number): number {
@@ -475,9 +484,10 @@ function casarConfirmacao(tokens: Token[], i: number): number {
   let antes = i - 1
   while (antes >= 0 && (DIZ_OK.has(tokens[antes].n) || (tokens[antes].bruto === ',' && DIZ_OK.has(tokens[antes - 1]?.n ?? '')))) antes--
   if (antes >= 0 && !tokens[antes].pontuacao) return 0
-  if (tokens[antes]?.bruto === ',' && DESDIZ.has(tokens[antes - 1]?.n ?? '')) return 0
   if (j < tokens.length && !tokens[j].pontuacao) return 0
-  if (DESDIZ.has(tokens[j + 1]?.n ?? '')) return 0
+  for (const vizinho of [trechoVizinho(tokens, antes, -1), trechoVizinho(tokens, j, 1)]) {
+    if (ADIA.has(vizinho[0]) || vizinho.some((p) => NEGA.has(p))) return 0
+  }
   const fimDaFrase = tokens.slice(j).find((t) => /^[.!?]$/.test(t.bruto))
   return fimDaFrase?.bruto === '?' ? 0 : j - i
 }
@@ -612,7 +622,8 @@ export function interpretar(
   const etapa = opcoes.etapa
   if (etapa && !opcoes.secaoAtiva) opcoes = { ...opcoes, secaoAtiva: SECAO_DA_ETAPA[etapa] }
   // fala curta sobre a anonimizacao que nao e a frase ("anonimização ok", "não confirmada"): a tela diz a certa
-  const soDaAnonimizacao = tokens.filter((t) => !t.pontuacao).length <= 6 && /\banonim/.test(falaInteira) && !tokens.some((_, k) => casarGuia(tokens, k))
+  // so quando nao ha mais nada na fala: "ok, anonimizada, panorâmica" ainda preenche o tipo
+  const soDaAnonimizacao = /\banonim/.test(falaInteira) && !tokens.slice(0, -1).some((t) => t.pontuacao) && !tokens.some((_, k) => casarGuia(tokens, k))
   if (etapa === 'anonimizacao' && (NAO_BASTA_PARA_ANONIMIZACAO.includes(falaInteira) || soDaAnonimizacao)) {
     return { ficha, alteracoes, naoReconhecidos, comandos, dica: 'anonimizacao' }
   }
@@ -653,7 +664,8 @@ export function interpretar(
   // do item ("35" -> "idade 35", "36 e 37" -> "dentes 36 e 37")
   const guiaEtapa = etapa ? GUIA_DA_ETAPA[etapa] : undefined
   let guiaPosta = 0 // letras da palavra-guia que a tela acrescentou: a pessoa nao falou
-  if (guiaEtapa && tokens.length && !casarGuia(tokens, 0) && !casarRemocao(tokens, 0)) {
+  const primeira = tokens.findIndex((t) => !t.pontuacao && !DIZ_OK.has(t.n)) // "ok, anonimização confirmada"
+  if (guiaEtapa && tokens.length && !casarConfirmacao(tokens, primeira) && !casarGuia(tokens, 0) && !casarRemocao(tokens, 0)) {
     texto = `${guiaEtapa} ${texto}`
     tokens = tokenizar(texto)
     guiaPosta = guiaEtapa.length
