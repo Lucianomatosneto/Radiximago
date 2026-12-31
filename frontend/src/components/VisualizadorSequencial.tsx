@@ -335,15 +335,25 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const ohifAbertoRef = useRef(false)
   // visores nativos na tela, por imagem: o giro e pedido a eles (RDX-311)
   const visores = useRef(new Map<number, VisorNativoHandle>())
-  const guardarVisor = (id: number) => (v: VisorNativoHandle | null) => {
-    if (v) visores.current.set(id, v)
-    else visores.current.delete(id)
+  // o visor que girou: se a imagem foi fechada e reaberta, ela ja voltou sem o giro
+  const visorGirado = useRef(new Map<number, VisorNativoHandle>())
+  // uma funcao fixa por imagem: com uma nova a cada desenho, o React refaria a referencia, e
+  // nao daria para saber se o visor ainda e o mesmo
+  const guardadores = useRef(new Map<number, (v: VisorNativoHandle | null) => void>())
+  const guardarVisor = (id: number) => {
+    const pronto = guardadores.current.get(id) ?? ((v: VisorNativoHandle | null) => {
+      if (v) visores.current.set(id, v)
+      else visores.current.delete(id)
+    })
+    guardadores.current.set(id, pronto)
+    return pronto
   }
   /** gira a imagem aberta num visualizador, que continua com o arquivo que ja carregou */
   function girarNoVisor(item: ItemSequencia, graus: 90 | -90): boolean {
     const visor = visores.current.get(item.curation_id)
     if (!visor) return comandoOhif(item, graus > 0 ? 'rotateViewportCW' : 'rotateViewportCCW')
     visor.girar(graus)
+    visorGirado.current.set(item.curation_id, visor)
     return true
   }
 
@@ -371,6 +381,8 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   async function girarImagem(item: ItemSequencia | undefined) {
     if (!item) return
     const id = item.curation_id
+    // sem imagem no quadro (carregando, ou com erro), o giro seria gravado sem ninguem ver
+    if (visores.current.get(id)?.pronto() === false) return
     if (podeSalvarGiro && !giroConfirmado.current[id]) {
       // cliques seguidos enquanto a pergunta esta aberta esperam a MESMA resposta
       giroPergunta.current[id] ??= pedirConfirmacao({
@@ -440,7 +452,8 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     } else {
       // nao gravou: desfaz o giro mostrado na tela
       if (noVisor) {
-        for (let k = 0; k < graus / 90; k++) girarNoVisor(item, -90)
+        const reaberta = nativo && visores.current.get(id) !== visorGirado.current.get(id)
+        for (let k = 0; k < graus / 90 && !reaberta; k++) girarNoVisor(item, -90)
       } else {
         setRotacaoTela((atual) => ({ ...atual, [id]: (((atual[id] ?? 0) - graus) % 360 + 360) % 360 }))
       }
@@ -525,7 +538,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const chaveOhif = emGrade && urlGrade ? urlGrade : `${atual.curation_id}|${urlComSerie ?? ''}`
   useEffect(() => {
     setGiroSalvoNaTela({})
-  }, [chaveOhif])
+  }, [chaveOhif, nativo])
   const marcacoes = atual.marcacoes ?? []
   const marcacaoDisponivel = marcacoes.length > 0
   const temMarcacao = (item: ItemSequencia) => (item.marcacoes ?? []).length > 0
@@ -557,8 +570,6 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   }
   // so esta marcacao aparece no visor nativo; de novo, ou Esc, volta a mostrar todas
   const [isoladas, setIsoladas] = useState<Record<number, number | null>>({})
-  const isoladasRef = useRef(isoladas)
-  isoladasRef.current = nativo ? isoladas : {} // no OHIF, quem guarda e ele
   function isolarMarcacaoDe(item: ItemSequencia, indiceMarcacao: number) {
     const uid = estudoDe(item.viewer_url ?? null)
     alternarMarcacaoDe(item.curation_id, true)
@@ -850,7 +861,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   aoTeclarRef.current = (evento) => {
     if (estacaoAbertaRef.current) return
     if (evento.key === 'Escape') {
-      if (Object.values(isoladasRef.current).some((i) => i !== null)) setIsoladas({}) // volta a mostrar todas
+      if (nativo && itensNaTela.some((i) => (isoladas[i.curation_id] ?? null) !== null)) setIsoladas({}) // volta a mostrar todas
       else if (!document.fullscreenElement) onFechar()
       return
     }
@@ -1243,7 +1254,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                   onFocusCapture={() => setIndice(idx)}
                   // clique duplo na imagem: so ela (nao nos botoes, onde dois cliques sao dois giros)
                   onDoubleClick={(e) => {
-                    if (!(e.target as HTMLElement).closest('button, input, g')) escolherGrade({ linhas: 1, colunas: 1 })
+                    // o quadro de informacoes abre fora da celula, mas o evento dele chega aqui
+                    const alvo = e.target as HTMLElement
+                    if (e.currentTarget.contains(alvo) && !alvo.closest('button, input, g')) escolherGrade({ linhas: 1, colunas: 1 })
                   }}
                   className="relative min-h-0 min-w-0 overflow-hidden rounded-md bg-black"
                 >
@@ -1320,7 +1333,8 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                       if (e.key === 'Enter' || e.key === ' ') setIndice(idx)
                     }}
                     onClick={() => setIndice(idx)}
-                    onDoubleClick={() => {
+                    onDoubleClick={(e) => {
+                      if (!e.currentTarget.contains(e.target as Node)) return // veio do quadro de informacoes
                       setIndice(idx)
                       escolherGrade({ linhas: 1, colunas: 1 })
                     }}

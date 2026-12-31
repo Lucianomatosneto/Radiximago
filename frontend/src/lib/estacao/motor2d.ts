@@ -422,8 +422,11 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   if (typeof ResizeObserver !== 'undefined') {
     roTamanho = new ResizeObserver(() => {
       try {
+        const giro = vp.getRotation?.() ?? 0
         motor.resize(true, true)
         vp.resetCameraForResize?.()
+        // reajustar a camera tambem desfazia o giro, e o curador podia girar (e gravar) de novo
+        if (giro) vp.setRotation(giro)
         vp.render()
       } catch { /* motor ja destruido */ }
     })

@@ -22,6 +22,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useImperativeHandle, type Ref } from 'react'
+import { createPortal } from 'react-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import VisualizadorSequencial, { type ItemSequencia } from '../../../../frontend/src/components/VisualizadorSequencial'
 import { girarMarcacoes } from '../../../../frontend/src/lib/orientacao'
@@ -55,6 +56,7 @@ vi.mock('../../../../frontend/src/components/visualizador/EtiquetaMarcacoes', ()
     etiquetas[p.item.curation_id] = { areaAmpliada: p.areaAmpliada, areaPropria: p.areaPropria, ampliado: p.ampliado, marcacoes: p.item.marcacoes }
     return (
       <span>
+        {createPortal(<p>informações #{p.item.numero}</p>, document.body)}
         <button type="button" aria-pressed={!!p.ampliado} onClick={() => p.onAmpliar?.(!p.ampliado)}>
           ampliar #{p.item.numero}
         </button>
@@ -168,9 +170,9 @@ function doOhif(data: unknown, origem = OHIF) {
 const enviadas = (tipo: string) => janelaOhif.postMessage.mock.calls.map((c) => c[0]).filter((m) => m.tipo === tipo)
 
 vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', () => ({
-  default: ({ ref, ...p }: PropsNativo & { ref?: Ref<{ girar: (g: number) => void }> }) => {
+  default: ({ ref, ...p }: PropsNativo & { ref?: Ref<{ girar: (g: number) => void; pronto: () => boolean }> }) => {
     nativos[p.estudo] = p
-    useImperativeHandle(ref, () => ({ girar: (g: number) => { giros.push([p.estudo, g]) } }))
+    useImperativeHandle(ref, () => ({ girar: (g: number) => { giros.push([p.estudo, g]) }, pronto: () => nativoPronto.valor }), [p.estudo])
     return <div data-testid="stub-nativo">{`n:${p.estudo}:${p.marcacoes?.length ?? 0}`}</div>
   },
 }))
@@ -180,6 +182,7 @@ type PropsNativo = {
 }
 const nativos: Record<string, PropsNativo> = {}
 const giros: [string, number][] = []
+const nativoPronto = { valor: true }
 
 const MARCA = { id: 'a', tipo: 'oval', x: 0.2, y: 0.3, largura: 0.1, altura: 0.2, achado: 'lesao_periapical' }
 function item(id: number, comOhif = false, extra: Partial<ItemSequencia> = {}): ItemSequencia {
@@ -218,6 +221,7 @@ beforeEach(() => {
   sessao.perfil = 'estudante'
   for (const k of Object.keys(etiquetas)) delete etiquetas[Number(k)]
   giros.length = 0
+  nativoPronto.valor = true
   for (const k of Object.keys(nativos)) delete nativos[k]
   janelaOhif.postMessage.mockClear()
   roteador.push.mockClear()
@@ -935,6 +939,7 @@ describe('RDX-311: mosaico no visualizador nativo, em todos os tamanhos', () => 
     expect(screen.getAllByTestId('stub-nativo')).toHaveLength(10)
     // clique duplo na imagem abre so ela; num botao do quadro, nao
     fireEvent.doubleClick(botao('ampliar #7'))
+    fireEvent.doubleClick(screen.getByText('informações #7')) // o quadro de informacoes, por cima da tela
     expect(screen.getAllByTestId('stub-nativo')).toHaveLength(10)
     fireEvent.pointerDown(screen.getAllByTestId('stub-nativo')[2])
     fireEvent.doubleClick(screen.getAllByTestId('stub-nativo')[2])
@@ -1009,5 +1014,64 @@ describe('RDX-311: mosaico no visualizador nativo, em todos os tamanhos', () => 
     await gravarParaTodos()
     await screen.findByRole('alert')
     expect(giros).toEqual([['1.1', 90], ['1.1', -90]])
+  })
+
+  it('trocou para o OHIF depois de gravar o giro: ele abre o arquivo já girado, e as marcações vão giradas', async () => {
+    const usuario = userEvent.setup()
+    sessao.perfil = 'curador'
+    const s = servidor({ 'POST /curation/ficha/1/girar': { corpo: {} } })
+    abrir([item(1, true), item(2, true)])
+    await screen.findAllByRole('button', { name: /Grava o giro na imagem/ })
+    fireEvent.keyDown(window, { key: 'r' })
+    await gravarParaTodos()
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    const girada = girarMarcacoes([MARCA as never], 90)[0]
+    await waitFor(() => expect(etiquetas[1].marcacoes?.[0]).toMatchObject({ x: girada.x, y: girada.y }))
+    await usuario.click(botao('OHIF'))
+    await waitFor(() => expect(enviadas('radix-marcacoes').at(-1).estudos['1.1'][0].x).toBeCloseTo(girada.x, 6))
+  })
+
+  it('imagem fechada e reaberta antes de o servidor recusar: não gira ao contrário', async () => {
+    sessao.perfil = 'curador'
+    let recusar = () => {}
+    servidor({ 'POST /curation/ficha/1/girar': { status: 500 } })
+    const responder = globalThis.fetch
+    globalThis.fetch = (async (...pedido: Parameters<typeof fetch>) => {
+      if (String(pedido[0]).endsWith('/girar')) await new Promise<void>((ok) => { recusar = ok })
+      return responder(...pedido)
+    }) as typeof fetch
+    abrir([1, 2, 3, 4].map((n) => item(n, true)))
+    await screen.findAllByRole('button', { name: /Grava o giro na imagem/ })
+    fireEvent.keyDown(window, { key: 'r' })
+    await gravarParaTodos()
+    await waitFor(() => expect(giros).toEqual([['1.1', 90]]))
+    await new Promise((ok) => setTimeout(ok, 800)) // a gravacao espera 0,7 s
+    fireEvent.keyDown(document, { key: 'ArrowRight' })
+    fireEvent.keyDown(document, { key: 'ArrowLeft' })
+    recusar()
+    await screen.findByRole('alert')
+    expect(giros).toEqual([['1.1', 90]])
+  })
+
+  it('sem imagem no quadro, R não grava nada', async () => {
+    sessao.perfil = 'curador'
+    nativoPronto.valor = false
+    const s = servidor({ 'POST /curation/ficha/1/girar': { corpo: {} } })
+    abrir([item(1, true), item(2, true)])
+    await screen.findAllByRole('button', { name: /Grava o giro na imagem/ })
+    fireEvent.keyDown(window, { key: 'r' })
+    expect(screen.queryByRole('button', { name: 'Gravar para todos' })).toBeNull()
+    expect(giros).toEqual([])
+    expect(s.alteracoes()).toHaveLength(0)
+  })
+
+  it('Esc com uma marcação isolada só em outra página fecha de uma vez', async () => {
+    const usuario = userEvent.setup()
+    servidor()
+    const { fechar } = abrir([1, 2, 3, 4].map((n) => item(n, true)))
+    await usuario.click(botao('isolar #5'))
+    fireEvent.keyDown(document, { key: 'ArrowRight' })
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(fechar).toHaveBeenCalledTimes(1)
   })
 })

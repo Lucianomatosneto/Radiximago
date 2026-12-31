@@ -63,6 +63,11 @@ const brilhos = (page: Page, m = 0) => page.evaluate((marca) => [...document.que
 }), m)
 const desenhos = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLCanvasElement>('[data-celula] canvas')].map((c) => c.toDataURL()))
 const areas = (page: Page) => page.evaluate(() => { const { areas: abertas, perdidas } = window as unknown as { areas: number; perdidas: number }; return { abertas, perdidas } })
+/** quadros girados 90 graus: a marcacao 1, que fica a esquerda da 2, passa para a direita dela */
+const deitadas = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-celula]')].flatMap((c, k) => {
+  const [um, dois] = [...c.querySelectorAll(':scope svg > g path')].map((p) => p.getBoundingClientRect().left)
+  return um > dois ? [k] : []
+}))
 async function tudoDesenhado(page: Page, total: number, m = 0) {
   await expect.poll(async () => (await brilhos(page, m)).filter((b) => b && b.dentro > 90 && b.fora < 40).length, { timeout: 60_000, message: 'quadros com a esfera dentro da marcação' }).toBe(total)
 }
@@ -86,12 +91,15 @@ test('10 imagens: todas desenhadas, com a marcação no lugar; girar, ampliar e 
   await page.locator('[data-acao="cancelar"]').click() // so nesta tela
   await expect.poll(async () => (await desenhos(page))[3]).not.toBe(antes[3])
   await tudoDesenhado(page, 10)
+  expect(await deitadas(page)).toEqual([3])
   const depois = await desenhos(page)
   expect(depois.map((d, k) => d !== antes[k])).toEqual(antes.map((_, k) => k === 3))
 
   // a janela mudou de tamanho: todos se reenquadram, com a marcacao no lugar
   await page.setViewportSize({ width: 1200, height: 700 })
+  await expect.poll(async () => (await desenhos(page))[0]).not.toBe(antes[0])
   await tudoDesenhado(page, 10)
+  expect(await deitadas(page), 'o giro continua depois de mudar o tamanho').toEqual([3])
 
   // isolar pelo clique na marcacao: so ela fica, so naquele quadro
   await quadro(page, 5).locator('svg > g').first().locator('text').click()

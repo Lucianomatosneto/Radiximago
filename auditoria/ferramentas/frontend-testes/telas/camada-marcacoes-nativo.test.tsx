@@ -101,11 +101,13 @@ describe('destacar e isolar uma marcacao do curador', () => {
 
   it('em foco: vai para a frente, as outras ficam claras, e a sugerida não muda', () => {
     const c = montar({ foco: 0 })
-    expect(numeros(c)).toEqual(['1', '2', '1']) // sugerida, a outra, e a destacada por ultimo (por cima)
+    expect(numeros(c)).toEqual(['2', '1', '1']) // a outra, a sugerida, e a destacada por ultimo (por cima)
     expect(destacada(c)).toBe('1')
-    expect([...c.querySelectorAll('svg > g')].map((g) => g.getAttribute('opacity'))).toEqual([null, '0.35', null])
+    expect([...c.querySelectorAll('svg > g')].map((g) => g.getAttribute('opacity'))).toEqual(['0.35', null, null])
   })
   it('em foco aparece mesmo com as marcações desligadas ou isolada outra', () => {
+    expect(numeros(montar({}))).toEqual(['1', '2', '1']) // sem destaque, a ordem de sempre: curador e sugeridas
+    cleanup()
     expect(numeros(montar({ mostrar: false, foco: 1 }))).toEqual(['1', '2'])
     cleanup()
     const c = montar({ isolada: 0, foco: 1 })
@@ -115,7 +117,7 @@ describe('destacar e isolar uma marcacao do curador', () => {
   it('isolada: só ela; se a lista encurtou, mostra todas; o holofote clareia só a destacada', () => {
     expect(numeros(montar({ isolada: 1 }))).toEqual(['1', '2'])
     cleanup()
-    expect(numeros(montar({ isolada: 7 }))).toEqual(['1', '1', '2'])
+    expect(numeros(montar({ isolada: 7 }))).toEqual(['1', '2', '1'])
     cleanup()
     expect(montar({ holofote: true }).querySelectorAll('mask path')).toHaveLength(2)
     cleanup()
@@ -124,7 +126,7 @@ describe('destacar e isolar uma marcacao do curador', () => {
   it('clicar numa marcação do curador pede para isolar; na sugerida, não', () => {
     const aoIsolar = vi.fn()
     const c = montar({ aoIsolar })
-    const [sugerida, , segunda] = c.querySelectorAll('svg > g')
+    const [, segunda, sugerida] = c.querySelectorAll('svg > g')
     fireEvent.click(sugerida)
     expect(aoIsolar).not.toHaveBeenCalled()
     fireEvent.click(segunda)

@@ -443,6 +443,13 @@ describe('montarVisor2d', () => {
     // observe() disparou o resize. RDX-311: o motor e de todas as imagens abertas, entao ele
     // mantem a camera de todas (true) e so a deste quadro e reajustada
     expect(c.resizes).toEqual([['motor', true, true], ['quadro']])
+    expect(c.rotacoes).toEqual([]) // imagem sem giro: nada a refazer
+    visor.destruir()
+    // reajustar a camera desfaz o giro na biblioteca: ele volta em seguida
+    c.rot = 90
+    const girado = await montarVisor2d(elemento, ['a'])
+    expect(c.rotacoes).toEqual([90])
+    girado.destruir()
     visor.destruir()
     expect(c.roDesconectado).toBe(true)
   })

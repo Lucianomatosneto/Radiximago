@@ -49,6 +49,8 @@ const ICONE_FERRAMENTA: Record<NomeFerramenta2d, LucideIcon> = {
 export interface VisorNativoHandle {
   /** gira a imagem na tela em +graus (o ControleOrientacao grava no arquivo) */
   girar(graus: number): void
+  /** ha imagem na tela? (nao esta carregando nem com erro) */
+  pronto(): boolean
   /** medidas (regua/angulo) desenhadas agora; base da calibracao pela linha */
   medidas(): Medida2d[]
   /** remonta o visor (ex.: apos calibrar, para a nova escala valer) */
@@ -141,6 +143,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   // unica (radiografia): a barra nao aparece.
   const [totalCortes, setTotalCortes] = useState(1)
   const [corteAtual, setCorteAtual] = useState(0)
+  const prontoRef = useRef(false)
+  prontoRef.current = !carregando && !erro
   const cancelarCorte = useRef<(() => void) | null>(null)
 
   useEffect(() => {
@@ -264,6 +268,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   // auditoria continuam no mesmo fluxo do OHIF
   useImperativeHandle(ref, () => ({
     girar: (graus: number) => { visorRef.current?.girar(graus); registrarAcao({ tipo: 'girar', graus }) },
+    pronto: () => prontoRef.current,
     medidas: () => visorRef.current?.medidas() ?? [],
     recarregar: () => setTentativa((n) => n + 1),
   }), [registrarAcao])

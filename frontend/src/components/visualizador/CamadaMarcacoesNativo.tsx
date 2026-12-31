@@ -88,8 +88,8 @@ export default function CamadaMarcacoesNativo({
   const curador = marcacoes
     .map((m, i) => ({ m, numero: i + 1, sugerida: false, destacada: i === destaque }))
     .filter((c, i) => i === foco || (mostrar && (soEsta === null || i === soEsta)))
+  const itens = [...curador, ...sugeridas.map((m, i) => ({ m, numero: i + 1, sugerida: true, destacada: false }))]
     .sort((a, b) => Number(a.destacada) - Number(b.destacada))
-  const itens = [...sugeridas.map((m, i) => ({ m, numero: i + 1, sugerida: true, destacada: false })), ...curador]
   // geometria de cada marcacao, reusada pelo holofote e pelos tracos
   const itensG = itens
     .map((it) => ({ ...it, g: geometriaMarcacao(it.m, paraTela) }))
