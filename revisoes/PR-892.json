@@ -26,5 +26,27 @@
       "BAIXA: repetir o passo 2 depois da troca grava por cima da copia boa, porque o nome do arquivo e fixo. Recusar se ja existir."
     ],
     "quando": "2026-12-31T21:14:32+00:00"
+  },
+  {
+    "pr": 892,
+    "sha": "2143f4ae0a4079015e7c678b56beecd89c2c48d1",
+    "autor": "Rodada Radix 2026-12-31 17h",
+    "revisor": "Agente revisor separado (PR 892)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os quatro criterios da RDX-314 estao atendidos: a execucao 53039433502 (juncao deste commit com eeb0bba3) mostra ida, volta, nova ida e volta pela copia com tudo igual, e o roteiro agora para o Orthanc antes de refazer e cobre a parada no passo 4.",
+      "arquitetura": "Continua usando a montagem da homologacao e o codigo real do Radix; o documento entrou no indice do README.md e o workflow na tabela de auditoria/README.md.",
+      "seguranca": "O comando que apaga so roda se o docker stop der certo (conferido com docker falso devolvendo erro) e nao apaga nada se a copia estiver cortada (conferido); nenhum segredo novo no diff, e so dados inventados.",
+      "desempenho": "Nao toca no sistema em uso; so acrescenta segundos ao ensaio, que roda apenas em PR da montagem ou do ensaio.",
+      "qualidade": "conferir_banco reprova numero errado ou falha antes engolida, e a volta que nao funciona agora encerra com erro; restam pequenas lacunas de texto no roteiro, em achados.",
+      "testes": "test_documentacao_confere.py e test_homologacao.py: 22 passam e 14 pulam (na maioria por falta de PowerShell), em banco de teste proprio e migrado; comandos copiar, indice e refazer executados aqui com caminhos trocados, inclusive segunda copia, index-wal pendente, indice repetido e copia cortada.",
+      "regressoes": "Nenhum codigo do sistema muda e os dois testes de documentacao que reprovavam agora passam; a suite completa do backend no GitHub (53039433583) ainda estava em andamento e precisa ficar verde."
+    },
+    "achados": [
+      "BAIXA: no passo 3, PENDENTE manda 'volte ao passo 2', mas a copia da tentativa anterior ja existe e o passo 2 vai recusar com 'JA EXISTE UMA COPIA' e mandar parar e perguntar. E seguro, mas a pessoa fica travada: dizer ali o que fazer com a copia antiga.",
+      "BAIXA: se o passo 4 for cancelado e a pessoa ligar o Orthanc e tentar outro dia, o roteiro nao diz para refazer os passos 2 e 3. A copia de antes estaria desatualizada, e a recusa em gravar por cima exige orientacao.",
+      "BAIXA: o ensaio nao roda o caso em que o docker stop falha antes de refazer nem o caso PENDENTE. Conferi os dois a mao, com docker falso e SQLite real, e ambos se comportam como o documento diz."
+    ],
+    "quando": "2026-12-31T21:25:14+00:00"
   }
 ]
