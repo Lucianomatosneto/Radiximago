@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Causa medida; tempo antes e depois registrado, com o mesmo numero de imagens"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 890,
-  "evidencias": [],
+  "evidencias": [
+    "PR 890 integrado (eda24396), revisao separada aprovada. Com 60 cartoes e internet simulada de 10 Mbit/s: lista de 2,6 para 0,6 s; imagens a vista de 21,5 para 2,1 s. A revisao refez a medida: 2,7 para 0,55 s e 21,3 para 1,9 s."
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -62,6 +64,11 @@
       "quando": "2026-12-31T17:59:33+00:00",
       "quem": "Rodada Radix 2026-12-31 16h",
       "o_que": "em_revisao: PR 890 (eda24396). Revisao separada pedida. Proxima acao: ler o parecer e as 7 verificacoes."
+    },
+    {
+      "quando": "2026-12-31T18:42:19+00:00",
+      "quem": "Rodada Radix 2026-12-31 16h",
+      "o_que": "concluida: A causa eram as miniaturas inteiras, e nao o banco (cerca de 20 ms). Em 30 Mbit/s a lista nao ganhou; so as imagens. Nao medido na producao. Nao publicado."
     }
   ]
 }
