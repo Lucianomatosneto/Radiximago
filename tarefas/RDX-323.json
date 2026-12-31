@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Com o motor real, depois de gravar 90, 180 e 270 graus, a marcacao continua sobre o mesmo objeto",
@@ -15,7 +15,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 895,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -38,6 +38,11 @@
       "quando": "2026-12-31T23:46:55+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "em_testes: PR 895 aberto (base: ramo do 893)"
+    },
+    {
+      "quando": "2026-12-31T23:46:57+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "em_revisao: Revisao pedida. Quando o 893 for integrado, trocar a base do 895 para redesign-ui"
     }
   ]
 }
