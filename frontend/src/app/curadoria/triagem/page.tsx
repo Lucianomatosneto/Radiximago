@@ -60,6 +60,8 @@ export default function TriagemPage() {
   const botaoTodas = useRef<HTMLButtonElement>(null)
   const botaoLimpar = useRef<HTMLButtonElement>(null)
   const linhaAviso = useRef<HTMLParagraphElement>(null)
+  const linhaErro = useRef<HTMLParagraphElement>(null)
+  const barra = useRef<HTMLDivElement>(null)
   const botaoUsado = useRef<HTMLElement | null>(null)
   const [erro, setErro] = useState('')
   const [ampliada, setAmpliada] = useState<number | null>(null)
@@ -82,6 +84,11 @@ export default function TriagemPage() {
     if (ativo && ativo !== document.body && !(ativo as HTMLButtonElement).disabled) return
     if (aviso) linhaAviso.current?.focus({ preventScroll: true })
     else if (erro) botaoUsado.current?.focus({ preventScroll: true })
+    // com a pagina rolada, a resposta ficava fora da vista, ou atras da barra presa (RDX-291)
+    const linha = aviso ? linhaAviso.current : linhaErro.current
+    if (!linha || !barra.current) return
+    linha.style.scrollMarginTop = `calc(var(--altura-topo, 0px) + ${barra.current.offsetHeight + 8}px)`
+    linha.scrollIntoView?.({ block: 'nearest' })
   }, [aviso, erro])
 
   function selecionarTodas() {
@@ -202,13 +209,13 @@ export default function TriagemPage() {
           </div>
 
           {/* barra de acoes presa no topo ao rolar */}
-          <div data-barra-grade className="barra-presa flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur compacta:gap-y-1.5 compacta:p-2 max-[340px]:gap-y-0.5!">
+          <div ref={barra} data-barra-grade className="barra-presa flex flex-wrap items-center gap-3 rounded-xl border border-base-border bg-base-surface/95 p-3 backdrop-blur compacta:gap-y-1.5 compacta:p-2 max-[340px]:gap-y-0.5!">
             <label className="flex min-w-0 max-w-full items-center gap-2 text-sm text-ink-2">
               <span className="compacta:sr-only">{t('mostrar')}</span>
               <select
                 value={grupo}
                 onChange={(e) => trocarGrupo(e.target.value)}
-                className="min-w-0 rounded-lg border border-base-border bg-base-surface2 px-2 py-1 text-sm text-ink"
+                className="min-w-0 rounded-lg border border-base-border bg-base-surface2 px-2 py-1 text-sm max-[420px]:px-1 max-[420px]:text-[13px] text-ink"
               >
                 {grupos.map((m) => (
                   <option key={m} value={m}>
@@ -276,7 +283,7 @@ export default function TriagemPage() {
             </p>
           )}
           {erro && (
-            <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+            <p ref={linhaErro} role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
               {erro}
             </p>
           )}
