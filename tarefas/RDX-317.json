@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Em 844x390, 390x844 e 320x568, do primeiro ao ultimo corte pelo toque, sem cobrir ferramentas"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 907,
-  "evidencias": [],
+  "evidencias": [
+    "PR 907, merge e77c177e; 3a revisao aprovada de d9c65f8f (as 2 primeiras reprovaram); verificacoes verdes; 186 tamanhos comparados pelo revisor, nenhum piorou. Nao publicado"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -72,6 +74,11 @@
       "quando": "2027-01-01T09:44:23+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: 3a revisao pedida de d9c65f8f"
+    },
+    {
+      "quando": "2027-01-01T10:26:27+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: Sobras na RDX-334"
     }
   ]
 }
