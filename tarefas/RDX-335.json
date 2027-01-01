@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "testes",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Nenhuma parte passa de 30 min numa execucao comum, com a mesma lista de ensaios"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 910,
-  "evidencias": [],
+  "evidencias": [
+    "PR 910, merge 4f680209; revisao aprovada de 985d9085; parte mais longa em 20 min no GitHub (antes, 34 a 49); mesmos ensaios"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2027-01-01T12:18:32+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: Aprovada em 985d9085"
+    },
+    {
+      "quando": "2027-01-01T12:18:35+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: Maquina do GitHub varia"
     }
   ]
 }
