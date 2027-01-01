@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "desfazer age so no quadro ativo, e o botao e o Ctrl+Z fazem a mesma coisa",
@@ -18,7 +18,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 918,
-  "evidencias": [],
+  "evidencias": [
+    "PR 918, integrado em 0023ac6802b0784a05794f42c814bc47efdd645e; 7 verificacoes verdes (Vitest repetido uma vez por falha ao acaso do Dente rapido, RDX-346); revisao separada aprovada em a35a1d7a6838397370b2bdf2dd686481687a4245"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -45,6 +47,11 @@
       "quando": "2027-01-01T17:26:20+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: Espera revisao separada"
+    },
+    {
+      "quando": "2027-01-01T18:36:49+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: Integrado, nao publicado. Sobra na RDX-345"
     }
   ]
 }
