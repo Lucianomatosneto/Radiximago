@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "a suite passa com o relogio em 2027, e a data futura do teste nao vence"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 17h",
+  "reservada_em": "2027-01-01T00:53:18+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2027-01-01T00:53:16+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "planejada: Impede qualquer integracao: vem antes."
+    },
+    {
+      "quando": "2027-01-01T00:53:18+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
