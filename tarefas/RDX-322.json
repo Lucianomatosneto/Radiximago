@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-311"
   ],
@@ -20,8 +20,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 896,
-  "evidencias": [],
-  "proxima_acao": "registrar o parecer, esperar as 7 verificacoes e integrar",
+  "evidencias": [
+    "7 verificacoes verdes; revisao separada reprovou a 1a versao e aprovou a 2a; motor real: sem a correcao a marcacao aparece no corte 41; 3525 testes de tela; sem publicacao"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-31T22:25:05+00:00",
@@ -47,6 +49,11 @@
       "quando": "2027-01-01T00:52:45+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "em_revisao: Revisao separada pedida para 6c179ab9."
+    },
+    {
+      "quando": "2027-01-01T02:16:37+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "concluida: PR 896 integrado (merge caf8c232), sha revisado a64f87de, com 'pode integrar' na hora. Sobras: RDX-330 e RDX-331."
     }
   ]
 }
