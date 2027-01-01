@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "processo",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "a regra aparece nos dois arquivos, curta",
@@ -23,6 +23,11 @@
       "quando": "2027-01-01T21:21:54+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T21:21:57+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Decisao do Luciano em 01/01"
     }
   ]
 }
