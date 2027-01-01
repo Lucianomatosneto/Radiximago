@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "o visor abre a serie da imagem da ficha em Imagens selecionadas, no mosaico e na segunda opiniao",
@@ -23,6 +23,11 @@
       "quando": "2027-01-01T00:33:35+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T02:23:16+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "planejada: Clara e com criterio."
     }
   ]
 }
