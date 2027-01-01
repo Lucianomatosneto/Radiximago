@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "causa reproduzida em teste",
@@ -13,12 +13,12 @@
     "imagem sem texto nao pisca o aviso"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": "2027-01-01T16:36:49+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "Reproduzir com teclado e seta; perguntar ao Luciano se foi ele que fechou",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2027-01-01T16:33:32+00:00",
@@ -34,6 +34,11 @@
       "quando": "2027-01-01T16:36:49+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T16:46:16+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_testes: Causa reproduzida na bancada: teclado na ficha por baixo do aviso"
     }
   ]
 }
