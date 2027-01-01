@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 904,
+    "sha": "7e0b062188f8322d6ec95da0afdb96ffcbc2eca5",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os tres atritos resolvidos na tela; um teste antigo ainda exigia o comportamento anterior do Ajustar.",
+      "arquitetura": "Reaproveita useCliqueDuplo; pesquisa guardada em arquivo pequeno, so na memoria.",
+      "seguranca": "A pesquisa guardada passava para outra pessoa na mesma aba quando a sessao expirava sem recarregar. So filtros e numeros de imagem do acervo. A corrigir.",
+      "desempenho": "Uma busca a mais na volta, necessaria. Tempo nao medido.",
+      "qualidade": "Duplo clique em 8 opcoes, 2 tamanhos: nada muda por engano. Botoes invisiveis fora do Tab e do leitor de tela.",
+      "testes": "painel-parecer.test.tsx falha nesta versao. Os novos falham sem a mudanca e passam com ela.",
+      "regressoes": "Vitest do GitHub vermelho: 1 falhou, 3532 passaram."
+    },
+    "achados": [
+      "ALTA: painel-parecer.test.tsx espera a regra antiga",
+      "MEDIA: limpar a pesquisa guardada quando outra pessoa entra",
+      "MEDIA: Tentar de novo depois de falha na volta perde a selecao",
+      "BAIXA: a volta deve ir a ultima imagem vista",
+      "BAIXA: a volta vale uma vez",
+      "BAIXA: janela Compartilhar reaparece ao marcar outra imagem"
+    ],
+    "quando": "2027-01-01T07:38:14+00:00"
+  }
+]
