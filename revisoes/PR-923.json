@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 923,
+    "sha": "bcac71e5a78c3de3dfd49950b0769daf21adf04d",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-353 atendido, com o motor real e uma sonda minha que compara os pontos claros da imagem com a marcação do tamanho dela. Com ponto de 1,0 x 0,5 mm, a imagem ocupa 1248x622 e a marcação 1248x624 (antes, 2496x312). Com 0,5 x 1,0, 1316x164 e 1317x165 (antes, 659x329). Coincidem em 0, 90, 180 e 270 graus, e com giro de 90 mais zoom e deslocamento. Marcação desenhada com zoom, salva pelo botão e reaberta volta ao mesmo lugar, com a fração esperada (0,388; 0,446; 0,328; 0,091). RDX-346 atendido: o teste espera o recado e o fim da gravação antes de voltar os pontos, e o teste seguinte também espera.",
+      "arquitetura": "Mudança só em vista(), de motor2d.ts. A conta usa origem, direção e espaçamento da imagem que o motor desenhou, com o mesmo meio ponto do Cornerstone. As três camadas que usam vista() (marcações, desenho e segmentações) recebem a correção juntas. Não há outra chamada a imageToWorldCoords ou worldToImageCoords em frontend/src; nas ferramentas do Cornerstone, só ReferenceLinesTool as usa.",
+      "seguranca": "Não mexe em permissão, dados pessoais, servidor nem arquivo DICOM original; o diff não traz senha nem dado real. O limite das marcações antigas está escrito na documentação.",
+      "desempenho": "A conta nova é aritmética simples, no lugar de duas funções do Cornerstone, sem pedido de rede nem carga a mais. Não medi tempo; a leitura do código não mostra motivo para piora.",
+      "qualidade": "Código curto, com comentário que explica a causa, e tsc sem erros. A documentação confere: a régua não é atingida. Em imagem de 1,0 x 0,5 mm, 120 pontos da tela na horizontal e na vertical deram 23,08 mm, igual ao esperado e igual na versão anterior.",
+      "testes": "O teste novo de giro-na-curadoria passa no PR e falha com o motor2d.ts da base (dentro: false), repetido nas duas versões. Os dois testes de unidade alterados também falham na base, mas porque o simulador perdeu as funções antigas. No PR: bancada de giro, marcação por corte, escala e medidas guardadas, 26 de 26; visualizador-motor2d, 40 de 40; dente-rapido, 141 de 141. No RDX-346 as conferências antigas continuam (botão aceso, Ponto 2 de 6, 2 raízes, banco vazio). Não reproduzi a falha ao acaso em máquina lenta. No GitHub, na última consulta, as partes estacao-3, 4 e 5 da bancada ainda rodavam; as demais verificações estavam verdes.",
+      "regressoes": "Com ponto quadrado o resultado é igual ao da base: mesmas posições na tela nos quatro giros e em exame coronal, inclinado e sem escala, com zoom e deslocamento; a fração gravada difere só na oitava casa. Com ponto não quadrado, no PR, também coincidem os exames coronal, sagital, inclinado e sem escala, a ficha de radiografia de 1 corte (simulada com o exame sintético) e dois quadros lado a lado. Não achei função de espelhar no visor nativo, então não há o que testar. As prévias usam frações da imagem, como o que é salvo; isso foi conferido só por leitura."
+    },
+    "achados": [
+      "BAIXA: o teste novo não salva, não reabre e não usa zoom, que o critério da RDX-353 pede. Conferi isso à parte e está certo, mas o repositório não fica protegido nesse ponto. Sugestão: conferir também a fração enviada no PATCH, porque na tela o desenho errado pode parecer certo.",
+      "BAIXA: o teste de unidade só cobre a direção axial. Um caso coronal ou inclinado protegeria a parte nova da conta que usa a direção da imagem.",
+      "BAIXA: em visualizador-motor2d.test.ts, o comentário do teste de telaParaImagem ainda cita worldToImageCoords e [50,50], que não valem mais.",
+      "BAIXA: a tarefa pede conferir se há imagem com ponto não quadrado no acervo, e o PR não informa isso. Sem essa resposta, não se sabe se há marcação antiga a refazer. Registrar na fila como pendente.",
+      "BAIXA, fora deste PR: no exame inclinado com ponto de 1,0 x 0,5 mm, a imagem abre maior que o quadro (1248 pontos de altura em 624) e só cabe depois do primeiro giro. A marcação acompanha a imagem. O PR não mexe no ajuste ao quadro; não medi esse caso na base. Vale uma tarefa própria."
+    ],
+    "quando": "2027-01-01T21:39:23+00:00"
+  }
+]
