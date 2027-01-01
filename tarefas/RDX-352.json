@@ -1,0 +1,27 @@
+{
+  "id": "RDX-352",
+  "titulo": "Visualizador 2D: ajuste de regua pronta na hora da troca trava a regua, e um toque so deixa medida quase nula",
+  "descricao": "Achados da revisao do PR 921 (RDX-345), ja eram assim. (1) Arrastar a ponta de uma regua pronta e trocar de imagem pela seta sem soltar o mouse: medir deixa de funcionar. Ideia: ao fechar o quadro, encerrar tambem o ajuste. (2) No toque, um toque so com a Regua ligada deixa uma medida de 0,00 mm que nao sai sozinha. Ideia: descartar a medida nova com menos de alguns pontos da tela.",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "motor real, com mouse e toque: depois dos dois casos, medir funciona, e nao sobra medida quase nula"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T20:11:29+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
