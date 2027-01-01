@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "recarga no meio da gravacao nao tira a marcacao do lugar, com teste que falha sem a correcao",
@@ -15,7 +15,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 906,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -38,6 +38,11 @@
       "quando": "2027-01-01T10:26:32+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: Codigo entregue no PR 906"
+    },
+    {
+      "quando": "2027-01-01T10:26:34+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Revisada no PR 906"
     }
   ]
 }
