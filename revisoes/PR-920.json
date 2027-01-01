@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 920,
+    "sha": "92d88effb2f980a9cca2582c2aeb8d69f9342342",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os 4 criterios passam; defeito novo na ficha em quadro pequeno",
+      "arquitetura": "Falta tamanho minimo da ficha",
+      "seguranca": "So tela",
+      "desempenho": "Sem custo",
+      "qualidade": "Documento promete mais que o menu faz em 320",
+      "testes": "Falham na base; o do menu nao confere cobertura",
+      "regressoes": "Ficha sem botao alcancavel em mosaico de 9 e 20"
+    },
+    "achados": [
+      "ALTA: ficha sem botoes alcancaveis em quadro pequeno",
+      "MEDIA: menu atras da barra de baixo em janela baixa",
+      "BAIXA: teste do menu mede so a caixa"
+    ],
+    "quando": "2027-01-01T19:04:51+00:00"
+  }
+]
