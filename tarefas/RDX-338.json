@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "causa reproduzida em teste",
@@ -18,12 +18,17 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Reproduzir com teclado e seta; perguntar ao Luciano se foi ele que fechou",
   "historico": [
     {
       "quando": "2027-01-01T16:33:32+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T16:33:51+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Lido no codigo: a situacao comeca em 'sem_texto' e muda junto com a ficha, entao a hipotese de piscar na carga e fraca. Mais provavel: troca de imagem por tecla ou clique com a janela aberta (ela nao prende o teclado)."
     }
   ]
 }
