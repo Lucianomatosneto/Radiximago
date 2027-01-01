@@ -21,5 +21,26 @@
       "Nao verificado: exame de cabeca para baixo"
     ],
     "quando": "2027-01-01T10:57:13+00:00"
+  },
+  {
+    "pr": 909,
+    "sha": "9aee5f426298f5df93aab10b2f9d1d70fd4123ae",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende aos dois criterios.",
+      "arquitetura": "Corte no campo de geometria, sem migracao.",
+      "seguranca": "Segunda conta nao ve, nao altera e nao apaga a anotacao da primeira.",
+      "desempenho": "360 mascaras: 0,7 para 1,0 ms na barra de cortes.",
+      "qualidade": "O corte gravado e o da imagem a vista; falha ao gravar avisa.",
+      "testes": "Vitest 25; o teste novo falha com a versao anterior; marcacao-pessoal-no-corte passou; tsc sem erro. Servidor nao mudou desde a versao revisada.",
+      "regressoes": "Troca de imagem corrigida: 8 ensaios no navegador certos, com ida e volta, falha e resposta atrasada."
+    },
+    "achados": [
+      "BAIXA: a resposta atrasada da primeira imagem ainda desliga a forma de desenho escolhida na segunda",
+      "Limites em tela muito pequena, ja anotados"
+    ],
+    "quando": "2027-01-01T11:09:06+00:00"
   }
 ]
