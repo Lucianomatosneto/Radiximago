@@ -326,22 +326,28 @@ Medido com o modelo da instalação (small) e **voz sintética** (Piper, cinco v
 chiado: 90 falas da frase, 200 falas de conversa ("ok", "sim, está confirmado", "autorização confirmada", "a anonimização
 ainda não foi feita"…) e 40 ruídos sem fala. O que conta é se `interpretar()` marcaria o item.
 
-| Dica | Frase marcou, antes | Frase marcou, agora | Conversa marcou | Ruído marcou |
-|---|---|---|---|---|
-| sem dica | 45 de 90 | 60 de 90 | 0 de 200 | 0 de 40 |
-| **em uso** ("Ok. Anonimizada. Sim. Validada.") | 68 de 90 | **86 de 90** | **0 de 200** | 0 de 40 |
-| em uso + a frase | 86 de 90 | 90 de 90 | 1 de 200 | 0 de 40 |
-| só a frase | 82 de 90 | 88 de 90 | **2 de 200** | 0 de 40 |
-| palavras soltas ("Anonimização. Confirmada. …") | não separado | 89 de 90 | 1 de 200 | 0 de 40 |
-| dica `curto` (fala anterior ainda em andamento), em uso | não separado | 83 de 90 | 0 de 200 | 0 de 40 |
+| Dica | Frase marcou | Conversa marcou | Ruído marcou |
+|---|---|---|---|
+| sem dica | 45 de 90 | 0 de 200 | 0 de 40 |
+| **`anonimizacao`, em uso** ("Ok. Anonimizada. Sim. Validada.") | 68 de 90 | **0 de 200** | 0 de 40 |
+| em uso + a frase | 86 de 90 | 1 de 200 | 0 de 40 |
+| só a frase | 82 de 90 | **2 de 200** | 0 de 40 |
+| palavras soltas ("Anonimização. Confirmada. …") | 81 de 90 | 1 de 200 | 0 de 40 |
+| **`curto`, em uso** (fala anterior ainda em andamento) | 70 de 90 | 0 de 200 | 0 de 40 |
 
-**Decisão:** a dica fica como está. Com a frase nela, "a anonimização ainda não foi feita" e "anestesia confirmada" viraram
-"Anonimização confirmada.", e a confirmação errada é o pior erro possível aqui. As falas que se perdiam saíam, quase todas,
-como "Anonização confirmada". O interpretador passou a aceitar essa e outras quatro grafias que não existem como palavra em
-português. "A minimização" e "unanimização" continuam sem marcar.
+**Decisão 1: a dica fica como está.** Com a frase nela, "anestesia confirmada" virou "Anonimização confirmada."; só com a
+frase, até "a anonimização ainda não foi feita" virou. Confirmar sem ninguém ter confirmado é o pior erro possível aqui.
 
-**Limites:** voz sintética não mede a precisão com pessoas. Quem fala a frase e não vê o item marcado repete ou clica.
-A frase colada em outra, sem pausa, continua sem marcar, de propósito.
+**Decisão 2: "Anonização confirmada" não marca.** É a grafia errada mais comum da frase (16 das 22 perdas), e aceitá-la
+levaria a 84 de 90. Mas é também o que o serviço escreve ao ouvir "harmonização", "ionização", "sonorização" ou
+"colonização confirmada": em 160 falas parecidas com a frase, sairia assim em 17. A tela passa a responder com a frase certa,
+como já fazia com "anonimizada", e a pessoa repete ou clica.
+
+**O que continua possível:** nas mesmas 160 falas parecidas, uma ("a monitorização confirmada", na voz de Portugal) saiu como
+"Anonimização confirmada." e marcou. Isso já acontecia. O item fica à vista na tela, e quem aprova a ficha confere antes.
+
+**Limites:** voz sintética não mede a precisão com pessoas. A frase colada em outra, sem pausa, continua sem marcar, de
+propósito.
 
 ### Com voz de pessoa (30/12/2026, versão 219; RDX-268)
 

@@ -458,12 +458,9 @@ function casarFrase(tokens: Token[], i: number, frase: string): number {
 }
 
 /** Como o reconhecimento escreve "anonimização", antes de "confirmada". Lista fechada: por semelhanca, "será confirmada" e
- *  "desanonimização confirmada" tambem marcavam. As da 2a linha sairam na medicao da RDX-315, sao so erros de escrita e nao
- *  existem como palavra: a dica do servico de voz ficou como estava, porque com a frase nela outra fala virava confirmacao */
-const ANONIMIZACAO_FALADA = [
-  ['anonizacao'], ['anonimitacao'], ['anonilizacao'], ['anonymizacao'], ['anomimizacao'],
-  ['anonimizacao'], ['anonimizada'], ['anonimizado'], ['anonima', 'acao'], ['anonimo', 'acao'], ['a', 'anonimizacao'],
-]
+ *  "desanonimização confirmada" tambem marcavam. "Anonização confirmada" tambem nao entra:
+ *  e assim que saem "ionização", "harmonização" e "imunização confirmada" (RDX-315); a tela pede a frase certa */
+const ANONIMIZACAO_FALADA = [['anonimizacao'], ['anonimizada'], ['anonimizado'], ['anonima', 'acao'], ['anonimo', 'acao'], ['a', 'anonimizacao']]
 const DIZ_OK = new Set(['ok', 'okay', 'oquei', 'sim'])
 /** coladas a frase, antes ou depois, dizem que ela ainda nao vale */
 const ADIA = new Set(['falta', 'faltou', 'ainda', 'mas', 'se', 'quando', 'depois', 'talvez', 'errado', 'errada', 'mentira'])
@@ -625,9 +622,10 @@ export function interpretar(
   // holofote num item: a secao dele vale como secao ativa
   const etapa = opcoes.etapa
   if (etapa && !opcoes.secaoAtiva) opcoes = { ...opcoes, secaoAtiva: SECAO_DA_ETAPA[etapa] }
-  // fala curta sobre a anonimizacao que nao e a frase ("anonimização ok", "não confirmada"): a tela diz a certa
+  // fala curta sobre a anonimizacao que nao e a frase ("anonimização ok", "não confirmada"), ou que o servico de voz
+  // escreveu errado ("anonização confirmada"): a tela diz a certa
   // so quando nao ha mais nada na fala: "ok, anonimizada, panorâmica" ainda preenche o tipo
-  const soDaAnonimizacao = /\banonim/.test(falaInteira) && !tokens.slice(0, -1).some((t) => t.pontuacao) && !tokens.some((_, k) => casarGuia(tokens, k))
+  const soDaAnonimizacao = /\b(anonim|anoniz|anonil|anonym|anomim)/.test(falaInteira) && !tokens.slice(DIZ_OK.has(tokens[0]?.n) ? 2 : 0, -1).some((t) => t.pontuacao) && !tokens.some((_, k) => casarGuia(tokens, k))
   if (etapa === 'anonimizacao' && (NAO_BASTA_PARA_ANONIMIZACAO.includes(falaInteira) || soDaAnonimizacao)) {
     return { ficha, alteracoes, naoReconhecidos, comandos, dica: 'anonimizacao' }
   }
