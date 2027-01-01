@@ -1,0 +1,30 @@
+{
+  "id": "RDX-341",
+  "titulo": "Image Studio em janela de 1046 px: menu de quantidade cortado, seta sobre botoes, primeiro clique perdido e ficha sobre a imagem",
+  "descricao": "v226, 1046x661 e 1046x807. (1) O menu de quantidade abre para a esquerda e sai da tela: SeletorLayout.tsx usa right-0 com 300 px. (2) Com 4 quadros, a seta de proxima cobre 'informacoes' do quadro 2 e 'inverter cores' do quadro 4. (3) Com a tomografia ativa, o primeiro clique na regua de outro quadro so ativa o quadro, porque o cabecalho encolhe e os botoes sobem. (4) Ao voltar o quadro da curadoria ao tamanho normal, a ficha cobre a imagem inteira. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v226_2027-01-01.md",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "menu inteiro na tela em 1366, 1046 e 390 px",
+    "nenhum botao coberto com 4 quadros",
+    "um clique na regua de outro quadro ja liga a regua",
+    "a imagem continua visivel com a ficha aberta"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T16:33:39+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
