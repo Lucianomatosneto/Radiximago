@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "com a tomografia ativa em 2 ou mais quadros, abre a Estacao com ela; se nao puder, a tela diz o motivo"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": "2027-01-01T23:16:04+00:00",
+  "reservada_em": null,
   "tentativas": 2,
   "autorizacao": null,
   "pr": null,
@@ -42,6 +42,11 @@
       "quando": "2027-01-01T23:16:04+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T23:20:45+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_testes: testes locais passaram"
     }
   ]
 }
