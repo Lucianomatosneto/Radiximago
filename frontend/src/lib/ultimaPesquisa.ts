@@ -24,6 +24,11 @@ export function anotarVista(curationId: number) {
   if (guardada) guardada = { ...guardada, aberta: curationId }
 }
 
+/** a selecao mudou depois da volta: a proxima devolve a de agora, e nao a antiga */
+export function anotarSelecao(selecionados: number[]) {
+  if (guardada) guardada = { ...guardada, selecionados }
+}
+
 /** o botao "Voltar para pesquisa": quem chega a Pesquisa por outro caminho comeca do zero */
 export function pedirVoltaDaPesquisa(ultimaVista: number) {
   anotarVista(ultimaVista)

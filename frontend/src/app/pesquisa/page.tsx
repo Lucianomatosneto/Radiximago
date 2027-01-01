@@ -45,7 +45,7 @@ import {
 } from '../../lib/catalogoTermos'
 import { NOMES_PT_ACHADOS_REGIOES } from '../../lib/nomesPtAchados'
 import { margemDaBarraDoTopo } from '../../lib/barraDoTopo'
-import { esquecerPesquisa, guardarPesquisa, haVoltaDaPesquisa, tomarPesquisa, type PesquisaGuardada } from '../../lib/ultimaPesquisa'
+import { anotarSelecao, esquecerPesquisa, guardarPesquisa, haVoltaDaPesquisa, tomarPesquisa, type PesquisaGuardada } from '../../lib/ultimaPesquisa'
 
 // `chave` referencia o namespace Pesquisa.opcoes das mensagens de traducao
 // (messages/pt.json e messages/en.json) - o rotulo (label) visivel vem de
@@ -698,6 +698,8 @@ function PesquisaConteudo() {
       setPesquisando(false)
     }
   }
+
+  useEffect(() => { if (!pesquisando && resultados.length) anotarSelecao(selecionados) }, [selecionados, pesquisando, resultados])
 
   function alternarSelecao(curationId: number) {
     setSelecionados((atual) =>
