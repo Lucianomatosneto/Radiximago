@@ -66,7 +66,7 @@ vi.mock('@cornerstonejs/dicom-image-loader', () => ({ default: { init: falso.ini
 vi.mock('@cornerstonejs/metadata', () => ({ registerDefaultProviders: falso.providers }))
 
 import { criarComAviso, criarComTraco, pintorAberto, salvarPintura } from '../../../../frontend/src/lib/pinturaPendente'
-import { FERRAMENTAS, PEDIDOS_SIMULTANEOS, MAXIMO_DE_GUARDADOS, destruirMotor, devolverMotor, navegadorDesenha, pedirMotor, porQueNaoDesenha, semAreaDeDesenho, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
+import { FERRAMENTAS, PEDIDOS_SIMULTANEOS, MAXIMO_DE_GUARDADOS, destruirMotor, devolverMotor, entrarNoMotor2d, navegadorDesenha, pedirMotor, porQueNaoDesenha, sairDoMotor2d, semAreaDeDesenho, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
 
 it('liga o motor uma vez, sem reduzir o volume, e registra as ferramentas', async () => {
   const a = iniciarMotor()
@@ -153,6 +153,36 @@ it('RDX-131: a placa caiu e o navegador devolveu a área: o motor não serve mai
   expect(b.destruido).toBe(true)
   expect([a.derrubada, b.derrubada]).toEqual([1, 1]) // a area devolvida nao fica presa
 })
+// RDX-311 (com o motor de verdade: estacao-real/mosaico-de-10.spec.ts)
+it('RDX-311: as imagens 2D abertas dividem um motor; fechar uma tira só o quadro dela, e a última o guarda', () => {
+  const entrar = (q: string) => entrarNoMotor2d(q) as unknown as Falso
+  const sair = (m: Falso, q: string) => sairDoMotor2d(m as never, q)
+  const m = entrar('a')
+  m.quadros = ['a', 'b', 'c']
+  expect([entrar('b'), entrar('c')]).toEqual([m, m])
+  sair(m, 'b')
+  sair(m, 'b') // de novo: nada
+  expect(m.quadros).toEqual(['a', 'c'])
+  sair(m, 'a')
+  sair(m, 'c')
+  expect([m.quadros, m.destruido, m.derrubada]).toEqual([[], false, 0])
+  expect(entrar('d')).toBe(m) // guardado, e reaproveitado
+
+  // a placa parou: quem tenta de novo ganha outro, e o velho so fecha com o ultimo que ficou nele
+  entrar('e')
+  m.quadros = ['d', 'e']
+  m.cairEVoltar()
+  const novo = entrar('d2')
+  expect(novo).not.toBe(m)
+  expect(entrar('e2')).toBe(novo)
+  sair(m, 'd')
+  expect(m.destruido).toBe(false)
+  sair(m, 'e')
+  expect([m.destruido, novo.destruido]).toEqual([true, false])
+  sair(novo, 'd2')
+  sair(novo, 'e2')
+})
+
 it('RDX-131: devolver duas vezes não entrega o mesmo motor a duas telas', () => {
   const a = pedir()
   devolver(a)

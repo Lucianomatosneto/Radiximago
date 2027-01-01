@@ -12,7 +12,7 @@
  * "ao lado do OHIF": este motor nao substitui nada por si so - quem o usa e o
  * componente VisualizadorNativo2D, que so entra quando a tela pedir.
  */
-import { conhecerPlaca, devolverMotor, iniciarMotor, pedirMotor, semAreaDeDesenho, core, tools, FERRAMENTAS } from './motor'
+import { conhecerPlaca, entrarNoMotor2d, iniciarMotor, sairDoMotor2d, semAreaDeDesenho, core, tools, FERRAMENTAS } from './motor'
 import { comMarca } from './escala_texto'
 
 /** ferramentas do visor 2D (subconjunto das da Estacao) */
@@ -233,11 +233,12 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   await esperarTamanho(elemento)
   sinal?.throwIfAborted()
   contador += 1
-  // o motor e reaproveitado (RDX-131); o quadro e as ferramentas sao so deste visor
+  // o motor e reaproveitado (RDX-131) e dividido com as outras imagens 2D abertas (RDX-311);
+  // o quadro e as ferramentas sao so deste visor
   const viewportId = `radix-visor2d-${contador}-vp`
   const grupoId = `radix-visor2d-${contador}-grupo`
 
-  const motor = pedirMotor('visor2d')
+  const motor = entrarNoMotor2d(viewportId)
   const motorId = motor.id
   motor.enableElement({
     viewportId,
@@ -259,6 +260,8 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     setProperties?: (props: { voiRange?: FaixaJanela; invert?: boolean }) => void
     // voltar ao enquadramento/janela iniciais (StackViewport, runtime)
     resetCamera?: () => void
+    // o reenquadramento que o motor faz quando o quadro muda de tamanho
+    resetCameraForResize?: () => void
     resetProperties?: () => void
   }
   // corte inicial: limitado ao intervalo valido (padrao 0 = primeiro)
@@ -271,7 +274,7 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     if (semAreaDeDesenho(motor)) throw new Error('a placa parou durante a carga')
     conhecerPlaca(motor)
   } catch (e) {
-    devolverMotor(motor, 'visor2d') // senao a area de desenho ficaria presa
+    sairDoMotor2d(motor, viewportId) // senao a area de desenho ficaria presa
     throw e
   }
   // JANELA DE SEGURANCA: se a imagem abriria preta (janela ausente/ruim),
@@ -412,12 +415,20 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   // ENQUADRAMENTO (14/12/2026): quando o quadro muda de tamanho (ex.: cada
   // celula da grade tem um tamanho), o Cornerstone precisa redimensionar o
   // canvas e reenquadrar a imagem. Sem isto, a imagem fica cortada/fora de
-  // escala no quadro. resize(true, false): redimensiona na hora e reajusta a
-  // camera (a imagem volta a caber no quadro).
+  // escala no quadro. O motor e de todas as imagens abertas (RDX-311): ele mantem a
+  // camera de todas, e so a DESTE quadro e reajustada (a imagem volta a caber nele). Antes,
+  // reajustar todas desfaria o zoom das vizinhas.
   let roTamanho: ResizeObserver | null = null
   if (typeof ResizeObserver !== 'undefined') {
     roTamanho = new ResizeObserver(() => {
-      try { (motor as unknown as { resize: (imediato?: boolean, manterCamera?: boolean) => void }).resize(true, false) } catch { /* motor ja destruido */ }
+      try {
+        const giro = vp.getRotation?.() ?? 0
+        motor.resize(true, true)
+        vp.resetCameraForResize?.()
+        // reajustar a camera tambem desfazia o giro, e o curador podia girar (e gravar) de novo
+        if (giro) vp.setRotation(giro)
+        vp.render()
+      } catch { /* motor ja destruido */ }
     })
     roTamanho.observe(elemento)
   }
@@ -492,7 +503,7 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     core.eventTarget.removeEventListener(perdeu, aoPerder) // fechar tambem solta a area: nao e queda
     try { roTamanho?.disconnect() } catch { /* ja desconectado */ }
     try { tools.ToolGroupManager.destroyToolGroup(grupoId) } catch { /* ja destruido */ }
-    devolverMotor(motor, 'visor2d')
+    sairDoMotor2d(motor, viewportId)
   }
 
   return { aplicarFerramenta, girar, inverter, restaurar, vista, assinarVista, medidas, totalCortes, corteAtual, irParaCorte, assinarCorte, destruir }

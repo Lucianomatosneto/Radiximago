@@ -49,6 +49,8 @@ const ICONE_FERRAMENTA: Record<NomeFerramenta2d, LucideIcon> = {
 export interface VisorNativoHandle {
   /** gira a imagem na tela em +graus (o ControleOrientacao grava no arquivo) */
   girar(graus: number): void
+  /** ha imagem na tela? (nao esta carregando nem com erro) */
+  pronto(): boolean
   /** medidas (regua/angulo) desenhadas agora; base da calibracao pela linha */
   medidas(): Medida2d[]
   /** remonta o visor (ex.: apos calibrar, para a nova escala valer) */
@@ -79,6 +81,10 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   permitirDesenho?: boolean
   /** escurece a imagem fora das marcacoes (destaque da lesao) */
   holofote?: boolean
+  /** marcacao do curador em destaque, a unica que aparece, e o clique numa delas (RDX-311) */
+  focoMarcacao?: number | null
+  marcacaoIsolada?: number | null
+  aoIsolarMarcacao?: (indice: number) => void
   /** recebe os dados de calibracao da serie (para o painel de calibrar medidas) */
   aoInfoCalibracao?: (info: InfoCalibracao2d) => void
   /** estruturas pintadas pelo curador, mostradas coloridas sobre a imagem */
@@ -101,8 +107,11 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
    *  selecionadas), passar false: aí existe UM só retrair, que some com os dois
    *  lados, sem um segundo botão que recolheria só a direita. */
   recolhivel?: boolean
+  /** quadro de mosaico: a barra pode usar quase toda a largura, porque em cima, a
+   *  esquerda, so ha o numero da imagem */
+  barraLarga?: boolean
 }>(function VisualizadorNativo2D(
-  { estudo, serie, className, marcacoes, marcacoesSugeridas, marcacoesPessoais, aoClicarMarcacaoPessoal, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoVerNoOhif, segmentacoes, mostrarSegmentacoes = false, barraOculta = false, historicoEdicao = false, recolhivel = true },
+  { estudo, serie, className, marcacoes, marcacoesSugeridas, marcacoesPessoais, aoClicarMarcacaoPessoal, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoVerNoOhif, segmentacoes, mostrarSegmentacoes = false, barraOculta = false, historicoEdicao = false, recolhivel = true, barraLarga = false, focoMarcacao = null, marcacaoIsolada = null, aoIsolarMarcacao },
   ref,
 ) {
   const t = useTranslations('Visualizador.nativo')
@@ -134,6 +143,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   // unica (radiografia): a barra nao aparece.
   const [totalCortes, setTotalCortes] = useState(1)
   const [corteAtual, setCorteAtual] = useState(0)
+  const prontoRef = useRef(false)
+  prontoRef.current = !carregando && !erro
   const cancelarCorte = useRef<(() => void) | null>(null)
 
   useEffect(() => {
@@ -257,6 +268,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   // auditoria continuam no mesmo fluxo do OHIF
   useImperativeHandle(ref, () => ({
     girar: (graus: number) => { visorRef.current?.girar(graus); registrarAcao({ tipo: 'girar', graus }) },
+    pronto: () => prontoRef.current,
     medidas: () => visorRef.current?.medidas() ?? [],
     recarregar: () => setTentativa((n) => n + 1),
   }), [registrarAcao])
@@ -267,7 +279,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           usado pela caixa de dados sobreposta da Curadoria). 16/12/2026 (lote 4):
           ganhou inverter cores e restaurar. */}
       {!barraOculta && (
-      <div className="absolute right-2 top-2 z-10 flex max-w-[calc(100%-9rem)] flex-wrap items-stretch justify-end gap-1 rounded-md bg-black/70 p-1">
+      <div className={`absolute right-2 top-2 z-10 flex ${barraLarga ? 'max-w-[calc(100%-2.5rem)]' : 'max-w-[calc(100%-9rem)]'} flex-wrap items-stretch justify-end gap-1 rounded-md bg-black/70 p-1`}>
         {/* recolher/mostrar a barra inteira: quando a barra atrapalha a imagem,
             o usuario recolhe tudo e sobra so este punho no canto. Só aparece em
             `recolhivel` (Curadoria); nas Imagens selecionadas, o "retrair tudo"
@@ -414,6 +426,9 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           aoClicarPessoal={aoClicarMarcacaoPessoal}
           mostrar={mostrarMarcacoes}
           holofote={holofote}
+          foco={focoMarcacao}
+          isolada={marcacaoIsolada}
+          aoIsolar={aoIsolarMarcacao}
         />
       )}
 

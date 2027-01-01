@@ -44,6 +44,9 @@ export default function CamadaMarcacoesNativo({
   aoClicarPessoal,
   mostrar,
   holofote = false,
+  foco = null,
+  isolada = null,
+  aoIsolar,
 }: {
   visor: Visor2d | null
   marcacoes: Marcacao[]
@@ -56,6 +59,12 @@ export default function CamadaMarcacoesNativo({
   mostrar: boolean
   /** escurece a imagem fora das marcacoes (destaque da lesao) */
   holofote?: boolean
+  /** marcacao do curador (posicao na lista) em destaque: aparece mesmo com as outras escondidas */
+  foco?: number | null
+  /** so esta marcacao do curador aparece (posicao na lista) */
+  isolada?: number | null
+  /** clicar numa marcacao do curador (para isolar, ou mostrar todas de novo) */
+  aoIsolar?: (indice: number) => void
 }) {
   // re-desenha quando a vista muda (zoom/mover/giro/tamanho)
   const [, forcar] = useState(0)
@@ -71,18 +80,24 @@ export default function CamadaMarcacoesNativo({
   const paraTela = (rx: number, ry: number): [number, number] =>
     vista.paraTela(rx, ry) ?? [Number.NaN, Number.NaN]
 
-  const curador = mostrar ? marcacoes : []
-  const itens = [
-    ...curador.map((m, i) => ({ m, numero: i + 1, sugerida: false })),
-    ...sugeridas.map((m, i) => ({ m, numero: i + 1, sugerida: true })),
-  ]
+  // RDX-311, as regras que o OHIF seguia: a marcacao em foco aparece sempre, mesmo com as
+  // outras desligadas ou isolada outra; a que esta em destaque fica por cima e as demais, claras
+  const existe = (i: number | null) => i !== null && i < marcacoes.length
+  const soEsta = existe(isolada) ? isolada : null
+  const destaque = existe(foco) ? foco : mostrar ? soEsta : null
+  const curador = marcacoes
+    .map((m, i) => ({ m, numero: i + 1, sugerida: false, destacada: i === destaque }))
+    .filter((c, i) => i === foco || (mostrar && (soEsta === null || i === soEsta)))
+  const itens = [...curador, ...sugeridas.map((m, i) => ({ m, numero: i + 1, sugerida: true, destacada: false }))]
+    .sort((a, b) => Number(a.destacada) - Number(b.destacada))
   // geometria de cada marcacao, reusada pelo holofote e pelos tracos
   const itensG = itens
     .map((it) => ({ ...it, g: geometriaMarcacao(it.m, paraTela) }))
     .filter(({ g }) => Number.isFinite(g.selo[0]) && Number.isFinite(g.pontos[0]?.[0]))
   // so as formas FECHADAS (oval/retangulo) "furam" o escuro do holofote; setas
   // nao tem area, entao nao recortam nada
-  const furos = itensG.filter(({ g }) => !g.seta)
+  const emDestaque = itensG.filter(({ destacada, g }) => destacada && !g.seta)
+  const furos = emDestaque.length ? emDestaque : itensG.filter(({ g }) => !g.seta)
   // marcacoes pessoais: numeradas a parte, sempre visiveis (independem do
   // `mostrar`, que e so das marcacoes do curador)
   const pessoaisG = pessoais
@@ -109,7 +124,7 @@ export default function CamadaMarcacoesNativo({
           <rect x={0} y={0} width={vista.largura} height={vista.altura} fill="#000" opacity={0.6} mask={`url(#${maskId})`} />
         </>
       )}
-      {itensG.map(({ m, numero, sugerida, g }, k) => {
+      {itensG.map(({ m, numero, sugerida, destacada, g }, k) => {
         const cor = sugerida ? ROSA_SUGERIDA : corMarcacao(m)
         // ao passar o mouse no contorno ou no selo, mostra o descritor (tooltip
         // nativo via <title>). pointer-events: auto só nas formas pintadas - o
@@ -117,13 +132,19 @@ export default function CamadaMarcacoesNativo({
         const descritor = descritorMarcacao(m)
         const dica = descritor ? `${numero}. ${descritor}` : `${numero}`
         return (
-          <g key={m.id ?? k} style={{ pointerEvents: 'auto' }}>
+          <g
+            key={m.id ?? k}
+            style={{ pointerEvents: 'auto', cursor: aoIsolar && !sugerida ? 'pointer' : undefined }}
+            opacity={destaque !== null && !destacada && !sugerida ? 0.35 : undefined}
+            data-destacada={destacada || undefined}
+            onClick={aoIsolar && !sugerida ? () => aoIsolar(numero - 1) : undefined}
+          >
             <title>{dica}</title>
             <path
               d={g.caminho}
               fill="none"
               stroke={cor}
-              strokeWidth={2}
+              strokeWidth={destacada ? 4 : 2}
               strokeDasharray={sugerida ? '5 3' : undefined}
             />
             {g.seta && <path d={g.seta.ponta} fill="none" stroke={cor} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />}

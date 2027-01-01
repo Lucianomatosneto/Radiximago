@@ -25,7 +25,7 @@ const h = vi.hoisted(() => {
     rotacoes: [] as number[],
     eventos: [] as string[],
     temImagem: true,
-    resizes: 0,
+    resizes: [] as (string | boolean)[][],
     roDesconectado: false,
     // janela de seguranca: tons da imagem, janela atual e janelas aplicadas
     tons: [0, 25, 50, 75, 100] as number[],
@@ -58,6 +58,7 @@ const h = vi.hoisted(() => {
     },
     resetCamera: () => { chamadas.resetCamera += 1 },
     resetProperties: () => { chamadas.resetProperties += 1 },
+    resetCameraForResize: () => { chamadas.resizes.push(['quadro']) },
     worldToCanvas: (w: number[]) => [w[0], w[1]] as [number, number],
     canvasToWorld: (c: number[]) => [c[0], c[1], 0],
   }
@@ -71,7 +72,7 @@ const h = vi.hoisted(() => {
     id = 'motor-do-visor'
     enableElement(opc: { type: string }) { chamadas.enableElement.push(opc) }
     getViewport() { return vpFake }
-    resize() { chamadas.resizes += 1 }
+    resize(...como: boolean[]) { chamadas.resizes.push(['motor', ...como]) }
     destroy() { chamadas.motorDestruido += 1 }
   }
   return { chamadas, grupoFake, RenderingEngineFake, eventTarget: new EventTarget() }
@@ -79,8 +80,8 @@ const h = vi.hoisted(() => {
 
 vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   iniciarMotor: async () => {},
-  pedirMotor: () => new h.RenderingEngineFake(),
-  devolverMotor: (m: { destroy: () => void }) => m.destroy(),
+  entrarNoMotor2d: () => new h.RenderingEngineFake(),
+  sairDoMotor2d: (m: { destroy: () => void }) => m.destroy(),
   conhecerPlaca: () => undefined,
   semAreaDeDesenho: () => h.chamadas.semArea,
   core: {
@@ -193,7 +194,7 @@ describe('montarVisor2d', () => {
     c.rotacoes.length = 0
     c.eventos.length = 0
     c.temImagem = true
-    c.resizes = 0
+    c.resizes = []
     c.roDesconectado = false
     c.tons = [0, 25, 50, 75, 100]
     c.voiAtual = { lower: 0, upper: 100 }
@@ -439,7 +440,16 @@ describe('montarVisor2d', () => {
 
   it('redimensiona e reenquadra o Cornerstone quando o quadro muda de tamanho', async () => {
     const visor = await montarVisor2d(elemento, ['a'])
-    expect(c.resizes).toBeGreaterThan(0) // observe() disparou o resize
+    // observe() disparou o resize. RDX-311: o motor e de todas as imagens abertas, entao ele
+    // mantem a camera de todas (true) e so a deste quadro e reajustada
+    expect(c.resizes).toEqual([['motor', true, true], ['quadro']])
+    expect(c.rotacoes).toEqual([]) // imagem sem giro: nada a refazer
+    visor.destruir()
+    // reajustar a camera desfaz o giro na biblioteca: ele volta em seguida
+    c.rot = 90
+    const girado = await montarVisor2d(elemento, ['a'])
+    expect(c.rotacoes).toEqual([90])
+    girado.destruir()
     visor.destruir()
     expect(c.roDesconectado).toBe(true)
   })
