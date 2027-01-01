@@ -963,6 +963,9 @@
       "carregando": "Loading image…",
       "erro": "Could not load the image.",
       "erroPlaca": "The graphics card stopped drawing. If trying again does not work, wait about 2 minutes and retry.",
+      "erroPermissao": "Your access to this image was denied. Sign in to Radix again; if it persists, the image may have left the collection.",
+      "erroServidor": "The image server did not respond.",
+      "erroSemImagem": "There is no image in this exam.",
       "tentar": "Try again",
       "janela": "Brightness/contrast",
       "mover": "Pan",
@@ -981,7 +984,6 @@
         "navegar": "Navigate",
         "medir": "Measure"
       },
-      "verNoOhif": "View in OHIF",
       "inverter": "Invert colors",
       "restaurar": "Reset",
       "recolherBarra": "Collapse toolbar",
@@ -5839,9 +5841,7 @@
     "anterior": "Previous",
     "proxima": "Next",
     "fechar": "Close",
-    "abrirOhif": "Open in OHIF",
-    "volumeOhif": "This image has multiple slices — open it in OHIF to scroll through.",
-    "semEstudo": "This image could not be opened in the native viewer."
+    "semEstudo": "This image has no study number and cannot be opened."
   },
   "Assinatura": {
     "titulo": "Plans and",

@@ -963,6 +963,9 @@
       "carregando": "Chargement de l'image…",
       "erro": "Impossible de charger l'image.",
       "erroPlaca": "La carte graphique a cessé de dessiner. Si un nouvel essai ne suffit pas, attendez environ 2 minutes et réessayez.",
+      "erroPermissao": "Votre accès à cette image a été refusé. Reconnectez-vous à Radix ; si cela persiste, l'image a peut-être été retirée de la collection.",
+      "erroServidor": "Le serveur d'images n'a pas répondu.",
+      "erroSemImagem": "Il n'y a pas d'image dans cet examen.",
       "tentar": "Réessayer",
       "janela": "Luminosité/contraste",
       "mover": "Déplacer",
@@ -981,7 +984,6 @@
         "navegar": "Naviguer",
         "medir": "Mesurer"
       },
-      "verNoOhif": "Voir dans OHIF",
       "inverter": "Inverser les couleurs",
       "restaurar": "Réinitialiser",
       "recolherBarra": "Réduire la barre",
@@ -5839,9 +5841,7 @@
     "anterior": "Précédente",
     "proxima": "Suivante",
     "fechar": "Fermer",
-    "abrirOhif": "Ouvrir dans OHIF",
-    "volumeOhif": "Cette image comporte plusieurs coupes — ouvrez-la dans OHIF pour les parcourir.",
-    "semEstudo": "Impossible d'ouvrir cette image dans la visionneuse native."
+    "semEstudo": "Cette image n'a pas de numéro d'examen et ne peut pas être ouverte."
   },
   "Assinatura": {
     "titulo": "Forfaits et",

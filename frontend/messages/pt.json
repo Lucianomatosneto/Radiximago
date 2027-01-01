@@ -963,6 +963,9 @@
       "carregando": "Carregando imagem…",
       "erro": "Não foi possível carregar a imagem.",
       "erroPlaca": "A placa de vídeo parou de desenhar. Se não voltar ao tentar, espere uns 2 minutos e tente de novo.",
+      "erroPermissao": "Seu acesso a esta imagem foi recusado. Entre de novo no Radix; se continuar, a imagem pode ter saído do acervo.",
+      "erroServidor": "O servidor de imagens não respondeu.",
+      "erroSemImagem": "Não há imagem neste exame.",
       "tentar": "Tentar de novo",
       "janela": "Brilho/contraste",
       "mover": "Mover",
@@ -981,7 +984,6 @@
         "navegar": "Navegar",
         "medir": "Medir"
       },
-      "verNoOhif": "Ver no OHIF",
       "inverter": "Inverter cores",
       "restaurar": "Restaurar",
       "recolherBarra": "Recolher a barra",
@@ -5839,9 +5841,7 @@
     "anterior": "Anterior",
     "proxima": "Próxima",
     "fechar": "Fechar",
-    "abrirOhif": "Abrir no OHIF",
-    "volumeOhif": "Esta imagem tem vários cortes — abra no OHIF para folhear.",
-    "semEstudo": "Não foi possível abrir esta imagem no visor nativo."
+    "semEstudo": "Esta imagem não tem o número do estudo e não pode ser aberta."
   },
   "Assinatura": {
     "titulo": "Planos e",

@@ -447,7 +447,7 @@ def obter_link_visualizador(
     if not imagem.study_instance_uid:
         return {
             "abrivel": False,
-            "motivo": "A imagem nao possui StudyInstanceUID; nao pode ser aberta por link direto no OHIF.",
+            "motivo": "Esta imagem não tem o número do estudo e não pode ser aberta.",
             "orthanc_reference_id": imagem.id,
             "orthanc_id": imagem.orthanc_id,
             "dicomweb_url": imagem.dicomweb_url,

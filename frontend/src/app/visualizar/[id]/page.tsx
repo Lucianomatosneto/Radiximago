@@ -2,16 +2,6 @@
 
 import { use, useEffect, useRef, useState } from 'react'
 import VisualizadorNativo2D from '../../../components/visualizador/VisualizadorNativo2D'
-
-/** o StudyInstanceUID fica dentro do link do OHIF (?StudyInstanceUIDs=...) */
-function estudoDaUrl(url: string | null): string | null {
-  if (!url) return null
-  try {
-    return new URL(url, window.location.origin).searchParams.get('StudyInstanceUIDs')
-  } catch {
-    return null
-  }
-}
 import { useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Sidebar from '../../../components/Sidebar'
@@ -62,7 +52,7 @@ interface ImagemDidatica {
   modo_curadoria?: string | null
   descricao_didatica: string | null
   erros_tecnicos?: string[]
-  viewer_url: string | null
+  study_instance_uid: string | null
 }
 
 // Next 15: o "params" da pagina chega como Promise - React.use() le o valor
@@ -96,16 +86,10 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
   // Tela cheia: esta pagina nao tinha essa opcao (diferente do
   // VisualizadorSequencial, que ja tinha) - pedido explicito pra criar.
   // Aplica na COLUNA PRINCIPAL inteira (visualizador + classificacao +
-  // marcacao), nao so no iframe, seguindo o mesmo principio ja usado na
-  // Curadoria: em tela cheia continua dando pra ver as informacoes da
-  // imagem, nao so o OHIF sozinho.
+  // marcacao), seguindo o mesmo principio ja usado na Curadoria: em tela
+  // cheia continua dando pra ver as informacoes da imagem.
   const colunaPrincipalRef = useRef<HTMLDivElement>(null)
   const [telaCheia, setTelaCheia] = useState(false)
-  // Visor (C-1, 17/12/2026): no 2D abre direto no visor NATIVO (Cornerstone);
-  // o volumetrico (TC/RM) continua no OHIF, que o nativo 2D nao exibe.
-  // `nativoManual` guarda a escolha do usuario no alternador; enquanto for
-  // null, segue o padrao (nativo no 2D). O OHIF continua a um clique.
-  const [nativoManual, setNativoManual] = useState<boolean | null>(null)
 
   useEffect(() => {
     function aoMudarTelaCheia() {
@@ -207,23 +191,9 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
     if (alvo) router.push(`/visualizar/${alvo.curation_id}${filtrosQuery ? `?${filtrosQuery}` : ''}`)
   }
 
-  // Anexa o SeriesInstanceUID da serie selecionada na coluna de series ao
-  // link do OHIF - mesmo padrao ja usado no VisualizadorSequencial e na
-  // Curadoria.
-  const serieSelecionada = series[indiceSerie] ?? null
-  const viewerUrlComSerie =
-    imagem?.viewer_url && serieSelecionada
-      ? `${imagem.viewer_url}&SeriesInstanceUIDs=${serieSelecionada.series_instance_uid}`
-      : imagem?.viewer_url ?? null
-  // visor nativo: o estudo vem de dentro do viewer_url; a serie e a selecionada
-  const estudoNativo = estudoDaUrl(imagem?.viewer_url ?? null)
-  const serieNativo = serieSelecionada?.series_instance_uid ?? null
-  // 21/12/2026 (C-1, convergência OHIF->Nativo): o visor Nativo agora também
-  // exibe o VOLUMÉTRICO (TC/RM) — passa os cortes com a barra de rolagem. Antes
-  // o volumétrico forçava o OHIF; agora o Nativo é o padrão também nele. O OHIF
-  // segue a um clique (alternador) e na Estação há o 3D completo.
-  const podeNativo = !!estudoNativo && !!imagem
-  const nativo = nativoManual ?? podeNativo
+  // radiografia e tomografia abrem no visor do Radix, na serie escolhida na coluna de series
+  const estudo = imagem?.study_instance_uid ?? null
+  const serie = series[indiceSerie]?.series_instance_uid ?? null
 
   if (semConexao) return <AvisoSemConexao aoTentar={tentarDeNovo} ocupado={verificando} />
   // antes de o servidor confirmar a sessao, nada restrito (anexos, edicao) e
@@ -337,24 +307,6 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
                           </span>
                         )}
                       </div>
-                      {podeNativo && (
-                        <button
-                          type="button"
-                          onClick={() => setNativoManual(!nativo)}
-                          aria-pressed={nativo}
-                          title={nativo ? tVisualizador('usarOhif') : tVisualizador('usarNativo')}
-                          className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
-                            nativo
-                              ? 'border-sky-400 bg-sky-500 text-white'
-                              : 'border-sky-400/60 bg-sky-400/15 text-sky-200 hover:bg-sky-400/25'
-                          }`}
-                        >
-                          {nativo ? tVisualizador('ohifRotulo') : tVisualizador('nativoRotulo')}
-                          {!nativo && (
-                            <span className="rounded-sm bg-sky-400/30 px-1 text-[10px] uppercase">{tVisualizador('beta')}</span>
-                          )}
-                        </button>
-                      )}
                       <button
                         type="button"
                         onClick={alternarTelaCheia}
@@ -373,7 +325,7 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
                         )}
                       </button>
                     </div>
-                    {nativo && podeNativo ? (
+                    {estudo ? (
                       <div className="w-full flex-1">
                         {/* 18/12 (auditoria #1): ALTURA DEFINIDA no visor nativo.
                             O h-full/min-h-[78vh] "desabava" para 0 aqui (altura
@@ -382,19 +334,12 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
                             espaco vertical. Em tela cheia a <section> ja tem
                             altura definida, entao h-full volta a valer. */}
                         <VisualizadorNativo2D
-                          key={`nativo-${imagem.curation_id}-${serieNativo ?? 'auto'}`}
-                          estudo={estudoNativo!}
-                          serie={serieNativo}
+                          key={`nativo-${imagem.curation_id}-${serie ?? 'auto'}`}
+                          estudo={estudo}
+                          serie={serie}
                           className={telaCheia ? 'h-full w-full' : 'h-[78vh] w-full'}
                         />
                       </div>
-                    ) : viewerUrlComSerie ? (
-                      <iframe
-                        key={imagem.curation_id}
-                        src={viewerUrlComSerie}
-                        title={tVisualizador('ohifTitulo')}
-                        className="h-full min-h-[78vh] w-full flex-1 border-0"
-                      />
                     ) : (
                       <div className="flex flex-1 items-center justify-center p-8 text-center text-slate-500">
                         {t('imagemIndisponivel')}

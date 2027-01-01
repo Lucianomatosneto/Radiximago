@@ -154,6 +154,7 @@ def listar_imagens_salvas(
             "dificuldade": ficha.dificuldade,
             "descricao_didatica": ficha.descricao_didatica,
             "erros_tecnicos": erros.get(ficha.id, []),
+            "study_instance_uid": ref.study_instance_uid,
             "viewer_url": viewer_url,
             "em_volume": ref.em_volume,
             "cortes": cortes[ref.id],

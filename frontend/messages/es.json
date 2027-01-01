@@ -963,6 +963,9 @@
       "carregando": "Cargando imagen…",
       "erro": "No se pudo cargar la imagen.",
       "erroPlaca": "La tarjeta de video dejó de dibujar. Si no vuelve al intentarlo, espere unos 2 minutos e inténtelo de nuevo.",
+      "erroPermissao": "Se rechazó su acceso a esta imagen. Vuelva a entrar en Radix; si continúa, es posible que la imagen haya salido del acervo.",
+      "erroServidor": "El servidor de imágenes no respondió.",
+      "erroSemImagem": "No hay imagen en este examen.",
       "tentar": "Intentar de nuevo",
       "janela": "Brillo/contraste",
       "mover": "Mover",
@@ -981,7 +984,6 @@
         "navegar": "Navegar",
         "medir": "Medir"
       },
-      "verNoOhif": "Ver en OHIF",
       "inverter": "Invertir colores",
       "restaurar": "Restaurar",
       "recolherBarra": "Contraer la barra",
@@ -5839,9 +5841,7 @@
     "anterior": "Anterior",
     "proxima": "Siguiente",
     "fechar": "Cerrar",
-    "abrirOhif": "Abrir en OHIF",
-    "volumeOhif": "Esta imagen tiene varios cortes — ábrela en OHIF para recorrerlos.",
-    "semEstudo": "No se pudo abrir esta imagen en el visor nativo."
+    "semEstudo": "Esta imagen no tiene el número del estudio y no se puede abrir."
   },
   "Assinatura": {
     "titulo": "Planes y",

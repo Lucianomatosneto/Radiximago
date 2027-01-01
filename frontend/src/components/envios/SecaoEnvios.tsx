@@ -13,6 +13,7 @@ import SeletorPessoasGrupos, { type Pessoa } from './SeletorPessoasGrupos'
 import { useConfirmacao } from '../useConfirmacao'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
 import { VerDadosPaciente } from './DadosPaciente'
+import VisorEnviosNativo from './VisorEnviosNativo'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 
@@ -25,7 +26,7 @@ type Item = {
   analise_nota: string | null
   devolucao_nota: string | null
   curation_id: number | null
-  viewer_url: string | null
+  study_instance_uid: string | null
   enviada_para?: number
   nova?: boolean
   /** tomografia (18/11/2026): um exame = um item; quantos cortes */
@@ -63,6 +64,7 @@ export default function SecaoEnvios({ modo, equipe = false }: { modo: 'meus' | '
   const [aberto, setAberto] = useState<number | null>(null)
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
+  const [vendo, setVendo] = useState<Item | null>(null)
   const [enviarPara, setEnviarPara] = useState<number | null>(null)
   const [pessoas, setPessoas] = useState<Pessoa[]>([])
   const [grupos, setGrupos] = useState<number[]>([])
@@ -169,8 +171,8 @@ export default function SecaoEnvios({ modo, equipe = false }: { modo: 'meus' | '
                   <p className="text-xs text-ink-2">{t('enviadaPor', { nome: item.enviado_por })}{item.nova ? ` · ${t('nova')}` : ''}</p>
                 )}
                 {modo === 'meus' && !!item.enviada_para && <p className="text-xs text-ink-2">{t('enviadaParaN', { n: item.enviada_para })}</p>}
-                {item.viewer_url && (
-                  <a href={item.viewer_url} target="_blank" rel="noopener noreferrer" className="inline-block text-xs text-brand underline">{t('abrir')}</a>
+                {item.study_instance_uid && (
+                  <button type="button" onClick={() => setVendo(item)} className="block text-xs text-brand underline">{t('abrir')}</button>
                 )}
                 {modo === 'meus' && equipe && (
                   enviarPara === item.id ? (
@@ -252,6 +254,9 @@ export default function SecaoEnvios({ modo, equipe = false }: { modo: 'meus' | '
         </ul>
       )}
       {quadroConfirmacao}
+      {vendo && (
+        <VisorEnviosNativo itens={[{ id: vendo.id, numero: 1, study_instance_uid: vendo.study_instance_uid }]} onFechar={() => setVendo(null)} />
+      )}
     </section>
   )
 }

@@ -522,6 +522,8 @@ def pesquisar_imagens(
             "tem_informacoes_adicionais": bool(ficha.informacoes_adicionais),
             "total_anexos": anexos.get(ficha.id, 0),
             "origem": ref.origem,
+            # RDX-312: o visor do Radix abre pelo numero do estudo; antes a tela o tirava do link do OHIF
+            "study_instance_uid": ref.study_instance_uid,
             "viewer_url": viewer_url,
             # volume real (tomografia/ressonancia com varios cortes): o visor
             # decide pela contagem, nao pelo rotulo (17/12/2026)

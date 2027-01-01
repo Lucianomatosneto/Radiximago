@@ -1,30 +1,22 @@
 'use client'
 
-// VISOR NATIVO DAS "IMAGENS ENVIADAS POR MIM" (pedido do Luciano, 17/12/2026).
+// VISOR DAS IMAGENS ENVIADAS E RECEBIDAS (17/12/2026; sem OHIF desde a RDX-312).
 //
-// Antes, "Ver" nessa seção abria o OHIF em outra aba. Agora abre o visor
-// nativo do Radix (Cornerstone), igual às imagens salvas - mas de forma
-// ENXUTA e segura: os envios são rastreados pela REFERÊNCIA do Orthanc
-// (não têm curation_id garantido), então aqui NÃO entra o painel de
-// curadoria nem as anotações (que são gravadas por curation_id e iriam
-// para o id errado). Só o visor 2D nativo, com a barra de ferramentas dele
-// no topo (inverter, girar, zoom, régua, ângulo), navegação entre as
-// selecionadas e a rede de segurança "Ver no OHIF".
-//
-// O visor nativo 2D não folheia volumes; para tomografia/ressonância (vários
-// cortes) o certo continua sendo o OHIF, aberto numa nova aba.
+// Abre o visor do Radix, igual ao das imagens salvas, mas ENXUTO: os envios sao
+// rastreados pela REFERENCIA do Orthanc (nao tem curation_id garantido), entao aqui
+// NAO entram o painel de curadoria nem as anotacoes, que iriam para o id errado. So a
+// imagem, a barra de ferramentas e a navegacao entre as selecionadas. Tomografia e
+// ressonancia passam os cortes pela roda do mouse e pela barra lateral.
 
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import VisualizadorNativo2D from '../visualizador/VisualizadorNativo2D'
-import { estudoDe, ehVolumetrica } from '../../lib/viewerUrl'
 
 export type ItemEnvioVisor = {
   id: number
   numero: number
-  viewer_url: string | null
-  tipo_radiografia?: string | null
+  study_instance_uid: string | null
 }
 
 export default function VisorEnviosNativo({
@@ -57,13 +49,7 @@ export default function VisorEnviosNativo({
 
   if (!total) return null
   const item = itens[ativo]
-  const estudo = estudoDe(item.viewer_url)
-  const volumetrica = ehVolumetrica(item)
-  const podeNativo = !!estudo && !volumetrica
-
-  function abrirOhif() {
-    if (item.viewer_url) window.open(item.viewer_url, '_blank', 'noopener,noreferrer')
-  }
+  const estudo = item.study_instance_uid
 
   return (
     <div role="dialog" aria-label={t('titulo')} aria-modal="true" className="fixed inset-0 z-250 flex flex-col bg-black/95">
@@ -110,31 +96,19 @@ export default function VisorEnviosNativo({
         </div>
       </div>
 
-      {/* corpo: visor nativo 2D ou, para volumes/sem estudo, a ponte para o OHIF */}
       <div className="relative min-h-0 flex-1">
-        {podeNativo ? (
+        {estudo ? (
           <VisualizadorNativo2D
             key={`envio-${item.id}-${estudo}`}
-            estudo={estudo!}
+            estudo={estudo}
             serie={null}
             historicoEdicao
             recolhivel={false}
-            aoVerNoOhif={abrirOhif}
             className="h-full w-full"
           />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-            <p className="text-sm text-ink-2">{volumetrica ? t('volumeOhif') : t('semEstudo')}</p>
-            {item.viewer_url && (
-              <button
-                type="button"
-                onClick={abrirOhif}
-                className="flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-hover"
-              >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                {t('abrirOhif')}
-              </button>
-            )}
+          <div className="flex h-full items-center justify-center p-8 text-center">
+            <p className="text-sm text-slate-200">{t('semEstudo')}</p>
           </div>
         )}
       </div>
