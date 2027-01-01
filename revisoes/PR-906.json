@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 906,
+    "sha": "d6f445909c5f5a4b51cd2d11f96dda48d0727856",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende a RDX-333 e a RDX-326.",
+      "arquitetura": "O visor informa qual carga esta na tela e a Curadoria decide se gira ali ou recarrega.",
+      "seguranca": "So telas e testes; nada muda no servidor.",
+      "desempenho": "Sem recarga em laco. Tres R espacados na carga: 3 gravacoes e 4 cargas; aceitavel.",
+      "qualidade": "Com a gravacao recusada, a tela volta ao que esta no arquivo.",
+      "testes": "4 novos falham sem a mudanca; 13 casos do revisor no motor real: antes 10 errados, agora 13 certos. Vitest 283; tsc sem erro.",
+      "regressoes": "Troca de imagem com giro a caminho correta; desenhar sobre marcacao existente continua."
+    },
+    "achados": [
+      "BAIXA: nao da para comecar desenho embaixo dos controles",
+      "BAIXA: R com giro anterior gravando so aparece quando recarrega",
+      "Nao verificado: gravacao que passa de 30 s e o servidor fez (ja era assim)",
+      "Limite: giro simulado, sem Orthanc real"
+    ],
+    "quando": "2027-01-01T08:26:08+00:00"
+  }
+]
