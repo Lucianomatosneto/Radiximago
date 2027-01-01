@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-311"
   ],
@@ -18,7 +18,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 899,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -41,6 +41,11 @@
       "quando": "2027-01-01T03:08:58+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: PR 899 aberto; servidor 2300 testes; bancada pertinente passou"
+    },
+    {
+      "quando": "2027-01-01T03:09:00+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Revisao pedida da versao 80ab1ec3; depois pode-integrar 899 e seguir para a RDX-332"
     }
   ]
 }
