@@ -362,10 +362,10 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const atual = itens[indice]
   const seriesValidas = seriesDoItem === atual.curation_id ? series : []
   const estudoAtual = atual.study_instance_uid
-  // a Estacao abre sozinha com UMA imagem na tela, quando ela e uma tomografia
-  // (serie de cortes) e a lista de series dela ja chegou
+  // a Estacao abre com UMA imagem: no mosaico, a do quadro ativo (RDX-348: ali o botao nao fazia
+  // nada). Tem de ser tomografia (serie de cortes), e a lista de series dela ja ter chegado
   const ehTomografia =
-    !!infoSerie?.eh_serie && !emGrade && !!estudoAtual && seriesDoItem === atual.curation_id
+    !!infoSerie?.eh_serie && !!estudoAtual && seriesDoItem === atual.curation_id
   // opção A (20/12/2026): a Estação (3D) só abre a pedido; por padrão a
   // tomografia fica no visor Nativo 2D, com o botão "Abrir na Estação".
   const estacaoAberta = ehTomografia && estacaoPedida === atual.curation_id
@@ -603,15 +603,14 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
         credentials: 'include',
       })
         .then((resposta) => (resposta.ok ? resposta.json() : null))
+        .catch(() => null)
         .then((dados) => {
-          if (dados?.series && !cancelado) {
-            setSeries(dados.series)
-            setSeriesDoItem(curationIdDaBusca)
-            setIndiceSerie(Math.max(0, (dados.series as SerieEstudo[]).findIndex((s) => s.da_imagem)))
-          }
-        })
-        .catch(() => {
-          // sem essa informacao, a navegacao entre series fica indisponivel
+          if (cancelado) return
+          // sem a lista, a navegacao entre series fica indisponivel, mas a Estacao abre e escolhe a serie
+          const lista: SerieEstudo[] = dados?.series ?? []
+          setSeries(lista)
+          setSeriesDoItem(curationIdDaBusca)
+          setIndiceSerie(Math.max(0, lista.findIndex((s) => s.da_imagem)))
         })
     }
 
@@ -954,8 +953,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           rotuloVoltar={tEstacao('voltarVisualizador')}
           navegacao={itens.length > 1 ? {
             posicao: `${indice + 1}/${itens.length}`,
-            anterior: indice > 0 ? irParaAnterior : undefined,
-            proxima: indice < itens.length - 1 ? irParaProxima : undefined,
+            // uma por vez, tambem quando ela veio do mosaico, em que a seta pula a pagina
+            anterior: indice > 0 ? () => setIndice(indice - 1) : undefined,
+            proxima: indice < itens.length - 1 ? () => setIndice(indice + 1) : undefined,
           } : undefined}
           barraAcoes={acoesTomografia}
           avisoAcoes={avisoTomografia}

@@ -1081,6 +1081,10 @@ Limite: marcação desenhada antes desta correção, no visor nativo, em imagem 
 - O quadro é escolhido ao soltar o mouse, e não ao apertar: a troca muda o cabeçalho e a barra de baixo, os quadros mudam de altura, e o clique se perdia.
 - A ficha no tamanho normal ocupa metade do quadro da imagem (à direita, ou embaixo em quadro em pé); antes cobria a imagem inteira. Em quadro pequeno (9, 20 imagens), fica ao lado dele, com pelo menos 260 x 200 pontos, para os botões caberem.
 
+## Image Studio: Estação de trabalho a partir do mosaico (01/01/2027, RDX-348)
+
+Com 2 ou mais quadros, o botão "Estação de trabalho" não fazia nada. Agora abre a tomografia do quadro ativo, e "Visualizador" traz o mosaico de volta. As setas da Estação vão à imagem vizinha, e não à outra página. Se a lista de séries do exame não vier, a Estação abre assim mesmo e escolhe a série.
+
 ## Visor 2D: desfazer e apagar medidas, por quadro (01/01/2027, RDX-339)
 
 O histórico do Cornerstone é um só para a página: Ctrl+Z num quadro tirava a régua de outro. Agora cada quadro anota o que foi feito nele (`frontend/src/lib/estacao/medidas2d.ts`): medida feita, movida ou apagada, com a posição de antes e a de depois.
