@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Depois de soltar o mouse, o numero e o da linha desenhada, tambem em maquina lenta, com teste que falha sem a correcao"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 914,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2027-01-01T15:26:57+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: Hipotese descartada"
+    },
+    {
+      "quando": "2027-01-01T15:26:59+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Revisor mediu 48 arrastos: valor certo em ate 53 ms"
     }
   ]
 }
