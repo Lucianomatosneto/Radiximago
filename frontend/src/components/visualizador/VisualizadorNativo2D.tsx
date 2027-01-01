@@ -467,20 +467,25 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       )}
 
       {/* as marcacoes que NAO estao neste corte: quantas sao, e um toque leva ate elas. Some com
-          os outros controles do quadro (em mosaico com muitas imagens, so o escolhido mostra) */}
+          os outros controles do quadro (em mosaico com muitas imagens, so o escolhido mostra).
+          Mora entre a barra de ferramentas e os selos; em quadro baixo so cabe a forma curta */}
       {visorAtivo && !barraOculta && !erro && !carregando && (proximoMarcado !== undefined || emOutroPlano > 0) && (
-        <div className="pointer-events-none absolute bottom-14 left-2 z-10 flex max-w-[calc(100%-4rem)] flex-col items-start gap-1 text-[11px]">
-          {proximoMarcado !== undefined && (
-            <button
-              type="button"
-              onClick={() => irParaCorte(proximoMarcado)}
-              title={t('marcacoesForaDica')}
-              className="pointer-events-auto rounded bg-black/80 px-2 py-1 text-left text-white ring-1 ring-sky-400/60 hover:bg-sky-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300"
-            >
-              {t('marcacoesFora', { total: emOutroCorte.length, corte: proximoMarcado + 1 })}
-            </button>
-          )}
-          {emOutroPlano > 0 && <span className="rounded bg-black/80 px-2 py-1 text-white/85">{t('marcacoesOutroPlano', { total: emOutroPlano })}</span>}
+        <div className="pointer-events-none absolute bottom-10 left-2 right-16 top-[4.75rem] z-10 [container-type:size]">
+          <div className="flex h-full flex-col items-start justify-end gap-1 pb-4 text-[11px] leading-4 [@container(max-height:110px)]:pb-0">
+            {emOutroPlano > 0 && <span className="rounded bg-black/80 px-2 py-1 text-white/85 [@container(max-height:110px)]:hidden">{t('marcacoesOutroPlano', { total: emOutroPlano })}</span>}
+            {proximoMarcado !== undefined && (
+              <button
+                type="button"
+                onClick={() => irParaCorte(proximoMarcado)}
+                title={t('marcacoesFora', { total: emOutroCorte.length, corte: proximoMarcado + 1 })}
+                aria-label={t('marcacoesFora', { total: emOutroCorte.length, corte: proximoMarcado + 1 })}
+                className="pointer-events-auto rounded bg-black/80 px-2 py-1 text-left text-white ring-1 ring-inset ring-sky-400/60 hover:bg-sky-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300"
+              >
+                <span className="[@container(max-height:110px)]:hidden">{t('marcacoesFora', { total: emOutroCorte.length, corte: proximoMarcado + 1 })}</span>
+                <span className="hidden whitespace-nowrap [@container(max-height:110px)]:inline">{t('marcacoesForaCurto', { corte: proximoMarcado + 1 })}</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
 

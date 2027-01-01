@@ -124,6 +124,11 @@ describe('naContagemDoServidor: o corte 1 é o mais baixo, como na Estação e n
     vi.unstubAllGlobals()
   })
 
+  it('com a posição e sem a orientação: vale a altura', () => {
+    const so = [3, 2, 1].map((z, n) => ({ '00200032': { Value: [0, 0, z] }, '00200013': { Value: [n + 1] }, '00080018': { Value: [String(z)] } }))
+    expect(naContagemDoServidor(ordenarInstancias(so)).map((i) => i['00080018'].Value![0]).join('')).toBe('123')
+  })
+
   it('uma imagem só, ou sem posição no arquivo: nada muda', () => {
     const so = [{ '00080018': { Value: ['a'] } }, { '00080018': { Value: ['b'] } }]
     expect(naContagemDoServidor(so)).toEqual(so)

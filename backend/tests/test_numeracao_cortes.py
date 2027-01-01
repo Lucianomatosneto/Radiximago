@@ -131,7 +131,7 @@ def test_sem_tamanho_de_pixel_o_motor_de_calculo_tambem_monta_o_volume():
 @pytest.mark.parametrize("cortes, ultimo", [(cortes_coronais, NY - 1), (cortes_inclinados, NZ - 1)])
 def test_a_ordem_dos_cortes_nao_depende_de_como_o_orthanc_devolve(monkeypatch, ordem, cortes, ultimo):
     # em coronal a altura e igual em todos: pela altura, a ordem ficava a do Orthanc.
-    # A Estacao conta na direcao linha x coluna da imagem (contaParaFrente, em cena.ts)
+    # A Estacao conta na direcao linha x coluna da imagem (contaParaFrente, em contagem.ts)
     _servir_sintetico(monkeypatch, ordem=ordem, cortes=cortes())
     ids, primeiro, fim = fonte.de_baixo_para_cima(orthanc_client.listar_cortes_ordenados("serie-sint"))
     assert ids == [f"id-{i:03d}" for i in range(ultimo + 1)]

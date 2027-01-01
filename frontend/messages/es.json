@@ -989,8 +989,8 @@
       "desfazer": "Deshacer",
       "refazer": "Rehacer",
       "marcacoesFora": "{total, plural, one {# marcación en otro corte} other {# marcaciones en otros cortes}} · ir al corte {corte}",
-      "marcacoesForaDica": "Lleva al siguiente corte con marcación",
-      "marcacoesOutroPlano": "{total, plural, one {# marcación es del plano sagital o coronal, o de otra serie, y no aparece aquí} other {# marcaciones son del plano sagital o coronal, o de otra serie, y no aparecen aquí}}"
+      "marcacoesOutroPlano": "{total, plural, one {# marcación es del plano sagital o coronal, o de otra serie, y no aparece aquí} other {# marcaciones son del plano sagital o coronal, o de otra serie, y no aparecen aquí}}",
+      "marcacoesForaCurto": "Marcación: corte {corte}"
     }
   },
   "Curadoria": {

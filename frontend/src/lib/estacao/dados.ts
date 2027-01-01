@@ -95,8 +95,10 @@ export function naContagemDoServidor(ordenadas: InstanciaDicom[]): InstanciaDico
   const [a, b] = [ordenadas[0], ordenadas[ordenadas.length - 1]]
   if (ordenadas.length < 2) return ordenadas
   const [p, q, ori] = [valores(a, '00200032'), valores(b, '00200032'), valores(a, '00200037')]
-  if (p.length < 3 || q.length < 3 || ori.length < 6) return ordenadas
-  return contaParaFrente(ori.slice(0, 3), ori.slice(3, 6), q.map((v, i) => v - p[i])) ? ordenadas : [...ordenadas].reverse()
+  if (p.length < 3 || q.length < 3) return ordenadas
+  // sem a orientacao no arquivo vale so a altura, como no servidor
+  const passo = q.map((v, i) => v - p[i])
+  return (ori.length < 6 ? passo[2] >= 0 : contaParaFrente(ori.slice(0, 3), ori.slice(3, 6), passo)) ? ordenadas : [...ordenadas].reverse()
 }
 
 async function lerJson(caminho: string) {

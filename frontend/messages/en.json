@@ -989,8 +989,8 @@
       "desfazer": "Undo",
       "refazer": "Redo",
       "marcacoesFora": "{total, plural, one {# marking on another slice} other {# markings on other slices}} · go to slice {corte}",
-      "marcacoesForaDica": "Goes to the next slice with a marking",
-      "marcacoesOutroPlano": "{total, plural, one {# marking belongs to the sagittal or coronal plane, or to another series, and is not shown here} other {# markings belong to the sagittal or coronal plane, or to another series, and are not shown here}}"
+      "marcacoesOutroPlano": "{total, plural, one {# marking belongs to the sagittal or coronal plane, or to another series, and is not shown here} other {# markings belong to the sagittal or coronal plane, or to another series, and are not shown here}}",
+      "marcacoesForaCurto": "Marking: slice {corte}"
     }
   },
   "Curadoria": {

@@ -128,7 +128,7 @@ def de_baixo_para_cima(ids: list[str]) -> tuple[list[str], Dataset, Dataset]:
     """Os cortes na ordem em que as telas os numeram e os cabecalhos do primeiro e
     do ultimo. Corte 1 = z mais baixo; na serie adquirida em coronal ou sagital, em
     que a altura quase nao muda, vale a direcao linha x coluna da imagem (RDX-075).
-    A mesma regra da Estacao (contaParaFrente, em cena.ts). O Orthanc pode devolver
+    A mesma regra da Estacao (contaParaFrente, em contagem.ts). O Orthanc pode devolver
     ao contrario."""
     primeiro, ultimo = ler_corte(ids[0], so_cabecalho=True), ler_corte(ids[-1], so_cabecalho=True)
     z0, z1 = (getattr(c, "ImagePositionPatient", None) for c in (primeiro, ultimo))

@@ -1063,8 +1063,8 @@ Ao girar na Curadoria, o visor nativo mostra a imagem girada sem carregar o arqu
 
 A marcação de tomografia guarda o plano e o corte em que foi feita, e as coordenadas valem só ali. O visor 2D nativo desenhava todas em todos os cortes. Agora:
 
-- a marcação (da ficha, sugerida ou pessoal) e a estrutura pintada aparecem só no corte delas; a marcação sem corte, como a de radiografia, aparece sempre;
-- um aviso no quadro diz quantas estão em outros cortes, e um toque leva à próxima. Escolher uma marcação na lista de informações também leva ao corte dela;
+- a marcação da ficha, a sugerida e a estrutura pintada aparecem só no corte delas; a marcação sem corte, como a de radiografia, aparece sempre. A pessoal feita neste visor ainda não guarda o corte, e continua em todos;
+- um aviso no quadro diz quantas estão em outros cortes, e um toque leva à próxima; em quadro baixo ele fica curto, para não cobrir as ferramentas. Escolher uma marcação na lista de informações também leva ao corte dela;
 - as do plano sagital ou coronal não existem nos cortes gravados: o visor só avisa quantas são. Elas abrem na leitura da tomografia, na página da imagem;
 - o número do corte segue a contagem do servidor (de baixo para cima, `lib/estacao/contagem.ts`). Série gravada de cabeça para baixo saía contada ao contrário.
 

@@ -62,3 +62,24 @@ test('a marcação aparece só no corte dela, no lugar certo, e a tela leva até
   }
   await foto(page, 'rdx-322-no-corte')
 })
+
+test('em 20 quadros, o aviso do quadro escolhido não cobre nenhum botão dele', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.route('**/saved-images/', (r) => responder(r, { itens: Array.from({ length: 20 }, (_, k) => ({ ...imagem(1), curation_id: 101 + k, numero: 101 + k })) }))
+  await page.goto('/minhas-imagens')
+  for (let n = 1; n <= 20; n += 1) await page.getByRole('checkbox', { name: new RegExp(`(#|n°)${n}$`) }).press('Space')
+  await page.getByRole('button', { name: /Ver 20( |$)/ }).click()
+  await page.getByRole('button', { name: 'Image Studio', exact: true }).click()
+  await expect(page.getByTestId('visor-nativo-2d').getByRole('slider')).toBeVisible({ timeout: 90_000 })
+  await page.getByTitle('Layout da tela: quantas imagens lado a lado').click()
+  await page.getByRole('button', { name: '4 linhas por 5 colunas' }).click()
+  await expect(page.getByTestId('visor-nativo-2d').getByRole('slider')).toHaveCount(20, { timeout: 120_000 })
+  const q = page.locator('[data-ativa]')
+  const aviso = q.getByRole('button', { name: '2 marcações em outros cortes · ir ao corte 5' })
+  await expect(aviso).toBeVisible()
+  await expect(aviso).toContainText('Marcação: corte 5')
+  await foto(page, 'rdx-322-em-20')
+  for (const b of await q.getByRole('button').all()) await b.click({ trial: true, timeout: 5_000 }) // nada por cima
+  await aviso.click()
+  await expect(q.getByRole('slider')).toHaveValue('4')
+})
