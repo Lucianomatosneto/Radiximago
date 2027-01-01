@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "girar durante a carga ou a falha mostra a imagem girada, com teste no motor real que falha antes"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 906,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2027-01-01T08:11:38+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: Bancada e Vitest pertinentes verdes"
+    },
+    {
+      "quando": "2027-01-01T08:11:40+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Inclui a RDX-326. Revisao pedida de d6f44590"
     }
   ]
 }
