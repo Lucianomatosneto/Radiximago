@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-312"
   ],
@@ -14,7 +14,7 @@
     "Falha ao abrir mostra o motivo e 'Tentar de novo'"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": null,
+  "reservada_em": "2027-01-01T04:35:59+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 900,
@@ -45,6 +45,11 @@
       "quando": "2027-01-01T04:11:19+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: Revisao pedida de a879b627; com ela aprovada e pode-integrar 900, integrar e concluir"
+    },
+    {
+      "quando": "2027-01-01T04:35:59+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_desenvolvimento: Revisao reprovou a879b627 por um teste do servidor; corrigindo, com os testes que faltavam"
     }
   ]
 }
