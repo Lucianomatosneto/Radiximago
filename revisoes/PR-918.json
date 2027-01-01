@@ -21,5 +21,28 @@
       "BAIXA: foco perdido pelo teclado"
     ],
     "quando": "2027-01-01T17:43:27+00:00"
+  },
+  {
+    "pr": 918,
+    "sha": "a35a1d7a6838397370b2bdf2dd686481687a4245",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "As duas reproducoes que reprovaram estao resolvidas",
+      "arquitetura": "Correcao no lugar certo",
+      "seguranca": "Sem rota ou permissao nova",
+      "desempenho": "Sem custo visivel",
+      "qualidade": "Claro; documento confere",
+      "testes": "Bancada 7 de 7 e 111 de Vitest",
+      "regressoes": "Nenhuma encontrada"
+    },
+    "achados": [
+      "ALTA (ja era assim, tarefa propria): trocar de imagem com medida pela metade trava a regua",
+      "MEDIA (ja era assim): mesmo exame, regua pela metade num quadro atrapalha a primeira do outro",
+      "BAIXA: o outro quadro ve a medida pela metade",
+      "BAIXA: passo pulado e descartado"
+    ],
+    "quando": "2027-01-01T17:54:45+00:00"
   }
 ]
