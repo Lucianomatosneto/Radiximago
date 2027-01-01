@@ -14,6 +14,7 @@
  */
 import { conhecerPlaca, entrarNoMotor2d, iniciarMotor, sairDoMotor2d, semAreaDeDesenho, core, tools, FERRAMENTAS } from './motor'
 import { comMarca } from './escala_texto'
+import { ligarMedidas, type MedidasDoQuadro } from './medidas2d'
 
 /** ferramentas do visor 2D (subconjunto das da Estacao) */
 export type NomeFerramenta2d = 'janela' | 'mover' | 'zoom' | 'cortes' | 'regua' | 'angulo'
@@ -68,6 +69,8 @@ export interface Visor2d {
   assinarVista(aoMudar: () => void): () => void
   /** medidas (regua/angulo) desenhadas agora neste visor; base da calibracao pela linha */
   medidas(): Medida2d[]
+  /** desfazer, refazer e apagar as medidas feitas neste quadro (RDX-339) */
+  edicao: MedidasDoQuadro
   /** quantos cortes a pilha tem (1 = imagem unica, ex.: radiografia 2D) */
   totalCortes(): number
   /** indice do corte mostrado agora (0-based) */
@@ -81,6 +84,10 @@ export interface Visor2d {
 }
 
 let contador = 0
+
+/** as teclas z e y da regua desfaziam no historico da pagina inteira: quem desfaz e o visor, por quadro */
+const nada = { method: () => undefined }
+const SEM_TECLAS_DO_MOTOR = { undo: nada, redo: nada }
 
 /** tamanho do pixel e canto com que cada imagem foi desenhada da ultima vez, nesta pagina */
 const escalaDesenhada = new Map<string, { pixel: number; canto: number[] }>()
@@ -301,7 +308,27 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     if (typeof length !== 'number' || !Number.isFinite(length)) return undefined
     return [comMarca(`${length.toFixed(2).replace('.', ',')} ${unit}`, unit.startsWith('mm') ? naoCalibrado : '')]
   }
-  TODAS.forEach((n) => (n === 'regua' ? grupo.addTool(nomeMotor(n), { getTextLines: textoDaRegua }) : grupo.addTool(nomeMotor(n))))
+  TODAS.forEach((n) => (n === 'regua' ? grupo.addTool(nomeMotor(n), { getTextLines: textoDaRegua, actions: SEM_TECLAS_DO_MOTOR }) : grupo.addTool(nomeMotor(n))))
+
+  interface Medindo { isDrawing?: boolean; editData?: { newAnnotation?: boolean; annotation?: { annotationUID?: string } } | null; cancel?: (el: HTMLDivElement) => unknown; doneEditMemo?: () => void }
+  /** a ferramenta que esta no meio de uma medida nova neste quadro */
+  const pelaMetade = () => (['regua', 'angulo'] as const)
+    .map((n) => (grupo as unknown as { getToolInstance?: (nome: string) => Medindo | undefined }).getToolInstance?.(nomeMotor(n)))
+    .find((f) => f?.isDrawing && f.editData?.newAnnotation)
+  const edicao = ligarMedidas({
+    viewportId,
+    elemento,
+    imageIds,
+    nomes: [nomeMotor('regua'), nomeMotor('angulo')],
+    emDesenho: () => pelaMetade()?.editData?.annotation?.annotationUID ?? null,
+    cancelarDesenho: () => {
+      const f = pelaMetade()
+      try { f?.cancel?.(elemento) } catch { /* o quadro ja fechou */ }
+      f?.doneEditMemo?.() // senao a proxima medida herda o registro desta
+    },
+    irParaImagem: (i) => { if (i !== corteAtual()) irParaCorte(i) },
+  })
+  edicao.eventos.forEach((n) => core.eventTarget.addEventListener(n, edicao.aoEvento))
 
   // Botao esquerdo = ferramenta escolhida; a roda SEMPRE passa os cortes.
   // As medidas (regua/angulo) ficam PASSIVAS quando nao escolhidas: o desenho
@@ -512,6 +539,8 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   avisosDeMedida.forEach((n) => core.eventTarget.addEventListener(n, aoMudarMedida))
 
   const destruir = () => {
+    edicao.eventos.forEach((n) => core.eventTarget.removeEventListener(n, edicao.aoEvento))
+    edicao.desligar()
     avisosDeMedida.forEach((n) => core.eventTarget.removeEventListener(n, aoMudarMedida))
     core.eventTarget.removeEventListener(perdeu, aoPerder) // fechar tambem solta a area: nao e queda
     try { roTamanho?.disconnect() } catch { /* ja desconectado */ }
@@ -519,5 +548,5 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     sairDoMotor2d(motor, viewportId)
   }
 
-  return { aplicarFerramenta, girar, inverter, restaurar, vista, assinarVista, medidas, totalCortes, corteAtual, irParaCorte, assinarCorte, destruir }
+  return { aplicarFerramenta, girar, inverter, restaurar, vista, assinarVista, medidas, edicao, totalCortes, corteAtual, irParaCorte, assinarCorte, destruir }
 }
