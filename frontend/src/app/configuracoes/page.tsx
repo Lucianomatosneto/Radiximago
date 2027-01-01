@@ -44,7 +44,6 @@ const PERFIS_USUARIO = [
 interface SettingsResponse {
   orthanc_url: string
   dicomweb_url: string
-  ohif_base_url: string
   max_upload_size_mb: number
   environment: string
   jwt_algorithm: string
@@ -223,7 +222,6 @@ export default function ConfiguracoesPage() {
               <dl className="space-y-3">
                 <Campo label={t('urlOrthanc')} valor={config?.orthanc_url ?? '—'} />
                 <Campo label={t('urlDicomweb')} valor={config?.dicomweb_url ?? '—'} />
-                <Campo label={t('urlOhif')} valor={config?.ohif_base_url ?? '—'} />
               </dl>
             </Secao>
 

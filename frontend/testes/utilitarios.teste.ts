@@ -12,7 +12,7 @@ import { casaRota, paginaInicial, ROTAS_LARGURA_LIMITADA, ROTAS_SEM_TRILHA, SEGM
 import { regiaoDe } from '../src/lib/regiaoGeografica'
 import { errouServidor, lerComRepeticao } from '../src/lib/repetir'
 import { CORES_ESTRUTURA, TODOS_OS_DENTES, alterarSegmentacao, criarSegmentacao, listarSegmentacoes, proximaCor, tamanhoDaMascara } from '../src/lib/segmentacoes'
-import { avaliarDocker, avaliarOhif } from '../src/lib/servicosSistema'
+import { avaliarDocker } from '../src/lib/servicosSistema'
 import { criarZip } from '../src/lib/zip'
 import { caso, lerDoRepositorio, terminarAssincrono } from './apoio/repositorio'
 
@@ -145,13 +145,6 @@ async function testarApi() {
     servidor(new Error('rede'))
     const traduzido = await checarHealthEndpoint('http://api/health', 'db', (chave) => `[${chave}]`)
     caso('health sem rede usa o texto traduzido', traduzido.status === 'offline' && traduzido.descricao === '[falhaRede]')
-    caso('OHIF: o servidor diz online', (await avaliarOhif({ ohif: { status: 'online' } } as never)).motivo === 'ohifServidorOk')
-    const off = await avaliarOhif({ ohif: { status: 'offline', codigo: 502 } } as never)
-    caso('OHIF: o servidor diz offline (com o codigo)', off.status === 'offline' && off.codigo === 502)
-    const urlAntiga = process.env.NEXT_PUBLIC_OHIF_URL
-    delete process.env.NEXT_PUBLIC_OHIF_URL
-    caso('OHIF sem endereco nenhum = aguardando configuracao', (await avaliarOhif(null)).status === 'aguardando')
-    if (urlAntiga !== undefined) process.env.NEXT_PUBLIC_OHIF_URL = urlAntiga
   } finally {
     globalThis.fetch = fetchOriginal
     globalThis.setTimeout = esperaOriginal

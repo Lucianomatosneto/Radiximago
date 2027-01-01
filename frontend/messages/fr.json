@@ -732,7 +732,6 @@
     "inverteJanela": "inverse la fenêtre",
     "instrucaoRolagem": "Utilisez la molette de la souris ou Page Haut / Page Bas dans le visualiseur pour parcourir toutes les coupes de cette image.",
     "instrucaoSeries": " Utilisez la flèche simple (‹ ›) pour changer de série et la double flèche (« ») pour changer d’étude.",
-    "visualizadorOhifTitulo": "Visualiseur OHIF - Image n°{numero}",
     "baixando": "Téléchargement...",
     "baixarImagensZip": "⬇ Télécharger les images de l’étude (ZIP, {total} images de toutes les séries)",
     "baixarDicomZip": "⬇ Télécharger le DICOM (ZIP)",
@@ -804,8 +803,7 @@
       "personalizar": "Personnalisée (lignes × colonnes)",
       "gradeAria": "{linhas} lignes sur {colunas} colonnes",
       "dica": "Survolez la grille et cliquez pour choisir. Cliquez sur une image pour voir ses détails ; un double-clic l’agrandit seule.",
-      "celulaDica": "Cliquez pour sélectionner · double-clic pour voir seulement cette image",
-      "visualizadorGradeTitulo": "Visualiseur avec {total} images côte à côte"
+      "celulaDica": "Cliquez pour sélectionner · double-clic pour voir seulement cette image"
     },
     "paginaDeSelecionadas": "(images {de} à {ate} sur {total} sélectionnées)",
     "detalhes": "Détails",
@@ -959,7 +957,6 @@
     },
     "nativo": {
       "titulo": "Visionneuse native",
-      "beta": "beta",
       "carregando": "Chargement de l'image…",
       "erro": "Impossible de charger l'image.",
       "erroPlaca": "La carte graphique a cessé de dessiner. Si un nouvel essai ne suffit pas, attendez environ 2 minutes et réessayez.",
@@ -1134,12 +1131,7 @@
       "naoDisponivel": "Impossible de charger le visualiseur pour cette image.",
       "marcarImagem": "Marquer l’image",
       "fecharMarcacao": "Fermer le marquage",
-      "atalhoMarcar": "Ouvrir/fermer l’image de marquage (touche M)",
-      "nativoRotulo": "Natif",
-      "ohifRotulo": "OHIF",
-      "beta": "beta",
-      "usarNativo": "Essayer la visionneuse native (beta)",
-      "usarOhif": "Revenir à OHIF"
+      "atalhoMarcar": "Ouvrir/fermer l’image de marquage (touche M)"
     },
     "marcador": {
       "removerMarcacao": "✕ Retirer le marquage",
@@ -1810,8 +1802,6 @@
     "descricaoNextjs": "Le frontend fonctionne — vous voyez cette page.",
     "servicoArmazenamento": "Stockage",
     "descricaoDicomweb": "Même statut qu’Orthanc — DICOMWeb en est un complément, pas une vérification séparée. {descricaoOrthanc}",
-    "ohifRespondeu": "A répondu à {url} (test fait par votre navigateur).",
-    "ohifNaoRespondeu": "Votre navigateur n’a pas pu tester le visualiseur à {url}. Il peut s’agir d’un blocage du navigateur ou du réseau, et non d’une vraie panne — ouvrez une image pour confirmer.",
     "status": {
       "online": "En ligne",
       "erro": "Erreur",
@@ -1826,7 +1816,6 @@
       "formatoInesperado": "Réponse dans un format inattendu.",
       "falhaRede": "Échec réseau lors de la vérification."
     },
-    "ohifSemEndereco": "Impossible d’obtenir l’adresse d’OHIF sur le serveur.",
     "verificadoAgora": "Vérifié à l’instant.",
     "dockerIndiretoOk": "Les services qui tournent dans Docker (base de données et Orthanc) répondent.",
     "dockerIndiretoFalha": "Un service qui tourne dans Docker n’a pas répondu — voir les cartes ci-dessus.",
@@ -1872,8 +1861,6 @@
       "ok": "ok"
     },
     "emailDetalhe": "Réponse du serveur : {detalhe}",
-    "ohifServidorOk": "Le serveur vient de confirmer : le visualiseur a répondu par le réseau interne.",
-    "ohifServidorFalhou": "Le serveur n’a PAS pu joindre le visualiseur (code : {codigo}). Les images risquent de ne pas s’ouvrir — vérifiez le conteneur radix-ohif.",
     "servicoAparelhos": "Appareils du réseau",
     "aparelhosNenhum": "Aucun autorisé",
     "aparelhosLiberados": "{n, plural, one {1 autorisé} other {# autorisés}}",
@@ -2135,7 +2122,6 @@
     "tempoSessaoMinutos": "{minutos} minutes",
     "urlOrthanc": "URL d’Orthanc",
     "urlDicomweb": "URL de DICOMWeb",
-    "urlOhif": "URL d’OHIF",
     "tamanhoMaximoUpload": "Taille maximale d’envoi",
     "tamanhoMaximoUploadMb": "{mb} Mo",
     "modalidadesRadiografia": "Modalités de radiographie",
@@ -4618,8 +4604,8 @@
       "item": "Série {numero} · {nome} · {cortes} coupes",
       "semNome": "sans nom",
       "abrir": "Ouvrir",
-      "soOhif": "voir dans OHIF",
-      "poucosCortes": "Moins de 10 coupes : la Station construit le volume à partir de 10 coupes ; ouvrez-la dans OHIF.",
+      "poucosCortesCurto": "peu de coupes",
+      "poucosCortes": "Moins de 10 coupes : la Station construit le volume à partir de 10. Voyez-la dans la visionneuse de l'image, avec les flèches ‹ › pour changer de série.",
       "pastaTitulo": "Enregistrer dans votre dossier ?",
       "pastaTexto": "{cortes} coupes parallèles au plan {plano} vont dans VOTRE dossier de cette étude. Vous seul les voyez. La tomodensitométrie d’origine ne change pas.",
       "pastaBotao": "Enregistrer",

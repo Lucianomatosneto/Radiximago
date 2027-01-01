@@ -14,7 +14,7 @@ import {
 } from '../../lib/healthCheck'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
-import { avaliarDocker, avaliarOhif, lerStatusEmail, lerStatusIntegracoes, type SituacaoAparelhos } from '../../lib/servicosSistema'
+import { avaliarDocker, lerStatusEmail, lerStatusIntegracoes, type SituacaoAparelhos } from '../../lib/servicosSistema'
 
 const PERFIS_PERMITIDOS = ['administrador', 'suporte']
 
@@ -136,10 +136,6 @@ export default function IntegracoesPage() {
     status: 'aguardando', // BUG-33: neutro (cinza) ate a resposta chegar
     descricao: t('verificando'),
   })
-  const [ohif, setOhif] = useState<ResultadoChecagem>({
-    status: 'aguardando',
-    descricao: t('verificando'),
-  })
   const [armazenamento, setArmazenamento] = useState<SituacaoArmazenamento | null>(null)
   const [erroStatus, setErroStatus] = useState(false)
   const [aparelhos, setAparelhos] = useState<SituacaoAparelhos | null>(null)
@@ -179,19 +175,13 @@ export default function IntegracoesPage() {
     setEmail(await lerStatusEmail())
   }
 
-  // OHIF e Armazenamento (GET /integracoes/status): o SERVIDOR confere o
-  // OHIF pela rede interna (B2, 01/11/2026 - lib/servicosSistema.ts)
+  // Armazenamento e aparelhos (GET /integracoes/status)
   async function verificarInfraestrutura() {
     setErroStatus(false)
     const dados = await lerStatusIntegracoes()
     if (!dados) setErroStatus(true)
     setArmazenamento((dados?.armazenamento as SituacaoArmazenamento | undefined) ?? null)
     setAparelhos(dados?.aparelhos ?? null)
-    const r = await avaliarOhif(dados)
-    setOhif({
-      status: r.status,
-      descricao: t(r.motivo, { url: r.url ?? '', codigo: r.codigo ?? '—' }),
-    })
   }
 
   // Docker: checagem INDIRETA (sem acesso ao Docker, por seguranca) - se os
@@ -280,7 +270,6 @@ export default function IntegracoesPage() {
               status="online"
               descricao={t('descricaoNextjs')}
             />
-            <CardServico nome="OHIF" status={ohif.status} descricao={ohif.descricao} />
             <CardServico
               nome="DICOMWeb (via Orthanc)"
               status={orthanc.status}

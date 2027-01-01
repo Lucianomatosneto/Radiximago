@@ -63,7 +63,7 @@ test('exame com duas séries: abre a da imagem nos envios, em Imagens selecionad
   await page.getByRole('button', { name: 'Abrir no visualizador' }).click({ timeout: 60_000 })
   await expect(page.getByTestId('visor-nativo-2d').getByText('1/80')).toBeVisible({ timeout: 90_000 })
 
-  await page.route('**/saved-images/', (r) => responder(r, { itens: [1, 2].map((n) => ({ curation_id: 100 + n, orthanc_reference_id: 200 + n, tipo_radiografia: 'tomografia', cortes: 80, descricao_didatica: 'Imagem sintética.', salvo_em: '2026-11-01T10:00:00Z', viewer_url: `http://127.0.0.1:3790/viewer?StudyInstanceUIDs=${CALIBRADO}`, marcacoes: [], dentes: [36] })) }))
+  await page.route('**/saved-images/', (r) => responder(r, { itens: [1, 2].map((n) => ({ curation_id: 100 + n, orthanc_reference_id: 200 + n, tipo_radiografia: 'tomografia', cortes: 80, descricao_didatica: 'Imagem sintética.', salvo_em: '2026-11-01T10:00:00Z', study_instance_uid: CALIBRADO, marcacoes: [], dentes: [36] })) }))
   await page.goto('/minhas-imagens')
   for (const n of [1, 2]) await page.getByRole('checkbox', { name: new RegExp(`(#|n°)${n}$`) }).press('Space')
   await page.getByRole('button', { name: /Ver 2( |$)/ }).click()

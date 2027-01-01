@@ -14,8 +14,8 @@ import type { Marcacao } from '../../../../frontend/src/lib/marcacoes'
 import { montarTela } from './apoio/montar'
 
 vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', () => ({
-  default: ({ estudo, marcacoes, marcacoesSugeridas, mostrarMarcacoes }: { estudo: string; marcacoes?: unknown[]; marcacoesSugeridas?: unknown[]; mostrarMarcacoes?: boolean }) => (
-    <div data-testid="stub-nativo">{`${estudo} n:${marcacoes?.length ?? 0}/${marcacoesSugeridas?.length ?? 0}/${mostrarMarcacoes}`}</div>
+  default: ({ estudo, serie, imagemId, marcacoes, marcacoesSugeridas, mostrarMarcacoes }: { estudo: string; serie?: string | null; imagemId?: number; marcacoes?: unknown[]; marcacoesSugeridas?: unknown[]; mostrarMarcacoes?: boolean }) => (
+    <div data-testid="stub-nativo" data-serie={serie} data-imagem={imagemId}>{`${estudo} n:${marcacoes?.length ?? 0}/${marcacoesSugeridas?.length ?? 0}/${mostrarMarcacoes}`}</div>
   ),
 }))
 
@@ -79,6 +79,10 @@ describe('um visor so (RDX-312)', () => {
     montar({ marcacoesSugeridas: SUGERIDAS })
     expect(document.querySelector('iframe')).toBeNull()
     expect(document.body.innerHTML).not.toMatch(/OHIF/i)
+  })
+  it('abre a serie que o servidor informa; sem ela, o visor sabe qual e a imagem (RDX-327)', () => {
+    montar({ viewerInfo: { ...VIEWER, series_instance_uid: '1.2.3.80', orthanc_reference_id: 41 } })
+    expect(screen.getByTestId('stub-nativo').dataset).toMatchObject({ serie: '1.2.3.80', imagem: '41' })
   })
   it('sem o numero do estudo: o motivo que o servidor deu', () => {
     montar({ viewerInfo: { abrivel: false, motivo: 'Motivo do servidor.' } })

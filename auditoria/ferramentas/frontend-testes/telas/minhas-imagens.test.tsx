@@ -5,7 +5,7 @@
 // enviar por e-mail (com confirmacao e teto de 10), ver em sequencia e os
 // icones de cada quadrado (marcacoes, "i" com a descricao, lupa).
 // Ficam de fora (teste proprio / navegador): as miniaturas (imagem real do
-// servidor), o visualizador em sequencia (OHIF) e a secao de envios.
+// servidor), o visualizador em sequencia e a secao de envios.
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -51,7 +51,7 @@ function imagem(id: number, extra: object = {}) {
     achado_principal: 'carie',
     descricao_didatica: `Descrição didática da ficha ${id} (texto de teste).`,
     salvo_em: '2026-11-01T10:00:00Z',
-    viewer_url: null,
+    study_instance_uid: null,
     marcacoes: [],
     dentes: [36],
     ...extra,

@@ -12,7 +12,7 @@ const CILINDRO = { id: 'c', tipo: 'oval', x: 36 / 60, y: 34 / 60, largura: 16 / 
 const imagem = (n: number) => ({
   curation_id: 100 + n, numero: 100 + n, tipo_radiografia: 'tomografia', cortes: 80, achado_principal: 'carie', descricao_didatica: `Imagem sintética ${n}.`,
   // so os dois exames axiais, para a esfera estar no mesmo lugar em todos
-  salvo_em: '2026-11-01T10:00:00Z', viewer_url: `http://127.0.0.1:3790/viewer?StudyInstanceUIDs=1.2.826.0.1.3680043.10.1338.${1 + (n % 2)}`, marcacoes: [ESFERA, CILINDRO], dentes: [36],
+  salvo_em: '2026-11-01T10:00:00Z', study_instance_uid: `1.2.826.0.1.3680043.10.1338.${1 + (n % 2)}`, marcacoes: [ESFERA, CILINDRO], dentes: [36],
 })
 
 async function abrirMosaico(page: Page, total: number) {

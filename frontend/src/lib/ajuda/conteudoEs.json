@@ -186,7 +186,7 @@
       "Esc cierra el visor. El botón \"Pantalla completa\" ocupa toda la pantalla."
     ],
     "dica": "El \"N.º de la imagen\" y el identificador RADIX-… aparecen completos, cada uno con el botón \"Copiar\" - útil para encontrar la misma imagen después en la búsqueda. Las tomografías tienen varios cortes: use la rueda del ratón o RePág / AvPág (vea también el tema \"Tomografía: planos, espesor y ventanas\").",
-    "palavras": "visor ver imagen abrir ampliar zoom contraste girar medir ohif pantalla completa flechas teclado siguiente anterior tomografia cortes copiar numero identificador radix id"
+    "palavras": "visor ver imagen abrir ampliar zoom contraste girar medir pantalla completa flechas teclado siguiente anterior tomografia cortes copiar numero identificador radix id"
   },
   "layoutVisualizador": {
     "titulo": "Ver varias imágenes lado a lado",
@@ -443,12 +443,12 @@
   },
   "painelIntegracoes": {
     "titulo": "Panel administrativo, integraciones y configuración",
-    "resumo": "Visión general de la plataforma y situación de los servicios (Orthanc, OHIF, API...).",
+    "resumo": "Visión general de la plataforma y situación de los servicios (Orthanc, API...).",
     "passos": [
       "\"Panel administrativo\": totales, alertas de seguridad y atajos de gestión.",
       "\"Integraciones\": muestra si cada servicio está en línea. Use \"Actualizar estado\" para verificar de nuevo.",
       "\"Configuración\": muestra los parámetros del servidor (solo lectura; los cambios requieren soporte técnico)."
     ],
-    "palavras": "panel administrativo integraciones configuracion servicios estado en linea orthanc ohif servidor alerta"
+    "palavras": "panel administrativo integraciones configuracion servicios estado en linea orthanc servidor alerta"
   }
 }

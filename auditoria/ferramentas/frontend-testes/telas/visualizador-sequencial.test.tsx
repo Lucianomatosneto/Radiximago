@@ -6,19 +6,15 @@
 // imagens (botoes e setas do teclado), grade lado a lado, series de um
 // estudo, marcacoes do curador (tecla K, holofote), girar (tecla R) com e
 // sem gravar, baixar, salvar em Minhas imagens, enviar por e-mail, tela
-// cheia, o quadro ampliado ao lado da imagem e a conversa com o OHIF.
+// cheia e o quadro ampliado ao lado da imagem.
 //
 // SIMULADO:
-// - o OHIF (visualizador DICOM) roda num iframe de OUTRO endereco: o
-//   navegador de teste nao o carrega. Aqui o iframe recebe uma "janela"
-//   falsa que anota as mensagens enviadas a ele, e as mensagens que o OHIF
-//   mandaria de volta sao disparadas pelo teste (window "message");
+// - o visor da imagem (motor de video): uma versao falsa anota o que recebeu;
 // - medidas da tela (getBoundingClientRect): tudo mede 1000 x 600 px;
 // - partes com teste proprio (etiqueta "i", menu de impressao, anexos,
 //   anotacoes, miniatura e imagem marcada, seletor de layout) viram
 //   versoes simples que mostram o que receberam.
-// FICA DE FORA (Playwright/e2e): o OHIF de verdade desenhando as marcacoes,
-// girando e mudando de serie; o modo tela cheia real do navegador.
+// FICA DE FORA (bancada, estacao-real/): a imagem de verdade e a tela cheia real.
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useImperativeHandle, type Ref } from 'react'
@@ -158,26 +154,16 @@ vi.mock('../../../../frontend/src/components/impressao/MenuPrancha', () => ({
   DialogoPrancha: () => <div role="dialog" aria-label="prancha simulada" />,
 }))
 
-// ---------- OHIF simulado ----------
-const OHIF = 'http://ohif.teste'
-const janelaOhif = { postMessage: vi.fn() }
-const descritorOriginal = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')
-function doOhif(data: unknown, origem = OHIF) {
-  act(() => {
-    window.dispatchEvent(new MessageEvent('message', { origin: origem, data }))
-  })
-}
-const enviadas = (tipo: string) => janelaOhif.postMessage.mock.calls.map((c) => c[0]).filter((m) => m.tipo === tipo)
-
+// ---------- visor simulado ----------
 vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', () => ({
   default: ({ ref, ...p }: PropsNativo & { ref?: Ref<{ girar: (g: number) => void; pronto: () => boolean }> }) => {
     nativos[p.estudo] = p
     useImperativeHandle(ref, () => ({ girar: (g: number) => { giros.push([p.estudo, g]) }, pronto: () => nativoPronto.valor }), [p.estudo])
-    return <div data-testid="stub-nativo">{`n:${p.estudo}:${p.marcacoes?.length ?? 0}`}</div>
+    return <div data-testid="stub-nativo" data-serie={p.serie ?? ''}>{`n:${p.estudo}:${p.marcacoes?.length ?? 0}`}</div>
   },
 }))
 type PropsNativo = {
-  estudo: string; marcacoes?: { x: number; y: number }[]; marcacoesSugeridas?: unknown[]; mostrarMarcacoes?: boolean; holofote?: boolean
+  estudo: string; serie?: string | null; imagemId?: number; marcacoes?: { x: number; y: number }[]; marcacoesSugeridas?: unknown[]; mostrarMarcacoes?: boolean; holofote?: boolean
   focoMarcacao?: number | null; marcacaoIsolada?: number | null; aoIsolarMarcacao?: (i: number) => void; barraOculta?: boolean; aoInfoCalibracao?: (i: unknown) => void
 }
 const nativos: Record<string, PropsNativo> = {}
@@ -185,14 +171,14 @@ const giros: [string, number][] = []
 const nativoPronto = { valor: true }
 
 const MARCA = { id: 'a', tipo: 'oval', x: 0.2, y: 0.3, largura: 0.1, altura: 0.2, achado: 'lesao_periapical' }
-function item(id: number, comOhif = false, extra: Partial<ItemSequencia> = {}): ItemSequencia {
+function item(id: number, comEstudo = false, extra: Partial<ItemSequencia> = {}): ItemSequencia {
   return {
     curation_id: id,
     orthanc_reference_id: id * 100,
     numero: id + 4,
     descricao_didatica: id === 2 ? null : `Imagem de teste ${id}`,
     tipo_radiografia: 'periapical',
-    viewer_url: comOhif ? `${OHIF}/viewer?StudyInstanceUIDs=1.${id}` : null,
+    study_instance_uid: comEstudo ? `1.${id}` : null,
     marcacoes: id === 1 ? [MARCA as never] : [],
     ...extra,
   }
@@ -206,10 +192,10 @@ function servidor(extras: Record<string, Rota> = {}) {
     ...extras,
   })
 }
-function abrir(itens: ItemSequencia[], opcoes: { indice?: number; descricaoAoLado?: boolean; preferirNativo?: boolean } = {}) {
+function abrir(itens: ItemSequencia[], opcoes: { indice?: number; descricaoAoLado?: boolean } = {}) {
   const fechar = vi.fn()
   const tela = montarTela(
-    <VisualizadorSequencial itens={itens} indiceInicial={opcoes.indice ?? 0} onFechar={fechar} descricaoAoLado={opcoes.descricaoAoLado} preferirNativo={opcoes.preferirNativo} />
+    <VisualizadorSequencial itens={itens} indiceInicial={opcoes.indice ?? 0} onFechar={fechar} descricaoAoLado={opcoes.descricaoAoLado} />
   )
   return { fechar, tela }
 }
@@ -223,9 +209,7 @@ beforeEach(() => {
   giros.length = 0
   nativoPronto.valor = true
   for (const k of Object.keys(nativos)) delete nativos[k]
-  janelaOhif.postMessage.mockClear()
   roteador.push.mockClear()
-  Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { get: () => janelaOhif, configurable: true })
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 1000, bottom: 600, width: 1000, height: 600, x: 0, y: 0, toJSON: () => ({}) } as DOMRect)
   window.innerWidth = 1024
   URL.createObjectURL = vi.fn(() => 'blob:previa')
@@ -239,7 +223,6 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.restoreAllMocks()
-  if (descritorOriginal) Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', descritorOriginal)
   Reflect.deleteProperty(document, 'fullscreenElement')
 })
 
@@ -248,11 +231,12 @@ describe('uma imagem por vez', () => {
     window.innerWidth = 500 // tela estreita: comeca com 1 imagem
   })
 
-  it('16/12 (Compartilhadas): preferirNativo abre já no visor nativo (Cornerstone)', () => {
+  it('RDX-312: abre no visor do Radix, no estudo e com o numero da imagem, sem nada do OHIF na tela', () => {
     servidor()
-    abrir([item(1, true)], { preferirNativo: true })
-    // sem clicar no alternador, o visor nativo (com estudo DICOM) ja aparece
-    expect(screen.getByTestId('stub-nativo')).toBeTruthy()
+    abrir([item(1, true)])
+    expect(nativos['1.1'].imagemId).toBe(100) // diz qual serie abrir quando o estudo tem mais de uma
+    expect(document.querySelector('iframe')).toBeNull()
+    expect(document.body.innerHTML).not.toMatch(/OHIF/i)
   })
 
   it('cabecalho, setas « » e do teclado, Esc e "Fechar"', async () => {
@@ -358,7 +342,7 @@ describe('uma imagem por vez', () => {
     expect(etiquetas[1].ampliado).toBe(true)
     expect(etiquetas[1].areaAmpliada?.()).toEqual({ left: 504, top: 8, width: 488, height: 584 })
     expect(etiquetas[1].areaPropria?.()).toEqual({ left: 8, top: 8, width: 984, height: 584 })
-    // sem OHIF nao ha medida da imagem: a moldura conjunta nao aparece
+    // uma imagem so nao tem celula medida: a moldura conjunta nao aparece
     expect(document.querySelector('.border-amber-300.fixed')).toBeNull()
     await usuario.click(botao('ampliar #5'))
     expect(etiquetas[1].ampliado).toBe(false)
@@ -422,7 +406,7 @@ describe('baixar, salvar e enviar por e-mail', () => {
     await usuario.click(botao('⬇ Baixar DICOM (ZIP)'))
     await waitFor(() => expect(baixados).toEqual(['radix-imago-1-imagens.zip', 'radix-imago-1-dicom.zip']))
     expect(screen.queryByRole('menuitem', { name: 'Esta imagem' })).toBeNull()
-    // sem estudo no OHIF (sem endereco do visualizador): sem botao da Estacao
+    // sem estudo DICOM: sem botao da Estacao
     expect(screen.queryByRole('link', { name: 'Estação de trabalho' })).toBeNull()
   })
 
@@ -643,7 +627,7 @@ describe('girar a imagem (tecla R)', () => {
   })
 })
 
-describe('grade: varias imagens lado a lado (sem OHIF)', () => {
+describe('grade: varias imagens lado a lado, sem estudo DICOM (figuras paradas)', () => {
   it('botao "Enviar" (04/12): na grade, "outra pessoa" fica pelo quadro de cada imagem; com uma imagem, abre o formulario', async () => {
     const usuario = userEvent.setup()
     servidor()
@@ -716,154 +700,40 @@ describe('grade: varias imagens lado a lado (sem OHIF)', () => {
   })
 })
 
-describe('com o OHIF (estudos DICOM)', () => {
-  const COM_OHIF = [item(1, true), item(2, true), item(3, true)]
+describe('uma imagem com estudo DICOM', () => {
+  beforeEach(() => { window.innerWidth = 500 })
+  const serie = (uid: string, cortes: number, extra: object = {}) => ({ series_instance_uid: uid, series_number: null, modality: 'CT', total_instancias: cortes, ...extra })
 
-  it('grade no OHIF: um iframe com os estudos da pagina; o OHIF avisa qual estudo esta ativo', async () => {
-    servidor()
-    abrir(COM_OHIF, { preferirNativo: false })
-    const quadro = screen.getByTitle('Visualizador com 2 imagens lado a lado') as HTMLIFrameElement
-    const url = new URL(quadro.src)
-    expect(url.origin).toBe(OHIF)
-    expect(url.searchParams.get('StudyInstanceUIDs')).toBe('1.1,1.2')
-    expect(url.searchParams.get('radixGrade')).toBe('1x2')
-    expect(quadro.src).toContain('StudyInstanceUIDs=1.1,1.2') // virgula sem codificar
-    doOhif({ tipo: 'radix-estudo-ativo', estudo: '1.2' })
-    expect(cabecalho()).toContain('#6')
-    doOhif({ tipo: 'radix-estudo-ativo', estudo: '1.1' }, 'http://outro.site') // outro endereco: ignorado
-    doOhif({ tipo: 'outra-coisa', estudo: '1.1' })
-    doOhif({ tipo: 'radix-estudo-ativo', estudo: '9.9' }) // estudo que nao esta na lista
-    expect(cabecalho()).toContain('#6')
-  })
-
-  it('manda as marcacoes ao OHIF: com o texto de cada uma, quais estao visiveis, foco e holofote', async () => {
+  it('series da pasta (‹ ›) trocam a serie do visor, e a descricao fica ao lado da imagem', async () => {
     const usuario = userEvent.setup()
-    servidor()
-    abrir(COM_OHIF, { preferirNativo: false })
-    const ultima = () => enviadas('radix-marcacoes').at(-1)
-    expect(ultima().estudos['1.1'][0].texto).toMatch(/^Marcação 1: /)
-    expect(ultima().estudos['1.2']).toEqual([])
-    expect(ultima().visiveis).toEqual([])
-    fireEvent.keyDown(document, { key: 'k' })
-    expect(ultima().visiveis).toEqual(['1.1'])
-    await usuario.click(botao('focar #5'))
-    expect(ultima().foco).toEqual({ uid: '1.1', indice: 0 })
-    await usuario.click(botao('desfocar #5'))
-    expect(ultima().foco).toBeNull()
-    janelaOhif.postMessage.mockClear()
-    doOhif({ tipo: 'radix-ohif-pronto' }) // o OHIF acabou de abrir: reenvia
-    expect(enviadas('radix-marcacoes')).toHaveLength(1)
-    janelaOhif.postMessage.mockClear()
-    act(() => {
-      window.dispatchEvent(new Event('resize'))
-    })
-    expect(enviadas('radix-marcacoes')).toHaveLength(1)
-  })
-
-  it('isolar uma marcacao: liga as marcacoes da imagem e pede ao OHIF para isolar', async () => {
-    const usuario = userEvent.setup()
-    servidor()
-    abrir(COM_OHIF, { preferirNativo: false })
-    await usuario.click(botao('isolar #5'))
-    expect(enviadas('radix-isolar')).toEqual([{ tipo: 'radix-isolar', uid: '1.1', indice: 0 }])
-    expect(enviadas('radix-marcacoes').at(-1).visiveis).toEqual(['1.1'])
-  })
-
-  it('o OHIF informa onde cada imagem esta: o "i" usa essas medidas (ate 25, so numeros validos)', async () => {
-    servidor()
-    abrir(COM_OHIF, { preferirNativo: false })
-    doOhif({
-      tipo: 'radix-quadros',
-      quadros: [{ x: 510, y: 60, w: 480, h: 500 }, { x: 10, y: 60, w: 480, h: 500 }, { x: 'x' }, null],
-    })
-    // ordenados pela posicao: o primeiro da esquerda e a celula 0
-    expect(etiquetas[1].areaPropria?.()).toEqual({ left: 10, top: 60, width: 480, height: 500 })
-    expect(etiquetas[2].areaPropria?.()).toEqual({ left: 510, top: 60, width: 480, height: 500 })
-    // quadro ampliado da celula da direita fica sobre a celula da esquerda
-    expect(etiquetas[2].areaAmpliada?.()).toEqual({ left: 10, top: 60, width: 480, height: 500 })
-  })
-
-  it('uma imagem no OHIF: series da pasta (‹ ›), dica do OHIF e quadro ampliado ao lado da imagem', async () => {
-    const usuario = userEvent.setup()
-    window.innerWidth = 500
-    servidor({
-      'GET /search/1/series': {
-        corpo: {
-          series: [
-            { series_instance_uid: 's1', series_number: '1', modality: 'CT', total_instancias: 10 },
-            { series_instance_uid: 's2', series_number: '2', modality: 'CT', total_instancias: 0 },
-          ],
-        },
-      },
-    })
-    abrir(COM_OHIF, { descricaoAoLado: true, preferirNativo: false })
+    servidor({ 'GET /search/1/series': { corpo: { series: [serie('s1', 10), serie('s2', 0)] } } })
+    abrir([item(1, true), item(2, true)], { descricaoAoLado: true })
     expect(await screen.findByText(/Série 1 de 2/)).toBeTruthy()
     expect(cabecalho()).toContain('(10 cortes)')
-    const quadro = () => screen.getByTitle('Visualizador OHIF - Imagem #5') as HTMLIFrameElement
-    expect(quadro().src).toBe(`${OHIF}/viewer?StudyInstanceUIDs=1.1&SeriesInstanceUIDs=s1&radixRecolherEstudos=1&radixTeclaR=1`)
+    expect(nativos['1.1'].serie).toBe('s1')
     expect((botao('Série (pasta) anterior deste estudo') as HTMLButtonElement).disabled).toBe(true)
     await usuario.click(botao('Próxima série (pasta) deste estudo'))
-    expect(quadro().src).toContain('SeriesInstanceUIDs=s2')
+    expect(nativos['1.1'].serie).toBe('s2')
     expect(cabecalho()).not.toContain('cortes')
-    await usuario.click(botao('Próxima série (pasta) deste estudo')) // ja na ultima
     await usuario.click(botao('Série (pasta) anterior deste estudo'))
-    expect(quadro().src).toContain('SeriesInstanceUIDs=s1')
-    await usuario.click(botao('Série (pasta) anterior deste estudo'))
-
-    // "Expandir" de Minhas imagens: o quadro da descricao ja abre ampliado
+    expect(nativos['1.1'].serie).toBe('s1')
     expect(etiquetas[1].ampliado).toBe(true)
-    // sem as medidas do OHIF: metade direita, abaixo da barra do OHIF
-    expect(etiquetas[1].areaAmpliada?.()).toEqual({ left: 504, top: 64, width: 488, height: 528 })
-    expect(etiquetas[1].areaPropria?.()).toEqual({ left: 8, top: 64, width: 984, height: 528 })
-    doOhif({ tipo: 'radix-quadros', quadros: [{ x: 10, y: 20, w: 300, h: 200 }] })
-    expect(etiquetas[1].areaAmpliada?.()).toEqual({ left: 318, top: 20, width: 672, height: 200 })
-    // tomografia (30/11/2026): o exame ocupa 4 quadros no OHIF (2 x 2); o quadro
-    // ampliado fica a direita do CONJUNTO, com a altura toda - nao em cima do sagital
-    doOhif({ tipo: 'radix-quadros', quadros: [
-      { x: 10, y: 20, w: 150, h: 100 }, { x: 165, y: 20, w: 150, h: 100 },
-      { x: 10, y: 125, w: 150, h: 100 }, { x: 165, y: 125, w: 150, h: 100 },
-    ] })
-    expect(etiquetas[1].areaAmpliada?.()).toEqual({ left: 323, top: 20, width: 667, height: 205 })
-    expect(etiquetas[1].areaPropria?.()).toEqual({ left: 10, top: 20, width: 305, height: 205 })
-    doOhif({ tipo: 'radix-quadros', quadros: [{ x: 10, y: 20, w: 300, h: 200 }] })
-    // espaco reservado a direita para o OHIF centralizar a imagem
-    janelaOhif.postMessage.mockClear()
-    doOhif({ tipo: 'radix-ohif-pronto' })
-    expect(enviadas('radix-marcacoes')[0].espacoDireita).toBe(500)
-    await waitFor(() => expect(document.querySelector('div.fixed.border-amber-300')).not.toBeNull())
+    expect(etiquetas[1].areaAmpliada?.()).toEqual({ left: 504, top: 8, width: 488, height: 584 })
   })
 
-  it('girar no OHIF (curador): manda o comando ao OHIF e grava; gravou, as marcacoes passam a ser as giradas', async () => {
-    window.innerWidth = 500
-    sessao.perfil = 'curador'
-    const s = servidor({ 'POST /curation/ficha/1/girar': { corpo: {} } })
-    abrir(COM_OHIF, { preferirNativo: false })
-    await screen.findByRole('button', { name: /Grava o giro na imagem/ })
-    doOhif({ tipo: 'radix-tecla-girar' }) // tecla R apertada dentro do OHIF
-    await gravarParaTodos()
-    await waitFor(() => expect(enviadas('radix-comando')).toHaveLength(1))
-    expect(enviadas('radix-comando')).toEqual([{ tipo: 'radix-comando', comando: 'rotateViewportCW', uid: '1.1' }])
-    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
-    // gravou: a ficha passa a ter as marcacoes giradas 90 graus
-    const girada = girarMarcacoes([MARCA as never], 90)[0] as unknown as { x: number; y: number }
-    await waitFor(() => expect(etiquetas[1].marcacoes?.[0]).toMatchObject({ x: girada.x, y: girada.y }))
-    expect([girada.x, girada.y]).not.toEqual([MARCA.x, MARCA.y])
-    // o OHIF ja mostra a imagem girada: as marcacoes vao "desgiradas" para casar com o arquivo carregado
-    const ultima = enviadas('radix-marcacoes').at(-1).estudos['1.1'][0]
-    expect([ultima.x, ultima.y]).toEqual([MARCA.x, MARCA.y].map((v) => expect.closeTo(v, 6)))
+  it('RDX-327: abre na serie da imagem, que pode nao ser a primeira', async () => {
+    servidor({ 'GET /search/1/series': { corpo: { series: [serie('localizacao', 1), serie('tomografia', 80, { da_imagem: true })] } } })
+    abrir([item(1, true)])
+    expect(await screen.findByText(/Série 2 de 2/)).toBeTruthy()
+    expect(nativos['1.1'].serie).toBe('tomografia')
   })
+})
 
-  it('girar no OHIF e o servidor recusa: desfaz o giro no OHIF', async () => {
-    window.innerWidth = 500
-    sessao.perfil = 'suporte'
-    servidor({ 'POST /curation/ficha/1/girar': { status: 500 } })
-    abrir(COM_OHIF, { preferirNativo: false })
-    await screen.findByRole('button', { name: /Grava o giro na imagem/ })
-    fireEvent.keyDown(window, { key: 'r' })
-    await gravarParaTodos()
-    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Não foi possível girar a imagem.')
-    expect(enviadas('radix-comando').map((m) => m.comando)).toEqual(['rotateViewportCW', 'rotateViewportCCW'])
-  })
+it('uma imagem da pagina sem estudo: a pagina toda em figuras paradas', () => {
+  servidor()
+  abrir([item(1, true), item(2)])
+  expect(screen.queryByTestId('stub-nativo')).toBeNull()
+  expect(screen.getAllByRole('img')).toHaveLength(2)
 })
 
 // 29/11/2026 (relatorio, ponto 08): "Ver imagem selecionada em sequencia" abre
@@ -885,34 +755,6 @@ describe('ponto 08: abrir com o painel da curadoria', () => {
     abrir(TRES)
     await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalled())
     expect(screen.queryByTitle('Ocultar as marcações do curador desta imagem')).toBeNull()
-  })
-})
-
-describe('alternador OHIF / nativo (imagem unica)', () => {
-  it('imagem unica com estudo: o botao Nativo troca o OHIF pelo visor nativo', async () => {
-    const usuario = userEvent.setup()
-    servidor()
-    abrir([item(1, true)], { preferirNativo: false })
-    expect(document.querySelector('iframe')).toBeTruthy()
-    await usuario.click(botao(/Nativo/i))
-    expect(screen.getByTestId('stub-nativo').textContent).toBe('n:1.1:1')
-    expect(document.querySelector('iframe')).toBeNull()
-  })
-
-  it('imagem sem estudo (sem OHIF): nao ha alternador', () => {
-    servidor()
-    abrir([item(1, false)])
-    expect(screen.queryByRole('button', { name: /Nativo/i })).toBeNull()
-  })
-
-  it('grade pequena (2 estudos): Nativo mostra o grid nativo, um visor por estudo', async () => {
-    const usuario = userEvent.setup()
-    servidor()
-    abrir([item(1, true), item(2, true)], { preferirNativo: false }) // grade padrao 1x2 -> grade do OHIF
-    expect(document.querySelector('iframe')).toBeTruthy()
-    await usuario.click(botao(/Nativo/i))
-    expect(screen.getAllByTestId('stub-nativo')).toHaveLength(2)
-    expect(document.querySelector('iframe')).toBeNull()
   })
 })
 
@@ -1014,21 +856,6 @@ describe('RDX-311: mosaico no visualizador nativo, em todos os tamanhos', () => 
     await gravarParaTodos()
     await screen.findByRole('alert')
     expect(giros).toEqual([['1.1', 90], ['1.1', -90]])
-  })
-
-  it('trocou para o OHIF depois de gravar o giro: ele abre o arquivo já girado, e as marcações vão giradas', async () => {
-    const usuario = userEvent.setup()
-    sessao.perfil = 'curador'
-    const s = servidor({ 'POST /curation/ficha/1/girar': { corpo: {} } })
-    abrir([item(1, true), item(2, true)])
-    await screen.findAllByRole('button', { name: /Grava o giro na imagem/ })
-    fireEvent.keyDown(window, { key: 'r' })
-    await gravarParaTodos()
-    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
-    const girada = girarMarcacoes([MARCA as never], 90)[0]
-    await waitFor(() => expect(etiquetas[1].marcacoes?.[0]).toMatchObject({ x: girada.x, y: girada.y }))
-    await usuario.click(botao('OHIF'))
-    await waitFor(() => expect(enviadas('radix-marcacoes').at(-1).estudos['1.1'][0].x).toBeCloseTo(girada.x, 6))
   })
 
   it('imagem fechada e reaberta antes de o servidor recusar: não gira ao contrário', async () => {

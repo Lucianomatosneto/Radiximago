@@ -17,7 +17,7 @@ import { useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
 import { calcularAmpliacao, type Ampliacao } from '../../lib/ampliacaoGrade'
 import AcoesSelecao from '../../components/pesquisa/AcoesSelecao'
 import VisualizadorSequencial from '../../components/VisualizadorSequencial'
-import { ehVolumetrica } from '../../lib/viewerUrl'
+import { ehVolumetrica } from '../../lib/volumetrica'
 import VisualizacaoSelecionadas from '../../components/visualizacao/VisualizacaoSelecionadas'
 import SeletorDentesGrupos, { setasEntreBotoes } from '../../components/pesquisa/SeletorDentesGrupos'
 import type { Marcacao } from '../../lib/marcacoes'
@@ -231,7 +231,7 @@ interface ResultadoImagem {
   /** 15/12/2026: 'completa' (com achados) ou 'metadados' (so anonimizacao+regiao) */
   modo_curadoria?: string | null
   descricao_didatica: string | null
-  viewer_url: string | null
+  study_instance_uid: string | null
 }
 
 function rotular(
@@ -704,7 +704,7 @@ function PesquisaConteudo() {
       descricao_didatica: imagem.descricao_didatica,
       tipo_radiografia: imagem.tipo_radiografia,
       cortes: imagem.cortes,
-      viewer_url: imagem.viewer_url,
+      study_instance_uid: imagem.study_instance_uid,
       achados_detalhe: imagem.achados_detalhe,
       alteracoes_observadas: imagem.alteracoes_observadas,
       marcacoes: imagem.marcacoes,

@@ -30,7 +30,7 @@ import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
 import { TextoDefinicao, useDefinicaoAchado, useNomeDente } from '../visualizador/DefinicaoAchado'
 import { textoMarcacao, dentesDaMarcacao, useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
 import type { ItemSequencia } from '../VisualizadorSequencial'
-import { estudoDe, ehVolumetrica } from '../../lib/viewerUrl'
+import { ehVolumetrica } from '../../lib/volumetrica'
 import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/VisualizadorNativo2D'
 import AcoesSelecao from '../pesquisa/AcoesSelecao'
 import AnotacoesImagem from '../detalhe/AnotacoesImagem'
@@ -529,7 +529,7 @@ export default function VisualizacaoSelecionadas({
               // ressonância) também abre no visor NATIVO, com os ícones e a barra
               // de rolagem dos cortes — não mais só "use o Image Studio". A pintura
               // segue sendo 2D (ativo2d exclui o volumétrico).
-              const estudoNativo = escolhidaAgora ? estudoDe(it.viewer_url) : null
+              const estudoNativo = escolhidaAgora ? it.study_instance_uid : null
               if (estudoNativo) {
                 return (
                   <div

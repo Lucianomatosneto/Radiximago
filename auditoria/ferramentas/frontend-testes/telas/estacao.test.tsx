@@ -1077,9 +1077,9 @@ it('curadoria: gera serie pela angulacao do quadro ativo, com confirmacao, e a l
     normal: [0, 0.5, 0.866], cima: [0, -0.866, 0.5], centro: [10, 20, 30],
     inicio_mm: -2, fim_mm: 2, intervalo_mm: 1, espessura_mm: 2, modo: 'mip', nome: 'Longo eixo 46',
   })
-  // lista e series recarregadas; a serie de 5 cortes so abre no OHIF
+  // lista e series recarregadas; a serie de 5 cortes nao abre na Estacao
   await screen.findByText(/Série 9804 · sem nome · 5 cortes/)
-  expect(screen.getByText('ver no OHIF')).toBeTruthy()
+  expect(screen.getByText('poucos cortes')).toBeTruthy()
   expect(dados.listarSeries).toHaveBeenCalledTimes(2)
   // abrir a serie gerada (21 cortes) na propria Estacao
   painel('Reformatar')

@@ -7,7 +7,7 @@
 // imagens", os erros (servidor ocupado repete sozinho; sem conexao) e os
 // filtros vindos no endereco (links do Banco de imagens).
 // Ficam de fora (teste proprio / navegador): miniaturas (imagem real),
-// visualizador em sequencia (OHIF), menus de imprimir e salvar arquivo.
+// visualizador em sequencia, menus de imprimir e salvar arquivo.
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -63,7 +63,7 @@ function resultado(id: number, extra: object = {}) {
     dificuldade: null,
     origem: 'externa',
     descricao_didatica: `Ficha ${id} de teste.`,
-    viewer_url: null,
+    study_instance_uid: null,
     ...extra,
   }
 }
@@ -422,8 +422,8 @@ describe('resultados: selecao e acoes', () => {
   it('"Ver" com selecao so de tomografia/ressonancia abre direto a Estacao (visor completo), pulando a grade (14/12)', async () => {
     const usuario = userEvent.setup()
     const volumes = [
-      resultado(21, { tipo_radiografia: 'tomografia', viewer_url: 'https://x/viewer?StudyInstanceUIDs=1.2' }),
-      resultado(22, { tipo_radiografia: 'ressonancia', viewer_url: 'https://x/viewer?StudyInstanceUIDs=3.4' }),
+      resultado(21, { tipo_radiografia: 'tomografia', study_instance_uid: '1.2' }),
+      resultado(22, { tipo_radiografia: 'ressonancia', study_instance_uid: '3.4' }),
     ]
     await abrir(rotasPadrao({ [PESQUISA]: { corpo: { itens: volumes, total: 2 } } }))
     await usuario.click(screen.getByRole('button', { name: /Pesquisar/ }))

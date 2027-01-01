@@ -57,7 +57,7 @@ const MARCAS = [
   { id: 'b', tipo: 'seta', x1: 0.1, y1: 0.1, x2: 0.2, y2: 0.2, achado: 'lesao_periapical' },
 ]
 function item(n: number, extra: object = {}) {
-  return { curation_id: 100 + n, numero: n, descricao_didatica: `Caso ${n}`, tipo_radiografia: 'periapical', viewer_url: null, marcacoes: MARCAS, dentes: [36], qualidade_tecnica: 'boa', ...extra }
+  return { curation_id: 100 + n, numero: n, descricao_didatica: `Caso ${n}`, tipo_radiografia: 'periapical', study_instance_uid: null, marcacoes: MARCAS, dentes: [36], qualidade_tecnica: 'boa', ...extra }
 }
 const ITENS = [1, 2, 3, 4, 5].map((n) => item(n))
 
@@ -156,8 +156,8 @@ it('sem marcacoes, tomografia e divisoria ajustavel', async () => {
 
 it('quadro em foco com estudo 2D usa o visor nativo; os demais ficam estaticos (fatia 2, 14/12)', async () => {
   servidorFalso({})
-  const comEstudo = item(1, { viewer_url: 'https://x/viewer?StudyInstanceUIDs=1.2.3', tipo_radiografia: 'panoramica' })
-  const semEstudo = item(2) // viewer_url null -> fica estatico
+  const comEstudo = item(1, { study_instance_uid: '1.2.3', tipo_radiografia: 'panoramica' })
+  const semEstudo = item(2) // sem estudo -> fica estatico
   montarTela(<VisualizacaoSelecionadas itens={[comEstudo, semEstudo] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
   // foco inicial no primeiro (tem estudo DICOM): visor nativo interativo
   expect(screen.getByText('visor nativo 1.2.3')).toBeTruthy()
@@ -178,7 +178,7 @@ it('quadro em foco com estudo 2D usa o visor nativo; os demais ficam estaticos (
 
 it('retrair tudo esconde todos os controles âmbar; "tamanho real" leva a 1x1', async () => {
   servidorFalso({})
-  const comEstudo = item(1, { viewer_url: 'https://x/viewer?StudyInstanceUIDs=1.2.3', tipo_radiografia: 'panoramica' })
+  const comEstudo = item(1, { study_instance_uid: '1.2.3', tipo_radiografia: 'panoramica' })
   const semEstudo = item(2)
   montarTela(<VisualizacaoSelecionadas itens={[comEstudo, semEstudo] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
   // começa com os controles visíveis e o "tamanho real" (são 2 imagens, não é
@@ -248,7 +248,7 @@ it('painel: FECHADO por padrao; "Mostrar o painel" abre; "Recolher" fecha; abas 
 // DICOM mostra o painel "Calibrar medidas" na aba Curadoria. O visor informa a
 // serie (aoInfoCalibracao); sem permissao, o painel nao aparece.
 function item2d() {
-  return item(1, { viewer_url: 'http://x/viewer?StudyInstanceUIDs=1.2.est', tipo_radiografia: 'periapical' })
+  return item(1, { study_instance_uid: '1.2.est', tipo_radiografia: 'periapical' })
 }
 
 it('calibracao 2D: curador ve o painel "Calibrar medidas" com a serie da imagem', async () => {
@@ -321,8 +321,8 @@ it('pintar estruturas: barra do pincel navega entre as imagens 2D e ajusta brilh
   const usuario = userEvent.setup()
   servidorFalso({})
   const itens = [
-    item(1, { viewer_url: 'http://x/viewer?StudyInstanceUIDs=1.2.a', tipo_radiografia: 'periapical' }),
-    item(2, { viewer_url: 'http://x/viewer?StudyInstanceUIDs=1.2.b', tipo_radiografia: 'periapical' }),
+    item(1, { study_instance_uid: '1.2.a', tipo_radiografia: 'periapical' }),
+    item(2, { study_instance_uid: '1.2.b', tipo_radiografia: 'periapical' }),
   ]
   montarTela(<VisualizacaoSelecionadas itens={itens as never} podeCalibrar onFechar={() => {}} onTrabalhar={() => {}} />)
   await usuario.click(screen.getByRole('button', { name: 'Pintar estruturas' }))
@@ -373,7 +373,7 @@ it('curador (PR 3): pinta na camada pessoal e pode publicar no acervo', async ()
 
 // ---- Marcações pessoais por forma (item 6, 16/12/2026) ----
 function soEstudo() {
-  return item(1, { viewer_url: 'https://x/viewer?StudyInstanceUIDs=1.2.3', tipo_radiografia: 'panoramica' })
+  return item(1, { study_instance_uid: '1.2.3', tipo_radiografia: 'panoramica' })
 }
 
 it('modo "Marcar (pessoal)" mostra as formas como ícones no topo (sem painel aparente)', async () => {

@@ -18,7 +18,7 @@ export function responder(r: Route, corpo: unknown) {
 export async function abrirImagemSalva(page: Page, estudo: string, extra: object = {}) {
   await page.route('**/saved-images/', (r) => responder(r, { itens: [{
     curation_id: 101, tipo_radiografia: 'periapical', achado_principal: 'carie', descricao_didatica: 'Imagem sintética.', salvo_em: '2026-11-01T10:00:00Z',
-    viewer_url: `http://127.0.0.1:3790/viewer?StudyInstanceUIDs=${estudo}`, marcacoes: [], dentes: [36], ...extra,
+    study_instance_uid: estudo, marcacoes: [], dentes: [36], ...extra,
   }] }))
   await page.goto('/minhas-imagens')
   // "Selecionar imagem #1", em qualquer idioma; pelo teclado: com o mouse em cima, o cartao cresce e a caixa muda de lugar no meio do clique
