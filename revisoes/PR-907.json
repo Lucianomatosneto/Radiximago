@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 907,
+    "sha": "917948eab306813ebd5a1c91c22c01c8c599fbd4",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Em 320x568 com 4 imagens e marcacao em outro corte, a barra de cortes fica com largura zero.",
+      "arquitetura": "Medida dentro do visor; nao considera os botoes amarelos por cima.",
+      "seguranca": "So telas e testes.",
+      "desempenho": "Sem laco entre medir e mudar de tamanho, em 14 tamanhos.",
+      "qualidade": "Claro; teclado, leitor de tela e 4 idiomas conferidos.",
+      "testes": "6 de 13 falham sem a mudanca; faltam casos com marcacao e o toque no botao.",
+      "regressoes": "Em 740x360 e 667x375 com 4 imagens, 'Mostrar a barra' fica debaixo dos amarelos."
+    },
+    "achados": [
+      "ALTA: barra com largura zero em 320x568 com marcacao em outro corte",
+      "ALTA: Mostrar a barra inalcancavel em 740x360 e 667x375",
+      "MEDIA: roda de giro sobre a barra deitada na Curadoria em 740x360",
+      "BAIXA: radiografia em quadro baixo tambem comeca com ferramentas fechadas"
+    ],
+    "quando": "2027-01-01T09:15:18+00:00"
+  }
+]
