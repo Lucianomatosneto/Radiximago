@@ -166,6 +166,43 @@ describe('Dente rápido nas telas', () => {
     expect(screen.getByText(/“Dente 11” gravada em \d+ cortes/)).toBeTruthy()
   })
 
+  it('RDX-302: apagada a estrutura inteira, o "Desfazer" dela sai; apagada outra, ele fica; gravada de novo, ele volta', async () => {
+    const s = abrir()
+    await denteProntoEFechado()
+    const apagar = (nome: string) => act(async () => {
+      banco = banco.filter((l) => l.nome.toLowerCase() !== nome)
+      comum.mudar('inteiraApagada', { chave: nome }, null)
+      if (nome === 'dente 11') comum.mudar('estrutura', null, null) // como na lixeira
+    })
+    await apagar('canal')
+    expect(botao(/^Desfazer “Dente 11”/)).toBeTruthy()
+    await apagar('dente 11')
+    expect(screen.queryByRole('button', { name: /^Desfazer “/ })).toBeNull()
+    expect(screen.queryByText(/“Dente 11” gravada em/)).toBeNull()
+    expect(s.feitos()).toEqual(['lote']) // nada foi pedido ao servidor
+    // o mesmo dente, de novo
+    await act(async () => { comum.mudar('estrutura', { nome: 'Dente 11', dente: 11, cor: '#56b4e9' }, null) })
+    if (pedido()) for (const v of seis()) await clicar(v)
+    else fireEvent.click(botao('Calcular o dente'))
+    await waitFor(() => expect(botao(/^Desfazer “Dente 11”/)).toBeTruthy())
+    expect(noBanco()).toBeGreaterThan(0)
+  })
+
+  it('RDX-302: apagar um dente não esconde por que o outro não foi gravado', async () => {
+    let recusar = false
+    abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => (recusar ? { status: 422, corpo: { detail: 'Não coube.' } } : aceita(p)) } })
+    await denteProntoEFechado()
+    recusar = true
+    await act(async () => {
+      comum.mudar('escudos', (l: Escudo[]) => [...l, { ...l[0], nome: 'Dente 12' }], [])
+      comum.mudar('estrutura', { nome: 'Dente 12', dente: 12, cor: '#56b4e9' }, null)
+    })
+    for (const v of seis()) await clicar(v)
+    await waitFor(() => expect(screen.getByText(/Não coube\./)).toBeTruthy())
+    await act(async () => { banco = []; comum.mudar('inteiraApagada', { chave: 'dente 11' }, null) })
+    expect(screen.getByText(/Não coube\./)).toBeTruthy()
+  })
+
   it('depois da coroa e da raiz, o axial vai para a altura dos quatro lados', async () => {
     abrir()
     await clicar(b.marcas.coroa, 'coronal')

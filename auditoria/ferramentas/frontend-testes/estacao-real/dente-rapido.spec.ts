@@ -155,6 +155,24 @@ test('6 pontos e a linha escudo: pintado no lugar certo e o 3D aberto; arrastar 
   await expect.poll(() => guardadas.length, { timeout: 60_000 }).toBe(0)
   await expect(painel.getByRole('button', { name: 'Calcular o dente' })).toBeEnabled()
   await expect(page.locator('[data-quadro-pintura="axial"] [data-ponto-dente]')).toHaveCount(4)
+
+  // RDX-302: refeito e apagado pela lixeira, o "Desfazer" dele e o aviso de que foi gravado saem da tela
+  await painel.getByRole('button', { name: 'Calcular o dente' }).click()
+  await expect(janela.getByText(/Superfície com [1-9]/)).toBeVisible({ timeout: 60_000 })
+  await page.keyboard.press('Escape')
+  const desfazer = painel.getByRole('button', { name: /^Desfazer “Dente 11”/ })
+  await expect(desfazer).toBeVisible()
+  await painel.getByRole('button', { name: 'Apagar Dente 11 de todos os cortes' }).click()
+  await painel.getByRole('button', { name: /^Apagar \d+ cortes$/ }).click()
+  await expect(page.getByText(/^"Dente 11" apagada de \d+ cortes\.$/)).toBeVisible()
+  expect(guardadas).toHaveLength(0)
+  await expect(desfazer).toHaveCount(0)
+  await expect(painel.getByText(/“Dente 11” gravada em/)).toHaveCount(0)
+  await foto(page, 'rdx-302-apagada')
+  // recuperada, continua sem ele: a gravacao ja nao e a de antes
+  await painel.getByRole('button', { name: /^Recuperar Dente 11/ }).click()
+  await expect.poll(() => guardadas.length).toBeGreaterThan(20)
+  await expect(desfazer).toHaveCount(0)
 })
 
 test('RDX-233: clique em cima de um ponto já marcado, num corte vizinho: o aviso aparece no quadro, também em tela de notebook', async ({ page }) => {
