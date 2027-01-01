@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-312"
   ],
@@ -55,6 +55,11 @@
       "quando": "2027-01-01T04:45:54+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: Segunda versao 1e614b3b: servidor 2305 testes"
+    },
+    {
+      "quando": "2027-01-01T04:45:56+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Segunda revisao pedida de 1e614b3b"
     }
   ]
 }
