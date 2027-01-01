@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "backlog",
   "depende_de": [
     "RDX-357"
   ],
@@ -41,6 +41,11 @@
       "quando": "2027-01-01T23:03:54+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Ver claude/dossie/ENSAIO_resolucao_e_superficie_2027-01-01.md"
+    },
+    {
+      "quando": "2027-01-01T23:16:34+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "backlog: Acrescentar o ajuste a borda (borda.py), com trava de 0,45 mm. Retirada automatica de cavidade e vao (cavar.py) NAO entra: acertou alguns e cavou polpa em outro. Ver ENSAIO_borda_e_densidade_3D_2027-01-01.md"
     }
   ]
 }
