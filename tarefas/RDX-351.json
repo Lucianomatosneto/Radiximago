@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "pesquisa",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "aguardando_autorizacao",
   "depende_de": [],
   "criterios": [
     "mesmos dentes da STS-3D-Tooth, com uma tomografia nunca usada no ajuste",
@@ -18,7 +18,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Ler o resultado do ensaio no Projeto",
   "historico": [
     {
       "quando": "2027-01-01T20:07:35+00:00",
@@ -34,6 +34,11 @@
       "quando": "2027-01-01T20:24:35+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Autorizado pelo Luciano em 01/01 (liberou o zenodo.org e pediu o ensaio): fora do Radix, so tomografias publicas"
+    },
+    {
+      "quando": "2027-01-01T20:24:37+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "aguardando_autorizacao: Ensaio em andamento na conversa com o Luciano, fora do repositorio. Outra rodada: nao pegar."
     }
   ]
 }
