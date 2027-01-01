@@ -1068,6 +1068,12 @@ Ao girar na Curadoria, o visor nativo mostra a imagem girada sem carregar o arqu
 
 O Cornerstone ajusta a imagem ao quadro como se ela estivesse em pé. Girada 90 graus, a que não é quadrada passava da borda (ou ficava pequena) até reabrir. `motor2d.ts` refaz a conta a cada giro e a cada mudança de tamanho do quadro, mantendo, no giro, o zoom da pessoa na mesma proporção. Mudar o tamanho do quadro volta a imagem ao ajuste inteiro.
 
+## Visor 2D: marcação em imagem com ponto que não é quadrado (01/01/2027, RDX-353)
+
+Há imagens em que a distância entre as linhas é diferente da distância entre as colunas. As funções `imageToWorldCoords` e `worldToImageCoords`, do Cornerstone, trocam as duas: a marcação da ficha aparecia fora do lugar, e a que a pessoa desenhava era guardada no lugar errado. `motor2d.ts` passou a fazer a conta com a posição, a direção e o espaçamento da imagem que o motor desenhou. Não atinge imagem com ponto quadrado, nem as medidas da régua, que usam outra conta.
+
+Limite: marcação desenhada antes desta correção, no visor nativo, em imagem com ponto que não é quadrado, continua como foi guardada. Vale conferir e refazer.
+
 ## Image Studio em janela estreita (01/01/2027, RDX-341)
 
 - O menu de quantidade de imagens cabe inteiro na tela (conferido de 320 a 1366 px) e rola se faltar altura.

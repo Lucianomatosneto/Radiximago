@@ -25,6 +25,7 @@ const h = vi.hoisted(() => {
     rotacoes: [] as number[],
     eventos: [] as string[],
     temImagem: true,
+    desenhada: {} as { origin?: number[]; spacing?: number[] },
     resizes: [] as (string | boolean)[][],
     roDesconectado: false,
     // janela de seguranca: tons da imagem, janela atual e janelas aplicadas
@@ -50,7 +51,7 @@ const h = vi.hoisted(() => {
     getRotation: () => chamadas.rot,
     setRotation: (g: number) => { chamadas.rot = g; chamadas.rotacoes.push(g) },
     getCurrentImageId: () => (chamadas.temImagem ? 'img1' : undefined),
-    getImageData: () => (chamadas.temImagem ? { dimensions: [100, 100, 1], scalarData: chamadas.tons } : undefined),
+    getImageData: () => (chamadas.temImagem ? { dimensions: [100, 100, 1], scalarData: chamadas.tons, ...chamadas.desenhada } : undefined),
     getProperties: () => ({ voiRange: chamadas.voiAtual ?? undefined, invert: chamadas.invert }),
     setProperties: (p: { voiRange?: { lower: number; upper: number }; invert?: boolean }) => {
       if (p.voiRange) chamadas.voiAplicada.push(p.voiRange)
@@ -89,10 +90,6 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
     RenderingEngine: h.RenderingEngineFake,
     metaData: { get: (_m: string, id: string) => ({ columnPixelSpacing: h.chamadas.pixel[id], imagePositionPatient: h.chamadas.canto[id] }) },
     Enums: { ViewportType: { STACK: 'stack' }, Events: { CAMERA_MODIFIED: 'cam', IMAGE_RENDERED: 'rend', WEBGL_CONTEXT_LOST: 'perdeu' } },
-    utilities: {
-      imageToWorldCoords: (_id: string, coord: number[]) => [coord[0], coord[1], 0],
-      worldToImageCoords: (_id: string, world: number[]) => [world[0], world[1]],
-    },
   },
   tools: {
     Enums: { MouseBindings: { Primary: 1, Secondary: 2, Auxiliary: 4, Wheel: 'wheel' } },
@@ -406,8 +403,14 @@ describe('montarVisor2d', () => {
     expect(v).not.toBeNull()
     expect(v!.largura).toBe(200)
     expect(v!.altura).toBe(150)
-    // paraTela(0.5,0.5) -> imageToWorldCoords('img1',[50,50]) -> worldToCanvas -> [50,50]
-    expect(v!.paraTela(0.5, 0.5)).toEqual([50, 50])
+    // o meio de 100 x 100 pixels: o ponto zero do motor e o MEIO do primeiro pixel
+    expect(v!.paraTela(0.5, 0.5)).toEqual([49.5, 49.5])
+    // RDX-353: pixel de 1,0 mm entre colunas e 0,5 entre linhas, e o canto fora do zero
+    c.desenhada = { origin: [10, 20, 0], spacing: [1, 0.5, 1] }
+    const w = visor.vista()!
+    expect(w.paraTela(1, 1)).toEqual([109.5, 69.75])
+    expect(w.telaParaImagem(109.5, 69.75)).toEqual([1, 1])
+    c.desenhada = {}
     visor.destruir()
   })
 
@@ -415,7 +418,7 @@ describe('montarVisor2d', () => {
     const visor = await montarVisor2d(elemento, ['a'])
     const v = visor.vista()!
     // canvasToWorld([50,50]) -> [50,50,0]; worldToImageCoords -> [50,50]; /100 -> [0.5,0.5]
-    expect(v.telaParaImagem(50, 50)).toEqual([0.5, 0.5])
+    expect(v.telaParaImagem(49.5, 49.5)).toEqual([0.5, 0.5])
     visor.destruir()
   })
 
