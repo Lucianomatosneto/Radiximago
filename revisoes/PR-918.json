@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 918,
+    "sha": "e43ab7c47435a5e863b83cae8cf66f024fb75a99",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Resolve com exames diferentes; falha com medida pela metade e no mesmo exame em dois quadros",
+      "arquitetura": "Boa direcao; faltam duas regras",
+      "seguranca": "Sem rota ou permissao nova",
+      "desempenho": "Sem custo visivel",
+      "qualidade": "Texto promete o que o passo de criacao nao faz",
+      "testes": "Falham na base; faltam os dois casos",
+      "regressoes": "Angulo pela metade: Ctrl+Z tirava a regua pronta"
+    },
+    "achados": [
+      "ALTA: medida pela metade, Ctrl+Z tira a pronta",
+      "ALTA: desfazer a criacao num quadro apaga o ajuste do outro",
+      "MEDIA: botao cortado em 320 px",
+      "BAIXA: foco perdido pelo teclado"
+    ],
+    "quando": "2027-01-01T17:43:27+00:00"
+  }
+]
