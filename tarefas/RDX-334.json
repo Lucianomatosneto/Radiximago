@@ -1,0 +1,27 @@
+{
+  "id": "RDX-334",
+  "titulo": "Imagens selecionadas em celular: botoes e barra da marcacao pessoal nao cabem no quadro pequeno",
+  "descricao": "Achados da revisao do PR 902. Em 390x844 com 4 imagens e em 320x568, os botoes amarelos ainda cobrem parte das ferramentas. Ja existia: a barra da marcacao pessoal selecionada e mais larga que o quadro, e Remover e Fechar ficam fora dele. Em 844x390 com 2 imagens e a ficha aberta, Desfazer e Refazer ficam cobertos.",
+  "prioridade": "P4",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "em 390x844 com 1, 2 e 4 imagens, nenhum controle coberto nem fora do quadro"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T06:30:54+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
