@@ -28,26 +28,30 @@ test('o mesmo exame em dois quadros: a régua tem o mesmo valor nos dois, e cert
     .map((t) => t.textContent ?? '').filter((x) => / mm/.test(x)).map((x) => Number(x.replace(',', '.').match(/[\d.]+/)![0])).sort((a, b) => b - a)))
   const linhas = () => visores.evaluateAll((vs) => vs.map((v) => [...v.querySelectorAll('svg line')]
     .map((l) => Math.round(Math.abs(Number(l.getAttribute('x2')) - Number(l.getAttribute('x1'))))).filter((x) => x > 40).sort((a, b) => b - a)))
-  const medir = async (k: number, dx: number, dy: number) => {
+  const medir = async (k: number, dx: number, dy: number, passos = 12) => {
     const q = (await visores.nth(k).boundingBox())!
     const [x, y] = [q.x + q.width / 2 - 100, q.y + q.height / 2 + dy]
     const regua = visores.nth(k).getByRole('button', { name: 'Régua' })
-    await regua.click()
+    if ((await regua.getAttribute('aria-pressed')) !== 'true') await regua.click() // clicar de novo desliga
     await expect(regua).toHaveAttribute('aria-pressed', 'true')
     await page.mouse.move(x, y)
     await page.mouse.down()
-    await page.mouse.move(x + dx, y, { steps: 12 })
+    await page.mouse.move(x + dx, y, { steps: passos })
     await page.mouse.up()
-    await page.mouse.move(5, 5)
+    if (passos > 2) await page.mouse.move(5, 5)
   }
   const conferir = async (pixels: number[]) => {
     await expect.poll(async () => (await reguas()).map((v) => v.length)).toEqual([pixels.length, pixels.length])
     await expect.poll(linhas).toEqual([pixels, pixels])
-    for (const quadro of await reguas()) quadro.forEach((v, i) => expect(Math.abs(v - mm(pixels[i]))).toBeLessThan(0.15))
+    // a ultima conta do motor sai ate 0,1 s depois do ultimo movimento
+    await expect.poll(async () => Math.max(...(await reguas()).flatMap((quadro) => quadro.map((v, i) => Math.abs(v - mm(pixels[i])))))).toBeLessThan(0.15)
   }
   await medir(0, 160, 0)
   await foto(page, 'rdx-324-dois-quadros')
   await conferir([160])
   await medir(1, 90, 80)
   await conferir([160, 90])
+  // arrasto rapido e mouse parado ali: a ultima conta sai depois do ultimo desenho, e o motor redesenha
+  await medir(0, 130, -80, 2)
+  await conferir([160, 130, 90])
 })
