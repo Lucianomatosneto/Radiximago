@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "girar durante a carga ou a falha mostra a imagem girada, com teste no motor real que falha antes"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 906,
-  "evidencias": [],
+  "evidencias": [
+    "PR 906, merge eb6ed89b; revisao aprovada de d6f44590; verificacoes do GitHub verdes; 4 casos da bancada falham sem a mudanca. Nao publicado"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2027-01-01T08:11:40+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: Inclui a RDX-326. Revisao pedida de d6f44590"
+    },
+    {
+      "quando": "2027-01-01T08:48:13+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: Giro simulado na bancada, sem Orthanc real"
     }
   ]
 }
