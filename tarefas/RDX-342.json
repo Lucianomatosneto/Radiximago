@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "depois do giro a imagem inteira cabe no quadro, sem reabrir; marcacoes alinhadas; motor real"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 922,
-  "evidencias": [],
+  "evidencias": [
+    "PR 922 integrado (578a06ce43cb26a6d1c7877b7a5928855b05bcaf): 7 verificacoes verdes e revisao separada aprovada da versao exata; bancada com motor real 6/6"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2027-01-01T20:14:26+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: Espera revisao separada"
+    },
+    {
+      "quando": "2027-01-01T21:18:26+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: integrada, nao publicada"
     }
   ]
 }
