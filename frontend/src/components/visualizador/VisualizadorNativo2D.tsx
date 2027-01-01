@@ -67,6 +67,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   estudo: string
   /** SeriesInstanceUID; pode vir vazio (o visor descobre a serie pelo estudo) */
   serie?: string | null
+  /** orthanc_reference_id da imagem: sem `serie`, diz qual abrir quando o estudo tem mais de uma */
+  imagemId?: number | null
   className?: string
   /** marcacoes do curador a desenhar por cima (opcional) */
   marcacoes?: Marcacao[]
@@ -119,7 +121,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
    *  esquerda, so ha o numero da imagem */
   barraLarga?: boolean
 }>(function VisualizadorNativo2D(
-  { estudo, serie, className, marcacoes, marcacoesSugeridas, marcacoesPessoais, aoClicarMarcacaoPessoal, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoResolver, segmentacoes, mostrarSegmentacoes = false, barraOculta = false, historicoEdicao = false, recolhivel = true, barraLarga = false, focoMarcacao = null, marcacaoIsolada = null, aoIsolarMarcacao, giroGravado = 0 },
+  { estudo, serie, imagemId, className, marcacoes, marcacoesSugeridas, marcacoesPessoais, aoClicarMarcacaoPessoal, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoResolver, segmentacoes, mostrarSegmentacoes = false, barraOculta = false, historicoEdicao = false, recolhivel = true, barraLarga = false, focoMarcacao = null, marcacaoIsolada = null, aoIsolarMarcacao, giroGravado = 0 },
   ref,
 ) {
   const t = useTranslations('Visualizador.nativo')
@@ -180,7 +182,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           if (cancelado) return
           setGiroNaCarga(giroGravadoRef.current)
           aoInfoRef.current?.(info)
-        })
+        }, imagemId)
         if (cancelado) return
         const visor = await montarVisor2d(area, ids, 0, confirmada === false ? naoCalibradoRef.current : '', {
           sinal: saida.signal,
@@ -217,7 +219,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       visorRef.current = null
       setVisorAtivo(null)
     }
-  }, [estudo, serie, tentativa])
+  }, [estudo, serie, imagemId, tentativa])
 
   const escolher = useCallback((nome: NomeFerramenta2d) => {
     if (ferramenta === nome) {
@@ -281,7 +283,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     passado.current = []
     futuro.current = []
     setVersaoHist((n) => n + 1)
-  }, [estudo, serie, tentativa])
+  }, [estudo, serie, imagemId, tentativa])
 
   // RDX-322: a marcacao (e a pintura) de tomografia vale so no corte em que foi feita. A pilha
   // tem os cortes gravados, que o servidor chama de axial, na mesma contagem; os outros dois

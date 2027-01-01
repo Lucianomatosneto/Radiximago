@@ -53,6 +53,7 @@ interface ImagemDidatica {
   descricao_didatica: string | null
   erros_tecnicos?: string[]
   study_instance_uid: string | null
+  orthanc_reference_id?: number
 }
 
 // Next 15: o "params" da pagina chega como Promise - React.use() le o valor
@@ -134,7 +135,9 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
       })
       if (!resposta.ok) return
       const dados = await resposta.json()
-      setSeries(dados.series ?? [])
+      const lista: SerieEstudo[] = dados.series ?? []
+      setSeries(lista)
+      setIndiceSerie(Math.max(0, lista.findIndex((s) => s.da_imagem)))
     } catch {
       // coluna de series so fica vazia
     } finally {
@@ -337,6 +340,7 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
                           key={`nativo-${imagem.curation_id}-${serie ?? 'auto'}`}
                           estudo={estudo}
                           serie={serie}
+                          imagemId={imagem.orthanc_reference_id}
                           className={telaCheia ? 'h-full w-full' : 'h-[78vh] w-full'}
                         />
                       </div>

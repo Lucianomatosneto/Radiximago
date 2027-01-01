@@ -1098,6 +1098,8 @@ describe('rascunho: dizer que e, e desistir dele', () => {
 
 // RDX-312: as miniaturas esperavam o "load" da moldura do OHIF, que com o visor do Radix nunca vinha
 it('imagem ampliada: as miniaturas da fila carregam depois que a imagem aparece', async () => {
+  // cada miniatura se acha a vista na hora: so a espera pela imagem as segura
+  vi.stubGlobal('IntersectionObserver', class { constructor(private avisar: (e: object[]) => void) {} observe() { this.avisar([{ isIntersecting: true }]) } disconnect() {} })
   const servidor = await abrirComFicha(rotasPadrao())
   const miniaturas = () => servidor.pedidos.filter((p) => p.caminho.startsWith('/curation/302/preview')).length
   fireEvent.click(screen.getByRole('button', { name: 'ampliar a imagem' }))
@@ -1106,6 +1108,7 @@ it('imagem ampliada: as miniaturas da fila carregam depois que a imagem aparece'
   expect(miniaturas()).toBe(0)
   fireEvent.click(screen.getByRole('button', { name: 'a imagem apareceu' }))
   await waitFor(() => expect(miniaturas()).toBeGreaterThan(0))
+  vi.unstubAllGlobals()
 })
 
 it('com a imagem ampliada ha um painel de voz so: o Alt+V ligava os dois (RDX-284)', async () => {

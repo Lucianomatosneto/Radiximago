@@ -710,7 +710,7 @@ export default function CuradoriaPage() {
 
   // GIRO SEM APAGAR A TELA (pedido de 20/10/2026): a imagem gira NA HORA no visor e o
   // arquivo e gravado por tras (ControleOrientacao). O visor NAO recarrega - so a imagem de
-  // marcacao (escondida) busca o arquivo novo. Sem imagem aberta, recarrega.
+  // marcacao (escondida) busca o arquivo novo. Sem visor montado, recarrega.
   const nativoRef = useRef<VisorNativoHandle>(null)
   function girarNaTela(graus: Giro): boolean {
     if (!nativoRef.current) return false

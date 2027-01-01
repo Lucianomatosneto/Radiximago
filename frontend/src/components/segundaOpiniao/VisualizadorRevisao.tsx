@@ -47,7 +47,8 @@ export default function VisualizadorRevisao({
           <VisualizadorNativo2D
             key={`nativo-${estudo}`}
             estudo={estudo}
-            serie={null}
+            serie={viewerInfo?.series_instance_uid ?? null}
+            imagemId={viewerInfo?.orthanc_reference_id}
             marcacoes={marcacoes}
             marcacoesSugeridas={marcacoesSugeridas}
             mostrarMarcacoes={mostrarMarcacoes}

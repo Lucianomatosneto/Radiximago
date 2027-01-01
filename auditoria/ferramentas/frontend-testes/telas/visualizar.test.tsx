@@ -213,6 +213,11 @@ describe('series e tela cheia', () => {
     expect(visor()).toBe('nativo:1.2:s-b')
   })
 
+  it('abre na serie da imagem, que pode nao ser a primeira (RDX-327)', async () => {
+    await abrir(2, rotasPadrao({ 'GET /search/2/series': { corpo: { series: [{ series_instance_uid: 's-a', da_imagem: false }, { series_instance_uid: 's-b', da_imagem: true }] } } }))
+    await waitFor(() => expect(visor()).toBe('nativo:1.2:s-b'))
+  })
+
   it.each([
     ['erro', { status: 500 } as Rota],
     ['sem conexao', 'SEM_CONEXAO' as Rota],

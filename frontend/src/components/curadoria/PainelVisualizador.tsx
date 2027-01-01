@@ -181,6 +181,7 @@ const PainelVisualizador = forwardRef<HTMLElement, {
             ref={nativoRef}
             estudo={estudo}
             serie={viewerInfo?.series_instance_uid ?? null}
+            imagemId={chaveImagem}
             marcacoes={form.marcacoes}
             giroGravado={giroGravado}
             permitirDesenho={!!onAlternarMarcacao}

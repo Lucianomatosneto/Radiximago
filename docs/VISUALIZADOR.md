@@ -15,6 +15,8 @@
 
 O visor abre pelo **número do estudo** (`study_instance_uid`), que o servidor informa em cada lista. Antes, a tela o tirava de dentro do link do OHIF (`viewer_url`), que sai na etapa 3.
 
+**Exame com mais de uma série** (imagem de localização, série gerada pela Estação): abre a série da imagem. O visor pergunta ao servidor (`GET /visualizador/serie/{id}`, com a mesma permissão da portaria) só quando o estudo tem mais de uma. Se o servidor não responde, a tela diz e oferece "Tentar de novo", em vez de abrir outra série sem avisar. Se o cadastro não sabe a série, abre a primeira com cortes (RDX-327).
+
 **Decisão em vigor:** o nativo está substituindo o OHIF. Não criar dependência nova do OHIF, nem removê-lo sem tarefa própria.
 
 As seções abaixo são o registro de cada mudança, com data. As anteriores a 15/12/2026 que dizem "o OHIF continua sendo o visualizador das radiografias" ou que a Estação abre sozinha por cima do visualizador descrevem aquela época: **vale a tabela acima**.

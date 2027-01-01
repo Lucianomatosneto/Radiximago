@@ -131,6 +131,8 @@ interface SerieEstudo {
   series_number: string | null
   modality: string | null
   total_instancias: number
+  /** a serie a que a imagem pertence: e a que abre (RDX-327) */
+  da_imagem?: boolean
 }
 
 async function extrairErro(response: Response, generica: string): Promise<string> {
@@ -713,6 +715,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     const { curador, locais } = marcacoesNoArquivoAberto(item)
     return {
       ref: guardarVisor(item.curation_id),
+      imagemId: item.orthanc_reference_id,
       marcacoes: curador,
       marcacoesSugeridas: locais,
       mostrarMarcacoes: mostraMarcacaoDe(item),
@@ -781,6 +784,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           if (dados?.series && !cancelado) {
             setSeries(dados.series)
             setSeriesDoItem(curationIdDaBusca)
+            setIndiceSerie(Math.max(0, (dados.series as SerieEstudo[]).findIndex((s) => s.da_imagem)))
           }
         })
         .catch(() => {

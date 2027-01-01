@@ -101,7 +101,7 @@ export default function VisorEnviosNativo({
           <VisualizadorNativo2D
             key={`envio-${item.id}-${estudo}`}
             estudo={estudo}
-            serie={null}
+            imagemId={item.id}
             historicoEdicao
             recolhivel={false}
             className="h-full w-full"

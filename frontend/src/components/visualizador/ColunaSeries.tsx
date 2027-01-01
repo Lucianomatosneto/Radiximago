@@ -7,6 +7,8 @@ export interface SerieEstudo {
   series_number: string | null
   modality: string | null
   total_instancias: number
+  /** a serie a que a imagem aberta pertence: e a que abre primeiro (RDX-327) */
+  da_imagem?: boolean
 }
 
 // Coluna com as series ("pastas" de imagens) do estudo aberto no momento,

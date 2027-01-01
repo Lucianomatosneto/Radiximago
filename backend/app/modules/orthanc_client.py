@@ -318,7 +318,7 @@ def listar_instancias_do_estudo(orthanc_study_id: str) -> list[str]:
     return instancias
 
 
-def listar_series_do_estudo(orthanc_study_id: str) -> list[dict]:
+def listar_series_do_estudo(orthanc_study_id: str, serie_da_imagem: str | None = None) -> list[dict]:
     """
     Lista as series de um estudo, com o SeriesInstanceUID DICOM real de
     cada uma (vem pronto no MainDicomTags do proprio recurso de serie do
@@ -333,10 +333,11 @@ def listar_series_do_estudo(orthanc_study_id: str) -> list[dict]:
 
     Parametro:
         orthanc_study_id: o identificador interno do Orthanc do estudo.
+        serie_da_imagem: ID interno da serie a que a imagem aberta pertence.
 
     Retorna: lista de dicionarios, ordenada por SeriesNumber (quando
-    presente), cada uma com series_instance_uid, series_number, modality
-    e total_instancias.
+    presente), cada uma com series_instance_uid, series_number, modality,
+    total_instancias e da_imagem (a serie da imagem aberta, RDX-327).
     """
     resposta = _client.get(f"{settings.ORTHANC_URL}/studies/{orthanc_study_id}/series", params={"expand": ""})
     resposta.raise_for_status()
@@ -349,6 +350,7 @@ def listar_series_do_estudo(orthanc_study_id: str) -> list[dict]:
             "series_number": tags.get("SeriesNumber"),
             "modality": tags.get("Modality"),
             "total_instancias": len(info.get("Instances", [])),
+            "da_imagem": serie_da_imagem is not None and info.get("ID") == serie_da_imagem,
         })
 
     def _chave_ordenacao(serie: dict):

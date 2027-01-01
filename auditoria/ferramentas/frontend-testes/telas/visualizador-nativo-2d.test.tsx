@@ -58,7 +58,7 @@ describe('VisualizadorNativo2D', () => {
     montarTela(<VisualizadorNativo2D estudo="1.2.est" serie="1.2.serie" />)
     expect(screen.getByText('Carregando imagem…')).toBeTruthy()
     await waitFor(() => expect(mMontar).toHaveBeenCalled())
-    expect(mPilha).toHaveBeenCalledWith('1.2.est', '1.2.serie', expect.any(Function))
+    expect(mPilha).toHaveBeenCalledWith('1.2.est', '1.2.serie', expect.any(Function), undefined)
     expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('janela')
     await waitFor(() => expect(screen.queryByText('Carregando imagem…')).toBeNull())
   })
@@ -239,7 +239,7 @@ describe('VisualizadorNativo2D', () => {
   it('erro ao carregar: mostra aviso e "tentar de novo" recomeca', async () => {
     mPilha.mockRejectedValueOnce(new Error('falha-dicomweb')).mockResolvedValueOnce(['a'])
     montarTela(<VisualizadorNativo2D estudo="1.2.est" serie="1.2.serie" />)
-    await waitFor(() => expect(screen.getByText('O servidor de imagens não respondeu.')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('O servidor não conseguiu entregar esta imagem.')).toBeTruthy())
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
     await waitFor(() => expect(mPilha).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(mMontar).toHaveBeenCalled())
@@ -248,7 +248,7 @@ describe('VisualizadorNativo2D', () => {
   // RDX-312: onde o erro oferecia o OHIF, a tela diz o motivo e oferece tentar de novo
   it.each([
     ['sem-permissao', /acesso a esta imagem foi recusado/],
-    ['falha-dicomweb', 'O servidor de imagens não respondeu.'],
+    ['falha-dicomweb', 'O servidor não conseguiu entregar esta imagem.'],
     ['sem-serie', 'Não há imagem neste exame.'],
     ['sem-imagens', 'Não há imagem neste exame.'],
     ['outra coisa', 'Não foi possível carregar a imagem.'],

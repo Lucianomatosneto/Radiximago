@@ -21,12 +21,14 @@ limite cortaria a leitura no meio. A rota so responde "pode/nao pode",
 nao devolve imagem nem dado.
 """
 
+import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
-from app.core.acesso_imagens import classificar_pedido, decidir
+from app.core.acesso_imagens import PedidoImagem, classificar_pedido, decidir
 from app.core.database import get_db
+from app.modules import orthanc_client
 from app.modules.audit_logs import AuditLog
 from app.modules.auth import PERFIS_CURADORIA, obter_usuario_atual
 from app.modules.compartilhamentos import CompartilhamentoImagem
@@ -123,3 +125,31 @@ def autorizar_imagem(
         db.commit()
         raise HTTPException(status_code=403, detail="Sem permissão para esta imagem.")
     return Response(status_code=204)
+
+
+@router.get("/serie/{orthanc_reference_id}")
+def serie_da_imagem(
+    orthanc_reference_id: int,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """
+    O SeriesInstanceUID DICOM da serie a que a imagem pertence (RDX-327). O visor
+    pergunta so quando o estudo tem mais de uma serie (imagem de localizacao, serie
+    gerada pela Estacao): antes abria a primeira, que podia ser outra. Mesma
+    permissao da portaria. null = o cadastro nao sabe a serie.
+    """
+    imagem = db.get(OrthancReference, orthanc_reference_id)
+    if imagem is None or not imagem.study_instance_uid or not decidir(
+        _perfil(usuario), "GET", PedidoImagem("estudo", frozenset({imagem.study_instance_uid})),
+        lambda uids: _uids_permitidos(db, usuario, uids),
+    ):
+        raise HTTPException(status_code=404, detail="Imagem não encontrada.")
+    guardada = imagem.series_instance_uid
+    if not guardada or "." in guardada:  # o cadastro guarda o ID interno do Orthanc; com ponto, ja e o UID DICOM
+        return {"series_instance_uid": guardada or None}
+    try:
+        uid = orthanc_client.obter_detalhes_serie(guardada).get("MainDicomTags", {}).get("SeriesInstanceUID")
+    except (httpx.HTTPError, ValueError) as causa:
+        raise HTTPException(status_code=502, detail="O servidor de imagens não respondeu.") from causa
+    return {"series_instance_uid": uid}
