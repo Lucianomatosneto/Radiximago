@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 
 // Seletor de layout da area de imagens (quantas imagens lado a lado), no
@@ -40,6 +40,9 @@ function Icone({ grade, tamanho = 18 }: { grade: Grade; tamanho?: number }) {
   )
 }
 
+/** distancia minima entre o menu e a borda da tela */
+const MARGEM = 8
+
 export default function SeletorLayout({
   grade,
   onEscolher,
@@ -54,6 +57,22 @@ export default function SeletorLayout({
   const [aberto, setAberto] = useState(false)
   const [hover, setHover] = useState<Grade | null>(null)
   const ref = useRef<HTMLDivElement>(null)
+  // o menu nasce encostado na direita do botao; com o botao perto da margem, anda o que falta para caber (RDX-341)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [lugar, setLugar] = useState({ dx: 0, alto: 0 })
+  useLayoutEffect(() => {
+    if (!aberto) return
+    const medir = () => {
+      const [b, m] = [ref.current?.getBoundingClientRect(), menuRef.current]
+      if (!b || !m) return
+      const esquerda = b.right - m.offsetWidth
+      const dx = Math.max(MARGEM - esquerda, 0) + Math.min(window.innerWidth - MARGEM - b.right, 0)
+      setLugar({ dx, alto: window.innerHeight - b.bottom - 2 * MARGEM })
+    }
+    medir()
+    window.addEventListener('resize', medir)
+    return () => window.removeEventListener('resize', medir)
+  }, [aberto])
 
   useEffect(() => {
     if (!aberto) return
@@ -98,7 +117,11 @@ export default function SeletorLayout({
       </button>
 
       {aberto && (
-        <div className="absolute right-0 top-full z-60 mt-2 w-[300px] rounded-2xl border border-base-border bg-base-surface p-3 shadow-2xl">
+        <div
+          ref={menuRef}
+          style={{ right: -lugar.dx, maxHeight: lugar.alto || undefined }}
+          className="absolute top-full z-60 mt-2 w-[300px] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl border border-base-border bg-base-surface p-3 shadow-2xl"
+        >
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[.14em] text-slate-400">{t('prontos')}</p>
           <div className="grid grid-cols-3 gap-2">
             {PRESETS.map((p) => (

@@ -1064,6 +1064,23 @@ Limite: com 20 imagens numa tela de notebook, a barra de cortes da tomografia fi
 
 Ao girar na Curadoria, o visor nativo mostra a imagem girada sem carregar o arquivo de novo. As marcações da ficha passam para a posição do arquivo novo, e o visor as girava outra vez: elas saíam do lugar, e o curador podia redesenhar no lugar errado. Agora a Curadoria informa quanto já foi gravado (`giroGravado`), e o visor desconta o que ainda está só na tela. A marcação desenhada depois do giro é guardada na posição do arquivo novo. Teste com o motor de verdade: `estacao-real/giro-na-curadoria.spec.ts`.
 
+## Visor 2D: imagem girada cabe no quadro (01/01/2027, RDX-342)
+
+O Cornerstone ajusta a imagem ao quadro como se ela estivesse em pé. Girada 90 graus, a que não é quadrada passava da borda (ou ficava pequena) até reabrir. `motor2d.ts` refaz a conta a cada giro e a cada mudança de tamanho do quadro, mantendo, no giro, o zoom da pessoa na mesma proporção. Mudar o tamanho do quadro volta a imagem ao ajuste inteiro.
+
+## Visor 2D: marcação em imagem com ponto que não é quadrado (01/01/2027, RDX-353)
+
+Há imagens em que a distância entre as linhas é diferente da distância entre as colunas. As funções `imageToWorldCoords` e `worldToImageCoords`, do Cornerstone, trocam as duas: a marcação da ficha aparecia fora do lugar, e a que a pessoa desenhava era guardada no lugar errado. `motor2d.ts` passou a fazer a conta com a posição, a direção e o espaçamento da imagem que o motor desenhou. Não atinge imagem com ponto quadrado, nem as medidas da régua, que usam outra conta.
+
+Limite: marcação desenhada antes desta correção, no visor nativo, em imagem com ponto que não é quadrado, continua como foi guardada. Vale conferir e refazer.
+
+## Image Studio em janela estreita (01/01/2027, RDX-341)
+
+- O menu de quantidade de imagens cabe inteiro na tela (conferido de 320 a 1366 px) e rola se faltar altura.
+- No mosaico, as setas ficam uma em cima da outra, na margem, sem cobrir botões dos quadros.
+- O quadro é escolhido ao soltar o mouse, e não ao apertar: a troca muda o cabeçalho e a barra de baixo, os quadros mudam de altura, e o clique se perdia.
+- A ficha no tamanho normal ocupa metade do quadro da imagem (à direita, ou embaixo em quadro em pé); antes cobria a imagem inteira. Em quadro pequeno (9, 20 imagens), fica ao lado dele, com pelo menos 260 x 200 pontos, para os botões caberem.
+
 ## Visor 2D: desfazer e apagar medidas, por quadro (01/01/2027, RDX-339)
 
 O histórico do Cornerstone é um só para a página: Ctrl+Z num quadro tirava a régua de outro. Agora cada quadro anota o que foi feito nele (`frontend/src/lib/estacao/medidas2d.ts`): medida feita, movida ou apagada, com a posição de antes e a de depois.
@@ -1072,6 +1089,7 @@ O histórico do Cornerstone é um só para a página: Ctrl+Z num quadro tirava a
 - **Apagar a medida escolhida** (lixeira, Delete ou Backspace): a escolhida é a última feita, movida ou clicada, em verde.
 - Com o mesmo exame em dois quadros, a medida é uma só, e o passo fica no quadro em que foi feito. Se o outro a mudou depois, o passo antigo é pulado, inclusive o de criar.
 - Com uma medida pela metade, desfazer e apagar desistem só dela.
+- Trocar de imagem ou de layout, ou clicar em outro quadro, com uma medida pela metade desiste dela. Antes, a régua parava de funcionar na página toda (RDX-345).
 - Limites: trocar de imagem ou de layout zera o histórico, não as medidas. As medidas do visor 2D continuam só na página (RDX-093).
 
 ## Tomografia: a marcação aparece só no corte dela (31/12/2026, RDX-322)

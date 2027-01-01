@@ -270,6 +270,8 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     // o reenquadramento que o motor faz quando o quadro muda de tamanho
     resetCameraForResize?: () => void
     resetProperties?: () => void
+    getCamera?: () => { parallelScale?: number } | undefined
+    setCamera?: (c: { parallelScale: number }) => void
   }
   // corte inicial: limitado ao intervalo valido (padrao 0 = primeiro)
   const corte0 = Math.min(Math.max(0, Math.floor(indiceInicial)), Math.max(0, imageIds.length - 1))
@@ -351,9 +353,23 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   }
   aplicarFerramenta('janela')
 
+  /** O motor ajusta a imagem ao quadro como se ela estivesse em pe. Deitada, a que nao e quadrada passava da
+   *  borda, ate reabrir (RDX-342). O zoom da pessoa continua, na mesma proporcao */
+  const caberGirada = (antes: number, agora: number) => {
+    const { dimensions: d, spacing: e } = (vp.getImageData?.() ?? {}) as { dimensions?: number[]; spacing?: number[] }
+    const [L, A] = [elemento.clientWidth, elemento.clientHeight]
+    const escala = vp.getCamera?.()?.parallelScale
+    if (!d || !L || !A || !escala) return
+    const [largura, altura] = [d[0] * (e?.[0] ?? 1), d[1] * (e?.[1] ?? 1)]
+    const altoParaCaber = (giro: number) => (giro % 180 === 0 ? Math.max(altura, largura * A / L) : Math.max(largura, altura * A / L))
+    vp.setCamera?.({ parallelScale: escala * altoParaCaber(agora) / altoParaCaber(antes) })
+  }
+
   const girar = (graus: number) => {
     const atual = typeof vp.getRotation === 'function' ? vp.getRotation() : 0
-    vp.setRotation((((atual + graus) % 360) + 360) % 360)
+    const novo = (((atual + graus) % 360) + 360) % 360
+    vp.setRotation(novo)
+    caberGirada(atual, novo)
     vp.render()
   }
 
@@ -454,7 +470,10 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
         motor.resize(true, true)
         vp.resetCameraForResize?.()
         // reajustar a camera tambem desfazia o giro, e o curador podia girar (e gravar) de novo
-        if (giro) vp.setRotation(giro)
+        if (giro) {
+          vp.setRotation(giro)
+          caberGirada(0, giro)
+        }
         vp.render()
       } catch { /* motor ja destruido */ }
     })
