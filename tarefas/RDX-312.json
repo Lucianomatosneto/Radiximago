@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-311"
   ],
@@ -15,7 +15,7 @@
     "Falha ao abrir mostra o motivo e 'Tentar de novo'"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": null,
+  "reservada_em": "2027-01-01T03:21:54+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 899,
@@ -46,6 +46,11 @@
       "quando": "2027-01-01T03:09:00+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: Revisao pedida da versao 80ab1ec3; depois pode-integrar 899 e seguir para a RDX-332"
+    },
+    {
+      "quando": "2027-01-01T03:21:54+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_desenvolvimento: Revisao reprovou 80ab1ec3: exame com mais de uma serie abre a primeira. Correcao junto no PR 899, e resolve a RDX-327: o servidor diz a serie da imagem"
     }
   ]
 }
