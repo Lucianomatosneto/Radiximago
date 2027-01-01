@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Contraste de 3:1 ou mais nos icones, nos dois temas"
@@ -22,6 +22,11 @@
       "quando": "2026-12-31T23:05:45+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T15:51:56+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "planejada: Feita no PR 912"
     }
   ]
 }
