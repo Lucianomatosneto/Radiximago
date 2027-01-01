@@ -333,6 +333,7 @@ ainda não foi feita"…) e 40 ruídos sem fala. O que conta é se `interpretar(
 | em uso + a frase | 86 de 90 | 90 de 90 | 1 de 200 | 0 de 40 |
 | só a frase | 82 de 90 | 88 de 90 | **2 de 200** | 0 de 40 |
 | palavras soltas ("Anonimização. Confirmada. …") | não separado | 89 de 90 | 1 de 200 | 0 de 40 |
+| dica `curto` (fala anterior ainda em andamento), em uso | não separado | 83 de 90 | 0 de 200 | 0 de 40 |
 
 **Decisão:** a dica fica como está. Com a frase nela, "a anonimização ainda não foi feita" e "anestesia confirmada" viraram
 "Anonimização confirmada.", e a confirmação errada é o pior erro possível aqui. As falas que se perdiam saíam, quase todas,
