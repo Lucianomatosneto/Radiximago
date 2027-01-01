@@ -1,0 +1,27 @@
+{
+  "id": "RDX-348",
+  "titulo": "Image Studio com 2 quadros: o botao 'Estacao de trabalho' nao abre nem diz por que",
+  "descricao": "v227: 4 cliques com a tomografia ativa, sem reacao nem mensagem. Com 1 imagem, abre. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v227_2027-01-01.md",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "com a tomografia ativa em 2 ou mais quadros, abre a Estacao com ela; se nao puder, a tela diz o motivo"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T20:02:38+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
