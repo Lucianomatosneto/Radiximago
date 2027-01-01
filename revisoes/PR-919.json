@@ -42,5 +42,25 @@
       "BAIXA: Limpar filtros nao apaga a guardada"
     ],
     "quando": "2027-01-01T18:22:18+00:00"
+  },
+  {
+    "pr": 919,
+    "sha": "dbd3c8e60a81fde2c11a9f827becf5fde6855698",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendidos; a selecao devolvida e a de agora",
+      "arquitetura": "Mudanca minima",
+      "seguranca": "Outra conta na mesma aba nao ve nada",
+      "desempenho": "Sem custo",
+      "qualidade": "Curto e comentado",
+      "testes": "40 da Pesquisa e bancada 8 de 8; cobre o que mudou desde e3368827",
+      "regressoes": "Nenhuma encontrada"
+    },
+    "achados": [
+      "BAIXA: Limpar filtros nao apaga a pesquisa guardada"
+    ],
+    "quando": "2027-01-01T18:26:41+00:00"
   }
 ]
