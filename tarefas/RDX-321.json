@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "cada um com teste que falha antes; se for comportamento pedido antes, registrar e nao mudar"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 904,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2027-01-01T07:08:50+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: Bancada e Vitest pertinentes verdes"
+    },
+    {
+      "quando": "2027-01-01T07:08:52+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Revisao pedida de 7e0b0621"
     }
   ]
 }
