@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "menu inteiro na tela em 1366, 1046 e 390 px",
@@ -13,9 +13,9 @@
     "um clique na regua de outro quadro ja liga a regua",
     "a imagem continua visivel com a ficha aberta"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 23h",
+  "reservada_em": "2027-01-01T17:58:49+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -30,6 +30,11 @@
       "quando": "2027-01-01T16:33:58+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Achado do teste da v226 (01/01)"
+    },
+    {
+      "quando": "2027-01-01T17:58:49+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
