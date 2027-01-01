@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [
     "RDX-312"
   ],
@@ -25,6 +25,11 @@
       "quando": "2027-01-01T02:41:43+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T04:10:51+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "planejada: Decisao do Luciano de 31/12 (retirar o OHIF); segunda metade da RDX-312"
     }
   ]
 }
