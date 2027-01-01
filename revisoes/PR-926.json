@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 926,
+    "sha": "f48d3f8029eee306fef5b69cb36fc75e1eb52113",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O pedido principal funciona com o motor real: em 2, 4 e 9 quadros o botão abre a Estação com a tomografia do quadro ativo, também em 1046x807 e no celular (390x844). Radiografia ativa não mostra o botão. Mas há dois defeitos no caminho novo: depois de usar a seta da Estação, um simples clique num quadro do mosaico abre a Estação sozinho; e, sem a lista de séries, a Estação pode abrir outra série do exame sem avisar.",
+      "arquitetura": "A ideia é boa e pequena: tirar a trava do mosaico e usar setas de uma em uma. Falta encerrar o pedido: estacaoPedida guarda o número da imagem e só é limpo no botão Visualizador. Com o mosaico, a imagem ativa muda a cada clique, e o pedido antigo volta a valer.",
+      "seguranca": "Não mexe em permissão nem no servidor. Com perfil de estudante no plano free, simulado, a Estação abre pelo mosaico; o direito à Workstation vai pela mesma propriedade de antes. Não comparei essa tela com a da base. O diff não traz senha nem dado real.",
+      "desempenho": "Em 5 idas e voltas com 4 quadros, a memória ficou entre 28 e 30 MB e o número de áreas de desenho não cresceu (6 antes e 6 depois).",
+      "qualidade": "Código curto, comentado e com tsc sem erros. A documentação diz que, sem a lista, a Estação 'escolhe a série', mas não diz que pode não ser a da imagem.",
+      "testes": "O teste novo falha na base (a Estação não aparece) e passa no PR, conferido nas duas versões. Ele não pega os dois defeitos: para logo depois da seta, sem clicar de volta no quadro, e usa exame de uma série só. No PR: estacao-do-mosaico, desfazer-no-quadro e mosaico, 16 de 16; posicao, reabrir e motor-reaproveitado, 20 de 20; visualizador-sequencial, 40 de 40. No GitHub, na última consulta, as partes estacao-4 e estacao-5 da bancada ainda rodavam; as demais verificações estavam verdes.",
+      "regressoes": "A volta pelo botão Visualizador mantém mosaico, página, quadro ativo, marcações ligadas e tela cheia, e depois dela clicar nos quadros não reabre nada. As setas param na 1ª e na última imagem e passam de uma página à outra. Duplo clique no botão abre uma vez, e Esc não fecha a Estação. A abertura sozinha já existia com 1 imagem por vez (seta e seta de volta), mas no mosaico é nova, porque ali a Estação não abria."
+    },
+    "achados": [
+      "ALTA: a Estação abre sem a pessoa pedir. Passos, com 4 tomografias em 2 quadros: abrir a Estação no quadro 1, usar a seta para a próxima imagem (volta ao mosaico, com o quadro 2 ativo) e clicar na imagem do quadro 1. O clique, que só devia escolher o quadro, ou começar uma medida, leva à Estação. Acontece também entre páginas (da 2 para a 3, voltar a página e clicar no quadro 2). Causa: estacaoPedida continua com a imagem antiga. Sugestão: limpar o pedido quando a imagem ativa deixar de ser a pedida, com teste que clique de volta no quadro.",
+      "MÉDIA: o mesmo pedido esquecido aparece com a lista de séries lenta (3 s no teste): a pessoa clica no botão no quadro 2, vai ao quadro 1 antes de abrir e, ao clicar de novo no 2, a Estação abre sozinha. A mesma limpeza resolve.",
+      "MÉDIA: se a lista de séries falha e o exame tem mais de um volume, a Estação abre o primeiro, e não o da imagem. No teste com dois volumes, o visor 2D pediu a série certa e a Estação pediu a outra, sem aviso; com a lista em ordem, ela pediu a certa. É o risco que a RDX-327 tirou do visor 2D. Antes deste PR, a Estação não abria nesse caso. Sugestão: perguntar a série ao servidor, como faz o visor 2D, ou dizer o motivo e não abrir; com teste de dois volumes.",
+      "BAIXA: com a lista de séries lenta, o clique no botão não mostra nada até ela chegar (4 s no teste). A pessoa pode achar que o botão não reagiu, que é a queixa da tarefa. Um 'abrindo…' no botão bastaria.",
+      "BAIXA: na volta da Estação, todos os quadros do mosaico recomeçam no primeiro corte. As marcações e o quadro ativo voltam, mas o lugar em que a pessoa estava em cada exame se perde. Vale registrar como limite na documentação ou em tarefa própria."
+    ],
+    "quando": "2027-01-01T23:46:37+00:00"
+  }
+]
