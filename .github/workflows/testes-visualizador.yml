@@ -26,7 +26,8 @@ permissions:
 jobs:
   # Em partes, ao mesmo tempo (RDX-160, 26/12/2026): numa só, a bancada passou dos
   # 60 minutos e era cancelada, sem nenhum teste reprovado, e nada integrava.
-  # Em 5 desde 27/12/2026 (RDX-094): com 3, a mais lenta levava de 20 a 30 minutos. O
+  # Em 8 desde 01/01/2027 (RDX-335): com 5, a mais lenta levava de 34 a 49 minutos, e um
+  # ensaio passava do tempo de espera em máquina lenta. O
   # Playwright divide por arquivo: um arquivo de testes muito longo não se reparte.
   partes:
     name: "Bancada, parte ${{ matrix.parte }}"
@@ -37,11 +38,14 @@ jobs:
       matrix:
         include:
           - { parte: ohif, comando: "npm run ohif" }
-          - { parte: estacao-1, comando: "npm run estacao -- --shard=1/5" }
-          - { parte: estacao-2, comando: "npm run estacao -- --shard=2/5" }
-          - { parte: estacao-3, comando: "npm run estacao -- --shard=3/5" }
-          - { parte: estacao-4, comando: "npm run estacao -- --shard=4/5" }
-          - { parte: estacao-5, comando: "npm run estacao -- --shard=5/5" }
+          - { parte: estacao-1, comando: "npm run estacao -- --shard=1/8" }
+          - { parte: estacao-2, comando: "npm run estacao -- --shard=2/8" }
+          - { parte: estacao-3, comando: "npm run estacao -- --shard=3/8" }
+          - { parte: estacao-4, comando: "npm run estacao -- --shard=4/8" }
+          - { parte: estacao-5, comando: "npm run estacao -- --shard=5/8" }
+          - { parte: estacao-6, comando: "npm run estacao -- --shard=6/8" }
+          - { parte: estacao-7, comando: "npm run estacao -- --shard=7/8" }
+          - { parte: estacao-8, comando: "npm run estacao -- --shard=8/8" }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

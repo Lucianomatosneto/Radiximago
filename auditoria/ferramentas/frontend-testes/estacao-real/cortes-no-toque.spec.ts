@@ -48,70 +48,77 @@ const TELAS = {
   'Image Studio': (p: Page) => estudio(p, 2),
 }
 
+const TAMANHOS = [[844, 390], [740, 360], [667, 375], [390, 844], [360, 640], [320, 700], [320, 568]]
+// uma carga so por tela (RDX-335): uma por tamanho levava 15 minutos no GitHub. De quebra, confere a
+// passagem de um tamanho ao outro, como quem gira o celular
 for (const [nome, abrir] of Object.entries(TELAS)) {
-  for (const [width, height] of [[844, 390], [740, 360], [667, 375], [390, 844], [360, 640], [320, 700], [320, 568]]) {
-    test(`${nome} em ${width} x ${height}: o dedo vai do primeiro ao último corte, e a barra não cobre botão`, async ({ page }) => {
-      await page.setViewportSize({ width: 1366, height: 768 })
-      await abrir(page)
-      const visor = page.getByTestId('visor-nativo-2d').first()
-      const barra = visor.getByRole('slider')
-      await expect(barra).toBeVisible({ timeout: 90_000 })
-      await page.setViewportSize({ width, height })
-      await page.waitForTimeout(800)
-      await visor.evaluate((e) => e.scrollIntoView({ block: 'center' }))
-      await page.waitForTimeout(300)
-      await foto(page, `rdx-317-${nome.replace(/\W+/g, '-')}-${width}`.toLowerCase())
+  test(`${nome}: o dedo vai do primeiro ao último corte, e a barra não cobre botão, em ${TAMANHOS.length} tamanhos de celular`, async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await abrir(page)
+    const visor = page.getByTestId('visor-nativo-2d').first()
+    const barra = visor.getByRole('slider')
+    await expect(barra).toBeVisible({ timeout: 90_000 })
+    const dedo = await page.context().newCDPSession(page)
+    for (const [width, height] of TAMANHOS) {
+      await test.step(`${width} x ${height}`, async () => {
+        // a Curadoria entra em tela cheia no primeiro toque, e ai a janela nao muda de tamanho
+        await page.evaluate(() => document.fullscreenElement && document.exitFullscreen())
+        await page.setViewportSize({ width, height })
+        await page.waitForTimeout(800)
+        await visor.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+        await page.waitForTimeout(300)
+        await foto(page, `rdx-317-${nome.replace(/\W+/g, '-')}-${width}`.toLowerCase())
 
-      // botoes da tela por baixo ou por cima da barra
-      const cobertos = await barra.evaluate((b: HTMLElement) => {
-        const q = b.getBoundingClientRect()
-        return [...document.querySelectorAll('button, a, input')].filter((o) => {
-          if (o === b || !(o as HTMLElement).checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false
-          const r = o.getBoundingClientRect()
-          const [x, y] = [Math.min(q.right, r.right) - Math.max(q.left, r.left), Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top)]
-          if (x <= 1 || y <= 1) return false
-          // o botao esta a vista ali, com a barra ou sem ela? (fora os de uma tela coberta por esta)
-          const aVista = () => o.contains(document.elementFromPoint((Math.max(q.left, r.left) + Math.min(q.right, r.right)) / 2, (Math.max(q.top, r.top) + Math.min(q.bottom, r.bottom)) / 2))
-          const emCima = aVista()
-          b.style.visibility = 'hidden'
-          const embaixo = aVista()
-          b.style.visibility = ''
-          return emCima || embaixo
-        }).map((o) => o.getAttribute('aria-label') || o.textContent)
+        // botoes da tela por baixo ou por cima da barra
+        const cobertos = await barra.evaluate((b: HTMLElement) => {
+          const q = b.getBoundingClientRect()
+          return [...document.querySelectorAll('button, a, input')].filter((o) => {
+            if (o === b || !(o as HTMLElement).checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false
+            const r = o.getBoundingClientRect()
+            const [x, y] = [Math.min(q.right, r.right) - Math.max(q.left, r.left), Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top)]
+            if (x <= 1 || y <= 1) return false
+            // o botao esta a vista ali, com a barra ou sem ela? (fora os de uma tela coberta por esta)
+            const aVista = () => o.contains(document.elementFromPoint((Math.max(q.left, r.left) + Math.min(q.right, r.right)) / 2, (Math.max(q.top, r.top) + Math.min(q.bottom, r.bottom)) / 2))
+            const emCima = aVista()
+            b.style.visibility = 'hidden'
+            const embaixo = aVista()
+            b.style.visibility = ''
+            return emCima || embaixo
+          }).map((o) => o.getAttribute('aria-label') || o.textContent)
+        })
+        expect.soft(cobertos, 'botões debaixo ou em cima da barra').toEqual([])
+
+        const q = (await barra.boundingBox())!
+        const deitada = q.width > q.height
+        expect(Math.max(q.width, q.height), 'comprimento da barra').toBeGreaterThan(60)
+        expect(Math.min(q.width, q.height), 'largura para o dedo').toBeGreaterThanOrEqual(15)
+        const [meioX, meioY] = [q.x + q.width / 2, q.y + q.height / 2]
+        const primeiro = deitada ? [q.x + 8, meioY] : [meioX, q.y + q.height - 8]
+        const ultimo = deitada ? [q.x + q.width - 8, meioY] : [meioX, q.y + 8]
+        const arrastar = async (de: number[], ate: number[]) => {
+          const ponto = (k: number) => [{ x: de[0] + (ate[0] - de[0]) * k, y: de[1] + (ate[1] - de[1]) * k }]
+          await dedo.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: ponto(0) })
+          for (let i = 1; i <= 10; i += 1) await dedo.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: ponto(i / 10) })
+          await dedo.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+        }
+        await barra.fill('0')
+        const fora = (p: number[], k: number) => (deitada ? [p[0] + k, p[1]] : [p[0], p[1] - k])
+        await arrastar(primeiro, fora(ultimo, 8))
+        await expect(barra, 'último corte').toHaveValue('79')
+        await arrastar(ultimo, fora(primeiro, -8))
+        await expect(barra, 'primeiro corte').toHaveValue('0')
+
+        // com as ferramentas fechadas, o dedo no meio do botao as abre
+        const mostrar = visor.getByRole('button', { name: 'Mostrar a barra' })
+        if (await mostrar.count()) {
+          await mostrar.tap({ timeout: 5_000 })
+          await expect(visor.getByRole('button', { name: 'Régua' })).toBeVisible()
+          await visor.getByRole('button', { name: 'Recolher a barra' }).tap({ timeout: 5_000 })
+          await expect(barra).toBeVisible()
+        }
       })
-      expect.soft(cobertos, 'botões debaixo ou em cima da barra').toEqual([])
-
-      const q = (await barra.boundingBox())!
-      const deitada = q.width > q.height
-      expect(Math.max(q.width, q.height), 'comprimento da barra').toBeGreaterThan(60)
-      expect(Math.min(q.width, q.height), 'largura para o dedo').toBeGreaterThanOrEqual(15)
-      const [meioX, meioY] = [q.x + q.width / 2, q.y + q.height / 2]
-      const primeiro = deitada ? [q.x + 8, meioY] : [meioX, q.y + q.height - 8]
-      const ultimo = deitada ? [q.x + q.width - 8, meioY] : [meioX, q.y + 8]
-      const dedo = await page.context().newCDPSession(page)
-      const arrastar = async (de: number[], ate: number[]) => {
-        const ponto = (k: number) => [{ x: de[0] + (ate[0] - de[0]) * k, y: de[1] + (ate[1] - de[1]) * k }]
-        await dedo.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: ponto(0) })
-        for (let i = 1; i <= 10; i += 1) await dedo.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: ponto(i / 10) })
-        await dedo.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-      }
-      await barra.fill('0')
-      const fora = (p: number[], k: number) => (deitada ? [p[0] + k, p[1]] : [p[0], p[1] - k])
-      await arrastar(primeiro, fora(ultimo, 8))
-      await expect(barra, 'último corte').toHaveValue('79')
-      await arrastar(ultimo, fora(primeiro, -8))
-      await expect(barra, 'primeiro corte').toHaveValue('0')
-
-      // com as ferramentas fechadas, o dedo no meio do botao as abre
-      const mostrar = visor.getByRole('button', { name: 'Mostrar a barra' })
-      if (await mostrar.count()) {
-        await mostrar.tap({ timeout: 5_000 })
-        await expect(visor.getByRole('button', { name: 'Régua' })).toBeVisible()
-        await visor.getByRole('button', { name: 'Recolher a barra' }).tap({ timeout: 5_000 })
-        await expect(barra).toBeVisible()
-      }
-    })
-  }
+    }
+  })
 }
 
 test('quadro baixo: as ferramentas abrem no botão, a barra de cortes sai da frente e volta; girar o celular devolve as duas', async ({ page }) => {
