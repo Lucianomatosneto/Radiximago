@@ -1,0 +1,27 @@
+{
+  "id": "RDX-349",
+  "titulo": "Curadoria: trocar a modalidade da fila nao troca a imagem aberta",
+  "descricao": "v227: com Tomografia escolhida, a panoramica continuou ate clicar na seta. Conferir antes se foi decisao (nao perder ficha em andamento). Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v227_2027-01-01.md",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "a tela deixa claro que a imagem aberta e de outra modalidade, ou abre a primeira da escolhida, sem perder trabalho nao salvo"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T20:02:43+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
