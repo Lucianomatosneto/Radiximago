@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "causa confirmada com dado, e teste que falha sem a correcao",
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 894,
-  "evidencias": [],
+  "evidencias": [
+    "7 verificacoes verdes e revisao separada aprovada em 21a96a23; conferencia do resultado integrado em d6a19e0e; sem publicacao"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -54,6 +56,11 @@
       "quando": "2026-12-31T23:08:33+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "em_revisao: Revisao pedida"
+    },
+    {
+      "quando": "2027-01-01T00:33:13+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "concluida: PR 894 integrado (merge d6a19e0e), sha revisado 21a96a23. FALHA DE PROCESSO desta rodada: o merge saiu quando pode-integrar ainda respondia 'o GitHub nao confirmou que o PR integra sem conflito' (a base tinha acabado de mudar com o 893); um minuto antes tinha respondido 'pode integrar'. Conferido depois: sem conflito e sem arquivo em comum com o 893; no resultado integrado, tsc limpo, 4 idiomas iguais e 27 testes de segunda opiniao passaram."
     }
   ]
 }
