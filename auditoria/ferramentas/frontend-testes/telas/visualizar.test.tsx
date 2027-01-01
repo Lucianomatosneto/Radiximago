@@ -172,11 +172,11 @@ describe('navegar', () => {
     const usuario = userEvent.setup()
     await abrir(2, rotasPadrao())
     await usuario.click(screen.getByRole('button', { name: '← Caso anterior' }))
-    expect(roteador.push).toHaveBeenLastCalledWith('/visualizar/1')
+    expect(roteador.replace).toHaveBeenLastCalledWith('/visualizar/1')
     await usuario.click(screen.getByRole('button', { name: 'Próximo caso →' }))
-    expect(roteador.push).toHaveBeenLastCalledWith('/visualizar/3')
+    expect(roteador.replace).toHaveBeenLastCalledWith('/visualizar/3')
     await usuario.click(screen.getByRole('button', { name: 'estudo 3' }))
-    expect(roteador.push).toHaveBeenLastCalledWith('/visualizar/3')
+    expect(roteador.replace).toHaveBeenLastCalledWith('/visualizar/3')
     await usuario.click(screen.getByRole('button', { name: '← Voltar para pesquisa' }))
     // 18/12 (auditoria #4): "Voltar" vai para a Pesquisa, nao history.back
     // (que voltava para o caso anterior). Sem filtros na URL, vai para /pesquisa.
@@ -189,7 +189,7 @@ describe('navegar', () => {
     await abrir(2, rotasPadrao({ 'GET /search?tipo_radiografia=panoramica&limit=200': { corpo: { itens: LISTA } } }))
     // navegar entre casos leva o mesmo filtro adiante
     await usuario.click(screen.getByRole('button', { name: 'Próximo caso →' }))
-    expect(roteador.push).toHaveBeenLastCalledWith('/visualizar/3?tipo_radiografia=panoramica')
+    expect(roteador.replace).toHaveBeenLastCalledWith('/visualizar/3?tipo_radiografia=panoramica')
     // "Voltar" reabre a Pesquisa com o mesmo filtro (nao a lista inteira)
     await usuario.click(screen.getByRole('button', { name: '← Voltar para pesquisa' }))
     expect(roteador.push).toHaveBeenLastCalledWith('/pesquisa?tipo_radiografia=panoramica')

@@ -73,7 +73,7 @@ describe('entrar com e-mail e senha', () => {
     const usuario = userEvent.setup()
     const servidor = abrir({ [LOGIN]: { corpo: { perfil: 'estudante' } } })
     await entrar(usuario, '  aluno@exemplo.test ')
-    await waitFor(() => expect(roteador.push).toHaveBeenCalledWith('/banco-imagens'))
+    await waitFor(() => expect(roteador.replace).toHaveBeenCalledWith('/banco-imagens'))
     expect(servidor.alteracoes()).toEqual([
       { metodo: 'POST', caminho: '/auth/login', corpo: { username: 'aluno@exemplo.test', password: 'senha-de-teste' } },
     ])
@@ -83,7 +83,7 @@ describe('entrar com e-mail e senha', () => {
     const usuario = userEvent.setup()
     abrir({ [LOGIN]: { corpo: { perfil: 'administrador' } } })
     await entrar(usuario)
-    await waitFor(() => expect(roteador.push).toHaveBeenCalledWith('/dashboard'))
+    await waitFor(() => expect(roteador.replace).toHaveBeenCalledWith('/dashboard'))
   })
 
   it.each([
@@ -94,7 +94,7 @@ describe('entrar com e-mail e senha', () => {
     const usuario = userEvent.setup()
     abrir({ [LOGIN]: { corpo: { perfil: 'curador' } } }, busca)
     await entrar(usuario)
-    await waitFor(() => expect(roteador.push).toHaveBeenCalledWith(destino))
+    await waitFor(() => expect(roteador.replace).toHaveBeenCalledWith(destino))
   })
 
   it.each([
@@ -120,7 +120,7 @@ describe('entrar com e-mail e senha', () => {
     abrir({ [LOGIN]: rota })
     await entrar(usuario)
     expect((await alerta()).textContent).toBe(mensagem)
-    expect(roteador.push).not.toHaveBeenCalled()
+    expect(roteador.replace).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy() // botao volta ao normal
   })
 
@@ -166,7 +166,7 @@ describe('login em duas etapas: codigo do aplicativo', () => {
   it('codigo certo: manda o desafio e o codigo e entra', async () => {
     const usuario = userEvent.setup()
     const servidor = await ateOCodigo(usuario, { corpo: { perfil: 'professor' } })
-    await waitFor(() => expect(roteador.push).toHaveBeenCalledWith('/banco-imagens'))
+    await waitFor(() => expect(roteador.replace).toHaveBeenCalledWith('/banco-imagens'))
     expect(servidor.alteracoes().at(-1)).toEqual({ metodo: 'POST', caminho: '/auth/login/segundo-fator', corpo: { desafio: 'desafio-teste', codigo: '123456' } })
   })
 
@@ -229,9 +229,9 @@ describe('login em duas etapas: primeiro cadastro do aplicativo', () => {
     expect(await screen.findByText('Guarde seus códigos de recuperação')).toBeTruthy()
     expect(screen.getByText('AAAA-BBBB')).toBeTruthy()
     expect(screen.getByText(/seus códigos de recuperação antigos foram substituídos/)).toBeTruthy()
-    expect(roteador.push).not.toHaveBeenCalled()
+    expect(roteador.replace).not.toHaveBeenCalled()
     await usuario.click(screen.getByRole('button', { name: 'Já guardei, continuar' }))
-    await waitFor(() => expect(roteador.push).toHaveBeenCalledWith('/banco-imagens'))
+    await waitFor(() => expect(roteador.replace).toHaveBeenCalledWith('/banco-imagens'))
   })
 
   it.each([
@@ -262,7 +262,7 @@ describe('endereco que nao guarda a sessao (RDX-058)', () => {
     abrir({ [LOGIN]: { corpo: { perfil: 'estudante' } }, [EU]: { status: 401 } })
     await entrar(usuario)
     expect((await alerta()).textContent).toBe(NAO_GUARDOU)
-    expect(roteador.push).not.toHaveBeenCalled()
+    expect(roteador.replace).not.toHaveBeenCalled()
     expect((screen.getByRole('button', { name: 'Entrar' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
@@ -274,7 +274,7 @@ describe('endereco que nao guarda a sessao (RDX-058)', () => {
     await usuario.click(screen.getByRole('button', { name: 'Confirmar' }))
     expect((await alerta()).textContent).toBe(NAO_GUARDOU)
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
-    expect(roteador.push).not.toHaveBeenCalled()
+    expect(roteador.replace).not.toHaveBeenCalled()
   })
 
   it('primeiro cadastro: os codigos de recuperacao aparecem antes da explicacao', async () => {
@@ -301,7 +301,7 @@ describe('endereco que nao guarda a sessao (RDX-058)', () => {
     const usuario = userEvent.setup()
     abrir({ [LOGIN]: { corpo: { perfil: 'estudante' } }, [EU]: rota })
     await entrar(usuario)
-    await waitFor(() => expect(roteador.push).toHaveBeenCalledWith('/banco-imagens'))
+    await waitFor(() => expect(roteador.replace).toHaveBeenCalledWith('/banco-imagens'))
   })
 
   const pagina = (hostname: string) => ({ hostname, pathname: '/login', search: '' })

@@ -101,14 +101,14 @@ export default function LoginPage() {
     // proprio site (comecam com "/" e nunca "//"), nunca outro endereco.
     const volta = new URLSearchParams(window.location.search).get('volta')
     if (volta && /^\/(?![/\\])[A-Za-z0-9\-/?=&_.%]*$/.test(volta)) {
-      router.push(volta)
+      router.replace(volta)
       return
     }
     // Admin continua indo pro dashboard com os indicadores; o administrador
     // da instituicao vai para "Minha instituicao" (30/11/2026); os demais
     // perfis vao direto pro banco de imagens, que passou a ser a tela
     // inicial deles.
-    router.push(paginaInicial(perfil))
+    router.replace(paginaInicial(perfil))
   }
 
   function voltarAoInicio(mensagem = '') {

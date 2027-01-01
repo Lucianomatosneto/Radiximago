@@ -1,6 +1,7 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
+import { useEffect } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft } from 'lucide-react'
 
@@ -9,10 +10,17 @@ import { ArrowLeft } from 'lucide-react'
  * anterior pelo historico do navegador - assim filtros e pesquisa que estao
  * no endereco voltam junto. Se a pessoa chegou direto (link de e-mail, nova
  * aba), nao ha tela anterior do Radix: vai para o Inicio, sem sair do sistema.
+ * RDX-340: `document.referrer` nao muda quando se troca de tela dentro do Radix. Para quem abriu o site
+ * pelo endereco, ele fica vazio, e "Voltar" levava sempre ao Inicio.
  */
+let primeiraTela: string | null = null
+let trocouDeTela = false
+
 export function voltar(router: { back: () => void; push: (h: string) => void }, inicio: string) {
-  const temAnteriorNoRadix =
-    window.history.length > 1 && !!document.referrer && new URL(document.referrer).origin === window.location.origin
+  // o navegador que sabe responder conta so as telas deste site; nos outros, vale ter trocado de tela aqui
+  const sabe = (window as unknown as { navigation?: { canGoBack?: boolean } }).navigation?.canGoBack
+  const veioDoRadix = !!document.referrer && new URL(document.referrer).origin === window.location.origin
+  const temAnteriorNoRadix = sabe ?? (window.history.length > 1 && (trocouDeTela || veioDoRadix))
   if (temAnteriorNoRadix) router.back()
   else router.push(inicio)
 }
@@ -20,6 +28,11 @@ export function voltar(router: { back: () => void; push: (h: string) => void }, 
 export default function BotaoVoltar({ inicio }: { inicio: string }) {
   const router = useRouter()
   const t = useTranslations('Navegacao')
+  const tela = usePathname()
+  useEffect(() => {
+    primeiraTela ??= tela
+    if (tela !== primeiraTela) trocouDeTela = true
+  }, [tela])
   return (
     <button
       type="button"

@@ -278,6 +278,7 @@ describe('trilha de navegacao', () => {
 describe('ponto 23: Voltar', () => {
   const referrerOriginal = Object.getOwnPropertyDescriptor(Document.prototype, 'referrer')
   afterEach(() => {
+    delete (window as { navigation?: unknown }).navigation
     if (referrerOriginal) Object.defineProperty(document, 'referrer', referrerOriginal)
   })
 
@@ -295,11 +296,29 @@ describe('ponto 23: Voltar', () => {
   it('chegou direto (link de e-mail, outra aba): vai para o Inicio do perfil, sem sair do Radix', async () => {
     const usuario = userEvent.setup()
     Object.defineProperty(document, 'referrer', { configurable: true, get: () => 'https://mail.exemplo.test/' })
+    Object.assign(window, { navigation: { canGoBack: false } })
     nav.caminho = '/minhas-imagens'
     abrir('curador')
     await usuario.click(await screen.findByRole('button', { name: 'Voltar' }))
     expect(nav.roteador.back).not.toHaveBeenCalled()
     expect(nav.roteador.push).toHaveBeenCalledWith('/banco-imagens')
+  })
+
+  // document.referrer nao muda ao trocar de tela dentro do Radix: quem abriu o site pelo endereco ia sempre ao Inicio
+  it.each([['o navegador diz que há tela anterior', true], ['navegador sem essa resposta: vale ter trocado de tela', undefined]])('RDX-340: abriu pelo endereço e trocou de tela (%s): volta uma tela', async (_nome, canGoBack) => {
+    const usuario = userEvent.setup()
+    Object.defineProperty(document, 'referrer', { configurable: true, get: () => '' })
+    if (canGoBack) Object.assign(window, { navigation: { canGoBack } })
+    window.history.pushState(null, '', '/pesquisa')
+    nav.caminho = '/pesquisa'
+    abrir('curador')
+    await screen.findByRole('button', { name: 'Voltar' })
+    cleanup()
+    nav.caminho = '/visualizar/12'
+    abrir('curador')
+    await usuario.click(await screen.findByRole('button', { name: 'Voltar' }))
+    expect(nav.roteador.back).toHaveBeenCalledTimes(1)
+    expect(nav.roteador.push).not.toHaveBeenCalled()
   })
 })
 

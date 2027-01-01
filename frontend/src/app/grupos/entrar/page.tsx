@@ -66,7 +66,7 @@ export default function EntrarPorLinkPage() {
     },
     {
       // sem login: entra e volta para este mesmo link
-      aoInvalida: () => router.push(`/login?volta=${encodeURIComponent(window.location.pathname + window.location.search)}`),
+      aoInvalida: () => router.replace(`/login?volta=${encodeURIComponent(window.location.pathname + window.location.search)}`),
     },
   )
 
