@@ -1,0 +1,34 @@
+{
+  "id": "RDX-362",
+  "titulo": "3D da estrutura, parte 1: botao Densidade (cor em relacao ao proprio dente) e toque que mostra o valor e leva os cortes ao ponto (sem IA)",
+  "descricao": "Pedido direto do Luciano em 01/01/2027: 'vamos aperfeicoar e botar em pratica'. Substitui a RDX-361. Metodo, codigo e fotos no Projeto: claude/dossie/ENSAIO_borda_e_densidade_3D_2027-01-01.md (secoes 4 a 4.2) e SCRIPTS_borda_e_densidade_2027-01-01.md (cores.py, semia2.py). Cor = tom medio de 0,4 a 0,8 mm abaixo da superficie, alisado so com pontos de dentro da pintura, dividido pela mediana do interior da estrutura. Neutro de 88 a 125%; azul abaixo, laranja acima; chave para esconder o laranja. Padrao: versao B. Abre desligado: o 3D comum continua igual. Os tons vem do servidor, so na caixa da estrutura, com o carregador ja usado pelo filtro de densidade, e com a mesma regra de quem ve a pintura.",
+  "prioridade": "P1",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-360"
+  ],
+  "criterios": [
+    "exame sintetico com regiao de densidade conhecida: porcentagem certa no ponto e cor na regiao certa; regiao uniforme nao ganha cor",
+    "tocar no 3D mostra porcentagem e HU estimado, e leva axial, coronal e sagital ao mesmo ponto; funciona com mouse, toque e teclado",
+    "a tela explica: azul pode ser menos denso, canal ou tinta fora do dente (confira nos cortes); nao e HU calibrado nem diagnostico",
+    "sem escala confiavel em mm, a tela avisa que a profundidade e aproximada",
+    "legenda com numeros, legivel sem depender so da cor; 4 idiomas; foto do 3D sai com a legenda; STL e volume nao mudam",
+    "quem nao ve a pintura nao recebe os tons (teste no servidor); tempo e memoria medidos no navegador"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T23:34:39+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
