@@ -1,0 +1,27 @@
+{
+  "id": "RDX-344",
+  "titulo": "Desfazer da gravacao fica na tela quando a resposta do apagar se perde, ou ao apagar corte a corte",
+  "descricao": "Achado da revisao do PR 916 (RDX-302), ja era assim antes. O clique e seguro: o servidor recusa. Ideia: largar o botao quando a lista nova do exame chegar sem a estrutura.",
+  "prioridade": "P4",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Com resposta 503 ao apagar, ou apagada corte a corte, o botao e os pontos do dente saem quando a lista nova chega; logo depois de gravar, com a lista velha, o botao fica"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T16:36:21+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
