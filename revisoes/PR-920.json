@@ -20,5 +20,27 @@
       "BAIXA: teste do menu mede so a caixa"
     ],
     "quando": "2027-01-01T19:04:51+00:00"
+  },
+  {
+    "pr": 920,
+    "sha": "b038ddaafb9bf21bc89d441a86b64eda7502063a",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Ficha normal e menu corrigidos; a ampliada cobre a propria imagem em parte dos quadros",
+      "arquitetura": "A ampliada partia do quadro vizinho",
+      "seguranca": "So tela",
+      "desempenho": "Sem custo",
+      "qualidade": "Titulo da ampliada empurra o botao",
+      "testes": "So o primeiro e o ultimo quadro",
+      "regressoes": "Ficha ampliada em quadro pequeno"
+    },
+    "achados": [
+      "ALTA: ampliada tapa a imagem nos quadros do meio",
+      "MEDIA: titulo da ampliada",
+      "MEDIA: testar todos os quadros da linha"
+    ],
+    "quando": "2027-01-01T19:37:19+00:00"
   }
 ]
