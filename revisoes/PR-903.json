@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 903,
+    "sha": "3d00f275b41b311a9cee46ec7f3dfd669b88a566",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Voltar a um grupo ja visto: de 879 a 1394 ms para 62 a 90 ms; em 4 voltas, de 72 para 24 pedidos. Orthanc e internet so se medem na producao, e o PR diz isso.",
+      "arquitetura": "Arquivo pequeno em lib, usado so pela Triagem; as outras telas nao mudam.",
+      "seguranca": "Nada em disco; trocar de tela ou sair da conta solta tudo; com a lista recusada, nenhuma miniatura aparece.",
+      "desempenho": "Menos pedidos; umas dezenas de MB para mil imagens, por estimativa.",
+      "qualidade": "Quem solta cada imagem esta definido; corrige uma sobra antiga de endereco nunca solto.",
+      "testes": "Com o codigo anterior falham os de navegador e de componente. Testes proprios de interrupcao e modo estrito nao acharam sobra.",
+      "regressoes": "54 testes de navegador e 567 de tela passaram; tsc sem erro."
+    },
+    "achados": [
+      "Menor: imagem girada por outra pessoa continua antiga na miniatura ate sair da pagina.",
+      "Menor: a mesma imagem duas vezes na grade baixaria as duas; hoje nao acontece.",
+      "Menor: sem limite para o total guardado."
+    ],
+    "quando": "2027-01-01T06:43:57+00:00"
+  }
+]
