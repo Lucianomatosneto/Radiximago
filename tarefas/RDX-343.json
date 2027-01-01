@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "com marcacao, abre no corte da primeira; sem, no do meio; o numero do corte confere com as outras telas"
@@ -16,12 +16,17 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Teste que falha: tomografia abre no corte do meio do exame; series com poucos cortes e numero par; numero do corte igual nas outras telas",
   "historico": [
     {
       "quando": "2027-01-01T16:33:43+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T16:38:59+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Decisao do Luciano em 01/01, na conversa: abrir no corte do MEIO (sempre, tambem quando ha marcacao; o aviso 'ir ao corte N' ja leva ate ela). Vale esta nota, e nao o titulo nem o criterio que falam do corte da marcacao."
     }
   ]
 }
