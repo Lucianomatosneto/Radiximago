@@ -4,10 +4,10 @@
 // Abre uma imagem aprovada: sem sessao vai ao login; carregando; erros
 // (servidor, sem conexao, imagem que nao esta entre as aprovadas, sessao
 // vencida); navegacao entre os casos (anterior/proximo/voltar e a coluna
-// de estudos); series do estudo (troca a serie no endereco do OHIF);
+// de estudos); series do estudo (troca a serie no visor);
 // imagem sem visualizador; classificacao com rotulos traduzidos; tela cheia.
 // Simulados: colunas de estudos e series, marcacao e botoes de editar/anexos
-// (testes proprios); o OHIF real nao carrega (iframe de outro endereco).
+// (testes proprios).
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Suspense } from 'react'
@@ -58,7 +58,6 @@ vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D',
   ),
 }))
 
-const OHIF = 'http://ohif.teste/viewer?StudyInstanceUIDs=1.2'
 const img = (id: number, extra: object = {}) => ({
   curation_id: id,
   tipo_radiografia: 'panoramica',
@@ -69,10 +68,10 @@ const img = (id: number, extra: object = {}) => ({
   marcacoes: [{ tipo: 'oval' }],
   qualidade_tecnica: 'boa',
   descricao_didatica: `Descrição de teste ${id}`,
-  viewer_url: OHIF,
+  study_instance_uid: '1.2',
   ...extra,
 })
-const LISTA = [img(1), img(2), img(3, { viewer_url: null, tipo_radiografia: 'tomografia', qualidade_tecnica: null })]
+const LISTA = [img(1), img(2), img(3, { study_instance_uid: null, tipo_radiografia: 'tomografia', qualidade_tecnica: null })]
 const SESSAO = { id: 1, nome: 'Pessoa Teste', email: 'pessoa@exemplo.test', perfil: 'estudante', foto_perfil_url: null }
 function rotasPadrao(extra: Record<string, Rota> = {}): Record<string, Rota> {
   return {
@@ -96,7 +95,7 @@ async function abrir(id: number, rotas: Record<string, Rota>) {
   return servidor
 }
 const ABRIR_TELA_CHEIA = 'Abrir em tela cheia'
-const ohif = () => screen.queryByTitle('Visualizador OHIF') as HTMLIFrameElement | null
+const visor = () => screen.queryByTestId('stub-nativo')?.textContent ?? null
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -124,9 +123,10 @@ describe('abrir', () => {
   it('imagem do meio: caso 2 de 3, abre no visor nativo (2D), classificacao traduzida e aviso de uso', async () => {
     await abrir(2, rotasPadrao())
     expect(screen.getByText('Caso 2 de 3')).toBeTruthy()
-    // 2D (panoramica) abre direto no visor nativo; o OHIF fica a um clique
-    expect(screen.getByTestId('stub-nativo').textContent).toContain('nativo:1.2')
-    expect(ohif()).toBeNull()
+    expect(visor()).toBe('nativo:1.2:sem-serie')
+    // RDX-312: um visor so, sem moldura nem botao do OHIF
+    expect(document.querySelector('iframe')).toBeNull()
+    expect(document.body.innerHTML).not.toMatch(/OHIF/i)
     expect(screen.getAllByText('Panorâmica').length).toBeGreaterThan(0)
     expect(screen.getByText('Boa')).toBeTruthy()
     expect(screen.getByText('marcações: 1')).toBeTruthy()
@@ -140,12 +140,11 @@ describe('abrir', () => {
       'GET /search/9/series': { corpo: { series: [{ series_instance_uid: 's-x' }] } },
     }))
     await waitFor(() => expect(screen.getByTestId('stub-nativo').textContent).toContain('nativo:1.2:s-x'))
-    expect(ohif()).toBeNull()
   })
 
   it('imagem sem visualizador: avisa; tipo e qualidade fora da lista aparecem como vieram', async () => {
     await abrir(3, rotasPadrao())
-    expect(ohif()).toBeNull()
+    expect(visor()).toBeNull()
     expect(screen.getByText('Imagem não disponível para visualização')).toBeTruthy()
     expect(screen.getAllByText('tomografia').length).toBeGreaterThan(0)
     expect(screen.getByText('—')).toBeTruthy()
@@ -158,7 +157,7 @@ describe('abrir', () => {
   ])('%s: mostra o motivo, sem visualizador nem navegacao', async (_n, rota, mensagem) => {
     await abrir(99, rotasPadrao({ 'GET /search?limit=200': rota }))
     expect(screen.getByText(mensagem)).toBeTruthy()
-    expect(ohif()).toBeNull()
+    expect(visor()).toBeNull()
     expect(screen.queryByText(/Caso \d de/)).toBeNull()
   })
 
@@ -206,25 +205,21 @@ describe('navegar', () => {
 })
 
 describe('series e tela cheia', () => {
-  it('series do estudo: a 1a entra no endereco do OHIF; escolher outra troca', async () => {
+  it('series do estudo: a 1a abre; escolher outra troca a imagem', async () => {
     const usuario = userEvent.setup()
     await abrir(2, rotasPadrao({ 'GET /search/2/series': { corpo: { series: [{ series_instance_uid: 's-a' }, { series_instance_uid: 's-b' }] } } }))
-    // 2D abre no nativo; este teste e do endereco do OHIF, entao troca para o OHIF
-    await usuario.click(screen.getByRole('button', { name: /OHIF/i }))
-    await waitFor(() => expect(ohif()?.src).toBe(`${OHIF}&SeriesInstanceUIDs=s-a`))
+    await waitFor(() => expect(visor()).toBe('nativo:1.2:s-a'))
     await usuario.click(screen.getByRole('button', { name: 'série s-b' }))
-    expect(ohif()?.src).toBe(`${OHIF}&SeriesInstanceUIDs=s-b`)
+    expect(visor()).toBe('nativo:1.2:s-b')
   })
 
   it.each([
     ['erro', { status: 500 } as Rota],
     ['sem conexao', 'SEM_CONEXAO' as Rota],
-  ])('series que falham (%s): fica o estudo inteiro', async (_n, rota) => {
-    const usuario = userEvent.setup()
+  ])('series que falham (%s): o visor descobre a serie pelo estudo', async (_n, rota) => {
     await abrir(2, rotasPadrao({ 'GET /search/2/series': rota }))
-    await usuario.click(screen.getByRole('button', { name: /OHIF/i }))
     await waitFor(() => expect(screen.getByRole('list', { name: 'séries' }).getAttribute('aria-busy')).toBe('false'))
-    expect(ohif()?.src).toBe(OHIF)
+    expect(visor()).toBe('nativo:1.2:sem-serie')
   })
 
   it('tela cheia: entra, acompanha o navegador e sai', async () => {
@@ -251,36 +246,5 @@ describe('series e tela cheia', () => {
     await abrir(2, rotasPadrao())
     await usuario.click(screen.getByRole('button', { name: ABRIR_TELA_CHEIA }))
     expect(screen.getByRole('button', { name: ABRIR_TELA_CHEIA })).toBeTruthy()
-  })
-})
-
-describe('alternador OHIF / nativo', () => {
-  it('2D (panoramica) abre no visor nativo por padrao; clicar em OHIF volta ao iframe', async () => {
-    const usuario = userEvent.setup()
-    await abrir(2, rotasPadrao())
-    // padrao no 2D: visor nativo (Cornerstone)
-    expect(screen.getByTestId('stub-nativo').textContent).toContain('nativo:1.2')
-    expect(ohif()).toBeNull()
-    // o alternador oferece o OHIF; ao clicar, volta ao iframe
-    await usuario.click(screen.getByRole('button', { name: /OHIF/i }))
-    expect(ohif()).toBeTruthy()
-    expect(screen.queryByTestId('stub-nativo')).toBeNull()
-  })
-
-  it('volumetrico (tomografia) abre no visor nativo (C-1), com o OHIF a um clique', async () => {
-    // 21/12 (C-1): o nativo passa os cortes (barra de rolagem), então o volumétrico
-    // também abre no nativo; o OHIF segue como alternativa pelo alternador.
-    const soVolume = [img(2, { tipo_radiografia: 'tomografia' })]
-    await abrir(2, rotasPadrao({ 'GET /search?limit=200': { corpo: { itens: soVolume } } }))
-    expect(screen.getByTestId('stub-nativo').textContent).toContain('nativo:1.2')
-    expect(ohif()).toBeNull()
-    // o alternador oferece o OHIF
-    await userEvent.setup().click(screen.getByRole('button', { name: /OHIF/i }))
-    expect(ohif()?.src).toBe(OHIF)
-  })
-
-  it('imagem sem OHIF (sem viewer_url): nao ha alternador', async () => {
-    await abrir(3, rotasPadrao())
-    expect(screen.queryByRole('button', { name: /Nativo/i })).toBeNull()
   })
 })

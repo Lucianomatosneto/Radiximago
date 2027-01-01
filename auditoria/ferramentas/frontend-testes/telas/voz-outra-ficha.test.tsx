@@ -10,9 +10,9 @@ import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 const roteador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/curadoria' }))
 vi.mock('../../../../frontend/src/components/curadoria/PainelVisualizador', () => ({
-  default: ({ viewerInfo, onAlternarMarcacao }: { viewerInfo: { viewer_url: string | null } | null; onAlternarMarcacao?: () => void }) => (
+  default: ({ viewerInfo, onAlternarMarcacao }: { viewerInfo: { study_instance_uid?: string | null } | null; onAlternarMarcacao?: () => void }) => (
     <>
-      <div data-testid="visualizador">{viewerInfo?.viewer_url ?? 'sem imagem'}</div>
+      <div data-testid="visualizador">{viewerInfo?.study_instance_uid ?? 'sem imagem'}</div>
       {onAlternarMarcacao ? <span data-testid="pode-marcar" /> : null}
     </>
   ),
@@ -87,8 +87,8 @@ function rotas(): Record<string, Rota> {
     'POST /curation/302': { status: 500, corpo: {} }, // a proxima nao abre: a tela volta para a lista, e o painel sai
     'GET /curation/501': { corpo: ficha(501, GUARDADO) },
     'GET /curation/502': { corpo: ficha(502) },
-    'GET /curation/301/viewer-url': { corpo: { abrivel: true, viewer_url: 'http://ohif.teste/?StudyInstanceUIDs=1.1' } },
-    'GET /curation/302/viewer-url': { corpo: { abrivel: true, viewer_url: 'http://ohif.teste/?StudyInstanceUIDs=2.2' } },
+    'GET /curation/301/viewer-url': { corpo: { abrivel: true, study_instance_uid: '1.1' } },
+    'GET /curation/302/viewer-url': { corpo: { abrivel: true, study_instance_uid: '2.2' } },
     'PATCH /curation/501': { corpo: {} },
     'PATCH /curation/502': { corpo: {} },
     'POST /curation/501/desistir': { status: 204 },

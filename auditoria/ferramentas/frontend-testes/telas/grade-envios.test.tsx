@@ -20,8 +20,8 @@ vi.mock('../../../../frontend/src/components/MiniaturaFila', () => ({ default: (
 // visor nativo das selecionadas (testado no proprio VisorEnviosNativo): aqui
 // so confirmamos que ele abre com as imagens certas e no indice certo
 vi.mock('../../../../frontend/src/components/envios/VisorEnviosNativo', () => ({
-  default: ({ itens, indiceInicial }: { itens: { id: number }[]; indiceInicial: number }) => (
-    <div role="dialog" aria-label="Imagens enviadas">visor nativo: {itens.map((i) => i.id).join(',')} @ {indiceInicial}</div>
+  default: ({ itens, indiceInicial }: { itens: { id: number; study_instance_uid: string | null }[]; indiceInicial: number }) => (
+    <div role="dialog" aria-label="Imagens enviadas">visor nativo: {itens.map((i) => i.id).join(',')} ({itens.map((i) => i.study_instance_uid).join(',')}) @ {indiceInicial}</div>
   ),
 }))
 // barra de ações comum (salvar como / imprimir / e-mail / compartilhar com
@@ -47,7 +47,7 @@ const item = (id: number, situacao: string, extra: object = {}) => ({
   analise_nota: null,
   devolucao_nota: null,
   curation_id: null,
-  viewer_url: `http://ohif.teste/viewer?StudyInstanceUIDs=1.2.${id}`,
+  study_instance_uid: `1.2.${id}`,
   tipo_radiografia: 'periapical',
   ...extra,
 })
@@ -185,6 +185,7 @@ describe('grade das imagens enviadas por mim', () => {
     fireEvent.click(screen.getByRole('button', { name: /Ver 2 selecionadas/ }))
     const visor = await screen.findByRole('dialog', { name: 'Imagens enviadas' })
     expect(visor.textContent).toContain('1,2')
+    expect(visor.textContent).toContain('1.2.1,1.2.2') // o visor abre pelo numero do estudo (RDX-312)
   })
 
   it('a lupa de uma imagem abre o visor nativo nela, no contexto das visíveis', async () => {

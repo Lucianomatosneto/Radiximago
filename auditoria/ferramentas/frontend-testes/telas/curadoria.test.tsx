@@ -7,7 +7,7 @@
 // opinioes "Aguardando sua decisao".
 //
 // Ficam SIMULADOS (tem teste proprio na Fase 2 ou dependem do navegador
-// real): o visualizador OHIF, a marcacao/pintura (canvas), a voz
+// real): o visor da imagem, a marcacao/pintura (canvas), a voz
 // (microfone), o giro da imagem e a COLUNA DA FICHA (ColunaFichaCuradoria),
 // trocada por uma ficha simplificada com os campos que a conferencia usa.
 // Dados inventados; nenhuma imagem real.
@@ -26,10 +26,11 @@ const acoesDoGiro = vi.hoisted(() => ({ ref: null as null | { current: unknown }
 const roteador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/curadoria' }))
 vi.mock('../../../../frontend/src/components/curadoria/PainelVisualizador', () => ({
-  default: ({ viewerInfo, onAlternarMarcacao, onAlternarAjustar }: { viewerInfo: { viewer_url: string | null } | null; onAlternarMarcacao?: () => void; onAlternarAjustar?: () => void }) => (
+  default: ({ viewerInfo, onAlternarMarcacao, onAlternarAjustar, onImagemResolvida }: { viewerInfo: { study_instance_uid?: string | null } | null; onAlternarMarcacao?: () => void; onAlternarAjustar?: () => void; onImagemResolvida?: () => void }) => (
     <>
+      <button type="button" onClick={onImagemResolvida}>a imagem apareceu</button>
       <button type="button" onClick={onAlternarAjustar}>ampliar a imagem</button>
-      <div data-testid="visualizador">{viewerInfo?.viewer_url ?? 'sem imagem'}</div>
+      <div data-testid="visualizador">{viewerInfo?.study_instance_uid ?? 'sem imagem'}</div>
       {onAlternarMarcacao ? <span data-testid="pode-marcar" /> : null}
     </>
   ),
@@ -141,8 +142,8 @@ function rotasPadrao(extra: Record<string, Rota> = {}): Record<string, Rota> {
     'POST /curation/302': { status: 201, corpo: { curation_id: 502 } },
     'GET /curation/501': { corpo: ficha(501) },
     'GET /curation/502': { corpo: ficha(502) },
-    'GET /curation/301/viewer-url': { corpo: { abrivel: true, viewer_url: 'http://ohif.teste/?StudyInstanceUIDs=1.1' } },
-    'GET /curation/302/viewer-url': { corpo: { abrivel: true, viewer_url: 'http://ohif.teste/?StudyInstanceUIDs=2.2' } },
+    'GET /curation/301/viewer-url': { corpo: { abrivel: true, study_instance_uid: '1.1' } },
+    'GET /curation/302/viewer-url': { corpo: { abrivel: true, study_instance_uid: '2.2' } },
     'PATCH /curation/501': { corpo: {} },
     'PATCH /curation/502': { corpo: {} },
     ...extra,
@@ -200,7 +201,7 @@ describe('permissao por perfil', () => {
     const servidor = await abrirComFicha(rotasPadrao({ 'GET /auth/me': { corpo: { ...CURADOR, perfil } } }))
     expect(servidor.alteracoes()[0]).toEqual({ metodo: 'POST', caminho: '/curation/301', corpo: {} })
     expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
-    expect((await screen.findByTestId('visualizador')).textContent).toContain('StudyInstanceUIDs=1.1')
+    expect((await screen.findByTestId('visualizador')).textContent).toBe('1.1')
     expect(within(ficha_()).getByText('tipo: periapical')).toBeTruthy()
     // curador/admin: pede as segundas opinioes respondidas; tem Aprovar
     expect(servidor.pedidos.some((p) => p.caminho === '/curation/reviews/answered')).toBe(true)
@@ -262,7 +263,7 @@ describe('fila', () => {
     window.history.replaceState(null, '', '/curadoria?editar=777&ref=1777')
     const servidor = await abrir(rotasPadrao({
       'GET /curation/777': { corpo: ficha(777, { status: 'aprovada', genero: 'feminino', idade_min: 20, idade_max: 30, regioes_imagem: ['periapice'] }) },
-      'GET /curation/1777/viewer-url': { corpo: { abrivel: true, viewer_url: 'http://ohif.teste/?StudyInstanceUIDs=7.7' } },
+      'GET /curation/1777/viewer-url': { corpo: { abrivel: true, study_instance_uid: '7.7' } },
     }))
     await screen.findByRole('region', { name: 'ficha simplificada' })
     expect((within(ficha_()).getByRole('combobox', { name: 'Gênero' }) as HTMLSelectElement).value).toBe('feminino')
@@ -1095,6 +1096,18 @@ describe('rascunho: dizer que e, e desistir dele', () => {
   })
 })
 
+// RDX-312: as miniaturas esperavam o "load" da moldura do OHIF, que com o visor do Radix nunca vinha
+it('imagem ampliada: as miniaturas da fila carregam depois que a imagem aparece', async () => {
+  const servidor = await abrirComFicha(rotasPadrao())
+  const miniaturas = () => servidor.pedidos.filter((p) => p.caminho.startsWith('/curation/302/preview')).length
+  fireEvent.click(screen.getByRole('button', { name: 'ampliar a imagem' }))
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'ficha simplificada' })).toBeNull())
+  await new Promise((ok) => setTimeout(ok, 50))
+  expect(miniaturas()).toBe(0)
+  fireEvent.click(screen.getByRole('button', { name: 'a imagem apareceu' }))
+  await waitFor(() => expect(miniaturas()).toBeGreaterThan(0))
+})
+
 it('com a imagem ampliada ha um painel de voz so: o Alt+V ligava os dois (RDX-284)', async () => {
   await abrirComFicha(rotasPadrao())
   const antes = voz.at(-1)!
@@ -1402,12 +1415,12 @@ describe('layout da panoramica', () => {
   })
 
   // 05/12/2026 (decisao do Luciano): a tomografia abre na ESTACAO dentro da
-  // Curadoria, no lugar do OHIF; as telas antigas de MPR e de Reconstrucao
+  // Curadoria, no lugar do visor; as telas antigas de MPR e de Reconstrucao
   // panoramica e seus botoes sairam
-  it('tomografia: a Estacao abre embutida no lugar do OHIF, com o estudo e a serie da ficha; sem MPR nem Reconstrucao antigos', async () => {
+  it('tomografia: a Estacao abre embutida no lugar do visor, com o estudo e a serie da ficha; sem MPR nem Reconstrucao antigos', async () => {
     await abrirComFicha(rotasPadrao({
       'GET /curation/501': { corpo: ficha(501, { tipo_radiografia: 'tomografia', cortes: 120 }) },
-      'GET /curation/301/viewer-url': { corpo: { abrivel: true, study_instance_uid: '1.1', series_instance_uid: '1.1.5', viewer_url: 'http://ohif.teste/?StudyInstanceUIDs=1.1' } },
+      'GET /curation/301/viewer-url': { corpo: { abrivel: true, study_instance_uid: '1.1', series_instance_uid: '1.1.5' } },
     }))
     const estacao = await screen.findByTestId('estacao-falsa')
     expect(estacao.dataset).toMatchObject({ estudo: '1.1', serie: '1.1.5', embutida: 'true', ficha: '501', gerar: 'true' })
@@ -1416,7 +1429,7 @@ describe('layout da panoramica', () => {
     expect(screen.queryByRole('button', { name: /MPR/ })).toBeNull()
   })
 
-  it('radiografia (1 corte): continua no OHIF, sem a Estacao', async () => {
+  it('radiografia (1 corte): continua no visor, sem a Estacao', async () => {
     await abrirComFicha(rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, { tipo_radiografia: 'periapical' }) } }))
     expect(screen.queryByTestId('estacao-falsa')).toBeNull()
     expect(await screen.findByTestId('visualizador')).toBeTruthy()

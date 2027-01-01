@@ -28,7 +28,7 @@ async function abrirCuradoria(page: Page, tema: 'light' | 'dark', status = 'em_a
   await page.route('**/voz/**', (r) => responder(r, { frases: [], disponivel: true, termos: [] }))
   await page.route('**/curation/301', (r) => responder(r, { curation_id: 501 }))
   if (comFicha) await page.route('**/curation/501', (r) => responder(r, { ...FICHA, status }))
-  await page.route('**/curation/*/viewer-url', (r) => responder(r, { abrivel: true, viewer_url: 'http://127.0.0.1:3790/viewer?StudyInstanceUIDs=1.1' }))
+  await page.route('**/curation/*/viewer-url', (r) => responder(r, { abrivel: true, study_instance_uid: '1.1' }))
   await page.goto('/curadoria')
   await expect(page.getByRole('group', { name: 'Girar a imagem' })).toBeVisible({ timeout: 60_000 })
 }
@@ -101,7 +101,7 @@ async function abrirSegundaOpiniao(page: Page, tema: 'light' | 'dark', anotacoes
   await page.route('**/curation/reviews/answered', (r) => responder(r, { itens: anotacoes.length ? [PEDIDO] : [] }))
   await page.route('**/curation/reviews/31/detalhe', (r) => responder(r, { ...PEDIDO, curation_id: 501, orthanc_reference_id: 301, status: 'solicitada', status_ficha: 'segunda_opiniao', respondido_em: null, curador_da_ficha: PEDIDO.solicitante, revisor: null, classificacao: null, concordancia: null, parecer_revisor: null, anotacoes, pode_responder: true, pode_incorporar: anotacoes.length > 0 }))
   await page.route('**/curation/501', (r) => responder(r, { ...FICHA, erros_tecnicos: [] }))
-  await page.route('**/curation/*/viewer-url', (r) => responder(r, { abrivel: true, viewer_url: `http://127.0.0.1:3790/viewer?StudyInstanceUIDs=${estudo}` }))
+  await page.route('**/curation/*/viewer-url', (r) => responder(r, { abrivel: true, study_instance_uid: estudo }))
   await page.goto('/segunda-opiniao')
 }
 
@@ -186,7 +186,7 @@ for (const [width, height] of [[390, 844], [360, 740]]) {
     await page.route('**/curation/501', (r) => responder(r, { ...FICHA, salvo_em: '2026-12-01T10:00:00Z' }))
     await abrirCuradoria(page, 'light', 'em_analise', false)
     await page.setViewportSize({ width, height })
-    const quadro = (await page.locator('iframe').first().boundingBox())!
+    const quadro = (await page.getByTestId('visor-nativo-2d').boundingBox())!
     expect(quadro.width).toBeGreaterThan(width * 0.6)
     expect(quadro.height).toBeGreaterThan(200)
     await foto(page, `rdx-285-curadoria-${width}`)
@@ -297,7 +297,7 @@ async function sugerirMarcacao(page: Page, noMeio?: (janela: Locator) => Promise
   await expect(janela).toBeHidden()
 }
 
-// RDX-266: o botao OHIF ficava por cima do fim da barra de ferramentas da imagem
+// RDX-266: um botao ficava por cima do fim da barra de ferramentas da imagem
 const TAMANHOS = [[1400, 900], [1024, 700], [390, 844], [320, 568]] as const
 const SUGERIDA = [{ id: 1, item: 'marcacoes', tipo_item: 'marcacoes', avaliacao: 'ajustar', nota: 'Falta uma.', situacao: 'pendente', valor_sugerido: [{ id: 's1', tipo: 'oval', x: 0.3, y: 0.3, largura: 0.2, altura: 0.2 }] }]
 // com imagem que nao abre (aviso e dois botoes a mais) e com tomografia (barra de cortes a mais)
@@ -309,7 +309,7 @@ for (const [caso, estudo] of [['sem imagem', '1.1'], ['tomografia', '1.2.826.0.1
     const cobertos = async (momento: string) => {
       await (caso === 'tomografia' ? visor.getByRole('slider') : visor.getByRole('button', { name: 'Tentar de novo' })).waitFor({ timeout: 90_000 })
       const controles = visor.locator('xpath=../..').locator('button, input[type="range"]')
-      expect(await controles.count()).toBeGreaterThan(8) // recolher, 5 ferramentas, inverter, o OHIF e os do caso
+      expect(await controles.count()).toBeGreaterThan(7) // recolher, 5 ferramentas, inverter e os do caso
       for (const c of await controles.all()) {
         const nome = (await c.getAttribute('aria-label')) ?? (await c.innerText())
         await c.scrollIntoViewIfNeeded()

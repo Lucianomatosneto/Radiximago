@@ -5,7 +5,7 @@
 // Mostra uma serie 2D com o Cornerstone no lugar do iframe do OHIF. Aqui a
 // camada de dados (pilha2d) e o motor (motor2d) sao SIMULADOS: confere-se o
 // carregando -> imagem, a troca de ferramenta e o erro + "tentar de novo".
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -239,10 +239,40 @@ describe('VisualizadorNativo2D', () => {
   it('erro ao carregar: mostra aviso e "tentar de novo" recomeca', async () => {
     mPilha.mockRejectedValueOnce(new Error('falha-dicomweb')).mockResolvedValueOnce(['a'])
     montarTela(<VisualizadorNativo2D estudo="1.2.est" serie="1.2.serie" />)
-    await waitFor(() => expect(screen.getByText('Não foi possível carregar a imagem.')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('O servidor de imagens não respondeu.')).toBeTruthy())
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
     await waitFor(() => expect(mPilha).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(mMontar).toHaveBeenCalled())
+  })
+
+  // RDX-312: onde o erro oferecia o OHIF, a tela diz o motivo e oferece tentar de novo
+  it.each([
+    ['sem-permissao', /acesso a esta imagem foi recusado/],
+    ['falha-dicomweb', 'O servidor de imagens não respondeu.'],
+    ['sem-serie', 'Não há imagem neste exame.'],
+    ['sem-imagens', 'Não há imagem neste exame.'],
+    ['outra coisa', 'Não foi possível carregar a imagem.'],
+  ])('falha "%s": diz o motivo, com "Tentar de novo" e sem OHIF', async (codigo, texto) => {
+    mPilha.mockRejectedValueOnce(new Error(codigo))
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" />)
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(texto))
+    expect(within(screen.getByRole('alert')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tentar de novo'])
+  })
+
+  it('avisa uma vez quando a imagem aparece, e tambem quando a carga falha', async () => {
+    const aoResolver = vi.fn()
+    let chegar!: (ids: string[]) => void
+    mPilha.mockReturnValueOnce(new Promise<string[]>((ok) => { chegar = ok }))
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" aoResolver={aoResolver} />)
+    await new Promise((ok) => setTimeout(ok, 20))
+    expect(aoResolver).not.toHaveBeenCalled()
+    chegar(['a'])
+    await waitFor(() => expect(aoResolver).toHaveBeenCalledOnce())
+    cleanup()
+    aoResolver.mockClear()
+    mPilha.mockRejectedValueOnce(new Error('falha-dicomweb'))
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" aoResolver={aoResolver} />)
+    await waitFor(() => expect(aoResolver).toHaveBeenCalledOnce())
   })
 
   // RDX-323: na Curadoria, a marcacao girava duas vezes depois de o giro ser gravado
