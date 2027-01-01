@@ -1,0 +1,29 @@
+{
+  "id": "RDX-351",
+  "titulo": "Ensaio fora do Radix: rede aberta ToothSeg contra o Dente rapido, nos mesmos dentes publicos",
+  "descricao": "O Luciano disse em 01/01 que o 3D ainda esta longe de um dente real. Nada entra no sistema: a decisao 'sem IA nesta etapa' continua. Pesquisa no Projeto: claude/dossie/PESQUISA_codigo_aberto_dente_3D_2027-01-01.md. O Zenodo esta bloqueado neste ambiente.",
+  "prioridade": "P2",
+  "categoria": "pesquisa",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "mesmos dentes da STS-3D-Tooth, com uma tomografia nunca usada no ajuste",
+    "coincidencia, falta, sobra, superficie, tempo e memoria sem placa de video",
+    "nenhuma imagem do Radix usada; nada no repositorio"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T20:07:35+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
