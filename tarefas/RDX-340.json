@@ -1,0 +1,28 @@
+{
+  "id": "RDX-340",
+  "titulo": "Pesquisa: o 'Voltar' do topo e o voltar do navegador perdem os resultados e a selecao",
+  "descricao": "v226: so 'Voltar para pesquisa' mantem (RDX-321). Pesquisar sem filtro, marcar imagens e abrir os detalhes: o Voltar do topo leva ao Banco de imagens; o voltar do navegador abre a Pesquisa vazia. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v226_2027-01-01.md",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "os tres caminhos devolvem resultados, selecao e lugar na lista",
+    "trocar de conta continua apagando"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T16:33:37+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
