@@ -35,7 +35,9 @@ const vtk = vi.hoisted(() => {
   const prop = falso('prop')
   const renderWindow = falso('janela', { captureImages: async () => ['data:image/png;base64,FOTO'] })
   const renderer = falso('renderer', { getActiveCamera: () => camera })
-  const polydata = { getNumberOfPolys: () => estado.polys, getBounds: () => [1, 21, 2, 26, 3, 82.5] }
+  // um tetraedro de 216 mm3: o volume do bloco do teste da RDX-310
+  const lado = Math.cbrt(6 * 216)
+  const polydata = { getPoints: () => ({ getData: () => [0, 0, 0, lado, 0, 0, 0, lado, 0, 0, 0, lado] }), getPolys: () => ({ getData: () => [3, 0, 2, 1, 3, 0, 1, 3, 3, 0, 3, 2, 3, 1, 2, 3] }), getNumberOfPolys: () => estado.polys, getBounds: () => [1, 21, 2, 26, 3, 82.5] }
   const fabrica = (tipo: string, extras: () => Record<string, unknown> = () => ({})) => ({
     newInstance: (opcoes?: unknown) => {
       anotar(`${tipo}.newInstance`, [opcoes])
@@ -215,6 +217,25 @@ describe('superficie para a Estacao (atorDaEstrutura)', () => {
     expect(vtk.anotado['suave.setInputConnection'].at(-1)).toEqual(['porta-cubos'])
     expect(vtk.anotado['mapper.setInputConnection'].at(-1)).toEqual(['porta-normais'])
     expect(vtk.anotado['prop.setOpacity'].at(-1)).toEqual([0.85])
+  })
+
+  it('RDX-310: na janela e dentro da tomografia, o volume alisado e o mesmo e fica no mesmo lugar; sem suavizar, a tinta', () => {
+    const [n, bits] = [12, new Uint8Array(216).fill(255)] // bloco cheio de 12 x 12 x 12
+    const bloco = { ...ESTRUTURA, dimensoes: [n, n, n] as [number, number, number], espacamento_mm: [0.5, 0.5, 0.5] as [number, number, number], dados: btoa(String.fromCharCode(...bits)) }
+    const feito = () => ({
+      origem: vtk.anotado['imagem.setOrigin'].at(-1)![0], dimensoes: vtk.anotado['imagem.setDimensions'].at(-1),
+      valores: (vtk.anotado['dados.newInstance'].at(-1)![0] as { values: ArrayLike<number> }).values,
+    })
+    const cena = criarCena3dEstrutura(document.createElement('div'))
+    cena.mostrar(bloco, { suavizar: false })
+    expect(feito()).toEqual({ origem: [1, 2, 3], dimensoes: [12, 12, 12], valores: new Uint8Array(1728).fill(1) })
+    cena.mostrar(bloco, { suavizar: true })
+    const janela = feito()
+    // 4 voxels de folga de cada lado, e a origem recua 4 x 0,5 mm
+    expect([janela.origem, janela.dimensoes]).toEqual([[-1, 0, 1], [20, 20, 20]])
+    expect(Array.from(janela.valores).some((v) => v > 0.1 && v < 0.9)).toBe(true)
+    atorDaEstrutura({ ...bloco, grade_paciente_mm: [-30, -40, 12] })
+    expect(feito()).toEqual({ ...janela, origem: [-31, -40, 13] })
   })
 
   it('sem posicao do paciente (cortes inclinados) nao monta nada; opacidade padrao 1', () => {
