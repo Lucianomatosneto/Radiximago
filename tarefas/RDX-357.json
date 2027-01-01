@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 2,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "mesmo resultado do ensaio (diferenca de coincidencia ate 0,002) nos exames 001 a 008",
@@ -25,6 +25,11 @@
       "quando": "2027-01-01T22:45:15+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T22:45:18+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Autorizado pelo Luciano em 01/01 (opcao A): prototipo separado, desligado, sem publicar"
     }
   ]
 }
