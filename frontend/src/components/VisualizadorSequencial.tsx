@@ -1065,6 +1065,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                     barraLarga
                     recolhivel={false}
                     barraOculta={celulas > MAX_BARRAS && !ativa}
+                    emUso={ativa}
                     {...propsNativo(item)}
                   />
                   <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-white/90">

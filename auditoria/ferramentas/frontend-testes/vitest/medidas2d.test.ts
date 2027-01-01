@@ -1,0 +1,118 @@
+// @vitest-environment jsdom
+//
+// RDX-339: o que foi feito num quadro volta so por ele (frontend/src/lib/estacao/medidas2d.ts).
+// SIMULADO: o estado das medidas do Cornerstone. Com o motor de verdade: estacao-real/desfazer-no-quadro.spec.ts.
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+
+interface A { annotationUID: string; metadata: { toolName: string; referencedImageId: string }; data: { handles: { points: number[][]; textBox: { hasMoved: boolean; worldPosition: number[] | null } }; cachedStats: object } }
+const m = vi.hoisted(() => ({ todas: [] as unknown[], escolhidas: new Set<string>() }))
+vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
+  tools: {
+    Enums: { Events: { ANNOTATION_COMPLETED: 'feita' } },
+    utilities: { triggerAnnotationRender: () => undefined },
+    annotation: {
+      state: {
+        getAllAnnotations: () => m.todas,
+        addAnnotation: (a: unknown) => { m.todas.push(a) },
+        removeAnnotation: (uid: string) => { m.todas = m.todas.filter((a) => (a as A).annotationUID !== uid) },
+      },
+      selection: {
+        setAnnotationSelected: (uid: string, sim = true) => { if (sim) { m.escolhidas.clear(); m.escolhidas.add(uid) } else m.escolhidas.delete(uid) },
+        isAnnotationSelected: (uid: string) => m.escolhidas.has(uid),
+      },
+    },
+  },
+}))
+const { ligarMedidas } = await import('../../../../frontend/src/lib/estacao/medidas2d')
+type Passo = Parameters<ReturnType<typeof ligarMedidas>['aplicar']>[0]
+
+const regua = (uid: string, imagem: string, ate: number): A => ({ annotationUID: uid, metadata: { toolName: 'Length', referencedImageId: imagem }, data: { handles: { points: [[0, 0, 0], [ate, 0, 0]], textBox: { hasMoved: false, worldPosition: null } }, cachedStats: { x: 1 } } })
+let pela: string | null = null // a que ainda esta sendo desenhada
+const abertos: { desligar: () => void }[] = []
+function quadro(id: string, imageIds: string[]) {
+  const elemento = document.body.appendChild(document.createElement('div'))
+  const [passos, cortes] = [[] as Passo[], [] as number[]]
+  const q = ligarMedidas({ viewportId: id, elemento, imageIds, nomes: ['Length', 'Angle'], desenhando: (uid) => uid === pela, irParaImagem: (i) => cortes.push(i) })
+  q.assinar((p) => passos.push(...p))
+  abertos.push(q)
+  /** a pessoa mexe neste quadro; o motor avisa todos */
+  const mexer = (f: () => void, outros: (typeof q)[] = []) => {
+    elemento.dispatchEvent(new Event('pointerdown'))
+    f()
+    for (const x of [q, ...outros]) x.aoEvento()
+    window.dispatchEvent(new Event('pointerup'))
+    vi.runAllTimers()
+  }
+  return { q, passos, cortes, mexer }
+}
+const pontas = () => (m.todas as A[]).map((a) => [a.annotationUID, a.data.handles.points[1][0]])
+const ate = (uid: string, x: number) => { (m.todas as A[]).find((a) => a.annotationUID === uid)!.data.handles.points[1][0] = x }
+
+beforeEach(() => { vi.useFakeTimers(); m.todas = []; m.escolhidas.clear(); pela = null })
+afterEach(() => { abertos.splice(0).forEach((q) => q.desligar()); vi.useRealTimers(); document.body.replaceChildren() })
+
+it('feita, movida e apagada: cada uma é um passo, que volta e refaz, no corte dela', () => {
+  const a = quadro('a', ['i0', 'i1'])
+  a.mexer(() => m.todas.push(regua('r', 'i1', 10)))
+  a.mexer(() => ate('r', 25))
+  expect(a.passos.map((p) => [p.antes?.points?.[1][0] ?? null, p.depois?.points?.[1][0] ?? null])).toEqual([[null, 10], [10, 25]])
+  expect(a.q.escolhida()).toBe('r')
+  expect(a.q.aplicar(a.passos[1], true)).toBe(true)
+  expect(pontas()).toEqual([['r', 10]])
+  expect((m.todas[0] as A).data.cachedStats).toEqual({}) // o valor antigo nao fica
+  expect(a.q.aplicar(a.passos[0], true)).toBe(true)
+  expect([pontas(), a.q.temMedidas(), a.q.escolhida()]).toEqual([[], false, null])
+  expect(a.q.aplicar(a.passos[0], false)).toBe(true)
+  const apagar = a.q.passoDeApagar('r')!
+  expect(a.q.aplicar(apagar, false)).toBe(true)
+  expect(a.q.aplicar(apagar, true)).toBe(true)
+  expect(pontas()).toEqual([['r', 10]])
+  expect(new Set(a.cortes)).toEqual(new Set([1]))
+  vi.runAllTimers()
+  expect(a.passos).toHaveLength(2) // desfazer nao vira passo novo
+})
+
+it('exames diferentes: um quadro não vê a medida do outro', () => {
+  const [a, b] = [quadro('a', ['i0']), quadro('b', ['j0'])]
+  a.mexer(() => m.todas.push(regua('r', 'i0', 10)), [b.q])
+  expect([a.passos.length, b.passos.length, b.q.temMedidas(), b.q.passoDeApagar('r')]).toEqual([1, 0, false, null])
+})
+
+it('o mesmo exame em dois quadros: o passo é de quem mexeu; o que o outro mudou depois não é desfeito por engano', () => {
+  const [a, b] = [quadro('a', ['i0']), quadro('b', ['i0'])]
+  a.mexer(() => m.todas.push(regua('r', 'i0', 10)), [b.q])
+  a.mexer(() => ate('r', 20), [b.q])
+  expect([a.passos.length, b.passos.length, b.q.temMedidas()]).toEqual([2, 0, true])
+  b.mexer(() => ate('r', 30), [a.q])
+  expect([a.passos.length, b.passos.length]).toEqual([2, 1])
+  expect(a.q.aplicar(a.passos[1], true)).toBe(false) // a posicao ja e outra
+  expect(pontas()).toEqual([['r', 30]])
+  expect(b.q.aplicar(b.passos[0], true)).toBe(true)
+  expect(pontas()).toEqual([['r', 20]])
+  expect(a.q.aplicar(a.passos[1], true)).toBe(true) // agora vale de novo
+})
+
+it('a medida pela metade e o lugar do texto posto pelo motor não são passos', () => {
+  const a = quadro('a', ['i0'])
+  pela = 'r'
+  a.mexer(() => m.todas.push(regua('r', 'i0', 10)))
+  expect(a.passos).toEqual([])
+  pela = null
+  a.mexer(() => undefined)
+  expect(a.passos).toHaveLength(1)
+  a.mexer(() => { (m.todas[0] as A).data.handles.textBox.worldPosition = [3, 3, 3] })
+  expect(a.passos).toHaveLength(1)
+})
+
+it('Ctrl+Z logo depois do gesto: `emDia` anota antes; Delete logo depois do clique espera a escolha', () => {
+  const a = quadro('a', ['i0'])
+  a.mexer(() => m.todas.push(regua('r', 'i0', 10)))
+  ate('r', 40)
+  a.q.aoEvento()
+  expect(a.passos).toHaveLength(1)
+  a.q.emDia()
+  expect(a.passos).toHaveLength(2)
+  expect(a.q.falta()).toBeGreaterThan(400)
+  vi.advanceTimersByTime(500)
+  expect(a.q.falta()).toBe(0)
+})

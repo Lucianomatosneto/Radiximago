@@ -1,0 +1,138 @@
+/**
+ * DESFAZER E APAGAR MEDIDAS DO VISOR 2D (RDX-339, 01/01/2027).
+ *
+ * O historico do Cornerstone e um so para a pagina: Ctrl+Z num quadro tirava a regua de outro. Aqui cada
+ * quadro anota o que foi feito NELE: a medida que nasceu, mudou de lugar ou saiu, com a posicao de antes
+ * e a de depois. Com o mesmo exame em dois quadros a medida e a mesma nos dois, e o passo fica no quadro
+ * em que a pessoa mexeu.
+ */
+import { tools } from './motor'
+
+interface Alcas { points?: number[][]; textBox?: Record<string, unknown> }
+interface Anotacao { annotationUID: string; invalidated?: boolean; metadata?: { toolName?: string; referencedImageId?: string }; data?: { handles?: Alcas; cachedStats?: object } }
+type Posicao = { points?: number[][]; textBox?: Record<string, unknown> }
+/** um passo: a mesma medida antes e depois. null = nao existia */
+export interface PassoDeMedida { uid: string; medida: unknown; antes: Posicao | null; depois: Posicao | null }
+
+/** o motor espera isto depois do clique, para saber se e duplo; so entao a medida clicada fica escolhida */
+const ESPERA_DO_CLIQUE_MS = 450
+
+/** em que quadro a pessoa mexeu por ultimo: o passo e dele */
+let quadroDoGesto = ''
+/** os quadros abertos: o mesmo exame pode estar em mais de um */
+const quadros = new Map<string, { elemento: HTMLElement; anotar: () => void }>()
+
+const posicao = (a: Anotacao): Posicao => structuredClone({ points: a.data?.handles?.points, textBox: a.data?.handles?.textBox })
+/** o lugar do texto so conta depois que a pessoa o arrasta: antes, e o motor que o poe, ao desenhar */
+const resumo = (p: Posicao | null) => JSON.stringify([p?.points, p?.textBox?.hasMoved ? p.textBox.worldPosition : null])
+const igual = (a: Posicao | null, b: Posicao | null) => resumo(a) === resumo(b)
+
+export function ligarMedidas({ viewportId, elemento, imageIds, nomes, desenhando, irParaImagem }: {
+  viewportId: string
+  elemento: HTMLElement
+  imageIds: string[]
+  /** as ferramentas de medir, com o nome do motor */
+  nomes: string[]
+  /** a medida que ainda esta sendo feita (faltam pontos) */
+  desenhando: (uid: string) => boolean
+  irParaImagem: (indice: number) => void
+}) {
+  const estado = tools.annotation?.state as unknown as {
+    getAllAnnotations?: () => Anotacao[]
+    addAnnotation?: (a: Anotacao, el: HTMLElement) => void
+    removeAnnotation?: (uid: string) => void
+  } | undefined
+  const escolha = tools.annotation?.selection as unknown as { setAnnotationSelected?: (uid: string, sim?: boolean) => void; isAnnotationSelected?: (uid: string) => boolean } | undefined
+  const deste = new Set(imageIds)
+  const daqui = () => (estado?.getAllAnnotations?.() ?? []).filter((a) => deste.has(a.metadata?.referencedImageId ?? '') && nomes.includes(a.metadata?.toolName ?? '') && !desenhando(a.annotationUID))
+  let conhecidas = new Map<string, { a: Anotacao; p: Posicao }>()
+  const anotar = () => { conhecidas = new Map(daqui().map((a) => [a.annotationUID, { a, p: posicao(a) }])) }
+  anotar()
+  quadros.set(viewportId, { elemento, anotar })
+
+  const ouvintes = new Set<(passos: PassoDeMedida[]) => void>()
+  const avisar = (passos: PassoDeMedida[]) => ouvintes.forEach((o) => o(passos))
+  const escolher = (uid: string) => { try { escolha?.setAnnotationSelected?.(uid) } catch { /* a medida ja saiu */ } }
+  const redesenhar = () => quadros.forEach((q) => { try { tools.utilities.triggerAnnotationRender(q.elemento as HTMLDivElement) } catch { /* quadro fechando */ } })
+
+  let apertado = false
+  let apertouEm = -ESPERA_DO_CLIQUE_MS
+  let hora: ReturnType<typeof setTimeout> | null = null
+  /** compara com o que havia: o que mudou foi a pessoa que fez, neste quadro ou em outro */
+  function conferir() {
+    hora = null
+    if (apertado) return
+    const antes = conhecidas
+    anotar()
+    const passos: PassoDeMedida[] = []
+    if (quadroDoGesto === viewportId) {
+      for (const [uid, { a, p }] of conhecidas) {
+        const era = antes.get(uid)
+        if (era && igual(era.p, p)) continue
+        passos.push({ uid, medida: a, antes: era?.p ?? null, depois: p })
+      }
+      for (const [uid, { a, p }] of antes) if (!conhecidas.has(uid)) passos.push({ uid, medida: a, antes: p, depois: null })
+      const ultima = passos.filter((x) => x.depois).at(-1)
+      if (ultima) escolher(ultima.uid) // a que acabou de ser feita, ou movida, e a escolhida
+    }
+    avisar(passos)
+  }
+  const agendar = () => { hora ??= setTimeout(conferir, 0) }
+  const aoApertar = () => { quadroDoGesto = viewportId; apertado = true; apertouEm = performance.now() }
+  const aoSoltar = () => { if (apertado) { apertado = false; agendar() } }
+  elemento.addEventListener('pointerdown', aoApertar, true)
+  // na janela, e no fim: o motor ainda vai fechar a medida com este mesmo soltar
+  globalThis.addEventListener?.('pointerup', aoSoltar)
+  globalThis.addEventListener?.('pointercancel', aoSoltar)
+
+  const eventos = ['ANNOTATION_COMPLETED', 'ANNOTATION_MODIFIED', 'ANNOTATION_REMOVED', 'ANNOTATION_SELECTION_CHANGE'].map((n) => (tools.Enums.Events as unknown as Record<string, string>)?.[n]).filter(Boolean)
+  return {
+    eventos,
+    aoEvento: agendar,
+    temMedidas: () => conhecidas.size > 0,
+    escolhida: () => [...conhecidas.keys()].find((uid) => escolha?.isAnnotationSelected?.(uid)) ?? null,
+    /** anota ja o que a pessoa acabou de fazer, antes de desfazer */
+    emDia() { if (hora) { clearTimeout(hora); conferir() } },
+    /** leva a medida para como estava antes (ou depois) do passo. false = nao ha mais o que fazer com ele */
+    aplicar({ uid, medida, antes, depois }: PassoDeMedida, paraTras: boolean): boolean {
+      const [alvo, outra] = paraTras ? [antes, depois] : [depois, antes]
+      const atual = daqui().find((a) => a.annotationUID === uid)
+      // mudou, ou saiu, por outro quadro com o mesmo exame: o passo de ca nao vale mais
+      if (!atual !== !outra || (atual && alvo && !igual(posicao(atual), outra))) return false
+      if (!alvo) {
+        try { escolha?.setAnnotationSelected?.(uid, false) } catch { /* nao estava escolhida */ }
+        estado?.removeAnnotation?.(uid)
+      } else {
+        const a = atual ?? (medida as Anotacao)
+        a.data = { ...a.data, handles: { ...a.data?.handles, ...structuredClone(alvo) }, cachedStats: {} } // o motor faz a conta de novo
+        a.invalidated = true
+        if (!atual) estado?.addAnnotation?.(a, elemento)
+        escolher(uid)
+      }
+      // ao corte dela, para a pessoa ver o que voltou ou saiu
+      const i = imageIds.indexOf((medida as Anotacao).metadata?.referencedImageId ?? '')
+      if (i >= 0) irParaImagem(i)
+      quadros.forEach((q) => q.anotar())
+      redesenhar()
+      avisar([])
+      return true
+    },
+    /** quanto falta para a medida que a pessoa acabou de clicar ser a escolhida */
+    falta: () => Math.max(0, apertouEm + ESPERA_DO_CLIQUE_MS - performance.now()),
+    /** o passo de apagar a medida, para `aplicar` e para o desfazer */
+    passoDeApagar(uid: string): PassoDeMedida | null {
+      const c = conhecidas.get(uid)
+      return c ? { uid, medida: c.a, antes: c.p, depois: null } : null
+    },
+    assinar(o: (passos: PassoDeMedida[]) => void) { ouvintes.add(o); return () => { ouvintes.delete(o) } },
+    desligar() {
+      if (hora) clearTimeout(hora)
+      quadros.delete(viewportId)
+      elemento.removeEventListener('pointerdown', aoApertar, true)
+      globalThis.removeEventListener?.('pointerup', aoSoltar)
+      globalThis.removeEventListener?.('pointercancel', aoSoltar)
+      ouvintes.clear()
+    },
+  }
+}
+export type MedidasDoQuadro = Pick<ReturnType<typeof ligarMedidas>, 'temMedidas' | 'escolhida' | 'aplicar' | 'emDia' | 'falta' | 'passoDeApagar' | 'assinar'>

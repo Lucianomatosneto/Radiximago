@@ -135,6 +135,77 @@ describe('VisualizadorNativo2D', () => {
     expect(visorFake.inverter).toHaveBeenCalledTimes(3)
   })
 
+  describe('RDX-339: medidas no histórico do quadro', () => {
+    type Passo = { uid: string; antes: unknown; depois: unknown }
+    function comMedidas() {
+      let ouvinte: (p: Passo[]) => void = () => undefined
+      const estado = { ha: false, escolhida: null as string | null, vale: true }
+      const edicao = {
+        temMedidas: () => estado.ha, escolhida: () => estado.escolhida, emDia: vi.fn(), falta: () => 0,
+        aplicar: vi.fn((_p: Passo, _tras: boolean) => estado.vale), passoDeApagar: (uid: string) => ({ uid, antes: 'a', depois: null }),
+        assinar: (o: typeof ouvinte) => { ouvinte = o; return () => undefined },
+      }
+      mPilha.mockResolvedValue(['a'])
+      mMontar.mockResolvedValue({ ...visorFake, edicao })
+      const medir = (uid: string) => act(() => { estado.ha = true; estado.escolhida = uid; ouvinte([{ uid, antes: null, depois: 'd' }]) })
+      return { edicao, estado, medir }
+    }
+    const visor = () => screen.getByTestId('visor-nativo-2d')
+    const ctrlZ = (onde: Element = document.body) => fireEvent.keyDown(onde, { key: 'z', ctrlKey: true })
+
+    it('sem histórico do visor (Curadoria): os botões surgem com a primeira medida; girar e inverter não entram', async () => {
+      const { edicao, medir } = comMedidas()
+      montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} />)
+      await waitFor(() => expect(mMontar).toHaveBeenCalled())
+      fireEvent.click(await screen.findByRole('button', { name: 'Inverter cores' }))
+      expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull()
+      medir('r')
+      fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+      expect(edicao.aplicar).toHaveBeenLastCalledWith(expect.objectContaining({ uid: 'r' }), true)
+      expect((screen.getByRole('button', { name: 'Desfazer' }) as HTMLButtonElement).disabled).toBe(true)
+      expect(visorFake.inverter).toHaveBeenCalledTimes(1)
+    })
+
+    it('as teclas só valem com o último clique neste quadro, e não para quem digita nem para o quadro que não é o escolhido', async () => {
+      const { edicao, medir } = comMedidas()
+      const tela = (emUso: boolean) => <><input aria-label="texto" /><VisualizadorNativo2D estudo="1.2.est" serie={null} emUso={emUso} /></>
+      const { rerender } = montarTela(tela(true))
+      await waitFor(() => expect(mMontar).toHaveBeenCalled())
+      await screen.findByRole('button', { name: 'Zoom' })
+      medir('r')
+      ctrlZ()
+      fireEvent.pointerDown(visor())
+      ctrlZ(screen.getByRole('textbox', { name: 'texto' }))
+      rerender(comIdioma(tela(false)))
+      ctrlZ()
+      expect(edicao.aplicar).not.toHaveBeenCalled()
+      rerender(comIdioma(tela(true)))
+      ctrlZ()
+      expect(edicao.aplicar).toHaveBeenCalledTimes(1)
+      fireEvent.pointerDown(document.body)
+      fireEvent.keyDown(document.body, { key: 'y', ctrlKey: true })
+      expect(edicao.aplicar).toHaveBeenCalledTimes(1)
+    })
+
+    it('Delete e o botão apagam a escolhida, e o desfazer a traz; passo que não vale mais é pulado', async () => {
+      const { edicao, estado, medir } = comMedidas()
+      montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} historicoEdicao />)
+      await waitFor(() => expect(mMontar).toHaveBeenCalled())
+      await screen.findByRole('button', { name: 'Zoom' })
+      expect(screen.queryByRole('button', { name: /^Apagar a medida/ })).toBeNull()
+      medir('r')
+      fireEvent.pointerDown(visor())
+      fireEvent.keyDown(document.body, { key: 'Delete' })
+      await waitFor(() => expect(edicao.aplicar).toHaveBeenCalledWith({ uid: 'r', antes: 'a', depois: null }, false))
+      ctrlZ()
+      expect(edicao.aplicar).toHaveBeenLastCalledWith({ uid: 'r', antes: 'a', depois: null }, true)
+      fireEvent.click(screen.getByRole('button', { name: /^Apagar a medida/ }))
+      estado.vale = false
+      ctrlZ() // nenhum passo vale: a lista esvazia, sem travar
+      expect((screen.getByRole('button', { name: 'Desfazer' }) as HTMLButtonElement).disabled).toBe(true)
+    })
+  })
+
   it('barraOculta: esconde a barra de ferramentas inteira (controle externo "retrair tudo")', async () => {
     mPilha.mockResolvedValue(['a'])
     montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} barraOculta />)

@@ -17,10 +17,12 @@ import type { Segmentacao } from '../../lib/segmentacoes'
 import CamadaDesenhoNativo from './CamadaDesenhoNativo'
 import type { Marcacao, TipoMarcacao } from '../../lib/marcacoes'
 import { girarQuanto } from '../../lib/orientacao'
-import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, SunMoon, ChevronsRight, SlidersHorizontal, Undo2, Redo2, type LucideIcon } from 'lucide-react'
+import { digitando, janelaPorCima, telaAVista } from '../../lib/digitando'
+import type { PassoDeMedida } from '../../lib/estacao/medidas2d'
+import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, SunMoon, ChevronsRight, SlidersHorizontal, Undo2, Redo2, Trash2, type LucideIcon } from 'lucide-react'
 
 // um passo reversível do histórico de ajustes do visor (desfazer/refazer)
-type AcaoImagem = { tipo: 'inverter' } | { tipo: 'girar'; graus: number }
+type AcaoImagem = { tipo: 'inverter' } | { tipo: 'girar'; graus: number } | { tipo: 'medida'; passo: PassoDeMedida }
 
 // Grupos da barra, separados por uma divisoria entre VER e MEDIR. 16/12/2026
 // (pedido do Luciano): cada botao mostra SO O ICONE; o nome aparece ao passar o
@@ -125,8 +127,10 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   /** quadro de mosaico: a barra pode usar quase toda a largura, porque em cima, a
    *  esquerda, so ha o numero da imagem */
   barraLarga?: boolean
+  /** mosaico: e este o quadro escolhido? So ele recebe Ctrl+Z e Delete */
+  emUso?: boolean
 }>(function VisualizadorNativo2D(
-  { estudo, serie, imagemId, className, marcacoes, marcacoesSugeridas, marcacoesPessoais, aoClicarMarcacaoPessoal, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoResolver, segmentacoes, mostrarSegmentacoes = false, barraOculta = false, historicoEdicao = false, recolhivel = true, barraLarga = false, focoMarcacao = null, marcacaoIsolada = null, aoIsolarMarcacao, giroGravado = 0 },
+  { estudo, serie, imagemId, className, marcacoes, marcacoesSugeridas, marcacoesPessoais, aoClicarMarcacaoPessoal, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoResolver, segmentacoes, mostrarSegmentacoes = false, barraOculta = false, historicoEdicao = false, recolhivel = true, barraLarga = false, emUso = true, focoMarcacao = null, marcacaoIsolada = null, aoIsolarMarcacao, giroGravado = 0 },
   ref,
 ) {
   const t = useTranslations('Visualizador.nativo')
@@ -281,34 +285,83 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   const passado = useRef<AcaoImagem[]>([])
   const futuro = useRef<AcaoImagem[]>([])
   const [, setVersaoHist] = useState(0)
-  const aplicarAcao = useCallback((a: AcaoImagem, inverso: boolean) => {
+  /** false = o passo nao vale mais (a medida mudou por outro quadro com o mesmo exame) */
+  const aplicarAcao = useCallback((a: AcaoImagem, inverso: boolean): boolean => {
+    if (a.tipo === 'medida') return visorRef.current?.edicao?.aplicar(a.passo, inverso) ?? false
     if (a.tipo === 'inverter') {
       visorRef.current?.inverter()
       setInvertido((v) => !v)
     } else {
       visorRef.current?.girar(inverso ? -a.graus : a.graus)
     }
+    return true
   }, [])
   const registrarAcao = useCallback((a: AcaoImagem) => {
-    if (!historicoEdicao) return
+    // onde o giro e gravado no arquivo, so as medidas voltam por aqui
+    if (!historicoEdicao && a.tipo !== 'medida') return
     passado.current.push(a)
     futuro.current = []
     setVersaoHist((n) => n + 1)
   }, [historicoEdicao])
   const desfazer = useCallback(() => {
-    const a = passado.current.pop()
-    if (!a) return
-    aplicarAcao(a, true)
-    futuro.current.push(a)
+    visorRef.current?.edicao?.emDia()
+    let a = passado.current.pop()
+    while (a && !aplicarAcao(a, true)) a = passado.current.pop()
+    if (a) futuro.current.push(a)
     setVersaoHist((n) => n + 1)
   }, [aplicarAcao])
   const refazer = useCallback(() => {
-    const a = futuro.current.pop()
-    if (!a) return
-    aplicarAcao(a, false)
-    passado.current.push(a)
+    visorRef.current?.edicao?.emDia()
+    let a = futuro.current.pop()
+    while (a && !aplicarAcao(a, false)) a = futuro.current.pop()
+    if (a) passado.current.push(a)
     setVersaoHist((n) => n + 1)
   }, [aplicarAcao])
+
+  // RDX-339: cada medida feita, movida ou apagada NESTE quadro e um passo do mesmo historico
+  const [medidas, setMedidas] = useState<{ ha: boolean; escolhida: string | null }>({ ha: false, escolhida: null })
+  useEffect(() => {
+    const edicao = visorAtivo?.edicao
+    if (!edicao) return
+    const atualizar = () => setMedidas({ ha: edicao.temMedidas(), escolhida: edicao.escolhida() })
+    atualizar()
+    return edicao.assinar((passos) => {
+      passos.forEach((passo) => registrarAcao({ tipo: 'medida', passo }))
+      atualizar()
+    })
+  }, [visorAtivo, registrarAcao])
+  const apagarMedida = useCallback(() => {
+    const edicao = visorRef.current?.edicao
+    const uid = edicao?.escolhida()
+    const passo = uid ? edicao?.passoDeApagar(uid) : null
+    if (passo && edicao?.aplicar(passo, false)) registrarAcao({ tipo: 'medida', passo })
+  }, [registrarAcao])
+  // as teclas sao do quadro em que a pessoa clicou por ultimo, ou em que esta o foco
+  const cliqueAqui = useRef(false)
+  // so uma vez: o mesmo clique escolhe o quadro, e um ouvinte trocado no meio dele nao seria chamado
+  useEffect(() => {
+    const aoClicar = (e: PointerEvent) => { cliqueAqui.current = !!raizRef.current?.contains(e.target as Node) }
+    document.addEventListener('pointerdown', aoClicar, true)
+    return () => document.removeEventListener('pointerdown', aoClicar, true)
+  }, [])
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => {
+      const raiz = raizRef.current
+      // o motor cancela toda tecla com o foco na imagem, e isso nao quer dizer que alguem a usou
+      const usada = e.defaultPrevented && !(e.target as Element | null)?.closest?.('[data-area-visor]')
+      if (!emUso || usada || e.altKey || digitando(e.target)) return
+      if (!raiz || !(cliqueAqui.current || raiz.contains(document.activeElement)) || !telaAVista(raiz) || janelaPorCima(raiz, true)) return
+      const [tecla, ctrl] = [e.key.toLowerCase(), e.ctrlKey || e.metaKey]
+      if (ctrl && (tecla === 'y' || (tecla === 'z' && e.shiftKey))) refazer()
+      else if (ctrl && tecla === 'z') desfazer()
+      else if (ctrl || (e.key !== 'Delete' && e.key !== 'Backspace') || !visorRef.current?.edicao?.temMedidas()) return
+      // clicou e apertou Delete em seguida: espera a clicada ser a escolhida, senao sairia a de antes
+      else setTimeout(apagarMedida, visorRef.current.edicao.falta())
+      e.preventDefault()
+    }
+    document.addEventListener('keydown', aoTeclar)
+    return () => document.removeEventListener('keydown', aoTeclar)
+  }, [emUso, desfazer, refazer, apagarMedida])
 
   // 16/12/2026 (Etapa 3 lote 4): acoes de imagem do visor nativo
   const inverterCores = useCallback(() => {
@@ -426,8 +479,9 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
         )}
         {(!podeRecolher || !recolhida) && (
           <>
-            {/* DESFAZER / REFAZER dos ajustes do visor (só onde é visual e local) */}
-            {historicoEdicao && (
+            {/* DESFAZER / REFAZER dos ajustes do visor (só onde é visual e local) e das medidas; fica na ponta
+                esquerda: aparecer depois da primeira medida não tira os outros botões do lugar */}
+            {(historicoEdicao || medidas.ha || passado.current.length + futuro.current.length > 0) && (
               <div className="flex items-center gap-1">
                 <button type="button" onClick={desfazer} disabled={passado.current.length === 0}
                         title={t('desfazer')} aria-label={t('desfazer')}
@@ -441,6 +495,14 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
                   <Redo2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">{t('refazer')}</span>
                 </button>
+                {medidas.ha && (
+                <button type="button" onClick={apagarMedida} disabled={!medidas.escolhida}
+                        title={t('apagarMedida')} aria-label={t('apagarMedida')}
+                        className="group relative flex items-center rounded bg-white/10 p-1 text-white/80 hover:bg-white/20 disabled:opacity-40">
+                  <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">{t('apagarMedida')}</span>
+                </button>
+                )}
                 <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/15" />
               </div>
             )}
@@ -510,7 +572,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       )}
 
       {/* onde o Cornerstone desenha */}
-      <div ref={areaRef} className="h-full w-full" />
+      <div ref={areaRef} data-area-visor className="h-full w-full" />
 
       {/* BARRA DE ROLAGEM dos cortes (tomografia/ressonancia): slider vertical na
           borda direita, no espaco abaixo da barra de ferramentas, sem cobrir os botoes, e
