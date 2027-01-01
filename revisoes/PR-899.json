@@ -23,5 +23,29 @@
       "6. Para a RDX-332: a Estacao ainda diz 'ver no OHIF' em series com menos de 10 cortes."
     ],
     "quando": "2027-01-01T03:21:52+00:00"
+  },
+  {
+    "pr": 899,
+    "sha": "551a8b883cc37ec105507aba583ce2f868ada11c",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Curadoria, Segunda opiniao, Ver imagem e envios so no visor do Radix; exame de duas series abre a serie da imagem, visto na bancada nos envios, selecionadas, mosaico e Segunda opiniao.",
+      "arquitetura": "A escolha da serie fica em resolverSerie (pilha2d.ts); o endereco novo reaproveita a regra da portaria.",
+      "seguranca": "Endereco novo: 401 sem login; 404 sem permissao, inexistente ou retirada (menos administrador e suporte); devolve so o numero da serie; no limite geral de pedidos.",
+      "desempenho": "O visor so pergunta a serie quando ha mais de uma; sem consulta extra por item nas listas. Tempos nao medidos.",
+      "qualidade": "Sem a serie, mostra erro e 'Tentar de novo' em vez de abrir outra; achados 3, 4 e 5 anteriores corrigidos; 4 idiomas; tsc sem erro.",
+      "testes": "Rodou servidor inteiro (2305 passaram, 64 pulados), 380 de tela e 42 da bancada, todos passaram; os de duas series falham sem a correcao. Nao rodou a suite inteira das telas nem a bancada inteira.",
+      "regressoes": "Sem imagemId o visor age como antes; PreviaCorte2d ja informa a serie; todas as telas passam o numero da imagem; giro e mosaicos passaram."
+    },
+    "achados": [
+      "RDX-327 pode ser encerrada com este PR.",
+      "Menor: falta teste que proteja a serie na Segunda opiniao.",
+      "Menor: serie informada que nao esta entre as consideradas ainda abre a primeira sem avisar.",
+      "Menor: o endereco novo nao registra recusas na auditoria.",
+      "Fora do PR: RDX-333 e RDX-332."
+    ],
+    "quando": "2027-01-01T03:46:48+00:00"
   }
 ]
