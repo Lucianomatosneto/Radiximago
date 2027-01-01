@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "testes",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "O teste nao depende da velocidade da maquina e continua falhando se a tinta so vier com o pintor"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 901,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -47,6 +47,11 @@
       "quando": "2027-01-01T05:26:58+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: PR 901; falha reproduzida e corrigida"
+    },
+    {
+      "quando": "2027-01-01T05:27:00+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Revisao pedida de a05b3f03"
     }
   ]
 }
