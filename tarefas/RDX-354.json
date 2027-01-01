@@ -1,0 +1,28 @@
+{
+  "id": "RDX-354",
+  "titulo": "Regra nova: procurar codigo aberto antes de desenvolver, em CLAUDE.md e desenvolvimento/README.md",
+  "descricao": "Decisao do Luciano em 01/01/2027. Texto da regra no Projeto: claude/diretriz-mestra/DECISAO_codigo_aberto_primeiro_e_opcoes_IA_2027-01-01.md, secao 1. Vale ja para as rodadas: funcao nova ou metodo refeito traz a comparacao (licenca do codigo, do modelo e dos dados) e a decisao e dele. Nao vale para correcao pequena.",
+  "prioridade": "P2",
+  "categoria": "processo",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "a regra aparece nos dois arquivos, curta",
+    "nenhuma outra regra muda"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T21:21:54+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
