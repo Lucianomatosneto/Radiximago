@@ -1,0 +1,27 @@
+{
+  "id": "RDX-328",
+  "titulo": "Teste da copia de seguranca quebra em 2027: a data 'futura' chegou",
+  "descricao": "test_backup_diario.py usa 20270101 como data futura. Desde 21h de 31/12 (0h em UTC) 6 casos falham no GitHub, em qualquer PR, e nada integra. So o teste: o backup.sh nao mudou. Achado na revisao do PR 896.",
+  "prioridade": "P1",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "a suite passa com o relogio em 2027, e a data futura do teste nao vence"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T00:53:04+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
