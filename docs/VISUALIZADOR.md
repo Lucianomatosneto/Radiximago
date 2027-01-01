@@ -1092,6 +1092,7 @@ O histórico do Cornerstone é um só para a página: Ctrl+Z num quadro tirava a
 - Trocar de imagem ou de layout, ou clicar em outro quadro, com uma medida pela metade desiste dela. Antes, a régua parava de funcionar na página toda (RDX-345).
 - Limites: trocar de imagem ou de layout zera o histórico, não as medidas. As medidas do visor 2D continuam só na página (RDX-093).
 - **Medida quase nula (RDX-352):** a que termina com menos de 3 pontos da tela é descartada. No toque, a que só começou (um toque só) também; com o mouse, ela espera o segundo clique.
+- **Clique que só muda de quadro (RDX-347):** com a régua ligada nos dois quadros, o clique num quadro em que a pessoa não estava não começa uma medida nele. Arrastar mede, e clicar numa medida a escolhe. No quadro em que ela já está, a medida por dois cliques continua.
 - **Trocar de imagem com a ponta de uma medida presa no mouse (RDX-352):** a medida fica onde estava naquele instante, e a régua continua funcionando.
 
 ## Tomografia: a marcação aparece só no corte dela (31/12/2026, RDX-322)

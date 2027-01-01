@@ -45,7 +45,7 @@ function quadro(id: string, imageIds: string[]) {
     window.dispatchEvent(new Event('pointerup'))
     vi.runAllTimers()
   }
-  return { q, passos, cortes, mexer }
+  return { q, passos, cortes, mexer, elemento }
 }
 const pontas = () => (m.todas as A[]).map((a) => [a.annotationUID, a.data.handles.points[1][0]])
 const ate = (uid: string, x: number) => { (m.todas as A[]).find((a) => a.annotationUID === uid)!.data.handles.points[1][0] = x }
@@ -172,4 +172,29 @@ it('RDX-352: fechar o quadro larga a medida que estava sendo arrastada', () => {
   soltos.length = 0
   a.q.desligar()
   expect(soltos).toEqual(['a'])
+})
+
+it('RDX-347: o clique que só traz a pessoa ao quadro não começa medida; já nele, começa; arrastar mede na hora', () => {
+  const [a, b] = [quadro('a', ['i0']), quadro('b', ['i9'])]
+  const apertar = (q: typeof a, x: number) => q.elemento.dispatchEvent(new MouseEvent('pointerdown', { clientX: x, bubbles: true }))
+  const soltar = (x: number) => window.dispatchEvent(new MouseEvent('pointerup', { clientX: x }))
+  /** um clique: o motor comeca a medida 0,4 s depois */
+  const clicar = (q: typeof a, id: string, ate = 0) => {
+    apertar(q, 0)
+    soltar(ate)
+    vi.advanceTimersByTime(400)
+    m.todas.push(regua(`${id}1`, id === 'a' ? 'i0' : 'i9', 40)) // o mouse ja passeou
+    metade[id] = `${id}1`
+    vi.advanceTimersByTime(200)
+  }
+  clicar(a, 'a')
+  a.q.cancelarDesenho()
+  clicar(b, 'b') // veio do outro
+  expect(pontas()).toEqual([])
+  expect(metade.b).toBeNull()
+  clicar(b, 'b') // ja estava aqui
+  expect(pontas()).toEqual([['b1', 40]])
+  b.q.cancelarDesenho()
+  clicar(a, 'a', 30) // veio do outro, mas arrastou
+  expect(pontas()).toEqual([['a1', 40]])
 })
