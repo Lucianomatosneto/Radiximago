@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [
     "RDX-360"
   ],
@@ -29,6 +29,11 @@
       "quando": "2027-01-01T23:34:39+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T23:34:44+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Pedido do Luciano em 01/01: botar em pratica. Ordem: RDX-360, RDX-362, RDX-363"
     }
   ]
 }
