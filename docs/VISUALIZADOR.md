@@ -1066,7 +1066,14 @@ Ao girar na Curadoria, o visor nativo mostra a imagem girada sem carregar o arqu
 
 ## Visor 2D: imagem girada cabe no quadro (01/01/2027, RDX-342)
 
-O Cornerstone ajusta a imagem ao quadro como se ela estivesse em pé. Girada 90 graus, a que não é quadrada passava da borda (ou ficava pequena) até reabrir. `motor2d.ts` refaz a conta a cada giro e a cada mudança de tamanho do quadro, mantendo o zoom da pessoa na mesma proporção.
+O Cornerstone ajusta a imagem ao quadro como se ela estivesse em pé. Girada 90 graus, a que não é quadrada passava da borda (ou ficava pequena) até reabrir. `motor2d.ts` refaz a conta a cada giro e a cada mudança de tamanho do quadro, mantendo, no giro, o zoom da pessoa na mesma proporção. Mudar o tamanho do quadro volta a imagem ao ajuste inteiro.
+
+## Image Studio em janela estreita (01/01/2027, RDX-341)
+
+- O menu de quantidade de imagens cabe inteiro na tela (conferido de 320 a 1366 px) e rola se faltar altura.
+- No mosaico, as setas ficam uma em cima da outra, na margem, sem cobrir botões dos quadros.
+- O quadro é escolhido ao soltar o mouse, e não ao apertar: a troca muda o cabeçalho e a barra de baixo, os quadros mudam de altura, e o clique se perdia.
+- A ficha no tamanho normal ocupa metade do quadro da imagem (à direita, ou embaixo em quadro em pé); antes cobria a imagem inteira. Em quadro pequeno (9, 20 imagens), fica ao lado dele, com pelo menos 260 x 200 pontos, para os botões caberem.
 
 ## Visor 2D: desfazer e apagar medidas, por quadro (01/01/2027, RDX-339)
 
@@ -1076,6 +1083,7 @@ O histórico do Cornerstone é um só para a página: Ctrl+Z num quadro tirava a
 - **Apagar a medida escolhida** (lixeira, Delete ou Backspace): a escolhida é a última feita, movida ou clicada, em verde.
 - Com o mesmo exame em dois quadros, a medida é uma só, e o passo fica no quadro em que foi feito. Se o outro a mudou depois, o passo antigo é pulado, inclusive o de criar.
 - Com uma medida pela metade, desfazer e apagar desistem só dela.
+- Trocar de imagem ou de layout, ou clicar em outro quadro, com uma medida pela metade desiste dela. Antes, a régua parava de funcionar na página toda (RDX-345).
 - Limites: trocar de imagem ou de layout zera o histórico, não as medidas. As medidas do visor 2D continuam só na página (RDX-093).
 
 ## Tomografia: a marcação aparece só no corte dela (31/12/2026, RDX-322)
