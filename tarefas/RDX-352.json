@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "motor real, com mouse e toque: depois dos dois casos, medir funciona, e nao sobra medida quase nula"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 924,
-  "evidencias": [],
+  "evidencias": [
+    "PR 924 integrado (cd0b509f): 7 verificacoes verdes e revisao separada aprovada da versao exata 009edae3; bancada com motor real, mouse e toque"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2027-01-01T21:56:03+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: PR 924 aberto; aguarda revisao separada"
+    },
+    {
+      "quando": "2027-01-01T22:25:53+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: integrada, nao publicada"
     }
   ]
 }
