@@ -1,0 +1,27 @@
+{
+  "id": "RDX-346",
+  "titulo": "Teste do Dente rapido falha ao acaso no GitHub: numero de raizes acompanha os pontos (dente-rapido.test.tsx:449)",
+  "descricao": "Visto no PR 918, em codigo que nao mexe no Dente rapido, numa maquina lenta (o arquivo levou 238 s). O teste volta os pontos com a gravacao ainda por acabar; a conta que sobra faz o teste seguinte falhar tambem (linha 469). Repetido, passou ou nao: ver o PR 918.",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "o teste espera a gravacao acabar antes de voltar os pontos, e nenhum trabalho passa para o teste seguinte"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T18:12:23+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
