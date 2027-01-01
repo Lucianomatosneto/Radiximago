@@ -72,7 +72,7 @@ export default function CamadaDesenhoNativo({
   return (
     <div
       ref={areaRef}
-      className="absolute inset-0 z-20 cursor-crosshair touch-none"
+      className="absolute inset-0 z-[5] cursor-crosshair touch-none"
       data-testid="camada-desenho-nativo"
       onPointerDown={aoPressionar}
       onPointerMove={aoMover}

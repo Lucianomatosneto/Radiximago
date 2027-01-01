@@ -50,12 +50,16 @@ const ICONE_FERRAMENTA: Record<NomeFerramenta2d, LucideIcon> = {
   angulo: Angle,
 }
 
+let cargasFeitas = 0
+
 /** o que a Curadoria pode pedir ao visor nativo de fora (ex.: girar) */
 export interface VisorNativoHandle {
   /** gira a imagem na tela em +graus (o ControleOrientacao grava no arquivo) */
   girar(graus: number): void
   /** ha imagem na tela? (nao esta carregando nem com erro) */
   pronto(): boolean
+  /** qual carga do arquivo esta na tela (muda quando o visor recarrega); null = nenhuma ainda, ou falhou */
+  carga(): number | null
   /** medidas (regua/angulo) desenhadas agora; base da calibracao pela linha */
   medidas(): Medida2d[]
   /** remonta o visor (ex.: apos calibrar, para a nova escala valer) */
@@ -164,6 +168,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   // o corte que esta DESENHADO: a barra anda na hora, e a imagem so muda quando o arquivo chega
   const [corteNaTela, setCorteNaTela] = useState(0)
   const prontoRef = useRef(false)
+  const cargaRef = useRef(0)
   prontoRef.current = !carregando && !erro
   const cancelarCorte = useRef<(() => void) | null>(null)
 
@@ -193,6 +198,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           return
         }
         visorRef.current = visor
+        cargaRef.current = ++cargasFeitas
         setVisorAtivo(visor)
         visor.aplicarFerramenta('janela')
         setFerramenta('janela')
@@ -310,6 +316,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   useImperativeHandle(ref, () => ({
     girar: (graus: number) => { visorRef.current?.girar(graus); registrarAcao({ tipo: 'girar', graus }) },
     pronto: () => prontoRef.current,
+    carga: () => (prontoRef.current ? cargaRef.current : null),
     medidas: () => visorRef.current?.medidas() ?? [],
     recarregar: () => setTentativa((n) => n + 1),
   }), [registrarAcao])

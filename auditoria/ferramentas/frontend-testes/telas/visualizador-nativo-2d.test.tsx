@@ -290,6 +290,29 @@ describe('VisualizadorNativo2D', () => {
       const centro = (d?: string | null) => { const v = numeros(d); return v.slice(0, 2) }
       expect(centro(caminho()), `${graus} graus`).toEqual(centro(antes))
     }
+    // recarregar traz o arquivo ja girado: nada mais a descontar
+    act(() => (mMontar.mock.lastCall![4] as { aoPerderImagem: () => void }).aoPerderImagem())
+    fireEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }))
+    await waitFor(() => expect(screen.queryByText('Carregando imagem…')).toBeNull())
+    const recarregada = caminho()
+    expect(recarregada).not.toBe(antes)
+    cleanup()
+    montarTela(tela(0, girarMarcacoes([DE_PE], 270)[0] as typeof DE_PE)) // a mesma marcacao, aberta do zero
+    await waitFor(() => expect(caminho()).toBe(recarregada))
+  })
+
+  it('carga(): nenhuma enquanto carrega ou com falha; outra depois de recarregar (RDX-333)', async () => {
+    const ref = createRef<VisorNativoHandle>()
+    mPilha.mockRejectedValueOnce(new Error('falha-dicomweb')).mockResolvedValue(['a'])
+    montarTela(<VisualizadorNativo2D ref={ref} estudo="1.2.est" />)
+    expect(ref.current!.carga()).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }))
+    expect(ref.current!.carga()).toBeNull()
+    await waitFor(() => expect(ref.current!.carga()).not.toBeNull())
+    const primeira = ref.current!.carga()
+    act(() => ref.current!.recarregar())
+    await waitFor(() => expect(ref.current!.carga()).not.toBeNull())
+    expect(ref.current!.carga()).not.toBe(primeira)
   })
 
   it('marcação desenhada depois do giro gravado sai na posição do arquivo novo', async () => {
