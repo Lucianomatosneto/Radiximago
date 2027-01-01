@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "os tres caminhos devolvem resultados, selecao e lugar na lista",
@@ -16,7 +16,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 919,
-  "evidencias": [],
+  "evidencias": [
+    "PR 919, integrado em 8bd246482c8783c5251df4292698c13c83e7f973; 7 verificacoes verdes; revisao separada aprovada em dbd3c8e60a81fde2c11a9f827becf5fde6855698"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -43,6 +45,11 @@
       "quando": "2027-01-01T17:58:45+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: Espera revisao separada"
+    },
+    {
+      "quando": "2027-01-01T19:05:32+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: Integrado, nao publicado"
     }
   ]
 }
