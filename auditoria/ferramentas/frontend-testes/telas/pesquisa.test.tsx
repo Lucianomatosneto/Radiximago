@@ -13,7 +13,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PesquisaPage from '../../../../frontend/src/app/pesquisa/page'
 import { esquecerSessao } from '../../../../frontend/src/lib/sessao'
-import { pedirVoltaDaPesquisa } from '../../../../frontend/src/lib/ultimaPesquisa'
+import { anotarVista, pedirVoltaDaPesquisa } from '../../../../frontend/src/lib/ultimaPesquisa'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 const nav = vi.hoisted(() => ({
@@ -570,6 +570,29 @@ describe('voltar dos Detalhes', () => {
     await screen.findByText(/^2 imagens encontradas/)
     expect(servidor.pedidos.filter((p) => p.caminho.startsWith('/search?'))).toHaveLength(2) // pedida de novo ao servidor
     expect(marcadas()).toEqual([false, true])
+  })
+
+  it('RDX-340: pelo voltar do navegador tambem; e a troca de conta apaga', async () => {
+    const aqui = window.location.href
+    const voltou = (para: string) => { window.history.replaceState(null, '', para); window.dispatchEvent(new PopStateEvent('popstate')) }
+    await abrirDetalhes(userEvent.setup())
+    anotarVista(13)
+    voltou('/banco-imagens') // voltou a outra tela: nao e a pesquisa
+    await reabrir()
+    expect(await screen.findByText('Use os filtros acima para buscar imagens')).toBeTruthy()
+    cleanup()
+    await abrirDetalhes(userEvent.setup())
+    voltou('/pesquisa')
+    await reabrir()
+    await screen.findByText(/^3 imagens encontradas/)
+    expect(marcadas()).toEqual([true, false, true])
+    cleanup()
+    await abrirDetalhes(userEvent.setup())
+    esquecerSessao()
+    voltou('/pesquisa')
+    await reabrir()
+    expect(await screen.findByText('Use os filtros acima para buscar imagens')).toBeTruthy()
+    window.history.replaceState(null, '', aqui)
   })
 
   it('por outro caminho (o menu), a Pesquisa comeca do zero', async () => {

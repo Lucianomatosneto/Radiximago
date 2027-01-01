@@ -20,7 +20,7 @@ import type { MedidaFicha } from '../../../lib/tomografia'
 import BotaoEditarCuradoria from '../../../components/curadoria/BotaoEditarCuradoria'
 import BotaoPrepararAula from '../../../components/envios/BotaoPrepararAula'
 import { BotaoAnexosImagem } from '../../../components/anexos/AnexosCuradoria'
-import { pedirVoltaDaPesquisa } from '../../../lib/ultimaPesquisa'
+import { anotarVista, pedirVoltaDaPesquisa } from '../../../lib/ultimaPesquisa'
 import { useVerificarSessao } from '../../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../../components/AvisoSemConexao'
 
@@ -100,6 +100,8 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
     document.addEventListener('fullscreenchange', aoMudarTelaCheia)
     return () => document.removeEventListener('fullscreenchange', aoMudarTelaCheia)
   }, [])
+
+  useEffect(() => { anotarVista(curationId) }, [curationId])
 
   async function alternarTelaCheia() {
     if (!colunaPrincipalRef.current) return
@@ -192,7 +194,8 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
   function irPara(indice: number) {
     const alvo = lista[indice]
     // leva os mesmos filtros adiante, para a navegacao seguir no conjunto filtrado
-    if (alvo) router.push(`/visualizar/${alvo.curation_id}${filtrosQuery ? `?${filtrosQuery}` : ''}`)
+    // no lugar desta: o voltar do navegador leva a Pesquisa, e nao a cada caso visto (RDX-340)
+    if (alvo) router.replace(`/visualizar/${alvo.curation_id}${filtrosQuery ? `?${filtrosQuery}` : ''}`)
   }
 
   // radiografia e tomografia abrem no visor do Radix, na serie escolhida na coluna de series
