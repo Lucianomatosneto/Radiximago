@@ -5577,7 +5577,7 @@
     "mostrarControles": "Mostrar los controles",
     "marcarPessoal": "Marcar (personal)",
     "marcarPessoalDica": "Dibuje una flecha, óvalo o rectángulo como nota personal de estudio (solo usted la ve).",
-    "marcarPessoalErro": "La marcación no se guardó. Revise la conexión y dibújela de nuevo.",
+    "marcarPessoalErro": "La marcación de la imagen n.º {numero} no se guardó. Revise la conexión y dibújela de nuevo.",
     "marcacoesPessoaisTitulo": "Mis marcaciones",
     "semMarcacoesPessoais": "Aún no hay marcaciones personales.",
     "descritorOpcional": "Descriptor oficial (opcional)",

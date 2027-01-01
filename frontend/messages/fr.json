@@ -5577,7 +5577,7 @@
     "mostrarControles": "Afficher les commandes",
     "marcarPessoal": "Marquer (personnel)",
     "marcarPessoalDica": "Dessinez une flèche, un ovale ou un rectangle comme note d’étude personnelle (vous seul la voyez).",
-    "marcarPessoalErro": "Le marquage n’a pas été enregistré. Vérifiez la connexion et dessinez-le à nouveau.",
+    "marcarPessoalErro": "Le marquage de l’image n° {numero} n’a pas été enregistré. Vérifiez la connexion et dessinez-le à nouveau.",
     "marcacoesPessoaisTitulo": "Mes marquages",
     "semMarcacoesPessoais": "Aucun marquage personnel pour l’instant.",
     "descritorOpcional": "Descripteur officiel (facultatif)",

@@ -13,7 +13,7 @@
  * assim o desenho (CamadaDesenhoNativo) e o render (CamadaMarcacoesNativo)
  * funcionam sem conversao.
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Marcacao, TipoMarcacao } from './marcacoes'
 
 /** uma marcacao pessoal ja carregada (Marcacao + o id da anotacao no banco) */
@@ -82,20 +82,24 @@ export function useMarcacoesPessoais(curationId: number | null) {
   const [lista, setLista] = useState<MarcacaoPessoal[]>([])
   const base = process.env.NEXT_PUBLIC_API_URL
 
+  // a resposta que chega depois de trocar de imagem nao pode por a marcacao de uma sobre a outra (RDX-330)
+  const aberta = useRef(curationId)
+  aberta.current = curationId
+
   const carregar = useCallback(async () => {
-    if (curationId === null) { setLista([]); return }
+    if (curationId === null) return
     try {
       const r = await fetch(`${base}/annotations/${curationId}`, { credentials: 'include' })
       if (!r.ok) return
       const d = await r.json()
       const itens = ((d.itens ?? []) as AnotacaoApi[]).map(paraMarcacao).filter((m): m is MarcacaoPessoal => m !== null)
-      setLista(itens)
+      if (aberta.current === curationId) setLista(itens)
     } catch {
       /* silencioso: sem conexao, a imagem segue sem as marcacoes pessoais */
     }
   }, [base, curationId])
 
-  useEffect(() => { void carregar() }, [carregar])
+  useEffect(() => { setLista([]); void carregar() }, [carregar])
 
   const criar = useCallback(async (m: Marcacao, descritor?: { codigo: string; rotulo: string } | null): Promise<MarcacaoPessoal | null> => {
     if (curationId === null) return null

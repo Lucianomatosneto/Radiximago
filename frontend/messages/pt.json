@@ -5577,7 +5577,7 @@
     "mostrarControles": "Mostrar os controles",
     "marcarPessoal": "Marcar (pessoal)",
     "marcarPessoalDica": "Desenhe seta, oval ou retângulo como nota pessoal de estudo (só você vê).",
-    "marcarPessoalErro": "A marcação não foi salva. Confira a conexão e desenhe de novo.",
+    "marcarPessoalErro": "A marcação da imagem #{numero} não foi salva. Confira a conexão e desenhe de novo.",
     "marcacoesPessoaisTitulo": "Minhas marcações",
     "semMarcacoesPessoais": "Nenhuma marcação pessoal ainda.",
     "descritorOpcional": "Descritor oficial (opcional)",

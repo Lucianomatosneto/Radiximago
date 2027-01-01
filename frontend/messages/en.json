@@ -5577,7 +5577,7 @@
     "mostrarControles": "Show the controls",
     "marcarPessoal": "Mark (personal)",
     "marcarPessoalDica": "Draw an arrow, oval or rectangle as a personal study note (only you see it).",
-    "marcarPessoalErro": "The marking was not saved. Check your connection and draw it again.",
+    "marcarPessoalErro": "The marking on image #{numero} was not saved. Check your connection and draw it again.",
     "marcacoesPessoaisTitulo": "My markings",
     "semMarcacoesPessoais": "No personal markings yet.",
     "descritorOpcional": "Official descriptor (optional)",
