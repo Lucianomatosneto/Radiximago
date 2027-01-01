@@ -5,13 +5,13 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "a suite passa com o relogio em 2027, e a data futura do teste nao vence"
   ],
   "responsavel": "Rodada Radix 2026-12-31 17h",
-  "reservada_em": "2027-01-01T00:53:18+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2027-01-01T00:53:18+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T00:54:51+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "em_testes: PR 897"
     }
   ]
 }
