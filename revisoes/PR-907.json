@@ -21,5 +21,27 @@
       "BAIXA: radiografia em quadro baixo tambem comeca com ferramentas fechadas"
     ],
     "quando": "2027-01-01T09:15:18+00:00"
+  },
+  {
+    "pr": 907,
+    "sha": "c8920245e5b54098e1ba53278ec7cf259e113fab",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os tres tamanhos do criterio passam; em 360x640 com 4 imagens as ferramentas seguem inalcancaveis.",
+      "arquitetura": "botaoEmbaixo nao cobre o quadro estreito entre 200 e 280 de altura.",
+      "seguranca": "So telas e testes.",
+      "desempenho": "Sem laco, 16 mudancas de tamanho.",
+      "qualidade": "Atalho em outra linha quando falta largura; medida do topo atrasa quando o botao troca de lugar.",
+      "testes": "26 passam; falta quadro estreito entre 200 e 280.",
+      "regressoes": "Resolvidos os achados anteriores; resta 360x640."
+    },
+    "achados": [
+      "ALTA: 360x640 e 320x700 com 4 imagens: Mostrar a barra debaixo dos amarelos",
+      "BAIXA: medida do topo atrasada ao trocar de tamanho",
+      "BAIXA: 568x320 com 4 imagens ja era inutilizavel"
+    ],
+    "quando": "2027-01-01T09:37:32+00:00"
   }
 ]
