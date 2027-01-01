@@ -44,6 +44,16 @@ test('a marcação aparece só no corte dela, no lugar certo, e a tela leva até
   await page.getByRole('button', { name: '2 imagens', exact: true }).click()
   await expect(page.getByTestId('visor-nativo-2d').getByRole('slider')).toHaveCount(2, { timeout: 90_000 })
 
+  // RDX-336: em algumas maquinas do GitHub a tela passa de 20 s sem responder logo depois de um salto de
+  // corte. Espera mais, e anota no registro quanto levou e o que a pagina estava fazendo
+  const chegar = async (k: number, mensagem: string, certo: object[]) => {
+    const inicio = Date.now()
+    await expect.poll(() => marcas(page, k), { message: mensagem, timeout: 90_000 }).toEqual(certo)
+    const levou = Date.now() - inicio
+    if (levou < 5_000) return
+    const rede = await page.evaluate(() => performance.getEntriesByType('resource').filter((e) => /frames/.test(e.name)).slice(-3).map((e) => [Math.round(e.startTime), Math.round(e.duration)]))
+    console.log(`RDX-336: ${mensagem}: ${levou} ms; agora ${await page.evaluate(() => Math.round(performance.now()))}; ultimos cortes pedidos (inicio, duracao): ${JSON.stringify(rede)}`)
+  }
   for (const k of [0, 1]) {
     const q = page.locator(`[data-celula="${k}"]`)
     const barra = q.getByRole('slider')
@@ -55,10 +65,10 @@ test('a marcação aparece só no corte dela, no lugar certo, e a tela leva até
     // leva a seguinte (77) e, depois da ultima, volta a primeira (5)
     await q.getByRole('button', { name: '2 marcações em outros cortes · ir ao corte 77' }).click()
     await expect(barra).toHaveValue('76')
-    await expect.poll(() => marcas(page, k), { message: `quadro ${k}: a marcação 2 no corte 77` }).toEqual([{ n: '2', noObjeto: true }])
+    await chegar(k, `quadro ${k}: a marcação 2 no corte 77`, [{ n: '2', noObjeto: true }])
     await q.getByRole('button', { name: '1 marcação em outro corte · ir ao corte 5' }).click()
     await expect(barra).toHaveValue('4')
-    await expect.poll(() => marcas(page, k), { message: `quadro ${k}: a marcação 1 no corte 5` }).toEqual([{ n: '1', noObjeto: true }])
+    await chegar(k, `quadro ${k}: a marcação 1 no corte 5`, [{ n: '1', noObjeto: true }])
   }
   await foto(page, 'rdx-322-no-corte')
 })
