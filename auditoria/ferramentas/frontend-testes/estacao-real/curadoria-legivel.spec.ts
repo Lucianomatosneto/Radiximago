@@ -52,6 +52,7 @@ for (const tema of ['light', 'dark'] as const) {
     // sobre branco puro: a radiografia mais clara que pode haver
     await barra.evaluate((e) => { for (let p = e.parentElement!.parentElement; p; p = p.parentElement) p.style.setProperty('background', '#fff', 'important') })
     const conferir = async (momento: string) => {
+      await page.waitForTimeout(300) // a cor muda aos poucos, tambem quando o visto ou o aviso empurra os botoes debaixo do mouse
       expect.soft(await ilegiveis(page, BARRA), momento).toEqual([])
       // repete ate 20 s, como no login: no GitHub, a foto "sem as letras" as vezes ainda sai com elas. Defeito de verdade continua la
       await expect.configure({ soft: true }).poll(() => ilegiveisNaFoto(page, BARRA), { message: `${momento}, na foto`, timeout: 20_000 }).toEqual([])
@@ -60,7 +61,6 @@ for (const tema of ['light', 'dark'] as const) {
     await conferir('parada')
     for (const botao of await barra.getByRole('button').all()) {
       await botao.hover()
-      await page.waitForTimeout(300) // a cor muda aos poucos
       await conferir(`mouse em ${await botao.getAttribute('aria-label')}`)
     }
     await page.route('**/curation/imagem/*/girar', (r) => responder(r, { giro_graus: 180, mensagem: 'ok' }))
