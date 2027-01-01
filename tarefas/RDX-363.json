@@ -1,0 +1,31 @@
+{
+  "id": "RDX-363",
+  "titulo": "3D da estrutura, parte 2: modo Transparente, para ver polpa, canais e partes menos densas por dentro (sem IA)",
+  "descricao": "Pedido do Luciano em 01/01/2027. Substitui a RDX-361. Metodo e fotos no mesmo ensaio (dens2.py, funcao volume). Desenho de volume dentro da mascara: meio do dente quase invisivel, esmalte claro, menos denso em azul. Cuidado com a memoria da placa de video (RDX-135).",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-362"
+  ],
+  "criterios": [
+    "so entra o que esta dentro da pintura; exame sintetico com canal conhecido mostra o canal no lugar",
+    "abrir, trocar de modo e fechar 10 vezes sem perder a placa de video; em aparelho fraco, avisa e volta para a superficie",
+    "aviso de uso educacional e legenda; 4 idiomas; tempo e memoria medidos"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T23:34:42+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
