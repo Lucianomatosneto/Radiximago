@@ -26,7 +26,7 @@ import vtkActor from '@kitware/vtk.js/Rendering/Core/Actor'
 import vtkSTLWriter from '@kitware/vtk.js/IO/Geometry/STLWriter'
 import type { Estrutura3d } from '../../lib/segmentacao3d'
 import { desempacotarVoxels } from '../../lib/segmentacao3d'
-import { campoLiso } from '../../lib/superficie3d'
+import { campoLiso, volumeDaMalha } from '../../lib/superficie3d'
 
 // FormatTypes.BINARY do vtkSTLWriter (IO/Geometry/STLWriter/Constants: e um texto)
 const STL_BINARIO = 'binary'
@@ -63,19 +63,45 @@ function corRgb(hex: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
 }
 
-/** O volume que vira triangulos: 0/1 como foi pintado ou, com `lisa`, o campo continuo dele. */
-function imagemDaEstrutura(e: Estrutura3d, origem: [number, number, number], lisa: boolean) {
-  const [nx, ny, nz] = e.dimensoes
-  const voxels = desempacotarVoxels(e.dados, nx * ny * nz)
-  const campo = lisa ? campoLiso(voxels, e.dimensoes, e.espacamento_mm) : null
-  const folga = campo?.folga ?? 0
+type Trio = [number, number, number]
+
+/** o volume (valores por voxel) pronto para virar triangulos */
+function imagemVtk(valores: Uint8Array | Float32Array, dimensoes: Trio, espacamento: Trio, origem: Trio) {
   const imagem = vtkImageData.newInstance()
-  imagem.setDimensions(...(campo?.dimensoes ?? e.dimensoes))
-  imagem.setSpacing(e.espacamento_mm)
-  // a folga recua a origem: a estrutura continua no mesmo lugar, em mm
-  imagem.setOrigin(origem.map((o, i) => o - folga * e.espacamento_mm[i]) as [number, number, number])
-  imagem.getPointData().setScalars(vtkDataArray.newInstance({ name: 'pintado', numberOfComponents: 1, values: campo?.valores ?? voxels }))
+  imagem.setDimensions(...dimensoes)
+  imagem.setSpacing(espacamento)
+  imagem.setOrigin(origem)
+  imagem.getPointData().setScalars(vtkDataArray.newInstance({ name: 'pintado', numberOfComponents: 1, values: valores }))
   return imagem
+}
+
+function triangulosDe(imagem: ReturnType<typeof imagemVtk>, computeNormals: boolean) {
+  const cubos = vtkImageMarchingCubes.newInstance({ contourValue: 0.5, computeNormals, mergePoints: true })
+  cubos.setInputData(imagem)
+  return cubos
+}
+
+function filtrada(imagem: ReturnType<typeof imagemVtk>) {
+  const suave = vtkWindowedSincPolyDataFilter.newInstance({ numberOfIterations: 15, passBand: 0.1, normalizeCoordinates: 1 })
+  suave.setInputConnection(triangulosDe(imagem, false).getOutputPort())
+  return suave
+}
+
+/** A superficie suavizada, a mesma na janela, na foto, no STL e dentro da tomografia (RDX-310). */
+function superficieSuave(e: Estrutura3d, origem: Trio) {
+  const voxels = desempacotarVoxels(e.dados, e.dimensoes[0] * e.dimensoes[1] * e.dimensoes[2])
+  let suave: ReturnType<typeof filtrada> | null = null
+  const campo = campoLiso(voxels, e.dimensoes, e.espacamento_mm, (c) => {
+    // a folga recua a origem: a estrutura continua no mesmo lugar, em mm
+    suave = filtrada(imagemVtk(c.valores, c.dimensoes, e.espacamento_mm, origem.map((o, i) => o - c.folga * e.espacamento_mm[i]) as Trio))
+    const malha = suave.getOutputData()
+    return volumeDaMalha(malha.getPoints().getData(), malha.getPolys().getData())
+  })
+  if (!campo || !suave) suave = filtrada(imagemVtk(voxels, e.dimensoes, e.espacamento_mm, origem))
+  // normais depois de suavizar: a luz desenha a forma
+  const normais = vtkPolyDataNormals.newInstance()
+  normais.setInputConnection(suave.getOutputPort())
+  return normais
 }
 
 /**
@@ -87,14 +113,7 @@ function imagemDaEstrutura(e: Estrutura3d, origem: [number, number, number], lis
  */
 export function atorDaEstrutura(e: Estrutura3d, opcoes: { opacidade?: number } = {}): unknown | null {
   if (!e.grade_paciente_mm) return null
-  const origem = [0, 1, 2].map((i) => (e.grade_paciente_mm as number[])[i] + e.origem_mm[i]) as [number, number, number]
-  const imagem = imagemDaEstrutura(e, origem, true)
-  const cubos = vtkImageMarchingCubes.newInstance({ contourValue: 0.5, computeNormals: false, mergePoints: true })
-  cubos.setInputData(imagem)
-  const suave = vtkWindowedSincPolyDataFilter.newInstance({ numberOfIterations: 15, passBand: 0.1, normalizeCoordinates: 1 })
-  suave.setInputConnection(cubos.getOutputPort())
-  const normais = vtkPolyDataNormals.newInstance()
-  normais.setInputConnection(suave.getOutputPort())
+  const normais = superficieSuave(e, [0, 1, 2].map((i) => (e.grade_paciente_mm as number[])[i] + e.origem_mm[i]) as Trio)
   const mapper = vtkMapper.newInstance()
   mapper.setInputConnection(normais.getOutputPort())
   const ator = vtkActor.newInstance()
@@ -135,19 +154,9 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
 
   return {
     mostrar(e, { suavizar }) {
-      const imagem = imagemDaEstrutura(e, e.origem_mm, suavizar)
-      const cubos = vtkImageMarchingCubes.newInstance({ contourValue: 0.5, computeNormals: !suavizar, mergePoints: true })
-      cubos.setInputData(imagem)
-      if (suavizar) {
-        const suave = vtkWindowedSincPolyDataFilter.newInstance({ numberOfIterations: 15, passBand: 0.1, normalizeCoordinates: 1 })
-        suave.setInputConnection(cubos.getOutputPort())
-        // normais de novo depois de suavizar: a luz desenha a forma
-        const normais = vtkPolyDataNormals.newInstance()
-        normais.setInputConnection(suave.getOutputPort())
-        superficie = normais
-      } else {
-        superficie = cubos
-      }
+      superficie = suavizar
+        ? superficieSuave(e, e.origem_mm)
+        : triangulosDe(imagemVtk(desempacotarVoxels(e.dados, e.dimensoes[0] * e.dimensoes[1] * e.dimensoes[2]), e.dimensoes, e.espacamento_mm, e.origem_mm), true)
       mapper.setInputConnection(superficie.getOutputPort())
       if (!noPalco) {
         renderer.addActor(ator)

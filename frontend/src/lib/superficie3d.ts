@@ -7,7 +7,7 @@
  *   - onde a estrutura e grossa, media gaussiana de SIGMA lados do menor voxel;
  *   - onde ela e fina (pino, ponta da raiz, canal), a tinta fica como esta: a media a faria encolher,
  *     sumir ou, no caso do canal, fechar;
- *   - a parte grossa e deslocada um pouco, para o volume continuar o que foi pintado.
+ *   - a parte grossa e deslocada um pouco, ate o volume da malha pronta ser o pintado.
  * So muda o desenho (tela, foto e STL). A pintura guardada e o volume calculado nao mudam.
  */
 export interface Campo3d {
@@ -19,15 +19,19 @@ export interface Campo3d {
 
 const SIGMA = 1.2
 /** em lados do menor voxel: o que nao cabe numa bola deste raio e fino */
-const RAIO_GROSSO = 3
+const RAIO_GROSSO = 3.5
 /** degrau dos voxels que ainda conta como grosso (canto de parede curva) */
 const SOBRA = 1
 /** voxels: ate onde a tinta fica intacta em volta do fino, e a passagem dali ate a media inteira */
 const PERTO = 1
 const PASSAGEM = 3
+/** diferenca aceita entre o volume da malha e o pintado (o criterio e 1%) */
+const ERRO = 0.005
+/** deslocar mais que isso mudaria a forma */
+const DESVIO_MAXIMO = 0.1
 const FOLGA = 4
 /** acima disso a conta pesaria na tela: fica a superficie de antes */
-const MAXIMO = 3_000_000
+const MAXIMO = 2_000_000
 
 /** media ponderada ao longo de um eixo (passo = distancia entre vizinhos no vetor) */
 function suavizarEixo(de: Float32Array, para: Float32Array, n: [number, number, number], eixo: 0 | 1 | 2, pesos: number[]) {
@@ -100,23 +104,22 @@ function distancia2(alvo: (i: number) => boolean, n: [number, number, number], l
   return d
 }
 
-/** quanto do voxel fica dentro da superficie de nivel 0,5, pela inclinacao do campo ali */
-function volumeDentro(f: Float32Array, ajuste: Float32Array, desvio: number, n: [number, number, number]): number {
-  const [, py, pz] = [1, n[0], n[0] * n[1]]
-  const em = (i: number) => f[i] + desvio * ajuste[i]
+/** volume de uma malha fechada, pelos triangulos (formato do vtk: 3, a, b, c) */
+export function volumeDaMalha(p: ArrayLike<number>, t: ArrayLike<number>): number {
   let soma = 0
-  for (let z = 1; z < n[2] - 1; z++) for (let y = 1; y < n[1] - 1; y++) for (let x = 1; x < n[0] - 1; x++) {
-    const i = x + y * py + z * pz
-    const v = em(i) - 0.5
-    if (v <= -0.499 || v >= 0.499) { if (v > 0) soma++; continue }
-    const inclinacao = (Math.abs(em(i + 1) - em(i - 1)) + Math.abs(em(i + py) - em(i - py)) + Math.abs(em(i + pz) - em(i - pz))) / 2
-    soma += Math.min(1, Math.max(0, 0.5 + v / Math.max(inclinacao, 1e-3)))
+  for (let k = 0; k < t.length; k += 4) {
+    const [a, b, c] = [3 * t[k + 1], 3 * t[k + 2], 3 * t[k + 3]]
+    soma += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c])
   }
-  return soma
+  return Math.abs(soma) / 6
 }
 
-/** O campo continuo da estrutura; null = grande demais ou so parte fina (vale a superficie de antes). */
-export function campoLiso(voxels: Uint8Array, dimensoes: [number, number, number], espacamento: [number, number, number]): Campo3d | null {
+/**
+ * O campo continuo da estrutura. `volumePronto` monta a malha que vai para a tela e devolve o volume
+ * dela: e por ele que o campo e ajustado. null = grande demais ou so parte fina ou sem
+ * chegar ao volume pintado (vale a superficie de antes).
+ */
+export function campoLiso(voxels: Uint8Array, dimensoes: [number, number, number], espacamento: [number, number, number], volumePronto: (c: Campo3d) => number): Campo3d | null {
   // tudo em lados do menor voxel: corte grosso (z de 1 mm) nao espalha a tinta para o corte vizinho
   const menor = Math.min(...espacamento)
   const lado = espacamento.map((e) => e / menor)
@@ -146,23 +149,29 @@ export function campoLiso(voxels: Uint8Array, dimensoes: [number, number, number
   // 0 colado no fino, 1 longe dele: a passagem e gradual, para nao aparecer emenda
   const ateFino = distancia2((i) => fino[i] === 1, n, lado)
   const peso = ateFino.map((d) => Math.min(1, Math.max(0, (Math.sqrt(d) - PERTO) / PASSAGEM)))
-  const media = gaussiana(tinta, n, lado.map((l) => SIGMA / l))
-  const valores = new Float32Array(total)
+  // 2 x media - media da media: alisa sem encolher o que e curvo nem estreitar o canal
+  const sigmas = lado.map((l) => SIGMA / l)
+  const uma = gaussiana(tinta, n, sigmas)
+  const media = gaussiana(uma, n, sigmas).map((duas, i) => Math.min(1, Math.max(0, 2 * uma[i] - duas)))
   const ajuste = new Float32Array(total)
+  let porDesvio = 0
   for (let i = 0; i < total; i++) {
-    valores[i] = peso[i] * media[i] + (1 - peso[i]) * tinta[i]
     // so perto da borda: longe dela fica exatamente 0 ou 1, sem casca solta
     ajuste[i] = peso[i] * 4 * media[i] * (1 - media[i])
+    porDesvio += 1.1 * ajuste[i]
   }
-  // a media encolhe o que e curvo: desloca a parte grossa ate o volume voltar ao pintado
-  let [menos, mais] = [-0.2, 0.2]
-  for (let k = 0; k < 10; k++) {
-    const meio = (menos + mais) / 2
-    if (volumeDentro(valores, ajuste, meio, n) < pintados) menos = meio
-    else mais = meio
+  // desloca a parte grossa ate a malha pronta ter o volume pintado (secante: 2 ou 3 malhas)
+  const voxel = espacamento[0] * espacamento[1] * espacamento[2]
+  let [desvio, antes] = [0, null as [number, number] | null]
+  for (let k = 0; k < 4; k++) {
+    const campo: Campo3d = { valores: new Float32Array(total), dimensoes: n, folga: FOLGA }
+    for (let i = 0; i < total; i++) campo.valores[i] = peso[i] * media[i] + (1 - peso[i]) * tinta[i] + desvio * ajuste[i]
+    const falta = pintados - volumePronto(campo) / voxel
+    if (Math.abs(falta) <= pintados * ERRO) return campo
+    if (antes && antes[1] !== falta && desvio !== antes[0]) porDesvio = (antes[1] - falta) / (desvio - antes[0])
+    antes = [desvio, falta]
+    desvio += falta / porDesvio
+    if (!(Math.abs(desvio) <= DESVIO_MAXIMO)) return null
   }
-  // nao chegou ao volume pintado (1%): nao arrisca mudar a forma
-  if (Math.abs(volumeDentro(valores, ajuste, menos, n) - pintados) > pintados / 100) return null
-  for (let i = 0; i < total; i++) valores[i] += menos * ajuste[i]
-  return { valores, dimensoes: n, folga: FOLGA }
+  return null
 }

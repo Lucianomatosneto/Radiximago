@@ -35,7 +35,9 @@ const vtk = vi.hoisted(() => {
   const prop = falso('prop')
   const renderWindow = falso('janela', { captureImages: async () => ['data:image/png;base64,FOTO'] })
   const renderer = falso('renderer', { getActiveCamera: () => camera })
-  const polydata = { getNumberOfPolys: () => estado.polys, getBounds: () => [1, 21, 2, 26, 3, 82.5] }
+  // um tetraedro de 216 mm3: o volume do bloco do teste da RDX-310
+  const lado = Math.cbrt(6 * 216)
+  const polydata = { getPoints: () => ({ getData: () => [0, 0, 0, lado, 0, 0, 0, lado, 0, 0, 0, lado] }), getPolys: () => ({ getData: () => [3, 0, 2, 1, 3, 0, 1, 3, 3, 0, 3, 2, 3, 1, 2, 3] }), getNumberOfPolys: () => estado.polys, getBounds: () => [1, 21, 2, 26, 3, 82.5] }
   const fabrica = (tipo: string, extras: () => Record<string, unknown> = () => ({})) => ({
     newInstance: (opcoes?: unknown) => {
       anotar(`${tipo}.newInstance`, [opcoes])
