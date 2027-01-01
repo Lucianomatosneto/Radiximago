@@ -139,9 +139,9 @@ describe('VisualizadorNativo2D', () => {
     type Passo = { uid: string; antes: unknown; depois: unknown }
     function comMedidas() {
       let ouvinte: (p: Passo[]) => void = () => undefined
-      const estado = { ha: false, escolhida: null as string | null, vale: true }
+      const estado = { ha: false, escolhida: null as string | null, vale: true, meia: false }
       const edicao = {
-        temMedidas: () => estado.ha, escolhida: () => estado.escolhida, emDia: vi.fn(), falta: () => 0,
+        temMedidas: () => estado.ha, escolhida: () => estado.escolhida, emDesenho: () => estado.meia, cancelarDesenho: vi.fn(() => { const havia = estado.meia; estado.meia = false; return havia }), emDia: vi.fn(), falta: () => 0,
         aplicar: vi.fn((_p: Passo, _tras: boolean) => estado.vale), passoDeApagar: (uid: string) => ({ uid, antes: 'a', depois: null }),
         assinar: (o: typeof ouvinte) => { ouvinte = o; return () => undefined },
       }
@@ -201,6 +201,12 @@ describe('VisualizadorNativo2D', () => {
       expect(edicao.aplicar).toHaveBeenLastCalledWith({ uid: 'r', antes: 'a', depois: null }, true)
       fireEvent.click(screen.getByRole('button', { name: /^Apagar a medida/ }))
       estado.vale = false
+      estado.meia = true
+      const antes = edicao.aplicar.mock.calls.length
+      ctrlZ() // so desiste da que esta pela metade
+      estado.meia = true
+      fireEvent.click(screen.getByRole('button', { name: /^Apagar a medida/ }))
+      expect(edicao.aplicar).toHaveBeenCalledTimes(antes)
       ctrlZ() // nenhum passo vale: a lista esvazia, sem travar
       expect((screen.getByRole('button', { name: 'Desfazer' }) as HTMLButtonElement).disabled).toBe(true)
     })

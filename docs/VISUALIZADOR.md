@@ -1070,7 +1070,8 @@ O histórico do Cornerstone é um só para a página: Ctrl+Z num quadro tirava a
 
 - **Desfazer** e **Refazer** (botões, Ctrl+Z, Ctrl+Y e Ctrl+Shift+Z) agem no quadro em que a pessoa clicou por último, e levam ao corte da medida. Onde o giro é gravado no arquivo (Curadoria), só as medidas voltam por ali.
 - **Apagar a medida escolhida** (lixeira, Delete ou Backspace): a escolhida é a última feita, movida ou clicada, em verde.
-- Com o mesmo exame em dois quadros, a medida é uma só, e o passo fica no quadro em que foi feito. Se o outro a mudou depois, o passo antigo é pulado.
+- Com o mesmo exame em dois quadros, a medida é uma só, e o passo fica no quadro em que foi feito. Se o outro a mudou depois, o passo antigo é pulado, inclusive o de criar.
+- Com uma medida pela metade, desfazer e apagar desistem só dela.
 - Limites: trocar de imagem ou de layout zera o histórico, não as medidas. As medidas do visor 2D continuam só na página (RDX-093).
 
 ## Tomografia: a marcação aparece só no corte dela (31/12/2026, RDX-322)

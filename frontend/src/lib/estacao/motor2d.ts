@@ -310,15 +310,22 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   }
   TODAS.forEach((n) => (n === 'regua' ? grupo.addTool(nomeMotor(n), { getTextLines: textoDaRegua, actions: SEM_TECLAS_DO_MOTOR }) : grupo.addTool(nomeMotor(n))))
 
+  interface Medindo { isDrawing?: boolean; editData?: { newAnnotation?: boolean; annotation?: { annotationUID?: string } } | null; cancel?: (el: HTMLDivElement) => unknown; doneEditMemo?: () => void }
+  /** a ferramenta que esta no meio de uma medida nova neste quadro */
+  const pelaMetade = () => (['regua', 'angulo'] as const)
+    .map((n) => (grupo as unknown as { getToolInstance?: (nome: string) => Medindo | undefined }).getToolInstance?.(nomeMotor(n)))
+    .find((f) => f?.isDrawing && f.editData?.newAnnotation)
   const edicao = ligarMedidas({
     viewportId,
     elemento,
     imageIds,
     nomes: [nomeMotor('regua'), nomeMotor('angulo')],
-    desenhando: (uid) => (['regua', 'angulo'] as const).some((n) => {
-      const f = (grupo as unknown as { getToolInstance?: (nome: string) => { isDrawing?: boolean; editData?: { newAnnotation?: boolean; annotation?: { annotationUID?: string } } | null } | undefined }).getToolInstance?.(nomeMotor(n))
-      return !!f?.isDrawing && !!f.editData?.newAnnotation && f.editData.annotation?.annotationUID === uid
-    }),
+    emDesenho: () => pelaMetade()?.editData?.annotation?.annotationUID ?? null,
+    cancelarDesenho: () => {
+      const f = pelaMetade()
+      try { f?.cancel?.(elemento) } catch { /* o quadro ja fechou */ }
+      f?.doneEditMemo?.() // senao a proxima medida herda o registro desta
+    },
     irParaImagem: (i) => { if (i !== corteAtual()) irParaCorte(i) },
   })
   edicao.eventos.forEach((n) => core.eventTarget.addEventListener(n, edicao.aoEvento))

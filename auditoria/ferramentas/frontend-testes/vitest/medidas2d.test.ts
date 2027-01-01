@@ -32,7 +32,7 @@ const abertos: { desligar: () => void }[] = []
 function quadro(id: string, imageIds: string[]) {
   const elemento = document.body.appendChild(document.createElement('div'))
   const [passos, cortes] = [[] as Passo[], [] as number[]]
-  const q = ligarMedidas({ viewportId: id, elemento, imageIds, nomes: ['Length', 'Angle'], desenhando: (uid) => uid === pela, irParaImagem: (i) => cortes.push(i) })
+  const q = ligarMedidas({ viewportId: id, elemento, imageIds, nomes: ['Length', 'Angle'], emDesenho: () => pela, cancelarDesenho: () => { pela = null }, irParaImagem: (i) => cortes.push(i) })
   q.assinar((p) => passos.push(...p))
   abertos.push(q)
   /** a pessoa mexe neste quadro; o motor avisa todos */
@@ -87,6 +87,8 @@ it('o mesmo exame em dois quadros: o passo é de quem mexeu; o que o outro mudou
   expect([a.passos.length, b.passos.length]).toEqual([2, 1])
   expect(a.q.aplicar(a.passos[1], true)).toBe(false) // a posicao ja e outra
   expect(pontas()).toEqual([['r', 30]])
+  // nem a criacao: tirar a regua daqui levaria junto o ajuste do outro quadro
+  expect(a.q.aplicar(a.passos[0], true)).toBe(false)
   expect(b.q.aplicar(b.passos[0], true)).toBe(true)
   expect(pontas()).toEqual([['r', 20]])
   expect(a.q.aplicar(a.passos[1], true)).toBe(true) // agora vale de novo
@@ -101,6 +103,16 @@ it('a medida pela metade e o lugar do texto posto pelo motor não são passos', 
   a.mexer(() => undefined)
   expect(a.passos).toHaveLength(1)
   a.mexer(() => { (m.todas[0] as A).data.handles.textBox.worldPosition = [3, 3, 3] })
+  expect(a.passos).toHaveLength(1)
+})
+
+it('com uma medida pela metade, cancelar tira só ela', () => {
+  const a = quadro('a', ['i0'])
+  a.mexer(() => m.todas.push(regua('pronta', 'i0', 10)))
+  expect(a.q.cancelarDesenho()).toBe(false)
+  a.mexer(() => { pela = 'meia'; m.todas.push(regua('meia', 'i0', 0)) })
+  expect([a.q.emDesenho(), a.q.cancelarDesenho(), a.q.emDesenho()]).toEqual([true, true, false])
+  expect(pontas()).toEqual([['pronta', 10]])
   expect(a.passos).toHaveLength(1)
 })
 

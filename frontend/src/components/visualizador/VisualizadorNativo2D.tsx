@@ -304,6 +304,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     setVersaoHist((n) => n + 1)
   }, [historicoEdicao])
   const desfazer = useCallback(() => {
+    if (visorRef.current?.edicao?.cancelarDesenho()) return
     visorRef.current?.edicao?.emDia()
     let a = passado.current.pop()
     while (a && !aplicarAcao(a, true)) a = passado.current.pop()
@@ -319,11 +320,11 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   }, [aplicarAcao])
 
   // RDX-339: cada medida feita, movida ou apagada NESTE quadro e um passo do mesmo historico
-  const [medidas, setMedidas] = useState<{ ha: boolean; escolhida: string | null }>({ ha: false, escolhida: null })
+  const [medidas, setMedidas] = useState<{ ha: boolean; escolhida: string | null; emDesenho: boolean }>({ ha: false, escolhida: null, emDesenho: false })
   useEffect(() => {
     const edicao = visorAtivo?.edicao
     if (!edicao) return
-    const atualizar = () => setMedidas({ ha: edicao.temMedidas(), escolhida: edicao.escolhida() })
+    const atualizar = () => setMedidas({ ha: edicao.temMedidas(), escolhida: edicao.escolhida(), emDesenho: edicao.emDesenho() })
     atualizar()
     return edicao.assinar((passos) => {
       passos.forEach((passo) => registrarAcao({ tipo: 'medida', passo }))
@@ -332,10 +333,20 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   }, [visorAtivo, registrarAcao])
   const apagarMedida = useCallback(() => {
     const edicao = visorRef.current?.edicao
+    if (edicao?.cancelarDesenho()) return
     const uid = edicao?.escolhida()
     const passo = uid ? edicao?.passoDeApagar(uid) : null
     if (passo && edicao?.aplicar(passo, false)) registrarAcao({ tipo: 'medida', passo })
   }, [registrarAcao])
+  /** o botao que se apaga ou some depois do clique perde o foco: ele fica no quadro, e as teclas continuam valendo */
+  const comFoco = (fazer: () => void) => () => {
+    fazer()
+    // o navegador so tira o foco do botao apagado depois de desenhar a tela de novo
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const foco = document.activeElement
+      if (!foco || foco === document.body || (foco as HTMLButtonElement).disabled) raizRef.current?.focus({ preventScroll: true })
+    }))
+  }
   // as teclas sao do quadro em que a pessoa clicou por ultimo, ou em que esta o foco
   const cliqueAqui = useRef(false)
   // so uma vez: o mesmo clique escolhe o quadro, e um ouvinte trocado no meio dele nao seria chamado
@@ -354,7 +365,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       const [tecla, ctrl] = [e.key.toLowerCase(), e.ctrlKey || e.metaKey]
       if (ctrl && (tecla === 'y' || (tecla === 'z' && e.shiftKey))) refazer()
       else if (ctrl && tecla === 'z') desfazer()
-      else if (ctrl || (e.key !== 'Delete' && e.key !== 'Backspace') || !visorRef.current?.edicao?.temMedidas()) return
+      else if (ctrl || (e.key !== 'Delete' && e.key !== 'Backspace') || !visorRef.current?.edicao || !(visorRef.current.edicao.temMedidas() || visorRef.current.edicao.emDesenho())) return
       // clicou e apertou Delete em seguida: espera a clicada ser a escolhida, senao sairia a de antes
       else setTimeout(apagarMedida, visorRef.current.edicao.falta())
       e.preventDefault()
@@ -451,7 +462,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   }), [registrarAcao])
 
   return (
-    <div ref={raizRef} className={`relative w-full bg-black ${className ?? 'h-full'}`} data-testid="visor-nativo-2d">
+    <div ref={raizRef} tabIndex={-1} className={`relative w-full bg-black outline-none ${className ?? 'h-full'}`} data-testid="visor-nativo-2d">
       {/* barra de ferramentas HORIZONTAL no canto superior DIREITO (o esquerdo e
           usado pela caixa de dados sobreposta da Curadoria). 16/12/2026 (lote 4):
           ganhou inverter cores e restaurar. */}
@@ -481,22 +492,22 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           <>
             {/* DESFAZER / REFAZER dos ajustes do visor (só onde é visual e local) e das medidas; fica na ponta
                 esquerda: aparecer depois da primeira medida não tira os outros botões do lugar */}
-            {(historicoEdicao || medidas.ha || passado.current.length + futuro.current.length > 0) && (
-              <div className="flex items-center gap-1">
-                <button type="button" onClick={desfazer} disabled={passado.current.length === 0}
+            {(historicoEdicao || medidas.ha || medidas.emDesenho || passado.current.length + futuro.current.length > 0) && (
+              <div className="flex flex-wrap items-center justify-end gap-1">
+                <button type="button" onClick={comFoco(desfazer)} disabled={passado.current.length === 0 && !medidas.emDesenho}
                         title={t('desfazer')} aria-label={t('desfazer')}
                         className="group relative flex items-center rounded bg-white/10 p-1 text-white/80 hover:bg-white/20 disabled:opacity-40">
                   <Undo2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">{t('desfazer')}</span>
                 </button>
-                <button type="button" onClick={refazer} disabled={futuro.current.length === 0}
+                <button type="button" onClick={comFoco(refazer)} disabled={futuro.current.length === 0}
                         title={t('refazer')} aria-label={t('refazer')}
                         className="group relative flex items-center rounded bg-white/10 p-1 text-white/80 hover:bg-white/20 disabled:opacity-40">
                   <Redo2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">{t('refazer')}</span>
                 </button>
-                {medidas.ha && (
-                <button type="button" onClick={apagarMedida} disabled={!medidas.escolhida}
+                {(medidas.ha || medidas.emDesenho) && (
+                <button type="button" onClick={comFoco(apagarMedida)} disabled={!medidas.escolhida && !medidas.emDesenho}
                         title={t('apagarMedida')} aria-label={t('apagarMedida')}
                         className="group relative flex items-center rounded bg-white/10 p-1 text-white/80 hover:bg-white/20 disabled:opacity-40">
                   <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />

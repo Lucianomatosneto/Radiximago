@@ -92,6 +92,66 @@ test('o mesmo exame em dois quadros: a régua é uma só, e o passo é do quadro
   await expect.poll(() => reguas(page)).toEqual([0, 0])
 })
 
+test('o outro quadro ajustou a régua: desfazer no primeiro não a apaga', async ({ page }) => {
+  await abrir(page, [TOMOGRAFIA, TOMOGRAFIA])
+  await medir(page, 0, 120, 0)
+  await expect.poll(() => reguas(page)).toEqual([1, 1])
+  const q = (await visores(page).nth(1).boundingBox())!
+  const [x, y] = [q.x + q.width / 2 + 20, q.y + q.height / 2]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 60, y, { steps: 6 })
+  await page.mouse.up()
+  await expect.poll(() => comprimentos(page, 0)).toEqual([180])
+  await visores(page).first().getByRole('button', { name: 'Desfazer' }).click()
+  await page.waitForTimeout(400)
+  expect(await comprimentos(page, 0)).toEqual([180])
+  await visores(page).nth(1).getByRole('button', { name: 'Desfazer' }).click()
+  await expect.poll(() => comprimentos(page, 1)).toEqual([120])
+})
+
+test('medida pela metade: Ctrl+Z, o botão e Delete desistem só dela; a pronta fica, e a próxima funciona', async ({ page }) => {
+  await abrir(page, [TOMOGRAFIA], false)
+  await medir(page, 0, 150, 0)
+  await expect.poll(() => comprimentos(page, 0)).toEqual([150])
+  const q = (await visores(page).boundingBox())!
+  const clicar = async (dx: number, dy: number) => { await page.mouse.move(q.x + q.width / 2 + dx, q.y + q.height / 2 + dy, { steps: 3 }); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(500) }
+  const desfazer = visores(page).getByRole('button', { name: 'Desfazer' })
+  const desistir = { 'Ctrl+Z': () => page.keyboard.press('Control+z'), botão: () => desfazer.click(), Delete: () => page.keyboard.press('Delete') }
+  for (const [como, fazer] of Object.entries(desistir)) {
+    await visores(page).getByRole('button', { name: 'Ângulo' }).click()
+    await clicar(-90, 90)
+    await clicar(0, 130) // faltam pontos
+    const linhas = () => visores(page).evaluate((v) => v.querySelectorAll('[data-area-visor] svg line').length)
+    await expect.poll(linhas, como).toBeGreaterThan(1)
+    await fazer()
+    await expect.poll(linhas, como).toBeLessThanOrEqual(2) // a regua pronta e a ligacao com o texto dela
+    await expect.poll(() => comprimentos(page, 0), como).toEqual([150])
+    await visores(page).getByRole('button', { name: 'Régua' }).click()
+  }
+  await medir(page, 0, 110, 70)
+  await expect.poll(() => comprimentos(page, 0)).toEqual([150, 110])
+  await page.keyboard.press('Control+z')
+  await expect.poll(() => comprimentos(page, 0)).toEqual([150])
+})
+
+test('quadro estreito de celular: nenhum botão sai do quadro; pelo teclado, o foco fica nele', async ({ page }) => {
+  await abrir(page, [TOMOGRAFIA, SEM_ESCALA])
+  await medir(page, 0, 120, 0)
+  await expect.poll(() => reguas(page)).toEqual([1, 0])
+  const visor = visores(page).first()
+  await visor.getByRole('button', { name: 'Desfazer' }).focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => reguas(page)).toEqual([0, 0])
+  await expect.poll(() => visor.evaluate((v) => v.contains(document.activeElement))).toBe(true)
+  await page.keyboard.press('Control+y')
+  await expect.poll(() => reguas(page)).toEqual([1, 0])
+  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined))
+  await page.setViewportSize({ width: 320, height: 568 })
+  await expect.poll(() => visor.evaluate((v) => { const r = v.getBoundingClientRect(); return [...v.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().width > 0 && (b.getBoundingClientRect().left < r.left - 1 || b.getBoundingClientRect().right > r.right + 1)).map((b) => b.title) })).toEqual([])
+  await foto(page, 'rdx-339-320')
+})
+
 test('Imagens selecionadas: o botão Desfazer acende com a régua e faz o mesmo que o Ctrl+Z; mover também volta', async ({ page }) => {
   await abrir(page, [TOMOGRAFIA], false)
   const desfazer = visores(page).getByRole('button', { name: 'Desfazer' })

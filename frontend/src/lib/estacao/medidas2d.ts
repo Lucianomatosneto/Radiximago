@@ -27,14 +27,16 @@ const posicao = (a: Anotacao): Posicao => structuredClone({ points: a.data?.hand
 const resumo = (p: Posicao | null) => JSON.stringify([p?.points, p?.textBox?.hasMoved ? p.textBox.worldPosition : null])
 const igual = (a: Posicao | null, b: Posicao | null) => resumo(a) === resumo(b)
 
-export function ligarMedidas({ viewportId, elemento, imageIds, nomes, desenhando, irParaImagem }: {
+export function ligarMedidas({ viewportId, elemento, imageIds, nomes, emDesenho, cancelarDesenho, irParaImagem }: {
   viewportId: string
   elemento: HTMLElement
   imageIds: string[]
   /** as ferramentas de medir, com o nome do motor */
   nomes: string[]
   /** a medida que ainda esta sendo feita (faltam pontos) */
-  desenhando: (uid: string) => boolean
+  emDesenho: () => string | null
+  /** desiste dela, e o motor fica pronto para a proxima */
+  cancelarDesenho: () => void
   irParaImagem: (indice: number) => void
 }) {
   const estado = tools.annotation?.state as unknown as {
@@ -44,7 +46,7 @@ export function ligarMedidas({ viewportId, elemento, imageIds, nomes, desenhando
   } | undefined
   const escolha = tools.annotation?.selection as unknown as { setAnnotationSelected?: (uid: string, sim?: boolean) => void; isAnnotationSelected?: (uid: string) => boolean } | undefined
   const deste = new Set(imageIds)
-  const daqui = () => (estado?.getAllAnnotations?.() ?? []).filter((a) => deste.has(a.metadata?.referencedImageId ?? '') && nomes.includes(a.metadata?.toolName ?? '') && !desenhando(a.annotationUID))
+  const daqui = () => (estado?.getAllAnnotations?.() ?? []).filter((a) => deste.has(a.metadata?.referencedImageId ?? '') && nomes.includes(a.metadata?.toolName ?? '') && a.annotationUID !== emDesenho())
   let conhecidas = new Map<string, { a: Anotacao; p: Posicao }>()
   const anotar = () => { conhecidas = new Map(daqui().map((a) => [a.annotationUID, { a, p: posicao(a) }])) }
   anotar()
@@ -93,12 +95,24 @@ export function ligarMedidas({ viewportId, elemento, imageIds, nomes, desenhando
     escolhida: () => [...conhecidas.keys()].find((uid) => escolha?.isAnnotationSelected?.(uid)) ?? null,
     /** anota ja o que a pessoa acabou de fazer, antes de desfazer */
     emDia() { if (hora) { clearTimeout(hora); conferir() } },
+    emDesenho: () => emDesenho() !== null,
+    /** com uma medida pela metade, desfazer e apagar sao so dela: as prontas ficam. false = nao havia */
+    cancelarDesenho(): boolean {
+      const uid = emDesenho()
+      if (!uid) return false
+      cancelarDesenho()
+      estado?.removeAnnotation?.(uid)
+      anotar()
+      redesenhar()
+      avisar([])
+      return true
+    },
     /** leva a medida para como estava antes (ou depois) do passo. false = nao ha mais o que fazer com ele */
     aplicar({ uid, medida, antes, depois }: PassoDeMedida, paraTras: boolean): boolean {
       const [alvo, outra] = paraTras ? [antes, depois] : [depois, antes]
       const atual = daqui().find((a) => a.annotationUID === uid)
       // mudou, ou saiu, por outro quadro com o mesmo exame: o passo de ca nao vale mais
-      if (!atual !== !outra || (atual && alvo && !igual(posicao(atual), outra))) return false
+      if (!atual !== !outra || (atual && !igual(posicao(atual), outra))) return false
       if (!alvo) {
         try { escolha?.setAnnotationSelected?.(uid, false) } catch { /* nao estava escolhida */ }
         estado?.removeAnnotation?.(uid)
@@ -135,4 +149,4 @@ export function ligarMedidas({ viewportId, elemento, imageIds, nomes, desenhando
     },
   }
 }
-export type MedidasDoQuadro = Pick<ReturnType<typeof ligarMedidas>, 'temMedidas' | 'escolhida' | 'aplicar' | 'emDia' | 'falta' | 'passoDeApagar' | 'assinar'>
+export type MedidasDoQuadro = Pick<ReturnType<typeof ligarMedidas>, 'temMedidas' | 'escolhida' | 'aplicar' | 'emDesenho' | 'cancelarDesenho' | 'emDia' | 'falta' | 'passoDeApagar' | 'assinar'>
