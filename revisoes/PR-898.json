@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 898,
+    "sha": "ce7bee8aa2d638d034123563df84094a0c5e312c",
+    "autor": "Rodada Radix 2026-12-31 17h",
+    "revisor": "agente separado de revisao (a586350a)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "ok",
+      "arquitetura": "ok",
+      "seguranca": "ok",
+      "desempenho": "ok",
+      "qualidade": "ok",
+      "testes": "ok",
+      "regressoes": "ok"
+    },
+    "achados": [
+      "baixo: em 390 de largura com o quadro aberto a imagem cai de 195 para 136 pontos",
+      "baixo: no celular a seta da esquerda continua sobre a imagem",
+      "baixo: item marcado como 2D cujo exame tem varios cortes ainda tem a seta sobre a barra (igual a antes)",
+      "baixo: notas pessoais antigas presas a tela podem deslocar um pouco"
+    ],
+    "quando": "2027-01-01T02:16:39+00:00"
+  }
+]
