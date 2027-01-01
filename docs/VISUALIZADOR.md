@@ -1069,7 +1069,7 @@ Ao girar na Curadoria, o visor nativo mostra a imagem girada sem carregar o arqu
 - O menu de quantidade de imagens cabe inteiro na tela (conferido de 320 a 1366 px) e rola se faltar altura.
 - No mosaico, as setas ficam uma em cima da outra, na margem, sem cobrir botões dos quadros.
 - O quadro é escolhido ao soltar o mouse, e não ao apertar: a troca muda o cabeçalho e a barra de baixo, os quadros mudam de altura, e o clique se perdia.
-- A ficha no tamanho normal ocupa metade do quadro da imagem (à direita, ou embaixo em quadro em pé); antes cobria a imagem inteira.
+- A ficha no tamanho normal ocupa metade do quadro da imagem (à direita, ou embaixo em quadro em pé); antes cobria a imagem inteira. Em quadro pequeno (9, 20 imagens), fica ao lado dele, com pelo menos 260 x 200 pontos, para os botões caberem.
 
 ## Visor 2D: desfazer e apagar medidas, por quadro (01/01/2027, RDX-339)
 

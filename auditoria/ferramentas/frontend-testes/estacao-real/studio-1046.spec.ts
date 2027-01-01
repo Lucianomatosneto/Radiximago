@@ -32,13 +32,19 @@ async function quatro(page: Page) {
   await expect(page.getByTestId('visor-nativo-2d').first().getByRole('slider')).toBeVisible({ timeout: 90_000 })
 }
 
-for (const [width, height] of [[1366, 768], [1046, 661], [390, 844], [320, 568]]) {
+for (const [width, height] of [[1366, 768], [1046, 661], [1046, 480], [390, 844], [320, 568]]) {
   test(`o menu de quantidade cabe inteiro em ${width} x ${height}`, async ({ page }) => {
     await abrir(page, width, height, 2)
     await seletor(page).click()
     const menu = page.getByText('Personalizar').locator('xpath=ancestor::div[contains(@class,"rounded-2xl")][1]')
     await expect.poll(async () => { const m = (await menu.boundingBox())!; return m.x >= 0 && m.y >= 0 && m.x + m.width <= width && m.y + m.height <= height }).toBe(true)
     await foto(page, `rdx-341-menu-${width}`)
+    // cada botao, rolado ate aparecer, recebe o clique: a barra de baixo ficava por cima
+    expect(await menu.evaluate((m) => [...m.querySelectorAll('button')].filter((b) => {
+      b.scrollIntoView({ block: 'nearest' })
+      const r = b.getBoundingClientRect()
+      return !b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+    }).map((b) => b.textContent || b.getAttribute('aria-label')))).toEqual([])
     await page.getByRole('button', { name: '2 imagens', exact: true }).click()
     await expect(page.getByTestId('visor-nativo-2d')).toHaveCount(2)
   })
@@ -94,3 +100,27 @@ test('a ficha aberta, no tamanho normal, deixa metade da imagem à vista; amplia
   await page.waitForTimeout(500)
   expect(await visivel()).toBeGreaterThan(0.45)
 })
+
+for (const [width, height, quantas] of [[1366, 768, 20], [1046, 661, 20], [1046, 661, 9], [390, 844, 4]] as const) {
+  test(`ficha em quadro pequeno (${quantas} imagens em ${width} x ${height}): cabe na tela, amplia e fecha`, async ({ page }) => {
+    await abrir(page, width, height, quantas)
+    await seletor(page).click()
+    if (quantas > 8) await page.getByRole('button', { name: quantas === 20 ? '4 linhas por 5 colunas' : '3 linhas por 3 colunas' }).click()
+    else await page.getByRole('button', { name: `${quantas} imagens`, exact: true }).click()
+    await expect(page.locator('[data-celula]')).toHaveCount(quantas)
+    for (const k of [0, quantas - 1]) {
+      await page.locator(`[data-celula="${k}"]`).getByTitle(/abrir as informações/).click()
+      const ficha = page.getByRole('dialog', { name: /^Curadoria da imagem/ })
+      await page.waitForTimeout(400)
+      const naTela = async () => { const f = (await ficha.boundingBox())!; return f.x >= 0 && f.y >= 0 && f.x + f.width <= width && f.y + f.height <= height && f.width > 250 }
+      expect(await naTela(), `quadro ${k + 1}`).toBe(true)
+      if (k === 0) await foto(page, `rdx-341-ficha-${quantas}-${width}`)
+      await ficha.getByTitle(/^Ampliar o quadro/).click({ timeout: 5000 })
+      await page.waitForTimeout(400)
+      await page.getByTitle('Voltar ao tamanho normal').last().click({ timeout: 5000 })
+      await page.waitForTimeout(400)
+      await ficha.getByTitle(/fechar as informações/).click({ timeout: 5000 })
+      await expect(ficha).toHaveCount(0)
+    }
+  })
+}
