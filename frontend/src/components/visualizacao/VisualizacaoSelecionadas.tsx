@@ -233,7 +233,9 @@ export default function VisualizacaoSelecionadas({
   // usuario sobre a imagem em foco, com descritor oficial opcional "so como
   // apoio". Pessoais e separadas da curadoria (ver lib/marcacoesPessoais). O
   // desenho em si usa o modo do visor nativo (permitirDesenho/onCriarMarcacao).
-  const pessoais = useMarcacoesPessoais(item && !ehVolumetrica(item) ? item.curation_id : null)
+  // Em tomografia, cada uma guarda o corte em que foi feita (RDX-330).
+  const pessoais = useMarcacoesPessoais(item?.curation_id ?? null)
+  const [pessoalNaoSalva, setPessoalNaoSalva] = useState<number | null>(null) // o numero da imagem
   const [marcandoPessoal, setMarcandoPessoal] = useState(false)
   // forma escolhida para desenhar (null = nenhuma); marcacao pessoal selecionada
   // (para abrir o descritor dela, sem um painel sempre aparente)
@@ -537,7 +539,7 @@ export default function VisualizacaoSelecionadas({
                     onDoubleClick={() => { if (ehVolumetrica(it)) onTrabalhar(indice) }}
                     className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-brand-300/80"
                   >
-                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} imagemId={it.orthanc_reference_id} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} marcacoesPessoais={pessoais.lista} desenhando={marcandoPessoal ? formaPessoal : null} onCriarMarcacao={async (m: Marcacao) => { const nova = await pessoais.criar(m); setFormaPessoal(null); if (nova) setSelPessoalId(nova.anotacaoId) }} aoClicarMarcacaoPessoal={(id: string) => setSelPessoalId(Number(id.replace('p', '')))} holofote={holofote} aoInfoCalibracao={setInfoCalib} segmentacoes={pintura.dados(it.curation_id)} mostrarSegmentacoes={pintura.visivel(it.curation_id)} barraOculta={retraido} recolhivel={false} historicoEdicao className="h-full w-full" />
+                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} imagemId={it.orthanc_reference_id} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} marcacoesPessoais={pessoais.lista} desenhando={marcandoPessoal ? formaPessoal : null} onCriarMarcacao={async (m: Marcacao, corte: number | null) => { const nova = await pessoais.criar(corte === null ? m : { ...m, plano: 'axial', corte }); setFormaPessoal(null); setPessoalNaoSalva(nova ? null : it.numero); if (nova) setSelPessoalId(nova.anotacaoId) }} aoClicarMarcacaoPessoal={(id: string) => setSelPessoalId(Number(id.replace('p', '')))} holofote={holofote} aoInfoCalibracao={setInfoCalib} segmentacoes={pintura.dados(it.curation_id)} mostrarSegmentacoes={pintura.visivel(it.curation_id)} barraOculta={retraido} recolhivel={false} historicoEdicao className="h-full w-full" />
                     {/* ANOTACOES PESSOAIS (14/12): notas de texto do proprio
                         usuario sobre a imagem (privadas, separadas das marcacoes
                         do curador). O botao "+ Anotação" so aparece com a imagem
@@ -609,6 +611,14 @@ export default function VisualizacaoSelecionadas({
                         a que você clicou): barra compacta embaixo, que aparece só
                         quando há uma marcação selecionada — NÃO fica um painel
                         sempre aparente (pedido 16/12). */}
+                    {pessoalNaoSalva !== null && (
+                      <div role="alert" className="pointer-events-auto absolute bottom-2 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-red-400/60 bg-black/90 px-2 py-1.5 text-[11px] text-red-200">
+                        {t('marcarPessoalErro', { numero: pessoalNaoSalva })}
+                        <button type="button" onClick={() => setPessoalNaoSalva(null)} title={t('fechar')} aria-label={t('fechar')} className={`shrink-0 rounded p-1 hover:text-white ${FOCO}`}>
+                          <X aria-hidden="true" className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
                     {pessoalSel && (
                       <div className="pointer-events-auto absolute bottom-2 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-amber-300/50 bg-black/85 px-2 py-1.5 text-[11px] text-amber-50 backdrop-blur-sm">
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-400 text-[10px] font-bold text-slate-900">{pessoalSelIdx + 1}</span>

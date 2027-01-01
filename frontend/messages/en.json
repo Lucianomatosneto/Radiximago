@@ -989,7 +989,10 @@
       "refazer": "Redo",
       "marcacoesFora": "{total, plural, one {# marking on another slice} other {# markings on other slices}} · go to slice {corte}",
       "marcacoesOutroPlano": "{total, plural, one {# marking belongs to the sagittal or coronal plane, or to another series, and is not shown here} other {# markings belong to the sagittal or coronal plane, or to another series, and are not shown here}}",
-      "marcacoesForaCurto": "Marking: slice {corte}"
+      "marcacoesForaCurto": "Marking: slice {corte}",
+      "pinturaFora": "{total, plural, one {# structure painted on another slice} other {# structures painted on other slices}} · go to slice {corte}",
+      "pinturaForaCurto": "Painting: slice {corte}",
+      "pinturaOutroPlano": "{total, plural, one {# structure is painted on the sagittal or coronal plane, or on another series, and is not shown here} other {# structures are painted on the sagittal or coronal plane, or on another series, and are not shown here}}"
     }
   },
   "Curadoria": {
@@ -5574,6 +5577,7 @@
     "mostrarControles": "Show the controls",
     "marcarPessoal": "Mark (personal)",
     "marcarPessoalDica": "Draw an arrow, oval or rectangle as a personal study note (only you see it).",
+    "marcarPessoalErro": "The marking on image #{numero} was not saved. Check your connection and draw it again.",
     "marcacoesPessoaisTitulo": "My markings",
     "semMarcacoesPessoais": "No personal markings yet.",
     "descritorOpcional": "Official descriptor (optional)",

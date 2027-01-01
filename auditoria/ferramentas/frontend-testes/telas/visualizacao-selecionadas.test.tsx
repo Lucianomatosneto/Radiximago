@@ -406,6 +406,40 @@ it('escolher a forma e desenhar cria a marcação pessoal (POST com a forma esco
   expect((post?.corpo as { forma?: string }).forma).toBe('retangulo')
 })
 
+it('RDX-330: se o servidor não grava a marcação pessoal, a tela avisa', async () => {
+  servidorFalso({ 'GET /annotations/101': { corpo: { itens: [] } }, 'POST /annotations/101': { status: 500 } })
+  montarTela(<VisualizacaoSelecionadas itens={[soEstudo()] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Marcar (pessoal)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Retângulo' }))
+  fireEvent.click(await screen.findByText('desenhar'))
+  expect((await screen.findByRole('alert')).textContent).toMatch(/A marcação da imagem #\d+ não foi salva/)
+})
+
+it('RDX-330: trocar de imagem antes de o servidor responder não leva a marcação para a outra', async () => {
+  let soltar!: () => void
+  const espera = new Promise<void>((r) => { soltar = r })
+  const criada = { id: 9, forma: 'retangulo', geometria: { tipo: 'retangulo', x: 0.2, y: 0.2, largura: 0.2, altura: 0.2 }, descritor_codigo: null, descritor_rotulo: null }
+  let gravada = false
+  const servidor = servidorFalso({
+    'GET /annotations/101': () => ({ corpo: { itens: gravada ? [criada] : [] } }),
+    'GET /annotations/102': { corpo: { itens: [] } },
+    'POST /annotations/101': () => { gravada = true; return { corpo: criada } },
+  })
+  const responder = globalThis.fetch
+  vi.stubGlobal('fetch', async (...a: Parameters<typeof fetch>) => { if (a[1]?.method === 'POST') await espera; return responder(...a) })
+  montarTela(<VisualizacaoSelecionadas itens={[soEstudo(), { ...soEstudo(), curation_id: 102, numero: 2 }] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Marcar (pessoal)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Retângulo' }))
+  fireEvent.click(await screen.findByText('desenhar'))
+  fireEvent.click(screen.getByRole('button', { name: /Escolher a imagem 2/ }))
+  await waitFor(() => expect(servidor.pedidos.some((p) => p.caminho === '/annotations/102')).toBe(true))
+  soltar()
+  await waitFor(() => expect(servidor.pedidos.filter((p) => p.caminho === '/annotations/101' && p.metodo === 'GET').length).toBeGreaterThan(1))
+  await new Promise((r) => setTimeout(r, 50))
+  expect(document.querySelector('[data-sel-pessoal]')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Remover marcação' })).toBeNull()
+})
+
 it('clicar numa marcação com descritor mostra a etiqueta e permite remover (DELETE)', async () => {
   const servidor = servidorFalso({
     'GET /annotations/101': { corpo: { itens: [{ id: 7, forma: 'oval', geometria: { tipo: 'oval', x: 0.1, y: 0.1, largura: 0.2, altura: 0.2 }, descritor_codigo: 'D003731', descritor_rotulo: 'Cárie Dentária' }] } },

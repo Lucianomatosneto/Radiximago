@@ -103,3 +103,24 @@ def test_marcacao_por_forma_nao_toca_a_curadoria_oficial(client, criar_usuario, 
     db.expire_all()
     recarregada = db.query(Curation).filter(Curation.id == ficha.id).first()
     assert recarregada.marcacoes == []
+
+
+def test_forma_em_tomografia_guarda_o_corte(client, criar_usuario, criar_ficha):
+    """RDX-330: a marcacao pessoal vale so no corte em que foi feita, tambem depois de trocar o descritor."""
+    usuario = criar_usuario()
+    h = cabecalho_auth(obter_token(client, usuario.email))
+    ficha = criar_ficha()
+    oval = {"tipo": "oval", "x": 0.1, "y": 0.2, "largura": 0.3, "altura": 0.25}
+    r = client.post(f"/annotations/{ficha.id}", json={"forma": "oval", "geometria": {**oval, "plano": "axial", "corte": 40}}, headers=h)
+    assert r.status_code == 200, r.text
+    g = r.json()["geometria"]
+    assert (g["plano"], g["corte"]) == ("axial", 40)
+    r = client.put(f"/annotations/{r.json()['id']}", json={"geometria": g, "descritor_codigo": "D1", "descritor_rotulo": "X"}, headers=h)
+    assert (r.json()["geometria"]["plano"], r.json()["geometria"]["corte"]) == ("axial", 40)
+    lida = client.get(f"/annotations/{ficha.id}", headers=h).json()["itens"][0]["geometria"]
+    assert (lida["plano"], lida["corte"]) == ("axial", 40)
+    # os dois andam juntos; sem eles (radiografia), como antes
+    for so_um in ({"plano": "axial"}, {"corte": 3}):
+        assert client.post(f"/annotations/{ficha.id}", json={"forma": "oval", "geometria": {**oval, **so_um}}, headers=h).status_code == 422
+    r = client.post(f"/annotations/{ficha.id}", json={"forma": "oval", "geometria": oval}, headers=h)
+    assert r.json()["geometria"]["plano"] is None and r.json()["geometria"]["corte"] is None

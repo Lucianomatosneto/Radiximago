@@ -13,7 +13,7 @@
  * assim o desenho (CamadaDesenhoNativo) e o render (CamadaMarcacoesNativo)
  * funcionam sem conversao.
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Marcacao, TipoMarcacao } from './marcacoes'
 
 /** uma marcacao pessoal ja carregada (Marcacao + o id da anotacao no banco) */
@@ -33,6 +33,9 @@ interface GeometriaApi {
   x2?: number | null
   y2?: number | null
   angulo?: number | null
+  /** tomografia: o corte em que foi feita (RDX-330) */
+  plano?: Marcacao['plano']
+  corte?: number | null
 }
 
 interface AnotacaoApi {
@@ -55,6 +58,7 @@ function paraMarcacao(a: AnotacaoApi): MarcacaoPessoal | null {
     x: num(g.x), y: num(g.y), largura: num(g.largura), altura: num(g.altura),
     x1: num(g.x1), y1: num(g.y1), x2: num(g.x2), y2: num(g.y2),
     angulo: g.angulo ?? null,
+    plano: g.plano ?? null, corte: g.corte ?? null,
     achado: a.descritor_codigo,
     achado_rotulo: a.descritor_rotulo,
   }
@@ -66,6 +70,7 @@ function corpoGeometria(m: Marcacao): GeometriaApi {
     x: m.x ?? null, y: m.y ?? null, largura: m.largura ?? null, altura: m.altura ?? null,
     x1: m.x1 ?? null, y1: m.y1 ?? null, x2: m.x2 ?? null, y2: m.y2 ?? null,
     angulo: m.angulo ?? null,
+    plano: m.plano ?? null, corte: m.corte ?? null,
   }
 }
 
@@ -77,20 +82,24 @@ export function useMarcacoesPessoais(curationId: number | null) {
   const [lista, setLista] = useState<MarcacaoPessoal[]>([])
   const base = process.env.NEXT_PUBLIC_API_URL
 
+  // a resposta que chega depois de trocar de imagem nao pode por a marcacao de uma sobre a outra (RDX-330)
+  const aberta = useRef(curationId)
+  aberta.current = curationId
+
   const carregar = useCallback(async () => {
-    if (curationId === null) { setLista([]); return }
+    if (curationId === null) return
     try {
       const r = await fetch(`${base}/annotations/${curationId}`, { credentials: 'include' })
       if (!r.ok) return
       const d = await r.json()
       const itens = ((d.itens ?? []) as AnotacaoApi[]).map(paraMarcacao).filter((m): m is MarcacaoPessoal => m !== null)
-      setLista(itens)
+      if (aberta.current === curationId) setLista(itens)
     } catch {
       /* silencioso: sem conexao, a imagem segue sem as marcacoes pessoais */
     }
   }, [base, curationId])
 
-  useEffect(() => { void carregar() }, [carregar])
+  useEffect(() => { setLista([]); void carregar() }, [carregar])
 
   const criar = useCallback(async (m: Marcacao, descritor?: { codigo: string; rotulo: string } | null): Promise<MarcacaoPessoal | null> => {
     if (curationId === null) return null
