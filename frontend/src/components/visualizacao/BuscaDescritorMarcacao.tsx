@@ -78,7 +78,7 @@ export default function BuscaDescritorMarcacao({
   // já tem descritor: mostra como etiqueta com ✕ (sem o campo de busca)
   if (rotuloAtual) {
     return (
-      <span className="flex items-center gap-1 rounded-md border border-amber-300/40 bg-amber-300/10 px-1.5 py-0.5 text-amber-50">
+      <span className="flex min-w-0 items-center gap-1 rounded-md border border-amber-300/40 bg-amber-300/10 px-1.5 py-0.5 text-amber-50">
         <span className="max-w-[12rem] truncate">{rotuloAtual}</span>
         <button type="button" onClick={onLimpar} title={t('semDescritor')} aria-label={t('semDescritor')}
                 className="rounded p-0.5 text-amber-200 hover:text-red-300">
@@ -89,7 +89,7 @@ export default function BuscaDescritorMarcacao({
   }
 
   return (
-    <div ref={caixaRef} className="relative">
+    <div ref={caixaRef} className="relative min-w-0">
       <div className="flex items-center gap-1 rounded-md border border-amber-300/40 bg-black/50 px-1.5">
         <Search aria-hidden="true" className="h-3 w-3 shrink-0 text-amber-200/70" />
         <input
@@ -99,7 +99,7 @@ export default function BuscaDescritorMarcacao({
           onFocus={() => { if (sugestoes.length > 0) setAberto(true) }}
           placeholder={t('buscarDescritor')}
           aria-label={t('descritorOpcional')}
-          className="w-40 bg-transparent py-0.5 text-amber-50 placeholder:text-amber-100/40 focus:outline-none"
+          className="w-40 min-w-0 shrink bg-transparent py-0.5 text-amber-50 placeholder:text-amber-100/40 focus:outline-none"
         />
       </div>
       {aberto && sugestoes.length > 0 && (

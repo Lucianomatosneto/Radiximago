@@ -77,9 +77,23 @@ test('em 20 quadros, o aviso do quadro escolhido não cobre nenhum botão dele',
   const q = page.locator('[data-ativa]')
   const aviso = q.getByRole('button', { name: '2 marcações em outros cortes · ir ao corte 5' })
   await expect(aviso).toBeVisible()
-  await expect(aviso).toContainText('Marcação: corte 5')
+  // RDX-331: a forma curta a vista, e nao so no texto; a marcacao de outro plano tambem e avisada
+  await expect(aviso.getByText('Marcação: corte 5')).toBeVisible()
+  await expect(q.getByText('Marcação: outro plano')).toBeVisible()
   await foto(page, 'rdx-322-em-20')
   for (const b of await q.getByRole('button').all()) await b.click({ trial: true, timeout: 5_000 }) // nada por cima
   await aviso.click()
   await expect(q.getByRole('slider')).toHaveValue('4')
+  // quadro alto e estreito: a forma curta vale tambem pela largura
+  await page.getByTitle('Layout da tela: quantas imagens lado a lado').click()
+  await page.getByRole('button', { name: '10 imagens', exact: true }).click()
+  await page.getByRole('button', { name: /Sair da tela cheia/ }).click()
+  await page.setViewportSize({ width: 1200, height: 900 })
+  await page.waitForTimeout(800)
+  await foto(page, 'rdx-331-estreito')
+  const q10 = (await q.boundingBox())!
+  expect(q10.width).toBeLessThan(242)
+  expect(q10.height).toBeGreaterThan(270)
+  await expect(q.getByRole('button', { name: /ir ao corte/ }).getByText(/^Marcação: corte/)).toBeVisible()
+  await expect(q.getByText(/em outros cortes/)).toBeHidden()
 })

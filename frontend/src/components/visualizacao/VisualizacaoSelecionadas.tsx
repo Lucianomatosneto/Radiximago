@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Circle, Columns2, Eye, EyeOff, Grid2x2, Info, Lightbulb, Maximize2, Minimize2, Move, Paintbrush, PanelRightClose, PanelRightOpen, Palette, PenLine, RotateCcw, RotateCw, Shapes, Square, SquareDashed, SunMedium, Trash2, Wrench, X, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Circle, Columns2, Eye, EyeOff, Grid2x2, Info, Lightbulb, Maximize2, Minimize2, MoreHorizontal, Move, Paintbrush, PanelRightClose, PanelRightOpen, Palette, PenLine, RotateCcw, RotateCw, Shapes, Square, SquareDashed, SunMedium, Trash2, Wrench, X, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
 import ImagemPrincipalMarcada from '../detalhe/ImagemPrincipalMarcada'
 import MiniaturaImagem from '../MiniaturaImagem'
 import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
@@ -253,6 +253,18 @@ export default function VisualizacaoSelecionadas({
       <PenLine aria-hidden="true" className="h-4 w-4" />
     </button>
   )
+  // RDX-334: no quadro pequeno do celular os botoes nao cabem ao lado das ferramentas. Eles ficam num
+  // menu, que abre por cima do quadro inteiro e fecha ao escolher a forma de desenhar
+  const observador = useRef<ResizeObserver | null>(null)
+  const [pequeno, setPequeno] = useState(false)
+  const medirQuadro = useCallback((quadro: HTMLDivElement | null) => {
+    observador.current?.disconnect()
+    if (!quadro || typeof ResizeObserver === 'undefined') return
+    observador.current = new ResizeObserver(() => setPequeno(quadro.clientWidth > 0 && (quadro.clientWidth < 300 || quadro.clientHeight < 200)))
+    observador.current.observe(quadro)
+  }, [])
+  const [menuAberto, setMenuAberto] = useState(false)
+  useEffect(() => { if (formaPessoal || !pequeno) setMenuAberto(false) }, [formaPessoal, pequeno])
   // FORMAS como ICONES no topo (pedido 16/12): oval/retangulo/seta ao lado do
   // "Marcar", em vez dos botoes de texto no rodape do visor.
   const ICONE_FORMA: Record<TipoMarcacao, LucideIcon> = { oval: Circle, retangulo: Square, seta: ArrowUpRight }
@@ -535,11 +547,12 @@ export default function VisualizacaoSelecionadas({
                 return (
                   <div
                     key={it.curation_id}
+                    ref={medirQuadro}
                     data-celula={indice}
                     onDoubleClick={() => { if (ehVolumetrica(it)) onTrabalhar(indice) }}
                     className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-brand-300/80"
                   >
-                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} imagemId={it.orthanc_reference_id} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} marcacoesPessoais={pessoais.lista} desenhando={marcandoPessoal ? formaPessoal : null} onCriarMarcacao={async (m: Marcacao, corte: number | null) => { const nova = await pessoais.criar(corte === null ? m : { ...m, plano: 'axial', corte }); setFormaPessoal(null); setPessoalNaoSalva(nova ? null : it.numero); if (nova) setSelPessoalId(nova.anotacaoId) }} aoClicarMarcacaoPessoal={(id: string) => setSelPessoalId(Number(id.replace('p', '')))} holofote={holofote} aoInfoCalibracao={setInfoCalib} segmentacoes={pintura.dados(it.curation_id)} mostrarSegmentacoes={pintura.visivel(it.curation_id)} barraOculta={retraido} recolhivel={false} historicoEdicao className="h-full w-full" />
+                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} imagemId={it.orthanc_reference_id} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} marcacoesPessoais={pessoais.lista} desenhando={marcandoPessoal ? formaPessoal : null} onCriarMarcacao={async (m: Marcacao, corte: number | null) => { const nova = await pessoais.criar(corte === null ? m : { ...m, plano: 'axial', corte }); setFormaPessoal(null); setPessoalNaoSalva(nova ? null : it.numero); if (nova) setSelPessoalId(nova.anotacaoId) }} aoClicarMarcacaoPessoal={(id: string) => setSelPessoalId(Number(id.replace('p', '')))} holofote={holofote} aoInfoCalibracao={setInfoCalib} segmentacoes={pintura.dados(it.curation_id)} mostrarSegmentacoes={pintura.visivel(it.curation_id)} barraOculta={retraido || (pequeno && !!pessoalSel)} barraLarga={pequeno} recolhivel={false} historicoEdicao className="h-full w-full" />
                     {/* ANOTACOES PESSOAIS (14/12): notas de texto do proprio
                         usuario sobre a imagem (privadas, separadas das marcacoes
                         do curador). O botao "+ Anotação" so aparece com a imagem
@@ -555,8 +568,21 @@ export default function VisualizacaoSelecionadas({
                         direita, dentro do proprio visor nativo. */}
                     {/* RDX-320: em quadro estreito a fila passava por cima das ferramentas da direita. Ali
                         vira coluna, que dobra para o lado quando falta altura, e deixa livre o pe do quadro */}
-                    <div className="pointer-events-none absolute inset-x-2 bottom-24 top-2 z-10 [container-type:size]">
-                    <div className="flex h-full items-start gap-1 [@container(max-width:820px)]:flex-col [@container(max-width:820px)]:flex-wrap [@container(max-width:820px)]:content-start">
+                    {pequeno && !menuAberto && !pessoalSel && (
+                      <button type="button" onClick={() => setMenuAberto(true)} aria-expanded={false} title={t('maisControles')} aria-label={t('maisControles')}
+                              className={`pointer-events-auto absolute left-2 top-2 z-10 flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO}`}>
+                        <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
+                      </button>
+                    )}
+                    {(!pequeno || menuAberto) && (
+                    <div data-controles="menu" className={pequeno ? 'absolute inset-0 z-30 overflow-y-auto bg-black/95 p-2' : 'pointer-events-none absolute inset-x-2 bottom-24 top-2 z-10 [container-type:size]'}>
+                    <div className={pequeno ? 'flex flex-wrap content-start gap-1' : 'flex h-full items-start gap-1 [@container(max-width:820px)]:flex-col [@container(max-width:820px)]:flex-wrap [@container(max-width:820px)]:content-start'}>
+                      {pequeno && (
+                        <button type="button" onClick={() => setMenuAberto(false)} aria-expanded={true} title={t('fecharControles')} aria-label={t('fecharControles')}
+                                className={`pointer-events-auto flex items-center justify-center rounded-md border border-white/40 bg-black/70 p-1.5 text-white hover:border-white ${FOCO}`}>
+                          <X aria-hidden="true" className="h-4 w-4" />
+                        </button>
+                      )}
                       {/* RETRAIR TUDO: esconde/mostra todos os controles de uma vez */}
                       <button type="button" onClick={() => setRetraido((v) => !v)}
                               aria-pressed={retraido}
@@ -607,12 +633,13 @@ export default function VisualizacaoSelecionadas({
                       )}
                     </div>
                     </div>
+                    )}
                     {/* DESCRITOR da marcação pessoal SELECIONADA (a recém-feita ou
                         a que você clicou): barra compacta embaixo, que aparece só
                         quando há uma marcação selecionada — NÃO fica um painel
                         sempre aparente (pedido 16/12). */}
                     {pessoalNaoSalva !== null && (
-                      <div role="alert" className="pointer-events-auto absolute bottom-2 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-red-400/60 bg-black/90 px-2 py-1.5 text-[11px] text-red-200">
+                      <div role="alert" className="pointer-events-auto absolute inset-x-2 bottom-2 z-40 mx-auto flex w-fit max-w-[calc(100%-1rem)] items-center gap-2 rounded-lg border border-red-400/60 bg-black/90 px-2 py-1.5 text-[11px] text-red-200">
                         {t('marcarPessoalErro', { numero: pessoalNaoSalva })}
                         <button type="button" onClick={() => setPessoalNaoSalva(null)} title={t('fechar')} aria-label={t('fechar')} className={`shrink-0 rounded p-1 hover:text-white ${FOCO}`}>
                           <X aria-hidden="true" className="h-3.5 w-3.5" />
@@ -620,7 +647,7 @@ export default function VisualizacaoSelecionadas({
                       </div>
                     )}
                     {pessoalSel && (
-                      <div className="pointer-events-auto absolute bottom-2 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-amber-300/50 bg-black/85 px-2 py-1.5 text-[11px] text-amber-50 backdrop-blur-sm">
+                      <div data-controles="pessoal" className={`pointer-events-auto absolute z-30 mx-auto flex w-fit items-center gap-x-2 gap-y-1 rounded-lg border border-amber-300/50 bg-black/85 px-2 py-1.5 text-[11px] text-amber-50 backdrop-blur-sm ${pequeno ? 'inset-x-2 top-2 max-w-[calc(100%-1rem)] flex-wrap [&>div]:order-last [&>div]:min-w-24 [&>div]:grow' : 'inset-x-10 bottom-2 max-w-[calc(100%-5rem)]'}`}>
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-400 text-[10px] font-bold text-slate-900">{pessoalSelIdx + 1}</span>
                         <BuscaDescritorMarcacao
                           rotuloAtual={pessoalSel.achado_rotulo ?? null}

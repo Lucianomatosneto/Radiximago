@@ -1067,7 +1067,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                     barraOculta={celulas > MAX_BARRAS && !ativa}
                     {...propsNativo(item)}
                   />
-                  <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-sky-300">
+                  <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-white/90">
                     #{item.numero}
                   </span>
                   {ativa && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-md ring-2 ring-inset ring-brand/80" />}
@@ -1132,7 +1132,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                     )}
                     </div>
                     {/* etiqueta discreta no canto, como nos PACS */}
-                    <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-brand-300">
+                    <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-white/90">
                       #{item.numero}
                     </span>
                     <SelosImagem {...propsSelos(item)} className="right-2 top-2" />
@@ -1385,7 +1385,8 @@ function SelosImagem({
   const t = useTranslations('Visualizador.marcacoes')
   const total = (item.marcacoes ?? []).length
   return (
-    <div className={`pointer-events-none absolute z-20 flex items-start gap-1.5 ${className}`}>
+    // sobre a imagem, que e preta nos dois temas: as cores escuras tambem no tema claro (RDX-325)
+    <div className={`tela-estacao pointer-events-none absolute z-20 flex items-start gap-1.5 ${className}`}>
       {onGirar && (
         // "R ⟳": gira esta imagem 90 graus (tecla R tambem)
         <button
