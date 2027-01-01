@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "O botao some quando a estrutura e apagada, ou diz o que faz; clicar nele nunca altera outra estrutura; com teste"
@@ -32,6 +32,11 @@
       "quando": "2026-12-31T17:16:52+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "backlog: Decisao mais recente do Luciano em 31/12: pendencias do sistema primeiro; pintura e Workstation ficam de lado por enquanto. Substitui a ordem anotada antes, no mesmo dia."
+    },
+    {
+      "quando": "2027-01-01T16:02:07+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "planejada: Defeito visto nos testes da v222 e v223"
     }
   ]
 }
