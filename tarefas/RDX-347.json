@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "clique sem arrastar nao deixa regua de 0 mm",
@@ -13,7 +13,7 @@
     "motor real, com a regua ligada"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": "2027-01-01T22:25:55+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -34,6 +34,11 @@
       "quando": "2027-01-01T22:25:55+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T22:38:16+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_testes: testes locais passaram"
     }
   ]
 }
