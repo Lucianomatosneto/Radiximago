@@ -61,6 +61,8 @@ export interface ValoresComuns {
   nomeTrocado: { de: string; para: string } | null
   /** a ultima estrutura recuperada das apagadas: os pontos do dente rapido voltaram com ela (RDX-211) */
   recuperada: { chave: string; /** false = a recuperacao falhou, ou a resposta se perdeu */ certo: boolean } | null
+  /** a ultima estrutura apagada de todos os cortes, com a resposta do servidor (RDX-302) */
+  inteiraApagada: { chave: string } | null
   /** a ultima estrutura que perdeu um corte: a secao dela e pedida de novo */
   apagada: { chave: string } | null
 }

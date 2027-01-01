@@ -190,6 +190,9 @@ Seções: **Dados da imagem → Achados (marcações) → Erro técnico → Desc
   pela conferência; só com avisos, o foco já fica em "Aprovar mesmo assim",
   então Enter de novo confirma). A imagem seguinte abre com o holofote em
   "Anonimização validada" e o microfone **reabre sozinho**.
+- Com o aviso "Confira a imagem antes de validar" aberto, o microfone fica fechado e
+  as teclas não chegam à ficha. Ele só sai depois de marcar a ciência e clicar em
+  "Continuar"; aí o microfone reabre sozinho (RDX-338).
 - **Setas ←/→ dentro do item aceso** (`lib/opcoesTeclado.ts`): anonimização
   marca/desmarca; tipo, gênero e qualidade trocam a opção; em dentes e erro
   técnico as setas andam um cursor (contorno amarelo) e **Enter** marca/

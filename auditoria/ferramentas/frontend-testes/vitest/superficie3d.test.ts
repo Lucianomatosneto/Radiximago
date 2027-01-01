@@ -142,7 +142,7 @@ describe('superficie lisa da estrutura pintada', () => {
     for (const fora of [0.985, 1.015, 0.5, NaN]) expect(campoLiso(tinta, n, esp, () => pintado * fora), String(fora)).toBeNull()
   })
 
-  it.each([1.05, 1.2, 1.35])('canal de %s mm de raio dentro da raiz nao fecha: no maximo 4%% mais estreito', (raio) => {
+  it.each([1.05, 1.2, 1.35])('canal de %s mm de raio dentro da raiz nao fecha: no maximo 4 por cento mais estreito', (raio) => {
     const [n, esp]: [N3, N3] = [[28, 28, 44], [0.3, 0.3, 0.3]]
     const tinta = pintar(n, esp, (x, y, z) => z > 1 && z < 12 && Math.hypot(x, y) < 3.6 && Math.hypot(x - 0.07, y - 0.05) > raio)
     const { valores, dimensoes: d, folga: f } = liso(tinta, n, esp)!
@@ -158,6 +158,15 @@ describe('superficie lisa da estrutura pintada', () => {
     }
     expect(vao).toBeGreaterThan(35)
     expect(Math.abs(aberto / vao - 1)).toBeLessThan(0.04)
+  })
+
+  it('so chegaria ao volume engordando demais a parte grossa: a superficie de antes', () => {
+    const [n, esp]: [N3, N3] = [[37, 34, 75], [0.3, 0.3, 0.3]]
+    const tinta = pintar(n, esp, dente(false))
+    const pintado = tinta.reduce((s, v) => s + v, 0) * 0.027
+    const faltando = (quanto: number) => { let vez = 0; return campoLiso(tinta, n, esp, () => (vez++ === 0 ? pintado * (1 - quanto) : pintado)) }
+    expect(faltando(0.02)).not.toBeNull()
+    expect(faltando(0.15)).toBeNull()
   })
 
   it('volume da malha: um tetraedro', () => {

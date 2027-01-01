@@ -675,6 +675,7 @@ function PintorSegmentacaoImpl({
   useEffect(() => () => Object.values(secoesRef.current).forEach((u) => URL.revokeObjectURL(u)), [])
   const nomesNoExame = quadro ? gruposTc.map((g) => g.nome).join('\n') : ''
   const [apagada, setApagada] = useComum(comum, 'apagada', null)
+  const [, setInteiraApagada] = useComum(comum, 'inteiraApagada', null)
   const [, setRecuperada] = useComum(comum, 'recuperada', null)
   const escolhidaRef = useRef<EstruturaEscolhida | null>(null)
   escolhidaRef.current = escolhida
@@ -1961,6 +1962,7 @@ function PintorSegmentacaoImpl({
   const apagarInteira = (g: { chave: string; nome: string }) => mudarInteira(g.nome, async () => {
     const cortes = await apagarEstruturaInteira(curationId, g.nome, pessoal)
     escudo.esquecerNaoSalva(g.chave)
+    setInteiraApagada({ chave: g.chave })
     if (escolhidaRef.current && chaveDaEstrutura(escolhidaRef.current.nome) === g.chave) setEscolhida(null) // senao o proximo traco a criaria de novo
     if (cortes > 0) setVerApagadas((v) => ({ ...v, aberta: true }))
     return t('inteira.apagou', { nome: g.nome, total: cortes })
