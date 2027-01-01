@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "testes",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Causa dita com evidencia; se for da tela, corrigida; se for da maquina, o ensaio nao falha por isso"
@@ -22,6 +22,11 @@
       "quando": "2027-01-01T13:11:13+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T15:26:44+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "planejada: Causa medida no PR 914: a leitura dos pontos do canvas pelo proprio ensaio (getImageData) levou 13,7 s na maquina do GitHub, que desenha sem placa; o corte chega em 15 ms e a pagina nao teve tarefa longa. Nao e defeito da tela"
     }
   ]
 }
