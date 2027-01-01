@@ -323,8 +323,7 @@ describe('revisor: enviar o parecer', () => {
     expect(enviar.disabled).toBe(true)
     expect(screen.getByText('Escolha a avaliação geral (1, 2 ou 3) para enviar.')).toBeTruthy()
 
-    // 1o clique so "acende" a avaliacao geral; o 2o escolhe
-    await usuario.click(classificacao('Concordo'))
+    // um clique so acende a avaliacao geral e escolhe (RDX-321)
     await usuario.click(classificacao('Concordo'))
     expect(classificacao('Concordo').getAttribute('aria-checked')).toBe('true')
     expect(screen.getByText('Sem anotações por item · volta para Curadora Alfa')).toBeTruthy()
@@ -561,9 +560,9 @@ describe('revisor sugere marcacoes na imagem', () => {
     const servidor = await abrir(rotasPadrao({ 'POST /curation/reviews/31/respond': { corpo: { ok: true } } }))
     await esperarFicha()
     const item = screen.getByRole('radiogroup', { name: 'Avaliar: Marcações na imagem' })
-    // holofote: o primeiro clique so acende o item; o segundo escolhe
+    // RDX-321: com o item fechado, o primeiro clique so abria; agora ja escolhe
     await usuario.click(within(item).getByRole('radio', { name: avaliacao }))
-    await usuario.click(within(item).getByRole('radio', { name: avaliacao }))
+    expect(within(item).getByRole('radio', { name: avaliacao }).getAttribute('aria-checked')).toBe('true')
     await usuario.click(screen.getByRole('button', { name: 'Fazer nova marcação' }))
     const janela = screen.getByRole('dialog', { name: 'Fazer nova marcação' })
     expect(within(janela).getByText('imagem 901')).toBeTruthy() // a imagem da ficha em revisao
