@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "a suite passa com o relogio em 2027, e a data futura do teste nao vence"
@@ -22,6 +22,11 @@
       "quando": "2027-01-01T00:53:04+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T00:53:16+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "planejada: Impede qualquer integracao: vem antes."
     }
   ]
 }
