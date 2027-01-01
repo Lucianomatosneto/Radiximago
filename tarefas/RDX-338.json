@@ -1,0 +1,29 @@
+{
+  "id": "RDX-338",
+  "titulo": "Curadoria: o aviso 'Confira a imagem antes de validar' pode sumir sem a pessoa marcar a ciencia",
+  "descricao": "Teste da v226 em producao (01/01): apareceu nas imagens 2813 e 2372 e sumiu sem marcar a ciencia. Causa nao confirmada. Hipotese: aparece com a situacao ainda vazia, antes de a ficha responder, e some quando chega 'sem_texto'; ou a pagina por baixo recebeu tecla ou clique e trocou de imagem. Nao mudar o texto do aviso. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v226_2027-01-01.md",
+  "prioridade": "P1",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "causa reproduzida em teste",
+    "imagem que pede a ciencia so libera depois da caixa marcada e de Continuar; teclas e cliques nao passam para a pagina por baixo",
+    "imagem sem texto nao pisca o aviso"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T16:33:32+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
