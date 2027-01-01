@@ -160,6 +160,10 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   // 16/12/2026 (pedido do Luciano): a barra pode ser RECOLHIDA inteira quando
   // estiver atrapalhando a imagem; sobra so um pequeno punho no canto
   const [barraRecolhida, setBarraRecolhida] = useState(false)
+  // 20/12/2026 (pedido do Luciano): BARRA DE ROLAGEM dos cortes, para passar as
+  // imagens da tomografia/ressonancia (alem da roda do mouse). total=1 => imagem
+  // unica (radiografia): a barra nao aparece.
+  const [totalCortes, setTotalCortes] = useState(1)
   // RDX-317: quanto o quadro tem de altura e onde a barra de ferramentas acaba (ela quebra em mais
   // linhas em quadro estreito). Em quadro baixo, de celular, ela comeca fechada, para sobrar imagem;
   // aberta, fica por cima do resto.
@@ -180,17 +184,17 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     if (ferramentasRef.current) ro.observe(ferramentasRef.current)
     return () => ro.disconnect()
   }, [barraOculta])
-  const quadroBaixo = espaco.alto > 0 && espaco.alto < (espaco.largo < 240 ? 280 : 200)
+  const muitoBaixo = espaco.alto > 0 && espaco.alto < 200 && totalCortes > 1
+  const quadroBaixo = muitoBaixo || (espaco.alto > 0 && espaco.alto < 280 && espaco.largo < 240 && totalCortes > 1)
   const [abertaNoBaixo, setAbertaNoBaixo] = useState(false)
   const podeRecolher = recolhivel || quadroBaixo
   const recolhida = quadroBaixo ? !abertaNoBaixo : barraRecolhida
   const topoLivre = quadroBaixo ? espaco.topo + 4 : Math.max(76, espaco.topo + 4)
   // sem altura para a barra de cortes em pe (e para o dedo): ela deita
-  const cortesDeitada = espaco.alto > 0 && espaco.alto - topoLivre - 40 < 96
-  // 20/12/2026 (pedido do Luciano): BARRA DE ROLAGEM dos cortes, para passar as
-  // imagens da tomografia/ressonancia (alem da roda do mouse). total=1 => imagem
-  // unica (radiografia): a barra nao aparece.
-  const [totalCortes, setTotalCortes] = useState(1)
+  const cortesDeitada = muitoBaixo || (espaco.alto > 0 && espaco.alto - topoLivre - 40 < 96)
+  // em Imagens selecionadas o alto do quadro e dos botoes amarelos (no mosaico do Image Studio, nao):
+  // fechadas, as ferramentas descem para a linha de baixo, ao lado do quadradinho de selecionar
+  const botaoEmbaixo = muitoBaixo && recolhida && !recolhivel && !barraLarga
   const [corteAtual, setCorteAtual] = useState(0)
   // o corte que esta DESENHADO: a barra anda na hora, e a imagem so muda quando o arquivo chega
   const [corteNaTela, setCorteNaTela] = useState(0)
@@ -368,7 +372,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           usado pela caixa de dados sobreposta da Curadoria). 16/12/2026 (lote 4):
           ganhou inverter cores e restaurar. */}
       {!barraOculta && (
-      <div ref={ferramentasRef} className={`absolute right-2 top-2 flex ${quadroBaixo ? `max-w-[calc(100%-1rem)] ${recolhida ? 'z-10 bg-black/70' : 'z-20 bg-black'}` : `z-10 bg-black/70 ${barraLarga ? 'max-w-[calc(100%-2.5rem)]' : 'max-w-[calc(100%-9rem)]'}`} flex-wrap items-stretch justify-end gap-1 rounded-md p-1`}>
+      <div ref={ferramentasRef} className={`absolute ${botaoEmbaixo ? 'bottom-2 right-12' : 'right-2 top-2'} flex ${quadroBaixo ? `max-w-[calc(100%-1rem)] ${recolhida ? 'z-10 bg-black/70' : 'z-20 bg-black'}` : `z-10 bg-black/70 ${barraLarga ? 'max-w-[calc(100%-2.5rem)]' : 'max-w-[calc(100%-9rem)]'}`} flex-wrap items-stretch justify-end gap-1 rounded-md p-1`}>
         {/* recolher/mostrar a barra inteira: quando a barra atrapalha a imagem,
             o usuario recolhe tudo e sobra so este punho no canto. Só aparece em
             `recolhivel` (Curadoria); nas Imagens selecionadas, o "retrair tudo"
@@ -486,10 +490,12 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           e a barra acompanha (assinarCorte). */}
       {totalCortes > 1 && !erro && !(quadroBaixo && abertaNoBaixo && !barraOculta) && (
         <div
-          className={`pointer-events-none absolute bottom-10 right-2 z-10 flex items-center gap-1 ${cortesDeitada ? 'left-2' : 'flex-col justify-center'}`}
+          // deitada: sem largura para as duas coisas, o atalho da marcacao sobe para outra linha; na
+          // Curadoria, a barra fica acima da roda de giro
+          className={`pointer-events-none absolute right-2 z-10 flex gap-1 ${cortesDeitada ? `left-2 flex-row-reverse flex-wrap-reverse items-center ${permitirDesenho ? 'bottom-[5.25rem]' : 'bottom-9'}` : 'bottom-10 flex-col items-center justify-center'}`}
           style={cortesDeitada ? undefined : { top: topoLivre }}
         >
-          {cortesDeitada && irAoMarcado(true)}
+          <div className={cortesDeitada ? 'flex min-w-[6.5rem] flex-1 items-center gap-1' : 'contents'}>
           <span className="rounded bg-black/70 px-1 py-0.5 text-[10px] tabular-nums text-white/85">{corteAtual + 1}/{totalCortes}</span>
           <input
             type="range"
@@ -502,6 +508,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
             className={`pointer-events-auto shrink cursor-pointer accent-sky-500 ${cortesDeitada ? 'h-6 w-full min-w-0' : 'h-44 min-h-0'}`}
             style={cortesDeitada ? undefined : { writingMode: 'vertical-lr', direction: 'rtl' }}
           />
+          </div>
+          {cortesDeitada && irAoMarcado(true)}
         </div>
       )}
 

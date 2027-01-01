@@ -12,8 +12,8 @@ const imagem = (n: number) => ({
   salvo_em: '2026-11-01T10:00:00Z', study_instance_uid: '1.2.826.0.1.3680043.10.1338.1', marcacoes: [], dentes: [36],
 })
 
-async function selecionadas(page: Page, quantas: number) {
-  await page.route('**/saved-images/', (r) => responder(r, { itens: Array.from({ length: quantas }, (_, i) => imagem(i + 1)) }))
+async function selecionadas(page: Page, quantas: number, extra: object = {}) {
+  await page.route('**/saved-images/', (r) => responder(r, { itens: Array.from({ length: quantas }, (_, i) => ({ ...imagem(i + 1), ...extra })) }))
   await page.goto('/minhas-imagens')
   for (let n = 1; n <= quantas; n += 1) await page.getByRole('checkbox', { name: new RegExp(`(#|n°)${n}$`) }).press('Space')
   await page.getByRole('button', { name: new RegExp(`Ver ${quantas}( |$)`) }).click()
@@ -44,11 +44,12 @@ const TELAS = {
   'Curadoria': curadoria,
   'Imagens selecionadas, 1 imagem': (p: Page) => selecionadas(p, 1),
   'Imagens selecionadas, 4 imagens': (p: Page) => selecionadas(p, 4),
+  'Imagens selecionadas, 4 imagens, marcação em outro corte': (p: Page) => selecionadas(p, 4, { marcacoes: [{ tipo: 'oval', x: 0.2, y: 0.2, largura: 0.2, altura: 0.2, plano: 'axial', corte: 40 }] }),
   'Image Studio': (p: Page) => estudio(p, 2),
 }
 
 for (const [nome, abrir] of Object.entries(TELAS)) {
-  for (const [width, height] of [[844, 390], [390, 844], [320, 568]]) {
+  for (const [width, height] of [[844, 390], [740, 360], [667, 375], [390, 844], [320, 568]]) {
     test(`${nome} em ${width} x ${height}: o dedo vai do primeiro ao último corte, e a barra não cobre botão`, async ({ page }) => {
       await page.setViewportSize({ width: 1366, height: 768 })
       await abrir(page)
@@ -100,6 +101,15 @@ for (const [nome, abrir] of Object.entries(TELAS)) {
       await expect(barra, 'último corte').toHaveValue('79')
       await arrastar(ultimo, fora(primeiro, -8))
       await expect(barra, 'primeiro corte').toHaveValue('0')
+
+      // com as ferramentas fechadas, o dedo no meio do botao as abre
+      const mostrar = visor.getByRole('button', { name: 'Mostrar a barra' })
+      if (await mostrar.count()) {
+        await mostrar.tap({ timeout: 5_000 })
+        await expect(visor.getByRole('button', { name: 'Régua' })).toBeVisible()
+        await visor.getByRole('button', { name: 'Recolher a barra' }).tap({ timeout: 5_000 })
+        await expect(barra).toBeVisible()
+      }
     })
   }
 }
