@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-312"
   ],
@@ -18,7 +18,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 900,
-  "evidencias": [],
+  "evidencias": [
+    "verificacoes verdes e revisao separada aprovada em 1e614b3b; servidor 2305, telas 3527; bancada com motor real; sem publicacao"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -60,6 +62,11 @@
       "quando": "2027-01-01T04:45:56+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: Segunda revisao pedida de 1e614b3b"
+    },
+    {
+      "quando": "2027-01-01T05:12:07+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: PR 900 integrado (merge 7c5ddce4). Nenhuma tela cita o OHIF; o resto e a RDX-313, depois de publicar e conferir"
     }
   ]
 }
