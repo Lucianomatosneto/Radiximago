@@ -195,7 +195,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   const botaoEmbaixo = quadroBaixo && recolhida && !recolhivel && !barraLarga
   const topoLivre = quadroBaixo && !botaoEmbaixo ? espaco.topo + 4 : Math.max(76, espaco.topo + 4)
   // sem altura para a barra de cortes em pe (e para o dedo): ela deita
-  const cortesDeitada = muitoBaixo || botaoEmbaixo || (espaco.alto > 0 && espaco.alto - topoLivre - 40 < 96)
+  // em quadro muito estreito, em pe ela disputaria a largura com os avisos (RDX-334)
+  const cortesDeitada = muitoBaixo || botaoEmbaixo || (espaco.largo > 0 && espaco.largo < 180) || (espaco.alto > 0 && espaco.alto - topoLivre - 40 < 96)
   const [corteAtual, setCorteAtual] = useState(0)
   // o corte que esta DESENHADO: a barra anda na hora, e a imagem so muda quando o arquivo chega
   const [corteNaTela, setCorteNaTela] = useState(0)
@@ -366,8 +367,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       aria-label={t(chave, { total, corte: corte + 1 })}
       className={`pointer-events-auto rounded bg-black/80 px-2 py-1 text-left text-white ring-1 ring-inset ring-sky-400/60 hover:bg-sky-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300 ${curto ? 'shrink-0 text-[11px] leading-4' : ''}`}
     >
-      {!curto && <span className="[@container(max-height:110px)]:hidden">{t(chave, { total, corte: corte + 1 })}</span>}
-      <span className={`whitespace-nowrap ${curto ? '' : 'hidden [@container(max-height:110px)]:inline'}`}>{t(`${chave}Curto`, { corte: corte + 1 })}</span>
+      {!curto && <span className="[@container_(max-height:110px)_or_(max-width:170px)]:hidden">{t(chave, { total, corte: corte + 1 })}</span>}
+      <span className={`whitespace-nowrap ${curto ? '' : 'hidden [@container_(max-height:110px)_or_(max-width:170px)]:inline'}`}>{t(`${chave}Curto`, { corte: corte + 1 })}</span>
     </button>
   )
   const atalhos = (curto: boolean) => visorAtivo && !barraOculta && !carregando && (
@@ -376,6 +377,15 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       {atalho(curto, 'marcacoesFora', emOutroCorte.length, proximoMarcado)}
     </>
   )
+
+  /** o que e do sagital, do coronal ou de outra serie: nao ha corte aqui para onde ir */
+  const avisoDeOutroPlano = (curto: boolean) => visorAtivo && !barraOculta && !carregando && (
+    [['marcacoesOutroPlano', emOutroPlano], ['pinturaOutroPlano', pinturasEmOutroPlano]] as const).map(([chave, total]) => total > 0 && (
+    <span key={chave} title={t(chave, { total })} className={`pointer-events-auto rounded bg-black/80 px-2 py-1 text-white/85 ${curto ? 'shrink-0 text-[11px] leading-4' : ''}`}>
+      {!curto && <span className="[@container_(max-height:110px)_or_(max-width:170px)]:hidden">{t(chave, { total })}</span>}
+      <span className={`whitespace-nowrap ${curto ? '' : 'hidden [@container_(max-height:110px)_or_(max-width:170px)]:inline'}`}>{t(`${chave}Curto`, { total })}</span>
+    </span>
+  ))
 
   // a Curadoria (ControleOrientacao) gira por aqui; a gravacao no arquivo e a
   // auditoria ficam com ele
@@ -530,6 +540,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
             style={cortesDeitada ? undefined : { writingMode: 'vertical-lr', direction: 'rtl' }}
           />
           </div>
+          {cortesDeitada && avisoDeOutroPlano(true)}
           {cortesDeitada && atalhos(true)}
         </div>
       )}
@@ -561,9 +572,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           Mora entre a barra de ferramentas e os selos; em quadro baixo so cabe a forma curta */}
       {visorAtivo && !barraOculta && !erro && !carregando && !cortesDeitada && (proximoMarcado !== undefined || emOutroPlano > 0 || pinturasFora.length > 0) && (
         <div className="pointer-events-none absolute bottom-10 left-2 right-16 z-10 [container-type:size]" style={{ top: topoLivre }}>
-          <div className="flex h-full flex-col items-start justify-end gap-1 pb-4 text-[11px] leading-4 [@container(max-height:110px)]:pb-0">
-            {emOutroPlano > 0 && <span className="rounded bg-black/80 px-2 py-1 text-white/85 [@container(max-height:110px)]:hidden">{t('marcacoesOutroPlano', { total: emOutroPlano })}</span>}
-            {pinturasEmOutroPlano > 0 && <span className="rounded bg-black/80 px-2 py-1 text-white/85 [@container(max-height:110px)]:hidden">{t('pinturaOutroPlano', { total: pinturasEmOutroPlano })}</span>}
+          <div className="flex h-full flex-col items-start justify-end gap-1 pb-4 text-[11px] leading-4 [@container_(max-height:110px)_or_(max-width:170px)]:pb-0">
+            {avisoDeOutroPlano(false)}
             {atalhos(false)}
           </div>
         </div>

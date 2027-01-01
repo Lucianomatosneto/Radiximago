@@ -27,17 +27,19 @@ for (const [width, height] of [[1366, 768], [1046, 661], [390, 844]]) {
     await foto(page, `rdx-319-${width}`)
 
     const q = (await barra.boundingBox())!
-    const x = q.x + q.width / 2
-    const [emCima, embaixo] = [q.y + 6, q.y + q.height - 6]
+    // em quadro estreito de celular a barra fica deitada (RDX-334): o ultimo corte e a direita, e nao no alto
+    const deitada = q.width > q.height
+    const ponto = (k: number): [number, number] => (deitada ? [q.x + 6 + (q.width - 12) * k, q.y + q.height / 2] : [q.x + q.width / 2, q.y + q.height - 6 - (q.height - 12) * k])
     await barra.focus()
     // de 10 em 10 cortes, pega o puxador onde ele esta e leva ate o alto: nada por cima dele
     for (const corte of [0, 20, 39, 41, 60, 78]) {
       await barra.fill(String(corte))
-      await page.mouse.move(x, embaixo - (embaixo - emCima) * corte / 79)
+      await page.mouse.move(...ponto(corte / 79))
       await page.mouse.down()
-      await page.mouse.move(x, emCima - 4, { steps: 6 })
+      const [fx, fy] = ponto(1)
+      await page.mouse.move(deitada ? fx + 4 : fx, deitada ? fy : fy - 4, { steps: 6 })
       await page.mouse.up()
-      await expect(barra, `do corte ${corte + 1} ao alto`).toHaveValue('79')
+      await expect(barra, `do corte ${corte + 1} ao último`).toHaveValue('79')
     }
     await page.evaluate(() => (document.activeElement as HTMLElement).blur())
     await page.getByRole('button', { name: 'Próximo estudo' }).click()

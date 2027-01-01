@@ -991,6 +991,8 @@
       "marcacoesOutroPlano": "{total, plural, one {# marcación es del plano sagital o coronal, o de otra serie, y no aparece aquí} other {# marcaciones son del plano sagital o coronal, o de otra serie, y no aparecen aquí}}",
       "marcacoesForaCurto": "Marcación: corte {corte}",
       "pinturaFora": "{total, plural, one {# estructura pintada en otro corte} other {# estructuras pintadas en otros cortes}} · ir al corte {corte}",
+      "marcacoesOutroPlanoCurto": "Marcación: otro plano",
+      "pinturaOutroPlanoCurto": "Pintura: otro plano",
       "pinturaForaCurto": "Pintura: corte {corte}",
       "pinturaOutroPlano": "{total, plural, one {# estructura está pintada en el plano sagital o coronal, o en otra serie, y no aparece aquí} other {# estructuras están pintadas en el plano sagital o coronal, o en otra serie, y no aparecen aquí}}"
     }
@@ -5577,6 +5579,8 @@
     "mostrarControles": "Mostrar los controles",
     "marcarPessoal": "Marcar (personal)",
     "marcarPessoalDica": "Dibuje una flecha, óvalo o rectángulo como nota personal de estudio (solo usted la ve).",
+    "maisControles": "Más controles",
+    "fecharControles": "Cerrar los controles",
     "marcarPessoalErro": "La marcación de la imagen n.º {numero} no se guardó. Revise la conexión y dibújela de nuevo.",
     "marcacoesPessoaisTitulo": "Mis marcaciones",
     "semMarcacoesPessoais": "Aún no hay marcaciones personales.",
