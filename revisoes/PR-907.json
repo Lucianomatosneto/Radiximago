@@ -43,5 +43,27 @@
       "BAIXA: 568x320 com 4 imagens ja era inutilizavel"
     ],
     "quando": "2027-01-01T09:37:32+00:00"
+  },
+  {
+    "pr": 907,
+    "sha": "d9c65f8f8d3bc137af980a124f5933cc30d91fb1",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Criterio atendido em 844x390, 390x844 e 320x568; 360x640 e 320x700 corrigidos.",
+      "arquitetura": "Regra mais simples; o topo nao depende de onde o botao esta.",
+      "seguranca": "So telas e testes.",
+      "desempenho": "Nenhum pedido novo; menos risco de laco.",
+      "qualidade": "Botao abriu as ferramentas em todos os casos em que aparece.",
+      "testes": "36 de cortes-no-toque e 6 de outros ensaios; Vitest 57; tsc sem erro.",
+      "regressoes": "186 situacoes comparadas com a base: nenhuma piorou; barra de ponta a ponta em 178 contra 147."
+    },
+    "achados": [
+      "BAIXA: com 4 imagens em quadro de 71 a 89 de altura a barra ainda nao vai de ponta a ponta (antes tinha altura zero)",
+      "BAIXA: em 10 situacoes uma ferramenta segue debaixo dos amarelos (menos que antes)",
+      "Nao verificado: radiografia de um corte so"
+    ],
+    "quando": "2027-01-01T10:02:14+00:00"
   }
 ]
