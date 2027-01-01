@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "pesquisa",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "aguardando_autorizacao",
   "depende_de": [],
   "criterios": [
     "prova feita uma vez, com a regra acima, resultado publicado mesmo se reprovar",
@@ -34,6 +34,11 @@
       "quando": "2027-01-01T22:37:16+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Antes de medir: entrou tambem a tomografia 008, porque a 007 rende poucos dentes inteiros. Dentes da prova (14): 006: 1,5,11,19,24,29,41,48; 007: 1 e 6, so o de baixo, cortados na cintura entre as arcadas; 008: 10,49,67,70. De fora: os que tocam a borda, os grudados (008: 1,27,56,71), o fragmento 50 da 006, o 2 e o 35 (deitado) da 007, e o 72 da 008 (deitado)."
+    },
+    {
+      "quando": "2027-01-01T22:37:18+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "aguardando_autorizacao: Prova em andamento na conversa. Outra rodada: nao pegar."
     }
   ]
 }
