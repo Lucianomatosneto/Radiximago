@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 902,
+    "sha": "fb412e03a6cc313f602e42fdc4d7f21e6dcd80f2",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Em 1366x768 e 1046x661, com 1, 2 e 4 imagens, nenhum controle do quadro ficou coberto.",
+      "arquitetura": "Regra de estilo pela largura do quadro, ja usada no visor; sem dependencia nova.",
+      "seguranca": "So posicao de botoes e um teste com exame sintetico.",
+      "desempenho": "Um bloco a mais na pagina; sem calculo nem consulta nova. Tempo de tela nao medido.",
+      "qualidade": "A faixa nova nao prende o mouse em 14 casos medidos; ordem do teclado segue a visual.",
+      "testes": "Com a tela anterior, os 4 casos falharam; com a mudanca, passaram.",
+      "regressoes": "252 situacoes comparadas: com algo coberto, de 137 para 25, e em nenhuma piorou. 85 testes de navegador e 232 de tela verdes."
+    },
+    "achados": [
+      "Menor: em celular, quadro muito pequeno ainda cobre parte das ferramentas.",
+      "Ja existia: em 390x844 com 2 ou 4 imagens, a barra da marcacao pessoal passa do quadro."
+    ],
+    "quando": "2027-01-01T06:30:50+00:00"
+  }
+]
