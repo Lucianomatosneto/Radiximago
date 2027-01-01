@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "pesquisa",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "aguardando_autorizacao",
   "depende_de": [],
   "criterios": [
     "mesmos dentes da STS-3D-Tooth, com uma tomografia nunca usada no ajuste",
@@ -18,12 +18,17 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Com o sim dele: liberar zenodo.org no ambiente, medir memoria e tempo, depois comparar",
   "historico": [
     {
       "quando": "2027-01-01T20:07:35+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T20:07:42+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "aguardando_autorizacao: Pergunta feita ao Luciano em 01/01"
     }
   ]
 }
