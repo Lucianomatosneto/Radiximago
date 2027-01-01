@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "superficie a no maximo 0,35 mm da borda da pintura em 95% dos pontos, e volume da malha a 1% do pintado",
@@ -35,6 +35,11 @@
       "quando": "2027-01-01T23:34:52+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "backlog: Medido em 36 dentes novos: o ajuste a borda NAO entra sem IA (so 12 de 36 iguais ou melhores; media 0,883 para 0,881). Fazer so a grade fina com distancia, como em semia2.py. Atencao ao teto de 2 milhoes de voxels do campoLiso: a grade dobrada tem 8 vezes mais pontos"
+    },
+    {
+      "quando": "2027-01-01T23:34:54+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Primeira da ordem do Luciano: RDX-360, RDX-362, RDX-363"
     }
   ]
 }
