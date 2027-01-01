@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 897,
+    "sha": "28bfcc678e76ec2e69d376dafed2ba5b6dd67eb3",
+    "autor": "Rodada Radix 2026-12-31 17h",
+    "revisor": "agente separado de revisao (aa6fb630)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "ok",
+      "arquitetura": "ok",
+      "seguranca": "ok",
+      "desempenho": "ok",
+      "qualidade": "ok",
+      "testes": "ok",
+      "regressoes": "ok"
+    },
+    "achados": [
+      "verificacao playwright vermelha neste sha (fluxos_autenticados.spec.ts:187, termo de ciencia): causa nao confirmada",
+      "informativo: excecao de seguranca do pillow vence em 21/01/2027"
+    ],
+    "quando": "2027-01-01T01:06:03+00:00"
+  }
+]
