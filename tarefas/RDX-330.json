@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "marcacao pessoal feita em tomografia aparece so no corte dela, tambem depois de reabrir",
@@ -15,7 +15,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 909,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -38,6 +38,11 @@
       "quando": "2027-01-01T11:09:18+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: Testes verdes"
+    },
+    {
+      "quando": "2027-01-01T11:09:20+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Aprovada em 9aee5f42; espera as verificacoes do GitHub"
     }
   ]
 }
