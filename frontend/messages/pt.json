@@ -987,6 +987,7 @@
       "mostrarBarra": "Mostrar a barra",
       "desfazer": "Desfazer",
       "refazer": "Refazer",
+      "apagarMedida": "Apagar a medida escolhida (Delete)",
       "marcacoesFora": "{total, plural, one {# marcação em outro corte} other {# marcações em outros cortes}} · ir ao corte {corte}",
       "marcacoesOutroPlano": "{total, plural, one {# marcação é do plano sagital ou coronal, ou de outra série, e não aparece aqui} other {# marcações são do plano sagital ou coronal, ou de outra série, e não aparecem aqui}}",
       "marcacoesForaCurto": "Marcação: corte {corte}",

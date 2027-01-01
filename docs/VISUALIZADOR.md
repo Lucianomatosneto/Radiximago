@@ -1064,6 +1064,16 @@ Limite: com 20 imagens numa tela de notebook, a barra de cortes da tomografia fi
 
 Ao girar na Curadoria, o visor nativo mostra a imagem girada sem carregar o arquivo de novo. As marcações da ficha passam para a posição do arquivo novo, e o visor as girava outra vez: elas saíam do lugar, e o curador podia redesenhar no lugar errado. Agora a Curadoria informa quanto já foi gravado (`giroGravado`), e o visor desconta o que ainda está só na tela. A marcação desenhada depois do giro é guardada na posição do arquivo novo. Teste com o motor de verdade: `estacao-real/giro-na-curadoria.spec.ts`.
 
+## Visor 2D: desfazer e apagar medidas, por quadro (01/01/2027, RDX-339)
+
+O histórico do Cornerstone é um só para a página: Ctrl+Z num quadro tirava a régua de outro. Agora cada quadro anota o que foi feito nele (`frontend/src/lib/estacao/medidas2d.ts`): medida feita, movida ou apagada, com a posição de antes e a de depois.
+
+- **Desfazer** e **Refazer** (botões, Ctrl+Z, Ctrl+Y e Ctrl+Shift+Z) agem no quadro em que a pessoa clicou por último, e levam ao corte da medida. Onde o giro é gravado no arquivo (Curadoria), só as medidas voltam por ali.
+- **Apagar a medida escolhida** (lixeira, Delete ou Backspace): a escolhida é a última feita, movida ou clicada, em verde.
+- Com o mesmo exame em dois quadros, a medida é uma só, e o passo fica no quadro em que foi feito. Se o outro a mudou depois, o passo antigo é pulado, inclusive o de criar.
+- Com uma medida pela metade, desfazer e apagar desistem só dela.
+- Limites: trocar de imagem ou de layout zera o histórico, não as medidas. As medidas do visor 2D continuam só na página (RDX-093).
+
 ## Tomografia: a marcação aparece só no corte dela (31/12/2026, RDX-322)
 
 A marcação de tomografia guarda o plano e o corte em que foi feita, e as coordenadas valem só ali. O visor 2D nativo desenhava todas em todos os cortes. Agora:
