@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "recarga no meio da gravacao nao tira a marcacao do lugar, com teste que falha sem a correcao",
@@ -16,7 +16,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 906,
-  "evidencias": [],
+  "evidencias": [
+    "PR 906, merge eb6ed89b; revisao aprovada de d6f44590; testes que falham sem a mudanca. Nao publicado"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -43,6 +45,11 @@
       "quando": "2027-01-01T10:26:34+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: Revisada no PR 906"
+    },
+    {
+      "quando": "2027-01-01T10:26:37+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: Feita junto com a RDX-333"
     }
   ]
 }
