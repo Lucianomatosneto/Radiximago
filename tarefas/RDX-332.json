@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-312"
   ],
@@ -17,7 +17,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 900,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -40,6 +40,11 @@
       "quando": "2027-01-01T04:11:17+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: PR 900 aberto; 34 testes da bancada passaram"
+    },
+    {
+      "quando": "2027-01-01T04:11:19+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Revisao pedida de a879b627; com ela aprovada e pode-integrar 900, integrar e concluir"
     }
   ]
 }
