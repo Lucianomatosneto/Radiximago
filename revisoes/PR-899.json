@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 899,
+    "sha": "80ab1ec35b544e44c4c6a41cd8ff917b30992df7",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Em parte: abre no visor do Radix sem OHIF e com 'Tentar de novo', mas exame recebido com mais de uma serie abre so a primeira, sem aviso (achado 1).",
+      "arquitetura": "Segue a organizacao atual; VisorEnviosNativo e VisualizadorRevisao passam serie vazia, enquanto PainelVisualizador ja passa a serie do servidor.",
+      "seguranca": "Nenhum acesso novo: o numero do estudo ja ia nas mesmas respostas; permissoes e regra da imagem retirada nao mudaram; saiu a escuta de mensagens da moldura.",
+      "desempenho": "Nenhuma consulta nova; miniaturas da fila liberadas quando a imagem aparece ou falha. Tempos nao medidos.",
+      "qualidade": "Codigo menor; motivos de falha nos 4 idiomas; tsc sem erro; um comentario nao corresponde ao comportamento e mensagens imprecisas em alguns casos.",
+      "testes": "Rodou 171 do servidor, 341 de tela e 39 da bancada, todos passaram; com o codigo antigo falham os novos. Nenhum cobre exame de duas series. Nao rodou as suites inteiras.",
+      "regressoes": "Conferiu quem usa o visor, o painel e o controle de giro; regressao: perda de acesso as outras series em envios e na Segunda opiniao (achado 1)."
+    },
+    "achados": [
+      "1. IMPEDE: exame com mais de uma serie em envios e na Segunda opiniao abre a primeira serie, que pode nao ser a da imagem; passar a serie certa, com teste de duas series.",
+      "2. Menor, ja existia: girar na Curadoria com a imagem ainda carregando grava, mas a imagem aparece sem girar. Sugere tarefa propria.",
+      "3. Menor: 404 diz que o servidor nao respondeu, e a falta de conexao cai na mensagem geral.",
+      "4. Menor: o teste das miniaturas nao prova que elas esperam a imagem.",
+      "5. Menor: dois textos com OHIF sem uso nos 4 idiomas.",
+      "6. Para a RDX-332: a Estacao ainda diz 'ver no OHIF' em series com menos de 10 cortes."
+    ],
+    "quando": "2027-01-01T03:21:52+00:00"
+  }
+]
