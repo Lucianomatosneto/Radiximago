@@ -1,0 +1,27 @@
+{
+  "id": "RDX-353",
+  "titulo": "Visor 2D: em imagem com pixel nao quadrado, as marcacoes saem do lugar",
+  "descricao": "Achado da revisao do PR 922 (RDX-342), ja era assim. Com pixel de 1,0 x 0,5 mm, a imagem ocupava 1248 x 622 pontos da tela e a marcacao do tamanho dela, 2496 x 312. Causa provavel: imageToWorldCoords do Cornerstone troca o espacamento entre linhas e entre colunas; conferir a ida e a volta (worldToImageCoords) em motor2d.ts. Vale para mostrar e para desenhar. Conferir se ha imagem assim no acervo.",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "motor real, pixel nao quadrado: marcacao do tamanho da imagem encosta nas bordas, com giro e zoom; marcacao desenhada e salva reabre no mesmo lugar; pixel quadrado nao muda"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T20:25:31+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
