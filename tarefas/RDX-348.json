@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "com a tomografia ativa em 2 ou mais quadros, abre a Estacao com ela; se nao puder, a tela diz o motivo"
   ],
   "responsavel": "x",
-  "reservada_em": "2027-01-01T23:07:30+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2027-01-01T23:07:30+00:00",
       "quem": "x",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T23:16:02+00:00",
+      "quem": "x",
+      "o_que": "planejada: reservada com o nome errado (x) pela Rodada Radix 2026-12-31 23h; ela mesma reserva de novo"
     }
   ]
 }
