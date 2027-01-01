@@ -7,7 +7,7 @@
  * zoom, mover, cortes (roda do mouse e barra), regua, angulo, giro e marcacoes.
  * E o unico visor de Curadoria, Segunda opiniao, Ver imagem e envios (RDX-312).
  */
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { carregarPilha2d, type InfoCalibracao2d } from '../../lib/estacao/pilha2d'
 import { montarVisor2d, type Visor2d, type NomeFerramenta2d, type Medida2d } from '../../lib/estacao/motor2d'
@@ -164,6 +164,37 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   // imagens da tomografia/ressonancia (alem da roda do mouse). total=1 => imagem
   // unica (radiografia): a barra nao aparece.
   const [totalCortes, setTotalCortes] = useState(1)
+  // RDX-317: quanto o quadro tem de altura e onde a barra de ferramentas acaba (ela quebra em mais
+  // linhas em quadro estreito). Em quadro baixo, de celular, ela comeca fechada, para sobrar imagem;
+  // aberta, fica por cima do resto.
+  const raizRef = useRef<HTMLDivElement | null>(null)
+  const ferramentasRef = useRef<HTMLDivElement | null>(null)
+  const [espaco, setEspaco] = useState({ alto: 0, largo: 0, topo: 0 })
+  useLayoutEffect(() => {
+    const raiz = raizRef.current
+    if (!raiz || typeof ResizeObserver === 'undefined') return
+    const medir = () => {
+      const f = ferramentasRef.current
+      const novo = { alto: raiz.clientHeight, largo: raiz.clientWidth, topo: f ? 8 + f.offsetHeight : 0 } // 8 = top-2; o botao fechado pode estar embaixo
+      setEspaco((e) => (e.alto === novo.alto && e.largo === novo.largo && e.topo === novo.topo ? e : novo))
+    }
+    medir()
+    const ro = new ResizeObserver(medir)
+    ro.observe(raiz)
+    if (ferramentasRef.current) ro.observe(ferramentasRef.current)
+    return () => ro.disconnect()
+  }, [barraOculta])
+  const muitoBaixo = espaco.alto > 0 && espaco.alto < 200 && totalCortes > 1
+  const quadroBaixo = muitoBaixo || (espaco.alto > 0 && espaco.alto < 280 && espaco.largo < 240 && totalCortes > 1)
+  const [abertaNoBaixo, setAbertaNoBaixo] = useState(false)
+  const podeRecolher = recolhivel || quadroBaixo
+  const recolhida = quadroBaixo ? !abertaNoBaixo : barraRecolhida
+  // em Imagens selecionadas o alto do quadro e dos botoes amarelos (no mosaico do Image Studio, nao):
+  // fechadas, as ferramentas descem para a linha de baixo, ao lado do quadradinho de selecionar
+  const botaoEmbaixo = quadroBaixo && recolhida && !recolhivel && !barraLarga
+  const topoLivre = quadroBaixo && !botaoEmbaixo ? espaco.topo + 4 : Math.max(76, espaco.topo + 4)
+  // sem altura para a barra de cortes em pe (e para o dedo): ela deita
+  const cortesDeitada = muitoBaixo || botaoEmbaixo || (espaco.alto > 0 && espaco.alto - topoLivre - 40 < 96)
   const [corteAtual, setCorteAtual] = useState(0)
   // o corte que esta DESENHADO: a barra anda na hora, e a imagem so muda quando o arquivo chega
   const [corteNaTela, setCorteNaTela] = useState(0)
@@ -311,6 +342,20 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
 
   const FORMAS: TipoMarcacao[] = ['oval', 'retangulo', 'seta']
 
+  /** o atalho para a marcacao que esta em outro corte; `curto` = so cabe "ir ao corte N" */
+  const irAoMarcado = (curto: boolean) => visorAtivo && !barraOculta && !carregando && proximoMarcado !== undefined && (
+    <button
+      type="button"
+      onClick={() => irParaCorte(proximoMarcado)}
+      title={t('marcacoesFora', { total: emOutroCorte.length, corte: proximoMarcado + 1 })}
+      aria-label={t('marcacoesFora', { total: emOutroCorte.length, corte: proximoMarcado + 1 })}
+      className={`pointer-events-auto rounded bg-black/80 px-2 py-1 text-left text-white ring-1 ring-inset ring-sky-400/60 hover:bg-sky-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300 ${curto ? 'shrink-0 text-[11px] leading-4' : ''}`}
+    >
+      {!curto && <span className="[@container(max-height:110px)]:hidden">{t('marcacoesFora', { total: emOutroCorte.length, corte: proximoMarcado + 1 })}</span>}
+      <span className={`whitespace-nowrap ${curto ? '' : 'hidden [@container(max-height:110px)]:inline'}`}>{t('marcacoesForaCurto', { corte: proximoMarcado + 1 })}</span>
+    </button>
+  )
+
   // a Curadoria (ControleOrientacao) gira por aqui; a gravacao no arquivo e a
   // auditoria ficam com ele
   useImperativeHandle(ref, () => ({
@@ -322,33 +367,33 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   }), [registrarAcao])
 
   return (
-    <div className={`relative w-full bg-black ${className ?? 'h-full'}`} data-testid="visor-nativo-2d">
+    <div ref={raizRef} className={`relative w-full bg-black ${className ?? 'h-full'}`} data-testid="visor-nativo-2d">
       {/* barra de ferramentas HORIZONTAL no canto superior DIREITO (o esquerdo e
           usado pela caixa de dados sobreposta da Curadoria). 16/12/2026 (lote 4):
           ganhou inverter cores e restaurar. */}
       {!barraOculta && (
-      <div className={`absolute right-2 top-2 z-10 flex ${barraLarga ? 'max-w-[calc(100%-2.5rem)]' : 'max-w-[calc(100%-9rem)]'} flex-wrap items-stretch justify-end gap-1 rounded-md bg-black/70 p-1`}>
+      <div ref={ferramentasRef} className={`absolute ${botaoEmbaixo ? 'bottom-2 right-12' : 'right-2 top-2'} flex ${quadroBaixo ? `max-w-[calc(100%-1rem)] ${recolhida ? 'z-10 bg-black/70' : 'z-20 bg-black'}` : `z-10 bg-black/70 ${barraLarga ? 'max-w-[calc(100%-2.5rem)]' : 'max-w-[calc(100%-9rem)]'}`} flex-wrap items-stretch justify-end gap-1 rounded-md p-1`}>
         {/* recolher/mostrar a barra inteira: quando a barra atrapalha a imagem,
             o usuario recolhe tudo e sobra so este punho no canto. Só aparece em
             `recolhivel` (Curadoria); nas Imagens selecionadas, o "retrair tudo"
             externo já cuida disso (um só retrair, os dois lados). */}
-        {recolhivel && (
+        {podeRecolher && (
         <button
           type="button"
-          onClick={() => setBarraRecolhida((v) => !v)}
-          aria-pressed={barraRecolhida}
-          aria-expanded={!barraRecolhida}
-          title={barraRecolhida ? t('mostrarBarra') : t('recolherBarra')}
-          aria-label={barraRecolhida ? t('mostrarBarra') : t('recolherBarra')}
+          onClick={() => (quadroBaixo ? setAbertaNoBaixo : setBarraRecolhida)((v) => !v)}
+          aria-pressed={recolhida}
+          aria-expanded={!recolhida}
+          title={recolhida ? t('mostrarBarra') : t('recolherBarra')}
+          aria-label={recolhida ? t('mostrarBarra') : t('recolherBarra')}
           className="group relative flex items-center rounded bg-white/10 p-1 text-white/80 hover:bg-white/20"
         >
-          {barraRecolhida ? <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> : <ChevronsRight className="h-4 w-4 shrink-0" aria-hidden="true" />}
+          {recolhida ? <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> : <ChevronsRight className="h-4 w-4 shrink-0" aria-hidden="true" />}
           <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">
-            {barraRecolhida ? t('mostrarBarra') : t('recolherBarra')}
+            {recolhida ? t('mostrarBarra') : t('recolherBarra')}
           </span>
         </button>
         )}
-        {(!recolhivel || !barraRecolhida) && (
+        {(!podeRecolher || !recolhida) && (
           <>
             {/* DESFAZER / REFAZER dos ajustes do visor (só onde é visual e local) */}
             {historicoEdicao && (
@@ -437,13 +482,20 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       <div ref={areaRef} className="h-full w-full" />
 
       {/* BARRA DE ROLAGEM dos cortes (tomografia/ressonancia): slider vertical na
-          borda direita, no espaco abaixo da barra de ferramentas: em quadro baixo ele
-          encolhe, para nao cobrir os botoes, e deixa livre o canto de baixo, onde o mosaico
-          de Imagens selecionadas poe o quadradinho de selecionar (RDX-266). So aparece
+          borda direita, no espaco abaixo da barra de ferramentas, sem cobrir os botoes, e
+          deixa livre o canto de baixo, onde o mosaico de Imagens selecionadas poe o
+          quadradinho de selecionar (RDX-266). Em quadro baixo ele deita, com o atalho da
+          marcacao em outro corte ao lado, e sai enquanto as ferramentas estao abertas. So aparece
           quando ha mais de um corte. A roda do mouse continua passando os cortes
           e a barra acompanha (assinarCorte). */}
-      {totalCortes > 1 && !erro && (
-        <div className="pointer-events-none absolute bottom-10 right-2 top-[4.75rem] z-10 flex flex-col items-center justify-center gap-1">
+      {totalCortes > 1 && !erro && !(quadroBaixo && abertaNoBaixo && !barraOculta) && (
+        <div
+          // deitada: sem largura para as duas coisas, o atalho da marcacao sobe para outra linha; na
+          // Curadoria, a barra fica acima da roda de giro
+          className={`pointer-events-none absolute right-2 z-10 flex gap-1 ${cortesDeitada ? `left-2 flex-row-reverse flex-wrap-reverse items-center ${permitirDesenho ? 'bottom-[5.25rem]' : 'bottom-9'}` : 'bottom-10 flex-col items-center justify-center'}`}
+          style={cortesDeitada ? undefined : { top: topoLivre }}
+        >
+          <div className={cortesDeitada ? 'flex min-w-[6.5rem] flex-1 items-center gap-1' : 'contents'}>
           <span className="rounded bg-black/70 px-1 py-0.5 text-[10px] tabular-nums text-white/85">{corteAtual + 1}/{totalCortes}</span>
           <input
             type="range"
@@ -453,9 +505,11 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
             onChange={(e) => irParaCorte(Number(e.target.value))}
             aria-label={t('cortesBarra', { atual: corteAtual + 1, total: totalCortes })}
             title={t('cortes')}
-            className="pointer-events-auto h-44 min-h-0 shrink cursor-pointer accent-sky-500"
-            style={{ writingMode: 'vertical-lr', direction: 'rtl' }}
+            className={`pointer-events-auto shrink cursor-pointer accent-sky-500 ${cortesDeitada ? 'h-6 w-full min-w-0' : 'h-44 min-h-0'}`}
+            style={cortesDeitada ? undefined : { writingMode: 'vertical-lr', direction: 'rtl' }}
           />
+          </div>
+          {cortesDeitada && irAoMarcado(true)}
         </div>
       )}
 
@@ -484,22 +538,11 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       {/* as marcacoes que NAO estao neste corte: quantas sao, e um toque leva ate elas. Some com
           os outros controles do quadro (em mosaico com muitas imagens, so o escolhido mostra).
           Mora entre a barra de ferramentas e os selos; em quadro baixo so cabe a forma curta */}
-      {visorAtivo && !barraOculta && !erro && !carregando && (proximoMarcado !== undefined || emOutroPlano > 0) && (
-        <div className="pointer-events-none absolute bottom-10 left-2 right-16 top-[4.75rem] z-10 [container-type:size]">
+      {visorAtivo && !barraOculta && !erro && !carregando && !cortesDeitada && (proximoMarcado !== undefined || emOutroPlano > 0) && (
+        <div className="pointer-events-none absolute bottom-10 left-2 right-16 z-10 [container-type:size]" style={{ top: topoLivre }}>
           <div className="flex h-full flex-col items-start justify-end gap-1 pb-4 text-[11px] leading-4 [@container(max-height:110px)]:pb-0">
             {emOutroPlano > 0 && <span className="rounded bg-black/80 px-2 py-1 text-white/85 [@container(max-height:110px)]:hidden">{t('marcacoesOutroPlano', { total: emOutroPlano })}</span>}
-            {proximoMarcado !== undefined && (
-              <button
-                type="button"
-                onClick={() => irParaCorte(proximoMarcado)}
-                title={t('marcacoesFora', { total: emOutroCorte.length, corte: proximoMarcado + 1 })}
-                aria-label={t('marcacoesFora', { total: emOutroCorte.length, corte: proximoMarcado + 1 })}
-                className="pointer-events-auto rounded bg-black/80 px-2 py-1 text-left text-white ring-1 ring-inset ring-sky-400/60 hover:bg-sky-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300"
-              >
-                <span className="[@container(max-height:110px)]:hidden">{t('marcacoesFora', { total: emOutroCorte.length, corte: proximoMarcado + 1 })}</span>
-                <span className="hidden whitespace-nowrap [@container(max-height:110px)]:inline">{t('marcacoesForaCurto', { corte: proximoMarcado + 1 })}</span>
-              </button>
-            )}
+            {irAoMarcado(false)}
           </div>
         </div>
       )}
