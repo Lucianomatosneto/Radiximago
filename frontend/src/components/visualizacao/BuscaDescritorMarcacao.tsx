@@ -21,6 +21,7 @@ export default function BuscaDescritorMarcacao({
   rotuloAtual,
   onEscolher,
   onLimpar,
+  paraBaixo = false,
 }: {
   /** descritor já escolhido (rótulo) ou null */
   rotuloAtual: string | null
@@ -28,6 +29,8 @@ export default function BuscaDescritorMarcacao({
   onEscolher: (codigo: string, rotulo: string) => void
   /** tirou o descritor */
   onLimpar: () => void
+  /** a barra esta no alto do quadro: a lista abre para baixo, do tamanho que sobra nele (RDX-334) */
+  paraBaixo?: boolean
 }) {
   const t = useTranslations('VisualizacaoSelecionadas')
   const idioma = useLocale()
@@ -35,6 +38,12 @@ export default function BuscaDescritorMarcacao({
   const [sugestoes, setSugestoes] = useState<Sugestao[]>([])
   const [aberto, setAberto] = useState(false)
   const caixaRef = useRef<HTMLDivElement>(null)
+  const sobra = () => {
+    const caixa = caixaRef.current
+    const quadro = caixa?.closest('[data-celula]')
+    return caixa && quadro ? Math.max(48, quadro.getBoundingClientRect().bottom - caixa.getBoundingClientRect().bottom - 8) : undefined
+  }
+  const lugar = paraBaixo ? 'top-full mt-1 w-full' : 'bottom-full mb-1 w-52 sm:w-64'
 
   // pede ao servidor só depois de uma pausa na digitação (250 ms)
   useEffect(() => {
@@ -103,7 +112,7 @@ export default function BuscaDescritorMarcacao({
         />
       </div>
       {aberto && sugestoes.length > 0 && (
-        <ul className="absolute bottom-full left-0 z-40 mb-1 max-h-48 w-64 overflow-y-auto rounded-md border border-amber-300/40 bg-slate-900/95 py-1 shadow-xl backdrop-blur-sm">
+        <ul style={paraBaixo ? { maxHeight: Math.min(192, sobra() ?? 192) } : undefined} className={`absolute left-0 z-40 max-h-48 overflow-y-auto ${lugar} rounded-md border border-amber-300/40 bg-slate-900/95 py-1 shadow-xl backdrop-blur-sm`}>
           {sugestoes.map((s) => (
             <li key={s.termo_id}>
               <button type="button" onClick={() => escolher(s)}
@@ -115,7 +124,7 @@ export default function BuscaDescritorMarcacao({
         </ul>
       )}
       {aberto && texto.trim().length >= MIN_LETRAS && sugestoes.length === 0 && (
-        <p className="absolute bottom-full left-0 z-40 mb-1 w-64 rounded-md border border-amber-300/30 bg-slate-900/95 px-2 py-1 text-amber-100/60">
+        <p className={`absolute left-0 z-40 rounded-md border border-amber-300/30 bg-slate-900/95 px-2 py-1 text-amber-100/60 ${lugar}`}>
           {t('semResultadoDescritor')}
         </p>
       )}
