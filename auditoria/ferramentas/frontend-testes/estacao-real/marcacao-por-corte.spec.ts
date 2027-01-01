@@ -1,0 +1,85 @@
+// RDX-322: a marcacao feita num corte da tomografia aparece so naquele corte, sobre o objeto em
+// que foi feita, e a tela leva ate ela. Antes, aparecia em todos os cortes. Com o motor de verdade.
+// O 2o exame tem os cortes gravados de cabeca para baixo: o corte N tem de ser o mesmo do servidor.
+import { expect, test, type Page } from '@playwright/test'
+import { foto } from './apoio'
+import { responder } from './simular'
+
+// a marca da base do exame sintetico: um cubo de 6 mm em (12, 12), dos cortes 3 a 7 (ver numeracao.spec.ts)
+const BASE = { id: 'b', tipo: 'retangulo', x: 9 / 60, y: 9 / 60, largura: 6 / 60, altura: 6 / 60, achado: 'carie', plano: 'axial', corte: 4 }
+const TOPO = { ...BASE, id: 't', x: 45 / 60, y: 45 / 60, corte: 76 }
+const SAGITAL = { ...BASE, id: 's', plano: 'sagital', corte: 30 }
+const imagem = (n: number) => ({
+  curation_id: 100 + n, numero: 100 + n, tipo_radiografia: 'tomografia', cortes: 80, achado_principal: 'carie', descricao_didatica: `Imagem sintética ${n}.`,
+  salvo_em: '2026-11-01T10:00:00Z', viewer_url: `http://127.0.0.1:3790/viewer?StudyInstanceUIDs=1.2.826.0.1.3680043.10.1338.${n}`, marcacoes: [BASE, TOPO, SAGITAL], dentes: [36],
+})
+
+/** numeros das marcacoes desenhadas no quadro, e se cada uma esta sobre o objeto claro */
+const marcas = (page: Page, k: number) => page.evaluate((qual) => {
+  const c = document.querySelector(`[data-celula="${qual}"]`)!
+  const tela = c.querySelector('canvas')!
+  const r = tela.getBoundingClientRect()
+  const tom = (x: number, y: number) => tela.getContext('2d')!.getImageData(Math.round((x - r.left) * tela.width / r.width), Math.round((y - r.top) * tela.height / r.height), 1, 1).data[0]
+  return [...c.querySelectorAll(':scope svg > g')].map((g) => {
+    const q = g.querySelector('path')!.getBoundingClientRect()
+    return { n: g.querySelector('text')!.textContent, noObjeto: tom(q.left + q.width / 2, q.top + q.height / 2) > 200 && tom(q.left - 6, q.bottom + 6) < 120 }
+  })
+}, k)
+
+test('a marcação aparece só no corte dela, no lugar certo, e a tela leva até ela', async ({ page }) => {
+  await page.route('**/studies/1.2.826.0.1.3680043.10.1338.2/series/*/metadata', async (r) => {
+    const resposta = await r.fetch()
+    const cortes = await resposta.json()
+    for (const c of cortes) c['00200037'].Value = [1, 0, 0, 0, -1, 0]
+    await r.fulfill({ response: resposta, json: cortes })
+  })
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.route('**/saved-images/', (r) => responder(r, { itens: [1, 2].map(imagem) }))
+  await page.goto('/minhas-imagens')
+  for (const n of [1, 2]) await page.getByRole('checkbox', { name: new RegExp(`(#|n°)${n}$`) }).press('Space')
+  await page.getByRole('button', { name: /Ver 2( |$)/ }).click()
+  await page.getByRole('button', { name: 'Image Studio', exact: true }).click()
+  await expect(page.getByTestId('visor-nativo-2d').getByRole('slider')).toBeVisible({ timeout: 90_000 })
+  await page.getByTitle('Layout da tela: quantas imagens lado a lado').click()
+  await page.getByRole('button', { name: '2 imagens', exact: true }).click()
+  await expect(page.getByTestId('visor-nativo-2d').getByRole('slider')).toHaveCount(2, { timeout: 90_000 })
+
+  for (const k of [0, 1]) {
+    const q = page.locator(`[data-celula="${k}"]`)
+    const barra = q.getByRole('slider')
+    await barra.fill('40')
+    await expect(q.getByText('41/80')).toBeVisible()
+    await expect.poll(() => marcas(page, k), { message: `quadro ${k}: nenhuma no corte 41` }).toEqual([])
+    await expect(q.getByText('1 marcação é do plano sagital ou coronal, ou de outra série, e não aparece aqui')).toBeVisible()
+    if (k === 0) await foto(page, 'rdx-322-fora-do-corte')
+    // leva a seguinte (77) e, depois da ultima, volta a primeira (5)
+    await q.getByRole('button', { name: '2 marcações em outros cortes · ir ao corte 77' }).click()
+    await expect(barra).toHaveValue('76')
+    await expect.poll(() => marcas(page, k), { message: `quadro ${k}: a marcação 2 no corte 77` }).toEqual([{ n: '2', noObjeto: true }])
+    await q.getByRole('button', { name: '1 marcação em outro corte · ir ao corte 5' }).click()
+    await expect(barra).toHaveValue('4')
+    await expect.poll(() => marcas(page, k), { message: `quadro ${k}: a marcação 1 no corte 5` }).toEqual([{ n: '1', noObjeto: true }])
+  }
+  await foto(page, 'rdx-322-no-corte')
+})
+
+test('em 20 quadros, o aviso do quadro escolhido não cobre nenhum botão dele', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.route('**/saved-images/', (r) => responder(r, { itens: Array.from({ length: 20 }, (_, k) => ({ ...imagem(1), curation_id: 101 + k, numero: 101 + k })) }))
+  await page.goto('/minhas-imagens')
+  for (let n = 1; n <= 20; n += 1) await page.getByRole('checkbox', { name: new RegExp(`(#|n°)${n}$`) }).press('Space')
+  await page.getByRole('button', { name: /Ver 20( |$)/ }).click()
+  await page.getByRole('button', { name: 'Image Studio', exact: true }).click()
+  await expect(page.getByTestId('visor-nativo-2d').getByRole('slider')).toBeVisible({ timeout: 90_000 })
+  await page.getByTitle('Layout da tela: quantas imagens lado a lado').click()
+  await page.getByRole('button', { name: '4 linhas por 5 colunas' }).click()
+  await expect(page.getByTestId('visor-nativo-2d').getByRole('slider')).toHaveCount(20, { timeout: 120_000 })
+  const q = page.locator('[data-ativa]')
+  const aviso = q.getByRole('button', { name: '2 marcações em outros cortes · ir ao corte 5' })
+  await expect(aviso).toBeVisible()
+  await expect(aviso).toContainText('Marcação: corte 5')
+  await foto(page, 'rdx-322-em-20')
+  for (const b of await q.getByRole('button').all()) await b.click({ trial: true, timeout: 5_000 }) // nada por cima
+  await aviso.click()
+  await expect(q.getByRole('slider')).toHaveValue('4')
+})

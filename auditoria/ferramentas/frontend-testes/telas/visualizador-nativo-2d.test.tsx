@@ -277,4 +277,85 @@ describe('VisualizadorNativo2D', () => {
     const m = criar.mock.calls[0][0]
     expect([m.x, m.y, m.largura, m.altura].map((v: number) => Number(v.toFixed(3)))).toEqual([0.4, 0.1, 0.4, 0.2])
   })
+
+  describe('RDX-322: marcação de tomografia vale só no corte em que foi feita', () => {
+    const OVAL = { tipo: 'oval' as const, x: 0.1, y: 0.2, largura: 0.2, altura: 0.2 }
+    const NO_2 = { ...OVAL, id: 'a', plano: 'axial' as const, corte: 1 }
+    const NO_5 = { ...OVAL, id: 'b', plano: 'axial' as const, corte: 4 }
+    const SAGITAL = { ...OVAL, id: 'c', plano: 'sagital' as const, corte: 1 }
+    const numeros = () => [...document.querySelectorAll('svg > g text')].map((t) => t.textContent)
+    let mostrar: (i: number) => void
+    beforeEach(() => {
+      mostrar = () => {}
+      visorFake.irParaCorte.mockReset()
+      mPilha.mockResolvedValue(['a', 'b', 'c', 'd', 'e'])
+      mMontar.mockResolvedValue({ ...visorFake, totalCortes: () => 5, assinarCorte: (f: (i: number) => void) => { mostrar = f; return () => {} } })
+    })
+    const abrir = async (props: object) => {
+      const tela = (p: object) => <VisualizadorNativo2D estudo="1.2" serie={null} {...p} />
+      const { rerender } = montarTela(tela(props))
+      await waitFor(() => expect(screen.queryByText('Carregando imagem…')).toBeNull())
+      return (p: object) => rerender(comIdioma(tela(p)))
+    }
+
+    it('aparece quando a imagem do corte chega, com o número dela; a barra sozinha não basta', async () => {
+      await abrir({ marcacoes: [NO_2, NO_5, SAGITAL] })
+      expect(numeros()).toEqual([])
+      fireEvent.change(screen.getByRole('slider'), { target: { value: '4' } })
+      expect(numeros(), 'a imagem do corte 5 ainda não chegou').toEqual([])
+      act(() => mostrar(4))
+      expect(numeros()).toEqual(['2'])
+      act(() => mostrar(1))
+      expect(numeros(), 'a do sagital, com o mesmo número de corte, não aparece').toEqual(['1'])
+    })
+
+    it('diz quantas estão em outros cortes e leva à próxima', async () => {
+      await abrir({ marcacoes: [NO_2, NO_5, SAGITAL] })
+      expect(screen.getByText(/^1 marcação é do plano sagital ou coronal/)).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: '2 marcações em outros cortes · ir ao corte 2' }))
+      expect(visorFake.irParaCorte).toHaveBeenLastCalledWith(1)
+      act(() => mostrar(1))
+      fireEvent.click(screen.getByRole('button', { name: '1 marcação em outro corte · ir ao corte 5' }))
+      expect(visorFake.irParaCorte).toHaveBeenLastCalledWith(4)
+      act(() => mostrar(4))
+      expect(screen.getByRole('button', { name: '1 marcação em outro corte · ir ao corte 2' })).toBeTruthy()
+    })
+
+    it('com as marcações desligadas ou os controles recolhidos, o aviso não aparece', async () => {
+      await abrir({ marcacoes: [NO_2, SAGITAL], mostrarMarcacoes: false })
+      expect(screen.queryByText(/em outro corte|outra série/)).toBeNull()
+      cleanup()
+      await abrir({ marcacoes: [NO_2, SAGITAL], barraOculta: true }) // nem com os controles recolhidos
+      expect(screen.queryByText(/em outro corte|outra série/)).toBeNull()
+    })
+
+    it('corte que esta série não tem: avisa, e não oferece ir', async () => {
+      await abrir({ marcacoes: [{ ...NO_2, corte: 40 }] })
+      expect(screen.getByText(/ou de outra série/)).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /ir ao corte/ })).toBeNull()
+    })
+
+    it('escolher uma marcação na lista leva ao corte dela, uma vez', async () => {
+      const mudar = await abrir({ marcacoes: [NO_2, NO_5] })
+      expect(visorFake.irParaCorte).not.toHaveBeenCalled()
+      mudar({ marcacoes: [NO_2, NO_5], marcacaoIsolada: 1 })
+      expect(visorFake.irParaCorte).toHaveBeenCalledTimes(1)
+      expect(visorFake.irParaCorte).toHaveBeenCalledWith(4)
+      act(() => mostrar(3)) // depois disso, a pessoa passa os cortes a vontade
+      mudar({ marcacoes: [{ ...NO_2 }, { ...NO_5 }], marcacaoIsolada: 1 })
+      expect(visorFake.irParaCorte).toHaveBeenCalledTimes(1)
+    })
+
+    it('sugerida, pintura e destaque seguem a mesma regra; sem plano (radiografia), nada muda', async () => {
+      const PINTURA = { id: 1, nome: 'Canal', cor: '#f00', mascara: 'data:image/png;base64,AA==', dente: null, plano: 'axial', corte: 4 }
+      await abrir({ marcacoes: [OVAL, NO_2], marcacoesSugeridas: [NO_5], marcacoesPessoais: [{ ...OVAL, id: 'p1' }], focoMarcacao: 1, segmentacoes: [PINTURA], mostrarSegmentacoes: true })
+      expect(numeros()).toEqual(['1', '1']) // a da ficha sem corte e a pessoal
+      expect(document.querySelector('svg > g[opacity]'), 'a destacada está em outro corte: as daqui não ficam claras').toBeNull()
+      const pintada = () => document.querySelector('[data-testid="visor-nativo-2d"] canvas, [data-testid="visor-nativo-2d"] [style*="mask"], [data-testid="visor-nativo-2d"] img') !== null
+      expect(pintada()).toBe(false)
+      act(() => mostrar(4))
+      expect(numeros()).toEqual(['1', '1', '1'])
+      expect(pintada()).toBe(true)
+    })
+  })
 })

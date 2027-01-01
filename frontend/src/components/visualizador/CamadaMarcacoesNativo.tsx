@@ -47,6 +47,7 @@ export default function CamadaMarcacoesNativo({
   foco = null,
   isolada = null,
   aoIsolar,
+  noCorte = () => true,
 }: {
   visor: Visor2d | null
   marcacoes: Marcacao[]
@@ -65,6 +66,8 @@ export default function CamadaMarcacoesNativo({
   isolada?: number | null
   /** clicar numa marcacao do curador (para isolar, ou mostrar todas de novo) */
   aoIsolar?: (indice: number) => void
+  /** a marcacao e da imagem que esta na tela? (RDX-322: numa tomografia, so as do corte aberto) */
+  noCorte?: (m: Marcacao) => boolean
 }) {
   // re-desenha quando a vista muda (zoom/mover/giro/tamanho)
   const [, forcar] = useState(0)
@@ -84,11 +87,12 @@ export default function CamadaMarcacoesNativo({
   // outras desligadas ou isolada outra; a que esta em destaque fica por cima e as demais, claras
   const existe = (i: number | null) => i !== null && i < marcacoes.length
   const soEsta = existe(isolada) ? isolada : null
-  const destaque = existe(foco) ? foco : mostrar ? soEsta : null
+  const destaque = existe(foco) && noCorte(marcacoes[foco!]) ? foco : mostrar ? soEsta : null
   const curador = marcacoes
     .map((m, i) => ({ m, numero: i + 1, sugerida: false, destacada: i === destaque }))
     .filter((c, i) => i === foco || (mostrar && (soEsta === null || i === soEsta)))
   const itens = [...curador, ...sugeridas.map((m, i) => ({ m, numero: i + 1, sugerida: true, destacada: false }))]
+    .filter(({ m }) => noCorte(m)) // depois de numerar: cada uma mantem o seu numero
     .sort((a, b) => Number(a.destacada) - Number(b.destacada))
   // geometria de cada marcacao, reusada pelo holofote e pelos tracos
   const itensG = itens
@@ -102,7 +106,7 @@ export default function CamadaMarcacoesNativo({
   // `mostrar`, que e so das marcacoes do curador)
   const pessoaisG = pessoais
     .map((m, i) => ({ m, numero: i + 1, g: geometriaMarcacao(m, paraTela) }))
-    .filter(({ g }) => Number.isFinite(g.selo[0]) && Number.isFinite(g.pontos[0]?.[0]))
+    .filter(({ m, g }) => noCorte(m) && Number.isFinite(g.selo[0]) && Number.isFinite(g.pontos[0]?.[0]))
 
   return (
     <svg

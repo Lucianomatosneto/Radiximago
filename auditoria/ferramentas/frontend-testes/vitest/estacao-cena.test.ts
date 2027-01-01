@@ -266,7 +266,8 @@ vi.mock('../../../../frontend/src/lib/estacao/calibracao', () => ({
   buscarEscala: vi.fn(async () => ({ calibracao: null, confirmada: null })),
 }))
 
-import { Cena, contaParaFrente, cortesInclinados, planosDosQuadros, girar, type Plano } from '../../../../frontend/src/lib/estacao/cena'
+import { contaParaFrente } from '../../../../frontend/src/lib/estacao/contagem'
+import { Cena, cortesInclinados, planosDosQuadros, girar, type Plano } from '../../../../frontend/src/lib/estacao/cena'
 import { carregarSerie } from '../../../../frontend/src/lib/estacao/dados'
 import { buscarEscala } from '../../../../frontend/src/lib/estacao/calibracao'
 

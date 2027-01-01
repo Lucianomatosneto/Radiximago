@@ -11,6 +11,7 @@
 import { metaData } from '@cornerstonejs/core'
 import dicomImageLoader from '@cornerstonejs/dicom-image-loader'
 import { utilities as utilsMetadata, Enums as EnumsMetadata } from '@cornerstonejs/metadata'
+import { contaParaFrente } from './contagem'
 import { aplicarCalibracao, comPixelProvisorio, pixelDoArquivo } from './calibracao'
 
 export const RAIZ_DICOMWEB = '/dicom-web'
@@ -85,6 +86,21 @@ export function ordenarInstancias(instancias: InstanciaDicom[]): InstanciaDicom[
   return instancias
 }
 
+/**
+ * NA CONTAGEM DO SERVIDOR (RDX-322). O visor 2D numera os cortes pela posicao na pilha. Serie
+ * gravada de cabeca para baixo saia contada ao contrario da Estacao, da Pintura e das marcacoes:
+ * aqui a pilha vira, e o corte N e o mesmo em todas as telas. `ordenadas` vem de ordenarInstancias.
+ */
+export function naContagemDoServidor(ordenadas: InstanciaDicom[]): InstanciaDicom[] {
+  const [a, b] = [ordenadas[0], ordenadas[ordenadas.length - 1]]
+  if (ordenadas.length < 2) return ordenadas
+  const [p, q, ori] = [valores(a, '00200032'), valores(b, '00200032'), valores(a, '00200037')]
+  if (p.length < 3 || q.length < 3) return ordenadas
+  // sem a orientacao no arquivo vale so a altura, como no servidor
+  const passo = q.map((v, i) => v - p[i])
+  return (ori.length < 6 ? passo[2] >= 0 : contaParaFrente(ori.slice(0, 3), ori.slice(3, 6), passo)) ? ordenadas : [...ordenadas].reverse()
+}
+
 async function lerJson(caminho: string) {
   const r = await fetch(caminho, { credentials: 'include', headers: { Accept: 'application/dicom+json' } })
   if (r.status === 401 || r.status === 403) throw new Error('sem-permissao')
@@ -128,7 +144,9 @@ export async function carregarSerie(
   emVolume = false,
 ): Promise<string[]> {
   const caminho = `${RAIZ_DICOMWEB}/studies/${encodeURIComponent(estudo)}/series/${encodeURIComponent(serie)}`
-  const lidas = ordenarInstancias((await lerJson(`${caminho}/metadata`)) as InstanciaDicom[])
+  const ordenadas = ordenarInstancias((await lerJson(`${caminho}/metadata`)) as InstanciaDicom[])
+  // o volume tem a contagem dele (cortesParaCima, em cena.ts); a pilha 2D conta pela ordem
+  const lidas = emVolume ? ordenadas : naContagemDoServidor(ordenadas)
   aoArquivo?.(pixelDoArquivo(lidas[0]))
   const instancias = mmPorPixel ? lidas.map((inst) => aplicarCalibracao(inst, mmPorPixel)) : emVolume ? lidas.map(comPixelProvisorio) : lidas
   const NATURALIZADO = EnumsMetadata.MetadataModules.NATURALIZED
