@@ -44,5 +44,25 @@
       "BAIXA: quadro de 71 de altura sem as ferramentas ao alcance"
     ],
     "quando": "2027-01-01T14:43:30+00:00"
+  },
+  {
+    "pr": 912,
+    "sha": "acc987f9945e42514fde351ab29612056e121559",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Versao aprovada (02445188) mais a juncao de redesign-ui.",
+      "arquitetura": "Juncao refeita pelo revisor: identica.",
+      "seguranca": "So telas e testes.",
+      "desempenho": "Conta do espaco so com a lista aberta.",
+      "qualidade": "Foco e Tab do menu corretos; cada botao age e fecha.",
+      "testes": "49 ensaios da bancada e tsc nesta versao.",
+      "regressoes": "Menu, avisos, barra deitada, selos e etiqueta da voz funcionam juntos."
+    },
+    "achados": [
+      "Achados baixos ja anotados em 02445188"
+    ],
+    "quando": "2027-01-01T15:31:33+00:00"
   }
 ]
