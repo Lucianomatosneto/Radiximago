@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "o teste espera a gravacao acabar antes de voltar os pontos, e nenhum trabalho passa para o teste seguinte"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 923,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2027-01-01T20:26:31+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: Correcao pronta; vai no mesmo PR da RDX-353"
+    },
+    {
+      "quando": "2027-01-01T21:18:32+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: junto com RDX-353"
     }
   ]
 }
