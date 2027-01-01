@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 916,
+    "sha": "f65ff29581b642f516fb51e91369170d0bf6cbec",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Botao e aviso saem; clicar nunca muda outra estrutura",
+      "arquitetura": "Mesmo caminho dos avisos existentes",
+      "seguranca": "Servidor continua conferindo cada corte",
+      "desempenho": "Sem pedido novo",
+      "qualidade": "Curto; tsc sem erro",
+      "testes": "Falha na base e passa com a mudanca; bancada com motor real",
+      "regressoes": "Pequena: apagar um dente limpava a falha de outro; corrigida na versao seguinte"
+    },
+    "achados": [
+      "BAIXA: limpa o aviso de falha de outro dente",
+      "MEDIA (ja era assim): resposta perdida ao apagar deixa o botao",
+      "BAIXA (ja era assim): apagada corte a corte, o botao fica ate o clique"
+    ],
+    "quando": "2027-01-01T16:33:27+00:00"
+  }
+]
