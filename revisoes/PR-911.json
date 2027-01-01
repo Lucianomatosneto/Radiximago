@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 911,
+    "sha": "7179a6a1d62affdd25bb531fa2c6c3141222e482",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Nao atende: a grafia 'anonizacao' marcou em 8 de 160 falas parecidas (ionizacao, harmonizacao, imunizacao...); antes, nenhuma. A etiqueta atende.",
+      "arquitetura": "Lista fechada no lugar certo.",
+      "seguranca": "Confirmacao errada da anonimizacao e o pior erro aqui.",
+      "desempenho": "Sem efeito.",
+      "qualidade": "Codigo pequeno e comentado.",
+      "testes": "664 casos da voz, 259 do Vitest e 35 da bancada passam, mas usam textos prontos.",
+      "regressoes": "Etiqueta cabe em 4 idiomas e 6 larguras."
+    },
+    "achados": [
+      "ALTA: 'anonizacao' recebe outras palavras, como harmonizacao",
+      "MEDIA: ganho medido nas mesmas gravacoes de onde sairam as grafias",
+      "BAIXA: dois valores 'nao separado' podem ser calculados"
+    ],
+    "quando": "2027-01-01T12:58:35+00:00"
+  }
+]
