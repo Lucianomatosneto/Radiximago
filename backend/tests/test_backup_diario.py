@@ -217,15 +217,15 @@ def test_copias_com_data_futura_nao_expulsam_a_nova(tmp_path, interpretador, qua
         pytest.skip("sem BusyBox neste ambiente")
     ensaio = Ensaio(tmp_path, interpretador, BACKUP_RETENCAO=retencao, BACKUP_INTERVALO_S="1")
     for n in range(quantas):
-        antiga(ensaio, f"postgres/radix-imago-20270101-0000{n:02}.dump", dias=-5)
-        antiga(ensaio, f"orthanc/orthanc-dados-20270101-0000{n:02}.tar.gz", dias=-5)
+        antiga(ensaio, f"postgres/radix-imago-20990101-0000{n:02}.dump", dias=-5)
+        antiga(ensaio, f"orthanc/orthanc-dados-20990101-0000{n:02}.tar.gz", dias=-5)
     ensaio.ligar_banco()
     with ensaio:
         assert ensaio.esperar(lambda: ensaio.texto().count("Backup concluido") >= 2), ensaio.texto()
         assert ensaio.processo.poll() is None
     for tipo, padrao in (("postgres", "*.dump"), ("orthanc", "*.tar.gz")):
         nomes = [c.name for c in ensaio.copias(tipo, padrao)]
-        assert any("20270101" not in n for n in nomes) and int(retencao) <= len(nomes) <= int(retencao) + 1  # +1: parou no meio
+        assert any("20990101" not in n for n in nomes) and int(retencao) <= len(nomes) <= int(retencao) + 1  # +1: parou no meio
 
 
 @pytest.mark.parametrize("interpretador", [("sh",), ("busybox", "sh")], ids=["sh", "busybox"])
@@ -592,9 +592,9 @@ def test_vencida_que_nao_sai_nao_e_contada_como_apagada(tmp_path, interpretador)
 def test_copias_com_data_futura_saem_antes_das_de_verdade(tmp_path, interpretador):
     ensaio = com_relogio_falso(tmp_path, interpretador, BACKUP_INTERVALO_S="60", BACKUP_RETENCAO="3", BACKUP_RETENCAO_PUBLICACAO="3")
     for n in range(4):
-        antiga(ensaio, f"postgres/radix-imago-2027010{n}-000000.dump", dias=-5 - n)
-        antiga(ensaio, f"postgres/radix-imago-2027010{n}-000000-antes-da-producao{n}.dump", dias=-5 - n)
-        antiga(ensaio, f"orthanc/orthanc-dados-2027010{n}-000000.tar.gz", dias=-5 - n)
+        antiga(ensaio, f"postgres/radix-imago-2099010{n}-000000.dump", dias=-5 - n)
+        antiga(ensaio, f"postgres/radix-imago-2099010{n}-000000-antes-da-producao{n}.dump", dias=-5 - n)
+        antiga(ensaio, f"orthanc/orthanc-dados-2099010{n}-000000.tar.gz", dias=-5 - n)
     antiga(ensaio, "postgres/radix-imago-20261229-000000.dump", dias=1)
     antiga(ensaio, "postgres/radix-imago-20261230-000000-antes-da-producao9.dump", dias=0)
     antiga(ensaio, "orthanc/orthanc-dados-20261229-000000.tar.gz", dias=1)
@@ -602,7 +602,7 @@ def test_copias_com_data_futura_saem_antes_das_de_verdade(tmp_path, interpretado
         assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
     bancos = [c.name for c in ensaio.copias("postgres", "*.dump")]
     diarias = [n for n in bancos if "antes-da" not in n]
-    assert "radix-imago-20261229-000000.dump" in diarias and len(diarias) == 3 and sum("202701" in n for n in diarias) == 1
+    assert "radix-imago-20261229-000000.dump" in diarias and len(diarias) == 3 and sum("209901" in n for n in diarias) == 1
     publicacoes = [n for n in bancos if "antes-da" in n]
     assert "radix-imago-20261230-000000-antes-da-producao9.dump" in publicacoes and len(publicacoes) == 3
     imagens = [c.name for c in ensaio.copias("orthanc", "*.tar.gz")]
