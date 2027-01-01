@@ -69,6 +69,7 @@ export default function PainelVoz({
   onNadaRegistrar,
   aoLado,
   semVoz = false,
+  emEspera = false,
   giroDaImagem = 0,
   onFalasPerdidas,
 }: {
@@ -77,6 +78,8 @@ export default function PainelVoz({
   giroDaImagem?: number
   /** professor (etapa C-2): o ditado por voz e so da curadoria; nao consulta o servico */
   semVoz?: boolean
+  /** ha um aviso a responder antes da ficha: o microfone fecha, e reabre sozinho depois */
+  emEspera?: boolean
   /** o painel saiu da tela com falas por entender: elas nao entram em ficha nenhuma, e a tela avisa quantas eram (RDX-281) */
   onFalasPerdidas?: (quantas: number) => void
   form: FormularioFicha
@@ -452,17 +455,17 @@ export default function PainelVoz({
     setFalando(false)
   }, [disponivel])
 
-  // abre/fecha conforme o passo: fechado no "Aprovar" e na pausa manual
+  // abre/fecha conforme o passo: fechado no "Aprovar", na pausa manual e enquanto a pessoa nao da a ciencia (RDX-338)
   useEffect(() => {
     const escuta = escutaRef.current
     if (!iniciada || !escuta?.ativa) return
-    const aberto = !pausaManual && etapaAtiva !== 'aprovar'
+    const aberto = !pausaManual && !emEspera && etapaAtiva !== 'aprovar'
     if (aberto && fechadoRef.current) aberturasRef.current += 1
     fechadoRef.current = !aberto
     escuta.pausar(!aberto)
     setEscutando(aberto)
     if (!aberto) setFalando(false)
-  }, [iniciada, pausaManual, etapaAtiva])
+  }, [iniciada, pausaManual, emEspera, etapaAtiva])
 
   function alternarEscuta() {
     if (disponivel === false) return // professor, ou servico fora do ar: o Alt+V nao pede o microfone

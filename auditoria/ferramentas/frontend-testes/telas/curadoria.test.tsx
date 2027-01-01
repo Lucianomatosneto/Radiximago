@@ -21,7 +21,7 @@ type Giro = (graus: number, naTela: boolean) => void
 type Fila = (tarefa: () => Promise<void>) => Promise<void>
 const giros = vi.hoisted(() => [] as Giro[])
 const filas = vi.hoisted(() => [] as Fila[])
-const voz = vi.hoisted(() => [] as { fichaId: number; onSalvar: () => void; onEtapa: (e: string) => void; onNadaRegistrar: (s?: string) => void; etapaAtiva: string }[])
+const voz = vi.hoisted(() => [] as { fichaId: number; onSalvar: () => void; onEtapa: (e: string) => void; onNadaRegistrar: (s?: string) => void; etapaAtiva: string; emEspera?: boolean }[])
 const acoesDoGiro = vi.hoisted(() => ({ ref: null as null | { current: unknown } }))
 const roteador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/curadoria' }))
@@ -222,6 +222,38 @@ describe('permissao por perfil', () => {
     expect(botao('Enviar ao curador')).toBeTruthy()
     expect(botao('Guardar em Minhas imagens')).toBeTruthy()
     expect(within(ficha_()).queryByRole('button', { name: '✓ Aprovar' })).toBeNull()
+  })
+})
+
+describe('ciência do texto na imagem (RDX-338)', () => {
+  const aviso = () => screen.queryByRole('dialog', { name: 'Confira a imagem antes de validar.' })
+  it('segura a voz até a pessoa marcar e continuar; ampliar a imagem não pergunta de novo; a próxima imagem pergunta', async () => {
+    const usuario = userEvent.setup()
+    await abrirComFicha(rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, { texto_na_imagem: 'tarjado', texto_regioes: 2 }) }, 'GET /curation/502': { corpo: ficha(502, { texto_na_imagem: null }) } }))
+    expect(aviso()).toBeTruthy()
+    expect(voz.at(-1)!.emEspera).toBe(true)
+    await usuario.click(screen.getByRole('checkbox', { name: /Estou ciente/ }))
+    await usuario.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(aviso()).toBeNull()
+    expect(voz.at(-1)!.emEspera).toBe(false)
+    await usuario.click(screen.getByRole('button', { name: 'ampliar a imagem' }))
+    expect(aviso()).toBeNull()
+    await usuario.click(screen.getByRole('button', { name: 'ampliar a imagem' }))
+    expect(aviso()).toBeNull()
+    await usuario.click(screen.getAllByRole('button', { name: /Próxima imagem/ })[0])
+    await waitFor(() => expect(aviso()).toBeTruthy())
+    expect((screen.getByRole('checkbox', { name: /Estou ciente/ }) as HTMLInputElement).checked).toBe(false)
+  })
+
+  it('imagem sem texto: o aviso não aparece em nenhum momento da abertura', async () => {
+    let apareceu = false
+    const vigia = new MutationObserver(() => { apareceu ||= !!aviso() })
+    vigia.observe(document.body, { childList: true, subtree: true })
+    await abrirComFicha(rotasPadrao())
+    await screen.findByTestId('visualizador')
+    vigia.disconnect()
+    expect(apareceu).toBe(false)
+    expect(voz.at(-1)!.emEspera).toBe(false)
   })
 })
 

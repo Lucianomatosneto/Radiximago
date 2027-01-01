@@ -497,6 +497,20 @@ describe('escuta continua', () => {
     expect(etapa).toHaveBeenLastCalledWith('erro_tecnico') // item resolvido: passa ao proximo
   })
 
+  it('RDX-338: com um aviso a responder, o microfone fecha; respondido, reabre sozinho', async () => {
+    servidor()
+    const painel = (emEspera: boolean) => <PainelVoz fichaId={1} form={FORM} onAplicar={vi.fn()} onSalvar={vi.fn()} onEtapa={vi.fn()} etapaAtiva="dentes" emEspera={emEspera} />
+    const tela = montarTela(painel(false))
+    await espacoQuandoPronto()
+    await waitFor(() => expect(microfoneBotao().getAttribute('aria-pressed')).toBe('true'))
+    tela.rerender(comIdioma(painel(true)))
+    expect((escuta.atual as unknown as { pausas: boolean[] }).pausas.at(-1)).toBe(true)
+    expect(microfoneBotao().getAttribute('aria-pressed')).toBe('false')
+    tela.rerender(comIdioma(painel(false)))
+    expect((escuta.atual as unknown as { pausas: boolean[] }).pausas.at(-1)).toBe(false)
+    expect(microfoneBotao().getAttribute('aria-pressed')).toBe('true')
+  })
+
   it('dois trechos seguidos: um pedido de cada vez, cada um com a dica do item aceso na sua vez (RDX-279)', async () => {
     voz.respostas['dois cárie'] = { alteracoes: [{ campo: 'achados', descricao: '2 × Cárie' }] }
     const { s } = montar()

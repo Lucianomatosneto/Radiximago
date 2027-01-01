@@ -11,11 +11,10 @@
 // de conferir se ha dados na imagem; depois disso o aviso some da tela.
 // Sem texto achado, nada aparece (nem a faixa azul da tomografia).
 import { cleanup, fireEvent, screen } from '@testing-library/react'
-import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import FilaCuradoriaHorizontal, { type ImagemPendente } from '../../../../frontend/src/components/curadoria/FilaCuradoriaHorizontal'
 import AvisoTextoNaImagem from '../../../../frontend/src/components/curadoria/AvisoTextoNaImagem'
-import { montarTela } from './apoio/montar'
+import { comIdioma, montarTela } from './apoio/montar'
 
 vi.mock('../../../../frontend/src/components/MiniaturaFila', () => ({ default: () => null }))
 
@@ -59,40 +58,49 @@ describe('aviso da ficha', () => {
   const continuar = () => screen.getByRole('button', { name: 'Continuar' }) as HTMLButtonElement
 
   it('tomografia tarjada: abre a janela de aviso; so continua depois de marcar "Estou ciente"', () => {
-    const { container } = montarTela(<AvisoTextoNaImagem situacao="tarjado" regioes={2} cortes={3} chave={10} />)
+    const aoCiente = vi.fn()
+    montarTela(<AvisoTextoNaImagem situacao="tarjado" regioes={2} cortes={3} onCiente={aoCiente} />)
     const janela = screen.getByRole('dialog', { name: 'Confira a imagem antes de validar.' })
     expect(janela.textContent).toMatch(/coberto automaticamente com tarja preta \(2 trechos\)/)
     expect(janela.textContent).toMatch(/Verificação feita nos 3 cortes do exame/)
     expect(continuar().disabled).toBe(true)
-    fireEvent.click(ciente())
-    expect(continuar().disabled).toBe(false)
     fireEvent.click(continuar())
-    // depois de ciente, o aviso nao ocupa mais espaco na tela
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(container.textContent).toBe('')
+    expect(aoCiente).not.toHaveBeenCalled()
+    fireEvent.click(ciente())
+    fireEvent.click(continuar())
+    expect(aoCiente).toHaveBeenCalledTimes(1)
   })
 
-  it('outro exame (outra ficha): a janela aparece de novo', () => {
-    function Troca() {
-      const [chave, setChave] = useState(10)
-      return (
-        <>
-          <button type="button" onClick={() => setChave(11)}>próxima</button>
-          <AvisoTextoNaImagem situacao="nao_verificado" regioes={null} chave={chave} />
-        </>
-      )
+  it('RDX-338: as teclas ficam no aviso, mesmo com o foco atras dele; com outra janela por cima, sao dela', () => {
+    const atras = vi.fn()
+    document.addEventListener('keydown', atras)
+    const { rerender } = montarTela(<><button type="button">ficha</button><AvisoTextoNaImagem situacao="nao_verificado" regioes={null} onCiente={vi.fn()} /></>)
+    screen.getByRole('button', { name: 'ficha' }).focus()
+    for (const key of ['Enter', 'ArrowRight', 'Tab', 'm', 'v']) {
+      fireEvent.keyDown(document.activeElement!, { key })
+      expect(document.activeElement, key).toBe(ciente())
     }
-    montarTela(<Troca />)
     fireEvent.click(ciente())
-    fireEvent.click(continuar())
-    expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'próxima' }))
-    expect(screen.getByRole('dialog').textContent).toMatch(/Não foi possível verificar automaticamente/)
-  })
-
-  it('sem texto (radiografia ou tomografia): nada aparece', () => {
-    const { container } = montarTela(<AvisoTextoNaImagem situacao="sem_texto" regioes={null} cortes={3} chave={10} />)
-    expect(container.textContent).toBe('')
-    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.keyDown(ciente(), { key: 'Tab' })
+    expect(document.activeElement).toBe(continuar())
+    fireEvent.keyDown(continuar(), { key: 'Tab' })
+    expect(document.activeElement).toBe(ciente())
+    expect(atras).not.toHaveBeenCalled()
+    rerender(comIdioma(<><AvisoTextoNaImagem situacao="nao_verificado" regioes={null} onCiente={vi.fn()} /><div role="alertdialog" aria-modal="true"><button type="button">sessão</button></div></>))
+    const sessao = screen.getByRole('button', { name: 'sessão' })
+    // aberta atras do aviso (o guia da Estacao, no primeiro acesso): nao leva as teclas
+    sessao.focus()
+    fireEvent.keyDown(sessao, { key: 'Enter' })
+    expect(atras).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(ciente())
+    // na frente: as teclas sao dela, e o foco que sair volta para ela
+    Object.assign(document, { elementFromPoint: () => sessao })
+    fireEvent.keyDown(ciente(), { key: 'Enter' })
+    expect(atras).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(sessao)
+    fireEvent.keyDown(sessao, { key: 'Enter' })
+    expect(atras).toHaveBeenCalledTimes(1)
+    delete (document as { elementFromPoint?: unknown }).elementFromPoint
+    document.removeEventListener('keydown', atras)
   })
 })

@@ -1,7 +1,15 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+
+const COM_FOCO = 'input:not(:disabled), button:not(:disabled), a[href], select:not(:disabled), textarea:not(:disabled)'
+/** a janela que esta mesmo por cima do aviso (sessao acabando, por exemplo), e nao uma aberta atras dele */
+function janelaNaFrente(aviso: Element): Element | null {
+  const r = aviso.getBoundingClientRect()
+  const noMeio = document.elementFromPoint?.(r.left + r.width / 2, r.top + r.height / 2)
+  return !noMeio || aviso.contains(noMeio) ? null : noMeio.closest('[aria-modal="true"]')
+}
 
 /**
  * Aviso da verificacao automatica de texto gravado na imagem
@@ -16,31 +24,48 @@ import { useTranslations } from 'next-intl'
  * 23/11/2026 (pedido do Luciano): o aviso ocupava a altura das caixas da
  * curadoria. Agora ele aparece AO ABRIR o exame, numa janela, e o curador
  * marca que esta CIENTE de que tem de conferir se ha dados na imagem; depois
- * disso o aviso some. Cada ficha (chave) pede o ciente de novo.
+ * disso o aviso some. Cada ficha pede o ciente de novo (quem mostra e a pagina).
+ *
+ * RDX-338: enquanto ele esta aberto, as teclas sao so dele. Sem isso, a ficha por baixo ficava com
+ * o foco: Enter validava a anonimizacao, e Tab ate "Salvar" trocava de imagem, e o aviso sumia.
  */
 export default function AvisoTextoNaImagem({
   situacao,
   regioes,
   cortes = 1,
-  chave = null,
+  onCiente,
 }: {
   situacao: string | null
   regioes: number | null
   /** exame em volume (tomografia, 18/11/2026): a ficha vale para todos os
    * cortes e a verificacao de texto ja considera todos eles (pior caso) */
   cortes?: number
-  /** ficha aberta: outra ficha pede o ciente de novo */
-  chave?: number | null
+  onCiente: () => void
 }) {
   const t = useTranslations('Curadoria.textoNaImagem')
-  const [cienteDe, setCienteDe] = useState<number | null | undefined>(undefined)
   const [marcado, setMarcado] = useState(false)
+  const janelaRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    setMarcado(false)
-  }, [chave])
-
-  if (situacao === 'sem_texto' || cienteDe === chave) return null
+    function tecla(e: KeyboardEvent) {
+      const janela = janelaRef.current
+      // outra janela por cima: as teclas sao dela. O foco que sair dela volta para ela, e nao vai para a ficha
+      if (!janela) return
+      const frente = janelaNaFrente(janela)
+      if (frente?.contains(document.activeElement)) return
+      e.stopImmediatePropagation()
+      const alvo = frente ?? janela
+      const fora = !alvo.contains(document.activeElement)
+      const doNavegador = e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.key)
+      if (doNavegador || (!fora && e.key !== 'Tab')) return
+      e.preventDefault()
+      const campos = [...alvo.querySelectorAll<HTMLElement>(COM_FOCO)]
+      const atual = campos.indexOf(document.activeElement as HTMLElement)
+      campos[fora ? 0 : (atual + (e.shiftKey ? -1 : 1) + campos.length) % campos.length]?.focus()
+    }
+    window.addEventListener('keydown', tecla, true)
+    return () => window.removeEventListener('keydown', tecla, true)
+  }, [])
 
   const mensagem =
     situacao === 'tarjado'
@@ -53,6 +78,7 @@ export default function AvisoTextoNaImagem({
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4">
       <div
+        ref={janelaRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="aviso-texto-titulo"
@@ -80,7 +106,7 @@ export default function AvisoTextoNaImagem({
           <button
             type="button"
             disabled={!marcado}
-            onClick={() => setCienteDe(chave)}
+            onClick={onCiente}
             className="rounded-lg bg-brand px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40"
           >
             {t('continuar')}
