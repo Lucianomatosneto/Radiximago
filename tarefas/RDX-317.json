@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Em 844x390, 390x844 e 320x568, do primeiro ao ultimo corte pelo toque, sem cobrir ferramentas"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": null,
+  "reservada_em": "2027-01-01T09:15:20+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 907,
@@ -42,6 +42,11 @@
       "quando": "2027-01-01T08:48:26+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: Revisao pedida de 917948ea"
+    },
+    {
+      "quando": "2027-01-01T09:15:20+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_desenvolvimento: Revisao reprovou; corrigindo os dois achados altos e os outros"
     }
   ]
 }
