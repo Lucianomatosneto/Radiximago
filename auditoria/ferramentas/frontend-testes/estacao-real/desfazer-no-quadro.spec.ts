@@ -218,3 +218,68 @@ test('medida pela metade e troca de imagem, de layout ou de quadro: a régua con
   await expect(visores(page).getByRole('slider')).toBeVisible({ timeout: 60_000 })
   await expect.poll(() => reguas(page)).toEqual([1])
 })
+
+// RDX-352: trocar de imagem pela seta sem soltar a ponta de uma regua pronta travava a regua na pagina toda
+test('ajuste da régua pronta na hora da troca de imagem: a régua continua funcionando', async ({ page }) => {
+  await abrir(page, [TOMOGRAFIA, SEM_ESCALA])
+  await page.getByTitle('Layout da tela: quantas imagens lado a lado').click()
+  await page.getByRole('button', { name: /^1 image[mn]s?$/ }).click()
+  await expect(visores(page).getByRole('slider')).toHaveCount(1, { timeout: 60_000 })
+  await medir(page, 0, 150, 0)
+  await expect.poll(() => comprimentos(page, 0)).toEqual([150])
+  const q = (await visores(page).first().boundingBox())!
+  const [x, y] = [q.x + q.width / 2 + 50, q.y + q.height / 2]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 40, y, { steps: 6 })
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByText(/Imagem #2/)).toBeVisible()
+  await expect(visores(page).getByRole('slider')).toBeVisible({ timeout: 60_000 })
+  await page.mouse.up()
+  await medir(page, 0, 120, 60)
+  await expect.poll(() => comprimentos(page, 0)).toEqual([120])
+})
+
+test('apertar, demorar e tremer não deixa medida quase nula, e a próxima sai certa', async ({ page }) => {
+  await abrir(page, [TOMOGRAFIA], false)
+  await visores(page).getByRole('button', { name: 'Régua' }).click()
+  const q = (await visores(page).boundingBox())!
+  await page.mouse.move(q.x + q.width / 2, q.y + q.height / 2 - 60)
+  await page.mouse.down()
+  await page.waitForTimeout(600) // rapido, o motor toma por clique, e espera o segundo
+  await page.mouse.move(q.x + q.width / 2 + 1, q.y + q.height / 2 - 60)
+  await page.mouse.up()
+  await page.waitForTimeout(600)
+  await expect.poll(() => reguas(page)).toEqual([0])
+  await expect(visores(page).getByRole('button', { name: 'Desfazer' })).toBeDisabled()
+  await medir(page, 0, 120, 60)
+  await expect.poll(() => comprimentos(page, 0)).toEqual([120])
+})
+
+test.describe('no toque', () => {
+  test.use({ hasTouch: true })
+  test('um toque só não deixa medida quase nula, e a próxima sai certa', async ({ page }) => {
+    await abrir(page, [TOMOGRAFIA], false)
+    const q = (await visores(page).boundingBox())!
+    const [x, y] = [q.x + q.width / 2, q.y + q.height / 2]
+    const dedo = await page.context().newCDPSession(page)
+    const arrastar = async (de: number, ate: number, dy: number) => {
+      await dedo.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + de, y: y + dy }] })
+      for (let i = 1; i <= 8; i += 1) await dedo.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + de + (ate - de) * i / 8, y: y + dy }] })
+      await dedo.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    }
+    const tracos = () => visores(page).evaluate((v) => v.querySelectorAll('[data-area-visor] svg line, [data-area-visor] svg circle').length)
+    for (const nome of ['Régua', 'Ângulo']) {
+      await visores(page).getByRole('button', { name: nome }).tap()
+      await page.touchscreen.tap(x - 80, y - 90)
+      await page.waitForTimeout(900) // o clique que o navegador inventa depois do toque tambem passou
+      await expect.poll(tracos, nome).toBe(0)
+    }
+    await visores(page).getByRole('button', { name: 'Régua' }).tap()
+    await arrastar(-80, 60, 40)
+    await expect.poll(() => comprimentos(page, 0)).toEqual([140])
+    await page.waitForTimeout(600)
+    expect(await comprimentos(page, 0)).toEqual([140])
+  })
+})
