@@ -632,8 +632,16 @@ function PesquisaConteudo() {
     setImagemDaVolta(null)
   }, [imagemDaVolta, resultados])
 
+  // a volta que falhou no servidor: "Tentar de novo" ainda devolve a selecao, se o filtro nao mudou
+  const voltaPendente = useRef<PesquisaGuardada<Filtros> | undefined>(undefined)
+  function repetirPesquisa() {
+    const volta = voltaPendente.current
+    void pesquisar(filtros, volta?.filtros === filtros ? volta : undefined)
+  }
+
   async function pesquisar(filtrosParaUsar: Filtros = filtros, volta?: PesquisaGuardada<Filtros>) {
     if (!autenticado) return
+    voltaPendente.current = volta
     setPesquisando(true)
     setErro('')
     setJaPesquisou(true)
@@ -886,7 +894,7 @@ function PesquisaConteudo() {
                   {podeTentarDeNovo && (
                     <button
                       type="button"
-                      onClick={() => pesquisar()}
+                      onClick={repetirPesquisa}
                       disabled={pesquisando}
                       className="ml-2 rounded-md border border-red-400/60 px-2 py-0.5 text-xs font-semibold text-red-500 hover:bg-red-500/10 disabled:opacity-50"
                     >
@@ -1257,7 +1265,7 @@ function PesquisaConteudo() {
                   {podeTentarDeNovo && (
                     <button
                       type="button"
-                      onClick={() => pesquisar()}
+                      onClick={repetirPesquisa}
                       disabled={pesquisando}
                       className="ml-2 rounded-md border border-red-400/60 px-2 py-0.5 text-xs font-semibold text-red-500 hover:bg-red-500/10 disabled:opacity-50"
                     >

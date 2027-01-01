@@ -241,7 +241,7 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
               onAnterior={() => irPara(indiceAtual - 1)}
               onProxima={() => irPara(indiceAtual + 1)}
               onVoltar={() => {
-                pedirVoltaDaPesquisa()
+                pedirVoltaDaPesquisa(curationId)
                 router.push(`/pesquisa${filtrosQuery ? `?${filtrosQuery}` : ''}`)
               }}
             />

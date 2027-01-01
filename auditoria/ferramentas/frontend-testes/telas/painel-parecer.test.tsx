@@ -118,13 +118,10 @@ describe('itens', () => {
     expect(screen.getByRole('button', { name: 'ver menos' })).toBeTruthy()
   })
 
-  it('item de texto: "Ajustar" pede o texto sugerido; clicar num item apagado so o acende', async () => {
+  it('item de texto: "Ajustar" num item apagado acende e escolhe num clique so, e pede o texto sugerido (RDX-321)', async () => {
     const usuario = userEvent.setup()
     montarTela(<Dono />)
     const descricao = screen.getByRole('radiogroup', { name: 'Avaliar: Descrição didática' })
-    await usuario.click(within(descricao).getByRole('radio', { name: 'Ajustar' }))
-    expect(estado.etapa).toBe(2) // so acendeu
-    expect(estado.rascunho.descricao_didatica).toBeUndefined()
     await usuario.click(within(descricao).getByRole('radio', { name: 'Ajustar' }))
     expect(screen.getByRole('textbox', { name: 'Texto sugerido (será juntado ao do curador)' })).toBeTruthy()
     expect(screen.getByText('1 de 3 com anotação')).toBeTruthy()

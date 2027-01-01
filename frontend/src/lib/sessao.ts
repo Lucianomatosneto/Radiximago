@@ -1,3 +1,5 @@
+import { esquecerPesquisa } from './ultimaPesquisa'
+
 export interface SessaoUsuario {
   id: number
   nome: string
@@ -126,6 +128,7 @@ export function obterSessaoAtual(): Promise<ResultadoSessao> {
  * sessao muda sem recarregar a pagina (ao entrar no sistema, ao aceitar um termo).
  */
 export function esquecerSessao(): void {
+  esquecerPesquisa()
   ultimaValida = null
   perguntaNoAr = null
   pessoaConfirmada = null

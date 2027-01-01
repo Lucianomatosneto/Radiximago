@@ -12,6 +12,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PesquisaPage from '../../../../frontend/src/app/pesquisa/page'
+import { esquecerSessao } from '../../../../frontend/src/lib/sessao'
 import { pedirVoltaDaPesquisa } from '../../../../frontend/src/lib/ultimaPesquisa'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
@@ -542,34 +543,77 @@ it('sem imagem marcada, o lugar das acoes fica guardado, sem aparecer nem recebe
 
 // RDX-321: "Voltar para pesquisa", nos Detalhes da imagem
 describe('voltar dos Detalhes', () => {
+  let resposta: { status?: number; corpo: unknown }
+  async function reabrir() {
+    montarTela(<PesquisaPage />)
+    await screen.findByRole('heading', { level: 1, name: /Pesquisa\s+avançada|Resultados\s+da busca/ })
+  }
   async function abrirDetalhes(usuario: ReturnType<typeof userEvent.setup>) {
-    await abrir(rotasPadrao())
+    // um servidor so: servidorFalso() novo e "pagina nova" e esquece a sessao e a pesquisa
+    resposta = { corpo: { itens: ACHADOS, total: 3 } }
+    const servidor = await abrir(rotasPadrao({ [PESQUISA]: () => resposta }))
     await usuario.click(screen.getByRole('button', { name: /Pesquisar/ }))
     await screen.findByText(/^3 imagens encontradas/)
     for (const k of [0, 2]) await usuario.click(screen.getAllByRole('checkbox', { name: /Selecionar imagem/ })[k])
     await usuario.click(document.querySelector<HTMLElement>('[data-curation="12"] [role="button"], [data-curation="12"][role="button"]')!)
     expect(nav.roteador.push).toHaveBeenLastCalledWith('/visualizar/12')
     cleanup()
+    return servidor
   }
   const marcadas = () => screen.getAllByRole('checkbox', { name: /Selecionar imagem/ }).map((c) => (c as HTMLInputElement).checked)
 
   it('devolve a pesquisa, mesmo sem filtro, com a selecao; a que saiu do acervo nao volta marcada', async () => {
-    await abrirDetalhes(userEvent.setup())
-    pedirVoltaDaPesquisa()
-    const servidor = await abrir(rotasPadrao({ [PESQUISA]: { corpo: { itens: ACHADOS.slice(1), total: 2 } } }))
+    const servidor = await abrirDetalhes(userEvent.setup())
+    pedirVoltaDaPesquisa(12)
+    resposta = { corpo: { itens: ACHADOS.slice(1), total: 2 } }
+    await reabrir()
     await screen.findByText(/^2 imagens encontradas/)
-    expect(servidor.pedidos.filter((p) => p.caminho.startsWith('/search?'))).toHaveLength(1) // pedida de novo ao servidor
+    expect(servidor.pedidos.filter((p) => p.caminho.startsWith('/search?'))).toHaveLength(2) // pedida de novo ao servidor
     expect(marcadas()).toEqual([false, true])
   })
 
   it('por outro caminho (o menu), a Pesquisa comeca do zero', async () => {
     await abrirDetalhes(userEvent.setup())
-    await abrir(rotasPadrao())
+    await reabrir()
     expect(await screen.findByText('Use os filtros acima para buscar imagens')).toBeTruthy()
     // e a volta vale uma vez so
-    pedirVoltaDaPesquisa()
+    pedirVoltaDaPesquisa(12)
     cleanup()
-    await abrir(rotasPadrao())
+    await reabrir()
     expect(await screen.findByText('Use os filtros acima para buscar imagens')).toBeTruthy()
+  })
+
+  it('outra pessoa entra na mesma aba (sem recarregar): a pesquisa da anterior nao aparece', async () => {
+    await abrirDetalhes(userEvent.setup())
+    esquecerSessao() // o que a tela de entrada faz
+    pedirVoltaDaPesquisa(12)
+    await reabrir()
+    expect(await screen.findByText('Use os filtros acima para buscar imagens')).toBeTruthy()
+  })
+
+  it('o servidor falhou na volta: "Tentar de novo" ainda devolve a selecao', async () => {
+    const usuario = userEvent.setup()
+    await abrirDetalhes(usuario)
+    pedirVoltaDaPesquisa(12)
+    resposta = { status: 503, corpo: {} }
+    await reabrir()
+    const alerta = await screen.findByRole('alert', {}, { timeout: 5000 })
+    resposta = { corpo: { itens: ACHADOS, total: 3 } }
+    await usuario.click(within(alerta).getByRole('button', { name: 'Tentar de novo' }))
+    await screen.findByText(/^3 imagens encontradas/)
+    expect(marcadas()).toEqual([true, false, true])
+  }, 10000)
+
+  it('depois de andar por "Proxima", a lista volta na ultima imagem vista', async () => {
+    await abrirDetalhes(userEvent.setup())
+    pedirVoltaDaPesquisa(13)
+    const fora = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top: 5000, bottom: 5100, left: 0, right: 0, width: 100, height: 100, x: 0, y: 5000 } as DOMRect)
+    const rolar = vi.mocked(Element.prototype.scrollIntoView)
+    rolar.mockClear()
+    await reabrir()
+    await screen.findByText(/^3 imagens encontradas/)
+    await waitFor(() => expect(rolar).toHaveBeenCalled())
+    expect((rolar.mock.contexts[0] as HTMLElement).dataset.curation).toBe('13')
+    fora.mockRestore()
   })
 })
