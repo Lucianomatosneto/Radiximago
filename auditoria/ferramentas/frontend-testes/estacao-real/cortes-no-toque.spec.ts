@@ -49,7 +49,7 @@ const TELAS = {
 }
 
 for (const [nome, abrir] of Object.entries(TELAS)) {
-  for (const [width, height] of [[844, 390], [740, 360], [667, 375], [390, 844], [320, 568]]) {
+  for (const [width, height] of [[844, 390], [740, 360], [667, 375], [390, 844], [360, 640], [320, 700], [320, 568]]) {
     test(`${nome} em ${width} x ${height}: o dedo vai do primeiro ao último corte, e a barra não cobre botão`, async ({ page }) => {
       await page.setViewportSize({ width: 1366, height: 768 })
       await abrir(page)

@@ -175,7 +175,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     if (!raiz || typeof ResizeObserver === 'undefined') return
     const medir = () => {
       const f = ferramentasRef.current
-      const novo = { alto: raiz.clientHeight, largo: raiz.clientWidth, topo: f ? f.offsetTop + f.offsetHeight : 0 }
+      const novo = { alto: raiz.clientHeight, largo: raiz.clientWidth, topo: f ? 8 + f.offsetHeight : 0 } // 8 = top-2; o botao fechado pode estar embaixo
       setEspaco((e) => (e.alto === novo.alto && e.largo === novo.largo && e.topo === novo.topo ? e : novo))
     }
     medir()
@@ -189,12 +189,12 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   const [abertaNoBaixo, setAbertaNoBaixo] = useState(false)
   const podeRecolher = recolhivel || quadroBaixo
   const recolhida = quadroBaixo ? !abertaNoBaixo : barraRecolhida
-  const topoLivre = quadroBaixo ? espaco.topo + 4 : Math.max(76, espaco.topo + 4)
-  // sem altura para a barra de cortes em pe (e para o dedo): ela deita
-  const cortesDeitada = muitoBaixo || (espaco.alto > 0 && espaco.alto - topoLivre - 40 < 96)
   // em Imagens selecionadas o alto do quadro e dos botoes amarelos (no mosaico do Image Studio, nao):
   // fechadas, as ferramentas descem para a linha de baixo, ao lado do quadradinho de selecionar
-  const botaoEmbaixo = muitoBaixo && recolhida && !recolhivel && !barraLarga
+  const botaoEmbaixo = quadroBaixo && recolhida && !recolhivel && !barraLarga
+  const topoLivre = quadroBaixo && !botaoEmbaixo ? espaco.topo + 4 : Math.max(76, espaco.topo + 4)
+  // sem altura para a barra de cortes em pe (e para o dedo): ela deita
+  const cortesDeitada = muitoBaixo || botaoEmbaixo || (espaco.alto > 0 && espaco.alto - topoLivre - 40 < 96)
   const [corteAtual, setCorteAtual] = useState(0)
   // o corte que esta DESENHADO: a barra anda na hora, e a imagem so muda quando o arquivo chega
   const [corteNaTela, setCorteNaTela] = useState(0)
