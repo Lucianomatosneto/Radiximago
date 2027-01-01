@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Depois de soltar o mouse, o numero e o da linha desenhada, tambem em maquina lenta, com teste que falha sem a correcao"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 23h",
+  "reservada_em": "2027-01-01T15:26:55+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2027-01-01T14:11:34+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "planejada: Hipotese descartada em 01/01: o motor redesenha o proprio quadro depois da ultima conta (annotationModifiedListener), e na bancada o numero final saiu certo em 12 de 12 arrastos rapidos. O ensaio e que lia cedo demais. Corrigido no PR 913 (RDX-336); encerrar junto com ele"
+    },
+    {
+      "quando": "2027-01-01T15:26:55+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
