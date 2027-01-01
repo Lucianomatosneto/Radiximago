@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-339"
   ],
@@ -16,7 +16,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 921,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -39,6 +39,11 @@
       "quando": "2027-01-01T19:58:07+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: Testes prontos"
+    },
+    {
+      "quando": "2027-01-01T19:58:09+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Espera revisao separada"
     }
   ]
 }
