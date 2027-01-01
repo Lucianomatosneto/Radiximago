@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "clique sem arrastar nao deixa regua de 0 mm",
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 925,
-  "evidencias": [],
+  "evidencias": [
+    "PR 925 integrado (65ef269cb776cfd1de6d7a9378a32e810ab1ea4d): 7 verificacoes verdes e revisao separada aprovada da versao exata 98caabb2; bancada com motor real"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -44,6 +46,11 @@
       "quando": "2027-01-01T22:38:18+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: PR 925 aberto; aguarda revisao separada"
+    },
+    {
+      "quando": "2027-01-01T23:11:10+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: integrada, nao publicada"
     }
   ]
 }
