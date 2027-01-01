@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "pesquisa",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "aguardando_autorizacao",
   "depende_de": [],
   "criterios": [
     "prova feita uma vez, com a regra acima, resultado publicado mesmo se reprovar",
@@ -24,6 +24,11 @@
       "quando": "2027-01-01T22:35:16+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T22:35:19+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "aguardando_autorizacao: Prova em andamento na conversa com o Luciano, fora do repositorio. Outra rodada: nao pegar."
     }
   ]
 }
