@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "superficie a no maximo 0,35 mm da borda da pintura em 95% dos pontos, e volume da malha a 1% do pintado",
@@ -25,6 +25,11 @@
       "quando": "2027-01-01T23:03:47+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T23:03:49+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Sem IA: pode seguir o fluxo normal e entrar na proxima versao"
     }
   ]
 }
