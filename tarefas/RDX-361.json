@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "o valor no ponto bate com o valor real do DICOM no mesmo lugar, em exame sintetico de densidade conhecida",
@@ -41,6 +41,11 @@
       "quando": "2027-01-01T23:26:52+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Se ele nao responder ate la: padrao B, com chave para esconder o laranja"
+    },
+    {
+      "quando": "2027-01-01T23:34:49+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "bloqueada: Substituida por RDX-362 e RDX-363, para dois PRs menores. Nao pegar"
     }
   ]
 }
