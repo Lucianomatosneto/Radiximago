@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "testes",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Nenhuma parte passa de 30 min numa execucao comum, com a mesma lista de ensaios"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 23h",
+  "reservada_em": "2027-01-01T12:18:28+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2027-01-01T12:18:25+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "planejada: Criterio claro"
+    },
+    {
+      "quando": "2027-01-01T12:18:28+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
