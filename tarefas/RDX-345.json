@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-339"
   ],
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 921,
-  "evidencias": [],
+  "evidencias": [
+    "PR 921, integrado em 38664f3a1326cf825eee230ab4d48a4352f8453b; 7 verificacoes verdes; revisao separada aprovada em e354dc207116f2ed8ea1bdf290c18957570fc70c"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -44,6 +46,11 @@
       "quando": "2027-01-01T19:58:09+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: Espera revisao separada"
+    },
+    {
+      "quando": "2027-01-01T20:25:53+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: Integrado, nao publicado. Sobras na RDX-352"
     }
   ]
 }
