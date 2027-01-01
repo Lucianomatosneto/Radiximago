@@ -1,0 +1,28 @@
+{
+  "id": "RDX-327",
+  "titulo": "Exame com mais de uma serie: o visor do mosaico abre a primeira, que pode nao ser a da ficha",
+  "descricao": "Lido no codigo (resolverSerie, lib/estacao/pilha2d.ts): sem a serie informada, o visor 2D abre a primeira serie com cortes do estudo. A ficha e de uma instancia de UMA serie, e as marcacoes guardam plano e corte, nao a serie. Em estudo com escanograma ou serie gerada pela Estacao, a marcacao do corte N pode cair noutra serie. Nao foi visto acontecer na tela. O servidor sabe a serie da ficha (ParentSeries).",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "o visor abre a serie da imagem da ficha em Imagens selecionadas, no mosaico e na segunda opiniao",
+    "teste com estudo sintetico de duas series que falha sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T00:33:35+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
