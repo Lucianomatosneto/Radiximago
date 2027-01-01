@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 925,
+    "sha": "98caabb2f6a9059ef2b092371dcbb1ce3544ff45",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os três critérios da RDX-347 foram atendidos, com o motor real. Com a régua ou o ângulo ligados em todos os quadros, em telas de 2 e 4 quadros, e com a régua em 6, um clique em cada quadro não deixou medida nenhuma; na base, com 2 e 4 quadros, sobrava uma seguindo o mouse. Clicar na régua de outro quadro e apertar Delete tira a régua clicada, e Ctrl+Z a traz de volta, também com o mesmo exame nos dois quadros.",
+      "arquitetura": "Mudança só em medidas2d.ts, no lugar que já sabe em que quadro foi o gesto. Uma variável guarda em que quadro a pessoa está, seja por clique na imagem, por botão ou por foco do teclado. Quadro já fechado não conta, e os ouvintes saem ao fechar o visor. A solução cancela a medida logo depois que o motor a começa (400 ms), e por isso depende do tempo de espera do Cornerstone.",
+      "seguranca": "Só mexe na tela: não toca em permissão, servidor, dados pessoais nem arquivo DICOM. O diff não traz senha nem dado real.",
+      "desempenho": "São dois ouvintes por quadro e uma espera curta por clique de troca, sem pedido de rede. Com o processador simulado 4 e 12 vezes mais lento, nenhum de 8 cliques de troca deixou medida.",
+      "qualidade": "Código curto e comentado, tsc sem erros e documentação atualizada com a regra nova. O texto do PR e o da documentação conferem com o que vi na tela.",
+      "testes": "O teste novo da bancada e o de unidade falham com o código da base e passam no PR, conferido nas duas versões. O ajuste no teste da RDX-345 (um clique antes) segue a regra nova e não enfraquece a conferência: o teste ajustado passa também na base. No PR: desfazer-no-quadro e regua-no-quadro, 12 de 12; mosaico, cortes-no-toque, marcacao-pessoal e giro-na-curadoria, 18 de 18; unidade de medidas2d e visualizador-motor2d, 51 de 51. No GitHub, na última consulta, as partes estacao-4 e estacao-5 da bancada ainda rodavam; as demais verificações estavam verdes.",
+      "regressoes": "Não achei medida pronta perdida. Clicar para trocar e arrastar logo depois (30 a 600 ms) mede, com valor igual ao da base ou mais exato. Botão do quadro, barra de cortes por teclado e régua ligada por teclado contam como estar no quadro, e os dois cliques seguintes medem. Com o primeiro ponto em um quadro e clique no outro, só a medida pela metade sai, como já era. Depois de trocar de layout, medir funciona. Em Imagens selecionadas e na Curadoria, com um quadro só, os valores são iguais aos da base. No toque, régua e ângulo em dois arrastos deram o mesmo resultado da base."
+    },
+    "achados": [
+      "BAIXA: quem vem de outro quadro e faz a medida por dois cliques com mais de cerca de 0,4 s entre eles perde o primeiro ponto: o segundo clique vira o começo da medida, que segue o mouse até um terceiro clique. É consequência da regra escolhida, aparece na tela e sai com Ctrl+Z. Na base, com 0,42 s entre os cliques, a medida saía inteira. Vale deixar claro na documentação e observar no uso.",
+      "BAIXA: demorar com o botão apertado e tremer exatos 3 pontos ao trocar de quadro ainda deixa uma medida de 3 pontos (0,59 px no teste). Com 0, 1 ou 2 pontos, ela sai. É o limite já definido na RDX-352.",
+      "BAIXA: não há teste no repositório para 4 ou mais quadros, ângulo, teclado ou máquina lenta nesta regra. Conferi esses casos só na minha sonda.",
+      "BAIXA: se o quadro em que a pessoa estava deixar de existir e o outro continuar aberto com a régua ligada, o código trata o próximo clique como começo de medida, como antes. Vi isso só na leitura. Na troca de layout não aconteceu, porque os quadros voltam com a régua desligada."
+    ],
+    "quando": "2027-01-01T22:58:57+00:00"
+  }
+]
