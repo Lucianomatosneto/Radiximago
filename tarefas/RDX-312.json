@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-311"
   ],
@@ -56,6 +56,11 @@
       "quando": "2027-01-01T03:32:25+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: Segunda versao: serie da imagem (RDX-327), com endereco novo no servidor"
+    },
+    {
+      "quando": "2027-01-01T03:32:27+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Segunda revisao pedida de 551a8b88. Com ela aprovada: integrar, concluir RDX-312 e RDX-327 (mesmo PR) e pegar a RDX-332"
     }
   ]
 }
