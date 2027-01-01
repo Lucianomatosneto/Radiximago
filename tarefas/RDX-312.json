@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-311"
   ],
@@ -19,7 +19,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 899,
-  "evidencias": [],
+  "evidencias": [
+    "7 verificacoes verdes e revisao separada aprovada em 551a8b88; servidor 2305 testes; bancada com motor real; sem publicacao"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -61,6 +63,11 @@
       "quando": "2027-01-01T03:32:27+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: Segunda revisao pedida de 551a8b88. Com ela aprovada: integrar, concluir RDX-312 e RDX-327 (mesmo PR) e pegar a RDX-332"
+    },
+    {
+      "quando": "2027-01-01T04:10:39+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: PR 899 integrado (merge f3eef3b9). Curadoria, Segunda opiniao, Ver imagem e envios sem OHIF. O resto na RDX-332"
     }
   ]
 }
