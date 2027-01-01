@@ -42,5 +42,26 @@
       "MEDIA: testar todos os quadros da linha"
     ],
     "quando": "2027-01-01T19:37:19+00:00"
+  },
+  {
+    "pr": 920,
+    "sha": "7430d114da197b969acc6eae8da5c7defd67743d",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendidos; a ampliada deixa de 97 a 100% do quadro a vista",
+      "arquitetura": "Parte do quadro da propria imagem",
+      "seguranca": "So tela",
+      "desempenho": "Sem custo",
+      "qualidade": "Pequena e comentada",
+      "testes": "Bancadas 21 de 21; 93 de tela",
+      "regressoes": "Nenhuma que impeca"
+    },
+    "achados": [
+      "BAIXA: com 9 imagens em 1046 px, a ampliada do meio cobre as setas da direita",
+      "BAIXA: no celular, a ficha cobre setas enquanto aberta"
+    ],
+    "quando": "2027-01-01T19:55:44+00:00"
   }
 ]
