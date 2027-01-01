@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "causa dita com evidencia; se for do sistema, corrigida com teste"
@@ -22,6 +22,11 @@
       "quando": "2027-01-01T01:06:27+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T15:27:04+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "planejada: O ensaio agora separa gravacao recusada, lenta e tela que nao fechou, e mostra o registro do servidor na falha (PR 914). Falta acontecer de novo para dizer a causa"
     }
   ]
 }
