@@ -34,7 +34,7 @@ afterEach(() => cleanup())
 describe('entrar no grupo pelo link', () => {
   it('sem login: vai ao login e volta para o link', async () => {
     abrir({ 'GET /auth/me': { status: 401 } })
-    await waitFor(() => expect(roteador.push).toHaveBeenCalledWith(`/login?volta=${encodeURIComponent(`/grupos/entrar?c=${CODIGO}`)}`))
+    await waitFor(() => expect(roteador.replace).toHaveBeenCalledWith(`/login?volta=${encodeURIComponent(`/grupos/entrar?c=${CODIGO}`)}`))
   })
 
   it('mostra o grupo e quem criou; so entra ao clicar em "Entrar no grupo"', async () => {
