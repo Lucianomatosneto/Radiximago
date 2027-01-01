@@ -1,0 +1,27 @@
+{
+  "id": "RDX-337",
+  "titulo": "Regua e angulo no visor 2D: o valor pode ficar o de antes do fim do arrasto",
+  "descricao": "Achado no GitHub em 01/01/2027 (regua-no-quadro, PR 912): em maquina lenta a linha termina certa e o numero fica o de um instante antes (2,15 mm de diferenca), ate o mouse passar de novo. O motor faz a ultima conta ate 0,1 s depois do ultimo movimento e nao redesenha o proprio quadro.",
+  "prioridade": "P1",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Depois de soltar o mouse, o numero e o da linha desenhada, tambem em maquina lenta, com teste que falha sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T14:01:30+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
