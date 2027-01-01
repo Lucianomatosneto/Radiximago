@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "pesquisa",
   "nivel": 1,
-  "estado": "aguardando_autorizacao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "prova feita uma vez, com a regra acima, resultado publicado mesmo se reprovar",
@@ -17,7 +17,9 @@
   "tentativas": 0,
   "autorizacao": null,
   "pr": null,
-  "evidencias": [],
+  "evidencias": [
+    "Prova unica em 14 dentes das tomografias 006, 007 e 008, regra escrita antes: coincidencia 0,871 para 0,892; melhor em 11 de 14; tinta fora do dente 7,5% para 3,5%; pior dente 0,812 para 0,857. APROVADA"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -39,6 +41,11 @@
       "quando": "2027-01-01T22:37:18+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "aguardando_autorizacao: Prova em andamento na conversa. Outra rodada: nao pegar."
+    },
+    {
+      "quando": "2027-01-01T22:45:13+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: Projeto: claude/dossie/PROVA_IA_guiada_pelo_Radix_2027-01-01.md e SCRIPTS_IA_guiada_2027-01-01.md. O prototipo segue em tarefas proprias. (sem PR: Prova fora do repositorio)"
     }
   ]
 }
