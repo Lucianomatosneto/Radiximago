@@ -77,6 +77,9 @@ export default function FilaSegundaOpiniao({
                       {t('anotacoesPendentes', { total: item.anotacoes_pendentes ?? 0 })}
                     </span>
                   )}
+                  {item.orthanc_reference.ativo === false && (
+                    <span className="rounded-full bg-amber-400/15 px-1.5 py-0.5 font-semibold text-amber-700 dark:text-amber-200">{t('imagemRetirada')}</span>
+                  )}
                   {propria && <span className="rounded-full bg-slate-500/20 px-1.5 py-0.5 text-slate-300">{t('soLeitura')}</span>}
                 </div>
               </div>

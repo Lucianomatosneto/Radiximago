@@ -266,6 +266,33 @@ describe('filas', () => {
     expect(aba(/Para revisar/).textContent).toContain('0')
   })
 
+  it('RDX-318: a fila de quem pediu marca a imagem retirada do acervo', async () => {
+    await abrir(rotasPadrao({
+      [PENDENTES]: { corpo: { itens: [{ ...PEDIDO_PROPRIO, orthanc_reference: { ...PEDIDO_PROPRIO.orthanc_reference, ativo: false } }] } },
+      [RESPONDIDAS]: { corpo: { itens: [] } },
+      'GET /curation/reviews/32/detalhe': { corpo: detalhe(32, 502, { pode_responder: false }) },
+      'GET /curation/502': { corpo: ficha(502) },
+    }))
+    expect(await screen.findByText('imagem retirada do acervo')).toBeTruthy()
+  })
+
+  it('RDX-318: a imagem saiu do acervo depois de a fila chegar: o revisor lê o motivo, e não que foi ele quem pediu', async () => {
+    await abrir(rotasPadrao({
+      'GET /curation/reviews/31/detalhe': { corpo: detalhe(31, 501, { pode_responder: false }) },
+      'GET /curation/901/viewer-url': { corpo: { abrivel: false, codigo: 'imagem_retirada', viewer_url: null } },
+    }))
+    expect(await screen.findByText('Esta imagem foi retirada do acervo e não pode ser aberta.')).toBeTruthy()
+    expect(screen.queryByText(/Você pediu esta segunda opinião: outro curador/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Enviar parecer' })).toBeNull()
+  })
+
+  it('outro curador respondeu depois de a fila chegar: a tela diz isso, e não que a imagem foi retirada', async () => {
+    await abrir(rotasPadrao({ 'GET /curation/reviews/31/detalhe': { corpo: detalhe(31, 501, { pode_responder: false, status: 'respondida' }) } }))
+    expect(await screen.findByText('Outra pessoa já deu o parecer deste pedido.')).toBeTruthy()
+    expect(screen.queryByText(/retirada do acervo/)).toBeNull()
+    expect(screen.queryByText(/Você pediu esta segunda opinião: outro curador/)).toBeNull()
+  })
+
   // BUG-21 (06/12/2026): em janela estreita a fila comeca recolhida (o visualizador ganha a largura)
   it('janela de ate 1280 px: a fila comeca recolhida e abre pelo botao', async () => {
     window.innerWidth = 1150

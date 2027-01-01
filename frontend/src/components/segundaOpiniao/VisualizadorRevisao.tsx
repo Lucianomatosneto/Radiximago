@@ -48,6 +48,7 @@ export default function VisualizadorRevisao({
   mostrarMarcacoes,
   onAlternarMarcacoes,
   marcacoesSugeridas = [],
+  aguardandoParecer = false,
 }: {
   carregando: boolean
   viewerInfo: ViewerInfo | null
@@ -55,6 +56,8 @@ export default function VisualizadorRevisao({
   mostrarMarcacoes: boolean
   onAlternarMarcacoes: () => void
   marcacoesSugeridas?: Marcacao[]
+  /** o pedido ainda espera o parecer de alguem */
+  aguardandoParecer?: boolean
 }) {
   const t = useTranslations('SegundaOpiniao.visualizador')
   const tDescricao = useTranslations('DescricaoCuradoria')
@@ -127,6 +130,12 @@ export default function VisualizadorRevisao({
           />
         ) : urlOhif ? (
           <iframe ref={ohifRef} key={urlOhif} src={urlOhif} referrerPolicy="origin" title={t('titulo')} className="h-full w-full border-0" />
+        ) : viewerInfo?.codigo === 'imagem_retirada' ? (
+          // sem "Tentar de novo" nem OHIF: tentar outra vez nao muda nada (RDX-318)
+          <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center text-sm text-slate-200">
+            <p className="font-semibold">{t('retirada')}</p>
+            {aguardandoParecer && <p className="max-w-md text-slate-300">{t('retiradaPedido')}</p>}
+          </div>
         ) : (
           <div className="flex h-full items-center justify-center p-8 text-center text-sm text-slate-400">
             {viewerInfo?.motivo ?? t('indisponivel')}

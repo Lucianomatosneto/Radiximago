@@ -2700,6 +2700,7 @@
       "pedidoPor": "Demandé par {nome}",
       "revisadoPor": "Avis de {nome}",
       "anotacoesPendentes": "{total, plural, one {1 annotation à décider} other {# annotations à décider}}",
+      "imagemRetirada": "image retirée du fonds",
       "soLeitura": "lecture seule"
     },
     "vazio": {
@@ -2734,6 +2735,8 @@
       "carregando": "Chargement du visualiseur…",
       "titulo": "Visualiseur d’images (OHIF)",
       "indisponivel": "Image non disponible dans le visualiseur.",
+      "retirada": "Cette image a été retirée du fonds et ne peut pas être ouverte.",
+      "retiradaPedido": "La demande est conservée. Si l’image revient dans le fonds, la demande retourne dans la file des réviseurs.",
       "mostrarMarcacoes": "Afficher les marquages du curateur ({total})",
       "esconderMarcacoes": "Masquer les marquages du curateur ({total})",
       "semMarcacoesCurador": "Le curateur n’a fait aucun marquage sur cette image",
@@ -2775,6 +2778,7 @@
     "parecer": {
       "tituloItens": "Fiche du curateur — évaluez chaque élément",
       "contagem": "{anotados} sur {total} avec annotation",
+      "jaRespondida": "Une autre personne a déjà répondu à cette demande.",
       "propriaSolicitacao": "Vous avez demandé ce second avis : un autre curateur doit donner l’avis. Ici, vous suivez seulement.",
       "instrucaoItens": "Tout commence comme ✓ D’accord. Marquez ✎ Ajuster ou ✕ En désaccord sur les éléments où vous avez quelque chose à dire et écrivez votre annotation — elle retourne au curateur, qui pourra l’ajouter à la curation.",
       "tituloGeral": "Évaluation générale",
