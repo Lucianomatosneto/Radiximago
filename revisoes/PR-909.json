@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 909,
+    "sha": "eaa72c6551806a72a729e74c88a22e1f68174960",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende aos dois criterios.",
+      "arquitetura": "Corte no campo de geometria, sem migracao.",
+      "seguranca": "Segunda conta nao ve, nao altera e nao apaga a anotacao da primeira.",
+      "desempenho": "360 mascaras: 0,7 para 1,0 ms na barra de cortes.",
+      "qualidade": "O corte gravado e o da imagem a vista; falha ao gravar avisa.",
+      "testes": "Servidor 7; bancada 43; Vitest 61; falham sem a mudanca.",
+      "regressoes": "Marcacao antiga continua em todos os cortes; radiografia igual."
+    },
+    "achados": [
+      "MEDIA, ja existia: trocar de imagem antes da resposta leva a marcacao para a outra na tela (sera corrigido na versao seguinte)",
+      "BAIXA: aviso de falha parece falar da imagem nova",
+      "BAIXA: 667x375 com 4 imagens, atalho da marcacao debaixo dos amarelos",
+      "Nao verificado: exame de cabeca para baixo"
+    ],
+    "quando": "2027-01-01T10:57:13+00:00"
+  }
+]
