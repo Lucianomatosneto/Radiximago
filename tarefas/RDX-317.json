@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Em 844x390, 390x844 e 320x568, do primeiro ao ultimo corte pelo toque, sem cobrir ferramentas"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 907,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2027-01-01T08:48:24+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: Bancada e Vitest pertinentes verdes"
+    },
+    {
+      "quando": "2027-01-01T08:48:26+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Revisao pedida de 917948ea"
     }
   ]
 }
