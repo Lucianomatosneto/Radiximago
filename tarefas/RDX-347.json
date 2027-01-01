@@ -1,0 +1,29 @@
+{
+  "id": "RDX-347",
+  "titulo": "Visualizador 2D: clicar em outro quadro com a regua ligada cria uma regua de 0,00 mm",
+  "descricao": "v227, Image Studio, quadro 1, imagem 2411, corte 201, 1046x807. O clique que so devia ativar o quadro vira uma regua de 0,00 mm; o Delete ou o Ctrl+Z seguinte tira essa, e nao a de verdade. Perto da RDX-345. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v227_2027-01-01.md",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "clique sem arrastar nao deixa regua de 0 mm",
+    "escolher a regua de outro quadro com um clique e apagar com Delete tira a regua escolhida",
+    "motor real, com a regua ligada"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T20:02:33+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
