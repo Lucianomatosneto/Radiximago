@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 921,
+    "sha": "e354dc207116f2ed8ea1bdf290c18957570fc70c",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendido com o mouse, no motor real",
+      "arquitetura": "Pequena e no lugar certo",
+      "seguranca": "Nada novo",
+      "desempenho": "Sem custo",
+      "qualidade": "Comentada; documento atualizado",
+      "testes": "Bancadas 8 de 8; 87 de Vitest; falham sem a mudanca",
+      "regressoes": "Nenhuma; melhorou a Curadoria e a Estacao aberta depois"
+    },
+    "achados": [
+      "MEDIA (antiga): ponta de regua pronta arrastada na hora da troca ainda trava",
+      "MEDIA (antiga): um toque so deixa medida quase nula",
+      "BAIXA: a barra do outro quadro nao desiste da medida"
+    ],
+    "quando": "2027-01-01T20:11:26+00:00"
+  }
+]
