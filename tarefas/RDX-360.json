@@ -1,0 +1,30 @@
+{
+  "id": "RDX-360",
+  "titulo": "3D do dente: montar a superficie numa grade mais fina, a partir da distancia ate a borda (sem IA)",
+  "descricao": "O Luciano disse em 01/01 que o 3D da 227 ainda incomoda muito. Ensaio de 01/01 em 5 dentes reais: dobrar a grade, trocar a tinta 0/1 pela distancia ate a borda, alisar e so entao tracar a superficie tira os degraus e deixa o dente bem mais natural, sem IA. Nao corrige tinta que falta nem caroco pintado no osso. Codigo e fotos no Projeto: claude/dossie/ENSAIO_resolucao_e_superficie_2027-01-01.md. Sucede a RDX-310. Nao muda a pintura nem o volume informado.",
+  "prioridade": "P1",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "superficie a no maximo 0,35 mm da borda da pintura em 95% dos pontos, e volume da malha a 1% do pintado",
+    "ponta de raiz, canal e estrutura fina nao somem nem se juntam",
+    "janela, foto, STL e 3D da tomografia iguais; 'Sem suavizar' continua",
+    "tempo e memoria medidos no navegador; fotos antes e depois para o Luciano"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T23:03:47+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
