@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "menu inteiro na tela em 1366, 1046 e 390 px",
@@ -18,7 +18,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 920,
-  "evidencias": [],
+  "evidencias": [
+    "PR 920, integrado em 6ca3360f713334df9661ad2731de0ede376d626f; 7 verificacoes verdes; revisao separada aprovada em 7430d114da197b969acc6eae8da5c7defd67743d"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -45,6 +47,11 @@
       "quando": "2027-01-01T18:39:34+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: Espera revisao separada"
+    },
+    {
+      "quando": "2027-01-01T20:11:49+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: Integrado, nao publicado. A ficha no tamanho normal passa a ocupar metade do quadro (antes, o quadro inteiro, pedido de outubro): avisar o Luciano"
     }
   ]
 }
