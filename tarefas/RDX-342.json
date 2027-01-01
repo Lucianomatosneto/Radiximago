@@ -1,0 +1,27 @@
+{
+  "id": "RDX-342",
+  "titulo": "Curadoria: a imagem aparece cortada logo depois do giro, ate reabrir",
+  "descricao": "v226, imagem 2355, giro de 90 graus. Ao reabrir aparece inteira; a marcacao fica no lugar. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v226_2027-01-01.md",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "depois do giro a imagem inteira cabe no quadro, sem reabrir; marcacoes alinhadas; motor real"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T16:33:41+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
