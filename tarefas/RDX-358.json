@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [
     "RDX-357"
   ],
@@ -36,6 +36,11 @@
       "quando": "2027-01-01T23:03:52+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "backlog: Acrescentar: a superficie da IA guiada usa o campo continuo da rede na grade fina (suave.py), e nao a mascara 0/1. Cavidade na coroa nao pode ser preenchida."
+    },
+    {
+      "quando": "2027-01-01T23:03:54+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Ver claude/dossie/ENSAIO_resolucao_e_superficie_2027-01-01.md"
     }
   ]
 }
