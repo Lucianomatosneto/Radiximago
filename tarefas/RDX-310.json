@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Angulo entre faces menor que hoje em dente artificial, com volume a no maximo 1% do pintado",
@@ -18,7 +18,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 915,
-  "evidencias": [],
+  "evidencias": [
+    "PR 915, integrado em 10c01574aaf44e030bb2a0d0368a246647943d5c; 7 verificacoes verdes; revisao separada aprovada em 42d1b660 (36 dentes artificiais: angulo caiu em todos, volume ate 0,42% do pintado)"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -55,6 +57,11 @@
       "quando": "2027-01-01T15:41:52+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: Esperando a revisao separada"
+    },
+    {
+      "quando": "2027-01-01T16:32:34+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: Integrado, nao publicado. Nao medido em dente real"
     }
   ]
 }
