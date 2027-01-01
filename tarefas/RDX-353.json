@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "motor real, pixel nao quadrado: marcacao do tamanho da imagem encosta nas bordas, com giro e zoom; marcacao desenhada e salva reabre no mesmo lugar; pixel quadrado nao muda"
@@ -22,6 +22,11 @@
       "quando": "2027-01-01T20:25:31+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T21:18:34+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "planejada: clara, com teste"
     }
   ]
 }
