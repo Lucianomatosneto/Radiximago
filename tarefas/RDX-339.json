@@ -1,0 +1,30 @@
+{
+  "id": "RDX-339",
+  "titulo": "Visualizador 2D: Ctrl+Z apaga a regua de outro quadro, e Delete nao apaga a regua escolhida",
+  "descricao": "v226, Image Studio, reguas nos quadros 2 e 3 e o quadro 2 ativo: Ctrl+Z tirou a do quadro 3. Delete nao apagou e nao ha botao de apagar. Em Imagens selecionadas, o botao Desfazer fica desativado, mas Ctrl+Z funciona. Hipotese: o historico do motor e um so para todos os quadros. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v226_2027-01-01.md",
+  "prioridade": "P1",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "desfazer age so no quadro ativo, e o botao e o Ctrl+Z fazem a mesma coisa",
+    "regua escolhida pode ser apagada por botao e por tecla, com como desfazer",
+    "mesmo exame em dois quadros (sobra da RDX-324)",
+    "motor real"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T16:33:34+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
