@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 917,
+    "sha": "d55aba4174f345f960b46e91463c929a631be1e8",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Falha em dois casos de primeiro acesso: guia da Estacao e guia Como laudar",
+      "arquitetura": "Boa; mas janela atras do aviso tambem desliga a trava",
+      "seguranca": "Sem rota ou permissao nova",
+      "desempenho": "Sem custo",
+      "qualidade": "Curto; comentario nao vale nos dois casos",
+      "testes": "Falham na base pelo motivo certo; faltam os dois casos",
+      "regressoes": "Nenhuma; os furos ja existiam"
+    },
+    "achados": [
+      "ALTA: guia da Estacao atras do aviso desliga a trava",
+      "ALTA: guia Como laudar deixa o Tab ir para a pagina",
+      "MEDIA: incluir os dois casos na bancada",
+      "BAIXA: foco ao fechar o guia"
+    ],
+    "quando": "2027-01-01T16:56:05+00:00"
+  }
+]
