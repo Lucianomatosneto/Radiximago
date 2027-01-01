@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Com o motor real, depois de gravar 90, 180 e 270 graus, a marcacao continua sobre o mesmo objeto",
@@ -16,7 +16,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 895,
-  "evidencias": [],
+  "evidencias": [
+    "7 verificacoes verdes, revisao separada aprovada em 05681217; bancada com motor real giro-na-curadoria: sem a correcao a marca sai da esfera; sem publicacao"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -43,6 +45,11 @@
       "quando": "2026-12-31T23:46:57+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "em_revisao: Revisao pedida. Quando o 893 for integrado, trocar a base do 895 para redesign-ui"
+    },
+    {
+      "quando": "2027-01-01T00:33:15+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "concluida: PR 895 integrado em redesign-ui (merge 1def961a), sha revisado 05681217, com 'pode integrar' na hora."
     }
   ]
 }
