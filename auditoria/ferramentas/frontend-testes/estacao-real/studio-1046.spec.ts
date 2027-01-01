@@ -108,15 +108,32 @@ for (const [width, height, quantas] of [[1366, 768, 20], [1046, 661, 20], [1046,
     if (quantas > 8) await page.getByRole('button', { name: quantas === 20 ? '4 linhas por 5 colunas' : '3 linhas por 3 colunas' }).click()
     else await page.getByRole('button', { name: `${quantas} imagens`, exact: true }).click()
     await expect(page.locator('[data-celula]')).toHaveCount(quantas)
-    for (const k of [0, quantas - 1]) {
+    const colunas = quantas === 20 ? 5 : quantas === 9 ? 3 : 2
+    /** quanto do quadro continua a vista, e se cada botao da ficha recebe o clique onde esta */
+    const conferir = async (k: number, menos: number, como: string) => {
+      await page.waitForTimeout(400)
+      const r = await page.evaluate((i) => {
+        const c = document.querySelector(`[data-celula="${i}"]`)!
+        const q = c.getBoundingClientRect()
+        let [livres, total] = [0, 0]
+        for (let x = q.left + 4; x < q.right; x += 9) for (let y = q.top + 4; y < q.bottom; y += 9) { total += 1; if (c.contains(document.elementFromPoint(x, y))) livres += 1 }
+        const ficha = document.querySelector('.z-250')!
+        const presos = [...ficha.querySelectorAll<HTMLElement>(':scope > div:first-child button')].filter((b) => { const p = b.getBoundingClientRect(); return !b.contains(document.elementFromPoint(p.left + p.width / 2, p.top + p.height / 2)) }).map((b) => b.title)
+        const f = ficha.getBoundingClientRect()
+        return { avista: livres / total, presos, dentro: f.left >= 0 && f.top >= 0 && f.right <= innerWidth && f.bottom <= innerHeight, botoes: ficha.querySelectorAll(':scope > div:first-child button').length }
+      }, k)
+      expect(r, `quadro ${k + 1}, ${como}`).toMatchObject({ presos: [], dentro: true })
+      expect(r.botoes).toBeGreaterThan(0)
+      expect(r.avista, `quadro ${k + 1}, ${como}`).toBeGreaterThan(menos)
+    }
+    for (const k of [...Array(colunas).keys(), quantas - 2, quantas - 1]) {
       await page.locator(`[data-celula="${k}"]`).getByTitle(/abrir as informações/).click()
       const ficha = page.getByRole('dialog', { name: /^Curadoria da imagem/ })
-      await page.waitForTimeout(400)
-      const naTela = async () => { const f = (await ficha.boundingBox())!; return f.x >= 0 && f.y >= 0 && f.x + f.width <= width && f.y + f.height <= height && f.width > 250 }
-      expect(await naTela(), `quadro ${k + 1}`).toBe(true)
-      if (k === 0) await foto(page, `rdx-341-ficha-${quantas}-${width}`)
+      await conferir(k, width > 500 ? 0.9 : 0.45, 'normal')
+      if (k === 1) await foto(page, `rdx-341-ficha-${quantas}-${width}`)
       await ficha.getByTitle(/^Ampliar o quadro/).click({ timeout: 5000 })
-      await page.waitForTimeout(400)
+      await conferir(k, width > 500 ? 0.9 : 0.3, 'ampliada')
+      if (k === 1) await foto(page, `rdx-341-ampliada-${quantas}-${width}`)
       await page.getByTitle('Voltar ao tamanho normal').last().click({ timeout: 5000 })
       await page.waitForTimeout(400)
       await ficha.getByTitle(/fechar as informações/).click({ timeout: 5000 })

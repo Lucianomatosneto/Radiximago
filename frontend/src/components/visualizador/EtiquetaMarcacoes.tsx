@@ -583,7 +583,7 @@ export default function EtiquetaMarcacoes({
             className="fixed z-250 flex flex-col overflow-hidden rounded-lg border border-brand-300/40 bg-base-surface/95 text-left shadow-2xl backdrop-blur-md"
           >
             <div className="flex shrink-0 items-stretch border-b border-brand-300/25 bg-brand/10">
-              <div className="flex flex-1 select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-brand-texto/80">
+              <div className="flex min-w-0 flex-1 select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-brand-texto/80">
                 <span className="truncate">{t('barraAmpliado')}</span>
               </div>
               {botaoAmpliar}

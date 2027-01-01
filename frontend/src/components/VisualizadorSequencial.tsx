@@ -443,11 +443,14 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
    *  dele, a direita ou a esquerda; em tela de celular, embaixo ou em cima */
   function aoLado(q: Retangulo, area: DOMRect, largura: number, altura: number): Retangulo {
     const caber = (v: number, de: number, ate: number) => Math.max(de, Math.min(v, ate))
-    const width = Math.min(largura, area.width - 16)
     const height = Math.min(altura, area.height - 16)
-    const [direita, esquerda] = [q.left + q.width, q.left - width]
-    const left = direita + width <= area.right ? direita : esquerda >= area.left ? esquerda : null
-    if (left !== null) return { left, top: caber(q.top, area.top + 8, area.bottom - 8 - height), width, height }
+    const [direita, esquerda] = [area.right - q.left - q.width, q.left - area.left]
+    const sobra = direita >= largura || direita >= esquerda ? direita : esquerda
+    if (sobra >= FICHA.largura) { // estreita um pouco, se for preciso, para nao ir por cima da imagem
+      const width = Math.min(largura, sobra)
+      return { left: sobra === direita ? q.left + q.width : q.left - width, top: caber(q.top, area.top + 8, area.bottom - 8 - height), width, height }
+    }
+    const width = Math.min(largura, area.width - 16)
     const embaixo = q.top + q.height / 2
     return { left: caber(q.left, area.left + 8, area.right - 8 - width), top: caber(embaixo + height <= area.bottom ? embaixo : q.top + q.height / 2 - height, area.top + 8, area.bottom - 8 - height), width, height }
   }
@@ -479,7 +482,10 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
       if (ladoQuadro(item) !== 'encolher') {
         // varias imagens lado a lado: encaixa EXATAMENTE na celula vizinha
         const vizinha = retanguloDaCelula(celulaVizinha(posicaoNaPagina(item)))
-        if (vizinha) return vizinha.width < FICHA.largura || vizinha.height < FICHA.altura ? aoLado(vizinha, r, FICHA.largura * 1.5, FICHA.altura * 1.5) : vizinha
+        const propria = retanguloDaCelula(posicaoNaPagina(item))
+        // quadro pequeno: ao lado da propria imagem, do lado em que couber, e nunca por cima dela
+        if (vizinha && propria && (vizinha.width < FICHA.largura || vizinha.height < FICHA.altura)) return aoLado(propria, r, FICHA.largura * 1.5, FICHA.altura * 1.5)
+        if (vizinha) return vizinha
       } else if (mosaico) {
         // uma coluna de imagens: ao lado da imagem, na mesma altura dela
         const propria = retanguloDaCelula(posicaoNaPagina(item))
