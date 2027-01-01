@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-311"
   ],
@@ -18,8 +18,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 898,
-  "evidencias": [],
-  "proxima_acao": "registrar o parecer, trocar a base, esperar as 7 verificacoes e integrar",
+  "evidencias": [
+    "7 verificacoes verdes e revisao separada aprovada; motor real em 3 tamanhos, falha sem a correcao; sem publicacao"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-31T22:24:19+00:00",
@@ -45,6 +47,11 @@
       "quando": "2027-01-01T01:38:41+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "em_revisao: Revisao separada pedida para ce7bee8a. O PR esta empilhado no 896: trocar a base para redesign-ui depois dele."
+    },
+    {
+      "quando": "2027-01-01T02:23:12+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "concluida: PR 898 integrado (merge b3977861), sha revisado ce7bee8a, com 'pode integrar' na hora. Limites: no celular a imagem fica mais estreita com o quadro de informacoes aberto; item marcado como 2D com varios cortes ainda tem a seta sobre a barra."
     }
   ]
 }
