@@ -105,6 +105,9 @@ async function extrairErro(response: Response, generica: string): Promise<string
   return generica
 }
 
+/** o menor tamanho em que a ficha mostra o titulo, os botoes e algumas linhas */
+const FICHA = { largura: 260, altura: 200 }
+
 export default function VisualizadorSequencial({ itens: itensRecebidos, indiceInicial, onFechar, descricaoAoLado = false }: Props) {
   const router = useRouter()
   // GIRAR NO VISUALIZADOR (pedido de 20/10/2026):
@@ -423,7 +426,8 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   }
   // RDX-319: a tomografia tem a barra de cortes na borda direita. As setas ficam FORA da imagem,
   // uma em cima da outra, como no mosaico; por cima dela, o puxador nao arrastava
-  const setasFora = !emGrade && !!estudoAtual && ehVolumetrica(atual)
+  // No mosaico tambem (RDX-341): a de proxima passava da margem, por cima dos botoes do canto dos quadros
+  const setasFora = emGrade || (!!estudoAtual && ehVolumetrica(atual))
   const encolherArea = itemAmpliado !== null && ladoQuadro(itemAmpliado) === 'encolher'
   type Retangulo = { left: number; top: number; width: number; height: number }
   /** Retangulo (na tela) da celula k da grade; com uma imagem so, nao ha celula */
@@ -434,6 +438,21 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
       if (r) return { left: r.left, top: r.top, width: r.width, height: r.height }
     }
     return null
+  }
+  /** quadro pequeno (mosaico de 9, de 20): a ficha nao caberia em metade dele, com os botoes dela. Fica do lado
+   *  dele, a direita ou a esquerda; em tela de celular, embaixo ou em cima */
+  function aoLado(q: Retangulo, area: DOMRect, largura: number, altura: number): Retangulo {
+    const caber = (v: number, de: number, ate: number) => Math.max(de, Math.min(v, ate))
+    const height = Math.min(altura, area.height - 16)
+    const [direita, esquerda] = [area.right - q.left - q.width, q.left - area.left]
+    const sobra = direita >= largura || direita >= esquerda ? direita : esquerda
+    if (sobra >= FICHA.largura) { // estreita um pouco, se for preciso, para nao ir por cima da imagem
+      const width = Math.min(largura, sobra)
+      return { left: sobra === direita ? q.left + q.width : q.left - width, top: caber(q.top, area.top + 8, area.bottom - 8 - height), width, height }
+    }
+    const width = Math.min(largura, area.width - 16)
+    const embaixo = q.top + q.height / 2
+    return { left: caber(q.left, area.left + 8, area.right - 8 - width), top: caber(embaixo + height <= area.bottom ? embaixo : q.top + q.height / 2 - height, area.top + 8, area.bottom - 8 - height), width, height }
   }
   const posicaoNaPagina = (item: ItemSequencia) => (emGrade ? itensPagina.indexOf(item) : 0)
   // Celula VIZINHA na mesma linha onde o quadro ampliado se encaixa (pedido
@@ -463,6 +482,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
       if (ladoQuadro(item) !== 'encolher') {
         // varias imagens lado a lado: encaixa EXATAMENTE na celula vizinha
         const vizinha = retanguloDaCelula(celulaVizinha(posicaoNaPagina(item)))
+        const propria = retanguloDaCelula(posicaoNaPagina(item))
+        // quadro pequeno: ao lado da propria imagem, do lado em que couber, e nunca por cima dela
+        if (vizinha && propria && (vizinha.width < FICHA.largura || vizinha.height < FICHA.altura)) return aoLado(propria, r, FICHA.largura * 1.5, FICHA.altura * 1.5)
         if (vizinha) return vizinha
       } else if (mosaico) {
         // uma coluna de imagens: ao lado da imagem, na mesma altura dela
@@ -484,15 +506,17 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
       }
     }
   }
-  // Quadro de informacoes NORMAL (clique no "i"): enquadrado em cima da
-  // propria imagem, do mesmo tamanho dela.
+  // Quadro de informacoes NORMAL (clique no "i"): dentro do quadro da propria imagem, em metade dele.
+  // Do tamanho dele, a ficha tapava a imagem inteira (RDX-341).
   function areaPropriaDe(item: ItemSequencia) {
     return (): Retangulo | null => {
-      const propria = retanguloDaCelula(posicaoNaPagina(item))
-      if (propria) return propria
-      const r = areaRef.current?.getBoundingClientRect()
-      if (!r) return null
-      return { left: r.left + 8, top: r.top + 8, width: r.width - 16, height: r.height - 16 }
+      const area = areaRef.current?.getBoundingClientRect()
+      const q = retanguloDaCelula(posicaoNaPagina(item)) ?? (area ? { left: area.left + 8, top: area.top + 8, width: area.width - 16, height: area.height - 16 } : null)
+      if (!q || !area) return null
+      const [largo, alto] = q.width < q.height ? [q.width, q.height / 2] : [q.width / 2, q.height]
+      if (largo < FICHA.largura || alto < FICHA.altura) return aoLado(q, area, FICHA.largura, FICHA.altura)
+      if (q.width < q.height) return { ...q, top: q.top + q.height / 2, height: q.height / 2 } // em pe: embaixo
+      return { ...q, left: q.left + q.width / 2, width: q.width / 2 }
     }
   }
   // Moldura UNICA em volta da imagem e do seu quadro ampliado: os dois se
@@ -682,6 +706,22 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     const aoTeclar = (evento: KeyboardEvent) => aoTeclarRef.current(evento)
     document.addEventListener('keydown', aoTeclar)
     return () => document.removeEventListener('keydown', aoTeclar)
+  }, [])
+
+  // RDX-341: escolher o quadro muda o cabecalho e a barra de baixo (a serie, os downloads), e os quadros
+  // mudam de altura. No aperto do botao, o alvo saia de baixo do mouse e o clique se perdia: so ao soltar
+  const aoSoltar = useRef<number | null>(null)
+  useEffect(() => {
+    const soltou = () => setTimeout(() => {
+      if (aoSoltar.current !== null) setIndice(aoSoltar.current)
+      aoSoltar.current = null
+    }, 0) // depois do clique
+    window.addEventListener('pointerup', soltou)
+    window.addEventListener('pointercancel', soltou)
+    return () => {
+      window.removeEventListener('pointerup', soltou)
+      window.removeEventListener('pointercancel', soltou)
+    }
   }, [])
 
   async function alternarTelaCheia() {
@@ -935,7 +975,8 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           areas das imagens continuam pretas, para a leitura. */}
       <FundoMapaMundi intensidade="leitura" />
       {quadroConfirmacao}
-      <div className="relative z-40 flex flex-wrap items-center justify-between gap-2 border-b border-base-border bg-base/60 px-3 py-2 backdrop-blur-md sm:px-6 sm:py-3">
+      {/* acima da barra de baixo (z-40): em janela baixa, o menu de quantidade chega ate ela */}
+      <div className="relative z-[45] flex flex-wrap items-center justify-between gap-2 border-b border-base-border bg-base/60 px-3 py-2 backdrop-blur-md sm:px-6 sm:py-3">
         <div className="flex min-w-0 items-center gap-4">
           {/* Este visualizador cobre a tela inteira (fixed inset-0), inclusive
               a Topbar (onde a logo normalmente aparece) - por isso ela e
@@ -1050,8 +1091,8 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                   key={item.curation_id}
                   data-celula={k}
                   data-ativa={ativa || undefined}
-                  onPointerDownCapture={() => setIndice(idx)}
-                  onFocusCapture={() => setIndice(idx)}
+                  onPointerDownCapture={() => { aoSoltar.current = idx }}
+                  onFocusCapture={() => { if (aoSoltar.current === null) setIndice(idx) }}
                   // clique duplo na imagem: so ela (nao nos botoes, onde dois cliques sao dois giros)
                   onDoubleClick={(e) => {
                     // o quadro de informacoes abre fora da celula, mas o evento dele chega aqui

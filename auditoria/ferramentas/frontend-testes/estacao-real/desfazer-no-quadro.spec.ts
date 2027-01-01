@@ -31,7 +31,6 @@ async function medir(page: Page, k: number, dx: number, dy: number) {
   const q = (await visores(page).nth(k).boundingBox())!
   const regua = visores(page).nth(k).getByRole('button', { name: 'Régua' })
   if ((await regua.getAttribute('aria-pressed')) !== 'true') await regua.click()
-  if ((await regua.getAttribute('aria-pressed')) !== 'true') await regua.click() // o primeiro clique so escolhe o quadro (RDX-341)
   await expect(regua).toHaveAttribute('aria-pressed', 'true')
   const [x, y] = [q.x + q.width / 2 - 100, q.y + q.height / 2 + dy]
   await page.mouse.move(x, y)

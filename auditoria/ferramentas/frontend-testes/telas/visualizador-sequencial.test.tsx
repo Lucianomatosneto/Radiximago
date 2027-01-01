@@ -344,7 +344,8 @@ describe('uma imagem por vez', () => {
     await usuario.click(botao('ampliar #5'))
     expect(etiquetas[1].ampliado).toBe(true)
     expect(etiquetas[1].areaAmpliada?.()).toEqual({ left: 504, top: 8, width: 488, height: 584 })
-    expect(etiquetas[1].areaPropria?.()).toEqual({ left: 8, top: 8, width: 984, height: 584 })
+    // metade do quadro da imagem: a outra metade dela continua a vista (RDX-341)
+    expect(etiquetas[1].areaPropria?.()).toEqual({ left: 500, top: 8, width: 492, height: 584 })
     // uma imagem so nao tem celula medida: a moldura conjunta nao aparece
     expect(document.querySelector('.border-amber-300.fixed')).toBeNull()
     await usuario.click(botao('ampliar #5'))
@@ -773,8 +774,12 @@ describe('RDX-311: mosaico no visualizador nativo, em todos os tamanhos', () => 
     expect(screen.getAllByTestId('stub-nativo')).toHaveLength(10)
     expect(document.querySelector('iframe')).toBeNull()
     expect(ativa()).toBe('0')
+    // so ao soltar: escolher muda a altura dos quadros, e o clique se perdia (RDX-341)
     fireEvent.pointerDown(screen.getAllByTestId('stub-nativo')[6])
-    expect(ativa()).toBe('6')
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 20)) })
+    expect(ativa()).toBe('0')
+    fireEvent.pointerUp(screen.getAllByTestId('stub-nativo')[6])
+    await waitFor(() => expect(ativa()).toBe('6'))
     expect(cabecalho()).toContain('#11')
     expect(Object.values(nativos).filter((n) => !n.barraOculta).map((n) => n.estudo)).toEqual(['1.7'])
     // a seta seguia com o layout de antes (1x2) e nao saia da pagina
@@ -787,6 +792,8 @@ describe('RDX-311: mosaico no visualizador nativo, em todos os tamanhos', () => 
     fireEvent.doubleClick(screen.getByText('informações #7')) // o quadro de informacoes, por cima da tela
     expect(screen.getAllByTestId('stub-nativo')).toHaveLength(10)
     fireEvent.pointerDown(screen.getAllByTestId('stub-nativo')[2])
+    fireEvent.pointerUp(screen.getAllByTestId('stub-nativo')[2])
+    await waitFor(() => expect(ativa()).toBe('2'))
     fireEvent.doubleClick(screen.getAllByTestId('stub-nativo')[2])
     expect(screen.getAllByTestId('stub-nativo').map((n) => n.textContent)).toEqual(['n:1.3:0'])
   })
