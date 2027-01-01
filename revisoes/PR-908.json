@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 908,
+    "sha": "29e7399efcaf9ad9f3bae600794d5c30908a811e",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Mesmo valor nos quadros do mesmo exame, e certo na imagem; antes diferia em 4 ensaios.",
+      "arquitetura": "Usa os avisos do Cornerstone so para redesenhar os outros quadros.",
+      "seguranca": "So redesenho na tela.",
+      "desempenho": "Mosaico de 10: 17 ms entre quadros (16 antes); parado, nenhum redesenho.",
+      "qualidade": "Retira os ouvintes ao fechar.",
+      "testes": "regua-no-quadro falha sem a mudanca; Vitest 74; tsc sem erro.",
+      "regressoes": "Angulo, alca no outro quadro, zoom diferente, px e nao calibrado iguais nos dois quadros."
+    },
+    "achados": [
+      "BAIXA: o ensaio nao cobre a alca puxada no outro quadro nem a marca nao calibrado",
+      "Nao verificado: apagar uma regua com o mesmo exame em dois quadros"
+    ],
+    "quando": "2027-01-01T10:33:23+00:00"
+  }
+]
