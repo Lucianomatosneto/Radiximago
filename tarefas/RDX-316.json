@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "voltar a um grupo ja visto na mesma visita nao baixa de novo as miniaturas",
@@ -13,12 +13,12 @@
     "tempo ate as imagens a vista medido antes e depois"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": "2027-01-01T06:36:52+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "Medir onde vai o tempo das miniaturas antes de mudar",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-31T19:38:01+00:00",
@@ -34,6 +34,11 @@
       "quando": "2027-01-01T06:36:52+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T06:36:57+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_testes: PR 903; volta ao grupo de 844 para 65 ms na bancada"
     }
   ]
 }
