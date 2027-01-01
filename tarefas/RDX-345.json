@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-339"
   ],
@@ -13,7 +13,7 @@
     "motor real: trocar de imagem, de layout e de quadro com a medida pela metade, e medir em seguida funciona; nao sobra regua de 0 mm"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": "2027-01-01T18:39:36+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -34,6 +34,11 @@
       "quando": "2027-01-01T18:39:36+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T19:58:07+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_testes: Testes prontos"
     }
   ]
 }
