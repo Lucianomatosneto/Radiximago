@@ -166,6 +166,8 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // do primeiro render com o `indice` já atualizado), e o visor pedia uma
   // série que não existe naquele estudo.
   const [seriesDoItem, setSeriesDoItem] = useState<number | null>(null)
+  const [seriesFalhou, setSeriesFalhou] = useState<number | null>(null)
+  const imagemAtivaRef = useRef(0)
   const [indiceSerie, setIndiceSerie] = useState(0)
   // painel "Detalhes" (classificacao completa + marcacao), fechado por padrao
   // MARCACOES DO CURADOR: quais imagens (curation_id) estao com a marcacao
@@ -369,6 +371,38 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // opção A (20/12/2026): a Estação (3D) só abre a pedido; por padrão a
   // tomografia fica no visor Nativo 2D, com o botão "Abrir na Estação".
   const estacaoAberta = ehTomografia && estacaoPedida === atual.curation_id
+  const abrindoEstacao = !estacaoAberta && estacaoPedida === atual.curation_id
+  imagemAtivaRef.current = atual.curation_id
+  // o pedido vale so para a imagem em que foi feito: esquecido, um clique no quadro dela, mais tarde, abria
+  // a Estacao sozinho (RDX-348)
+  useEffect(() => { setEstacaoPedida((de) => (de === atual.curation_id ? de : null)) }, [atual.curation_id])
+  // sem a lista de series, a Estacao poderia montar outro volume do exame: nao abre, e diz
+  useEffect(() => {
+    if (!abrindoEstacao || seriesFalhou !== atual.curation_id) return
+    setEstacaoPedida(null)
+    setErro(tEstacao('erroAbrir'))
+  }, [abrindoEstacao, seriesFalhou, atual.curation_id, tEstacao])
+  /** a lista de series do exame. false = nao veio */
+  async function buscarSeries(id: number): Promise<boolean> {
+    const dados = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/search/${id}/series`, { credentials: 'include' })
+      .then((resposta) => (resposta.ok ? resposta.json() : null))
+      .catch(() => null)
+    if (imagemAtivaRef.current !== id) return true // a pessoa ja saiu desta imagem
+    if (!dados?.series) return false
+    setSeries(dados.series)
+    setSeriesDoItem(id)
+    setIndiceSerie(Math.max(0, (dados.series as SerieEstudo[]).findIndex((s) => s.da_imagem)))
+    return true
+  }
+  function pedirEstacao() {
+    const id = atual.curation_id
+    if (abrindoEstacao) return
+    setErro('')
+    setEstacaoPedida(id)
+    if (seriesFalhou !== id) return
+    setSeriesFalhou(null)
+    buscarSeries(id).then((veio) => { if (!veio) setSeriesFalhou(id) })
+  }
   estacaoAbertaRef.current = estacaoAberta
   const serieAtual = seriesValidas[indiceSerie] ?? null
   // outra pagina, imagem, serie ou layout: os visores abrem de novo, ja com o arquivo
@@ -598,20 +632,8 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
       })
 
     if (atual.study_instance_uid) {
-      const curationIdDaBusca = atual.curation_id
-      fetch(`${process.env.NEXT_PUBLIC_API_URL}/search/${curationIdDaBusca}/series`, {
-        credentials: 'include',
-      })
-        .then((resposta) => (resposta.ok ? resposta.json() : null))
-        .catch(() => null)
-        .then((dados) => {
-          if (cancelado) return
-          // sem a lista, a navegacao entre series fica indisponivel, mas a Estacao abre e escolhe a serie
-          const lista: SerieEstudo[] = dados?.series ?? []
-          setSeries(lista)
-          setSeriesDoItem(curationIdDaBusca)
-          setIndiceSerie(Math.max(0, lista.findIndex((s) => s.da_imagem)))
-        })
+      const id = atual.curation_id
+      buscarSeries(id).then((veio) => { if (!veio) setSeriesFalhou(id) })
     }
 
     // Baixa a imagem da marcacao ANTECIPADAMENTE, assim que o estudo abre -
@@ -1333,12 +1355,13 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                 {estudoAtual && (
                   <button
                     type="button"
-                    onClick={() => setEstacaoPedida(atual.curation_id)}
+                    onClick={pedirEstacao}
+                    aria-busy={abrindoEstacao}
                     title={tEstacao('abrirNaEstacaoDica')}
                     data-abrir-estacao
                     className={CLASSE_BOTAO_COMPACTO}
                   >
-                    {tEstacao('abrirNaEstacao')}
+                    {tEstacao(abrindoEstacao ? 'abrindoEstacao' : 'abrirNaEstacao')}
                   </button>
                 )}
               </>

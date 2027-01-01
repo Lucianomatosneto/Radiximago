@@ -4586,6 +4586,8 @@
     "erroCarregar": "Impossible de charger les images. Réessayez.",
     "erroEstudo": "Adresse sans l’étude de tomodensitométrie.",
     "abrirNaEstacao": "Station de travail",
+    "abrindoEstacao": "Ouverture de la Station…",
+    "erroAbrir": "Impossible d’ouvrir la Station de travail pour le moment. Réessayez.",
     "abrirNaEstacaoDica": "Ouvrir la Station de travail (écran dédié à la tomodensitométrie : plans en résolution totale, lignes qui pivotent, 3D, mesures et dossier personnel)",
     "sair": "Se déconnecter",
     "saindo": "Enregistrement et déconnexion…",

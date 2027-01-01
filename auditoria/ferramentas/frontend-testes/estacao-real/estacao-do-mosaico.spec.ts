@@ -16,7 +16,14 @@ test('2 quadros: a Estação abre com a tomografia do quadro ativo, e a volta tr
     await page.route(`**/search/${n}/series`, (r) => responder(r, { series: [{ series_instance_uid: `${estudo}.1`, modalidade: 'CT', total_instancias: 80, descricao: 'Exame sintetico' }] }))
     await page.route(`**/search/${n}/serie-info`, (r) => responder(r, { eh_serie: true, total_cortes: 80, orthanc_reference_id: 55 }))
   }
-  await page.route('**/search/102/series', (r) => r.fulfill({ status: 500, body: '' })) // sem a lista de series, abre assim mesmo
+  // a lista de series do 2o falha nas duas primeiras vezes, e depois demora
+  let pedidos = 0
+  await page.route('**/search/102/series', async (r) => {
+    pedidos += 1
+    if (pedidos <= 2) return r.fulfill({ status: 500, body: '' })
+    await new Promise((ok) => setTimeout(ok, 2000))
+    return r.fallback()
+  })
   await page.addInitScript(() => window.localStorage.setItem('radix-estacao-guia-visto', '1'))
   await page.goto('/minhas-imagens')
   for (const n of [1, 2]) await page.getByRole('checkbox', { name: new RegExp(`(#|n°)${n}$`) }).press('Space')
@@ -30,6 +37,13 @@ test('2 quadros: a Estação abre com a tomografia do quadro ativo, e a volta tr
     const q = (await visores.nth(k).boundingBox())!
     await page.mouse.click(q.x + q.width / 2, q.y + q.height / 2)
     await page.locator('[data-abrir-estacao]').click()
+    if (k) {
+      // nao abre outro volume: diz, e um novo clique tenta de novo
+      await expect(page.getByText('Não foi possível abrir a Estação de trabalho agora.')).toBeVisible()
+      await page.locator('[data-abrir-estacao]').click()
+      await expect(page.getByRole('button', { name: 'Abrindo a Estação…' })).toBeVisible()
+      await expect(page.getByText('Não foi possível abrir a Estação de trabalho agora.')).toHaveCount(0)
+    }
     await expect(page.locator('[data-estacao]')).toBeVisible({ timeout: 90_000 })
     await expect(page.getByText(`${k + 1}/2`, { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Visualizador' }).first().click()
@@ -40,4 +54,11 @@ test('2 quadros: a Estação abre com a tomografia do quadro ativo, e a volta tr
   await expect(page.getByText('1/2', { exact: true })).toBeVisible({ timeout: 90_000 })
   await page.getByRole('button', { name: /^(Próxima|Próximo)/ }).first().click()
   await expect(page.getByText(/Imagem #2/)).toBeVisible()
+  // o pedido antigo nao vale mais: clicar no quadro 1 so o escolhe
+  await expect(visores.getByRole('slider')).toHaveCount(2, { timeout: 90_000 })
+  const q = (await visores.first().boundingBox())!
+  await page.mouse.click(q.x + q.width / 2, q.y + q.height / 2)
+  await expect(page.getByText(/Imagem #1/)).toBeVisible()
+  await page.waitForTimeout(1500)
+  await expect(page.locator('[data-estacao]')).toHaveCount(0)
 })
