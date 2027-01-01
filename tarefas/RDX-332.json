@@ -1,0 +1,30 @@
+{
+  "id": "RDX-332",
+  "titulo": "Tirar o OHIF, etapa 2b: Imagens selecionadas, Integracoes, Painel, Configuracoes, Estacao e ajuda",
+  "descricao": "Segunda metade da RDX-312, dividida em 31/12 por ser grande. Aqui: VisualizadorSequencial (iframe, alternador, mensagens radix-*), cartao OHIF em Integracoes e Painel administrativo, endereco em Configuracoes, 'ver no OHIF' na Estacao e os textos de ajuda. A RDX-312 fica com o numero do estudo vindo do servidor e com Compartilhadas, Segunda opiniao, Ver imagem e Curadoria.",
+  "prioridade": "P2",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-312"
+  ],
+  "criterios": [
+    "Nenhuma tela abre ou cita o OHIF, nos 4 idiomas",
+    "Falha ao abrir mostra o motivo e 'Tentar de novo'"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T02:41:43+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
