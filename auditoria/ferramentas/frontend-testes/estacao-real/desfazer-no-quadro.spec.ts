@@ -177,3 +177,44 @@ test('Imagens selecionadas: o botão Desfazer acende com a régua e faz o mesmo 
   await visores(page).getByRole('button', { name: 'Refazer' }).click()
   await expect.poll(() => comprimentos(page, 0)).toEqual([150])
 })
+
+// RDX-345: um clique so, com a Regua ligada, comeca uma medida. Trocar de imagem, de layout ou de quadro nesse
+// momento travava a regua na pagina toda, e a de 0 mm ficava na imagem
+test('medida pela metade e troca de imagem, de layout ou de quadro: a régua continua funcionando', async ({ page }) => {
+  const umClique = async (k: number) => {
+    const q = (await visores(page).nth(k).boundingBox())!
+    await page.mouse.click(q.x + q.width / 2 - 60, q.y + q.height / 2 - 90)
+    await expect.poll(() => visores(page).nth(k).evaluate((v) => v.querySelectorAll('[data-area-visor] svg circle, [data-area-visor] svg line').length)).toBeGreaterThan(0)
+  }
+  await abrir(page, [TOMOGRAFIA, SEM_ESCALA])
+  const regua = (k: number) => visores(page).nth(k).getByRole('button', { name: 'Régua' })
+  // outro quadro
+  await regua(0).click()
+  await umClique(0)
+  await medir(page, 1, 140, 0)
+  await expect.poll(() => comprimentos(page, 1)).toEqual([140])
+  expect(await comprimentos(page, 0)).toEqual([])
+  await expect.poll(() => visores(page).first().evaluate((v) => v.querySelectorAll('[data-area-visor] svg line').length)).toBe(0) // a de 0 mm saiu
+
+  // layout
+  if ((await regua(0).getAttribute('aria-pressed')) !== 'true') await regua(0).click()
+  await umClique(0)
+  await page.getByTitle('Layout da tela: quantas imagens lado a lado').click()
+  await page.getByRole('button', { name: /^1 image[mn]s?$/ }).click()
+  await expect(visores(page).getByRole('slider')).toHaveCount(1, { timeout: 60_000 })
+  await medir(page, 0, 120, 0)
+  await expect.poll(() => comprimentos(page, 0)).toEqual([120])
+
+  // imagem, e de volta: fica so a pronta
+  await umClique(0)
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByText(/Imagem #2/)).toBeVisible()
+  await expect(visores(page).getByRole('slider')).toBeVisible({ timeout: 60_000 })
+  await medir(page, 0, 110, 70)
+  await expect.poll(() => comprimentos(page, 0)).toEqual([expect.any(Number), 110]) // a feita antes, noutro zoom, e a nova
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByText(/Imagem #1/)).toBeVisible()
+  await expect(visores(page).getByRole('slider')).toBeVisible({ timeout: 60_000 })
+  await expect.poll(() => reguas(page)).toEqual([1])
+})

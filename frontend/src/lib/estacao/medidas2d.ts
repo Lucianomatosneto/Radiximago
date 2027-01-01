@@ -20,7 +20,9 @@ const ESPERA_DO_CLIQUE_MS = 450
 /** em que quadro a pessoa mexeu por ultimo: o passo e dele */
 let quadroDoGesto = ''
 /** os quadros abertos: o mesmo exame pode estar em mais de um */
-const quadros = new Map<string, { elemento: HTMLElement; anotar: () => void }>()
+const quadros = new Map<string, { elemento: HTMLElement; anotar: () => void; emDesenho: () => string | null; desistir: () => boolean }>()
+/** a medida pela metade e de um quadro so, mas o motor a guarda na lista de todos */
+const pelaMetadeEmAlgum = (uid: string) => [...quadros.values()].some((q) => q.emDesenho() === uid)
 
 const posicao = (a: Anotacao): Posicao => structuredClone({ points: a.data?.handles?.points, textBox: a.data?.handles?.textBox })
 /** o lugar do texto so conta depois que a pessoa o arrasta: antes, e o motor que o poe, ao desenhar */
@@ -46,16 +48,27 @@ export function ligarMedidas({ viewportId, elemento, imageIds, nomes, emDesenho,
   } | undefined
   const escolha = tools.annotation?.selection as unknown as { setAnnotationSelected?: (uid: string, sim?: boolean) => void; isAnnotationSelected?: (uid: string) => boolean } | undefined
   const deste = new Set(imageIds)
-  const daqui = () => (estado?.getAllAnnotations?.() ?? []).filter((a) => deste.has(a.metadata?.referencedImageId ?? '') && nomes.includes(a.metadata?.toolName ?? '') && a.annotationUID !== emDesenho())
+  const daqui = () => (estado?.getAllAnnotations?.() ?? []).filter((a) => deste.has(a.metadata?.referencedImageId ?? '') && nomes.includes(a.metadata?.toolName ?? '') && a.annotationUID !== emDesenho() && !pelaMetadeEmAlgum(a.annotationUID))
   let conhecidas = new Map<string, { a: Anotacao; p: Posicao }>()
   const anotar = () => { conhecidas = new Map(daqui().map((a) => [a.annotationUID, { a, p: posicao(a) }])) }
   anotar()
-  quadros.set(viewportId, { elemento, anotar })
 
   const ouvintes = new Set<(passos: PassoDeMedida[]) => void>()
   const avisar = (passos: PassoDeMedida[]) => ouvintes.forEach((o) => o(passos))
   const escolher = (uid: string) => { try { escolha?.setAnnotationSelected?.(uid) } catch { /* a medida ja saiu */ } }
   const redesenhar = () => quadros.forEach((q) => { try { tools.utilities.triggerAnnotationRender(q.elemento as HTMLDivElement) } catch { /* quadro fechando */ } })
+
+  const desistir = (): boolean => {
+    const uid = emDesenho()
+    if (!uid) return false
+    cancelarDesenho()
+    estado?.removeAnnotation?.(uid)
+    anotar()
+    redesenhar()
+    avisar([])
+    return true
+  }
+  quadros.set(viewportId, { elemento, anotar, emDesenho, desistir })
 
   let apertado = false
   let apertouEm = -ESPERA_DO_CLIQUE_MS
@@ -80,7 +93,11 @@ export function ligarMedidas({ viewportId, elemento, imageIds, nomes, emDesenho,
     avisar(passos)
   }
   const agendar = () => { hora ??= setTimeout(conferir, 0) }
-  const aoApertar = () => { quadroDoGesto = viewportId; apertado = true; apertouEm = performance.now() }
+  const aoApertar = () => {
+    // RDX-345: com uma medida pela metade em outro quadro, o motor nao comeca a deste
+    quadros.forEach((q, id) => { if (id !== viewportId) q.desistir() })
+    quadroDoGesto = viewportId; apertado = true; apertouEm = performance.now()
+  }
   const aoSoltar = () => { if (apertado) { apertado = false; agendar() } }
   elemento.addEventListener('pointerdown', aoApertar, true)
   // na janela, e no fim: o motor ainda vai fechar a medida com este mesmo soltar
@@ -97,16 +114,7 @@ export function ligarMedidas({ viewportId, elemento, imageIds, nomes, emDesenho,
     emDia() { if (hora) { clearTimeout(hora); conferir() } },
     emDesenho: () => emDesenho() !== null,
     /** com uma medida pela metade, desfazer e apagar sao so dela: as prontas ficam. false = nao havia */
-    cancelarDesenho(): boolean {
-      const uid = emDesenho()
-      if (!uid) return false
-      cancelarDesenho()
-      estado?.removeAnnotation?.(uid)
-      anotar()
-      redesenhar()
-      avisar([])
-      return true
-    },
+    cancelarDesenho: desistir,
     /** leva a medida para como estava antes (ou depois) do passo. false = nao ha mais o que fazer com ele */
     aplicar({ uid, medida, antes, depois }: PassoDeMedida, paraTras: boolean): boolean {
       const [alvo, outra] = paraTras ? [antes, depois] : [depois, antes]
@@ -139,7 +147,9 @@ export function ligarMedidas({ viewportId, elemento, imageIds, nomes, emDesenho,
       return c ? { uid, medida: c.a, antes: c.p, depois: null } : null
     },
     assinar(o: (passos: PassoDeMedida[]) => void) { ouvintes.add(o); return () => { ouvintes.delete(o) } },
+    /** trocar de imagem ou de layout com a medida pela metade travava a ferramenta na pagina toda (RDX-345) */
     desligar() {
+      desistir()
       if (hora) clearTimeout(hora)
       quadros.delete(viewportId)
       elemento.removeEventListener('pointerdown', aoApertar, true)
