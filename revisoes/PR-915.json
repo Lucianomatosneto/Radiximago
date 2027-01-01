@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 915,
+    "sha": "e5aae66d4c9b5855c49fc22f79414c00a488811d",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Volume da malha passa de 1% em voxel de 0,5 mm, cortes de 1,5 e 2 mm e pecas pequenas",
+      "arquitetura": "Boa; o volume e conferido por estimativa, antes da malha",
+      "seguranca": "So desenho no navegador",
+      "desempenho": "Ate 1,6 s perto do limite; aceitavel",
+      "qualidade": "Documento promete trava que nao age",
+      "testes": "24 passam e falham sem a mudanca, mas a trava de 1% nao tem teste",
+      "regressoes": "Nada some, solta ou abre; o volume encolhe mais em peca pequena"
+    },
+    "achados": [
+      "ALTA: volume da malha fora de 1% e a trava nao age",
+      "ALTA: falta teste da trava",
+      "MEDIA: canal e pino de 1,05 a 1,35 mm mudam de 4% a 12% da area",
+      "BAIXA: ganho quase nulo em peca com cantos; registrar",
+      "BAIXA: corrigir documento e descricao"
+    ],
+    "quando": "2027-01-01T15:52:07+00:00"
+  }
+]
