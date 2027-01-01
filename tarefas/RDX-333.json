@@ -1,0 +1,27 @@
+{
+  "id": "RDX-333",
+  "titulo": "Curadoria: girar enquanto a imagem carrega (ou falhou) grava, mas a tela mostra sem girar",
+  "descricao": "Achado da revisao do PR 899; ja existia. R com a imagem ainda carregando grava o giro e diz 'Posicao salva', mas a imagem aparece sem girar; com a carga em falha, nao recarrega. O visor ja tem pronto(), que o VisualizadorSequencial usa.",
+  "prioridade": "P3",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "girar durante a carga ou a falha mostra a imagem girada, com teste no motor real que falha antes"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T03:21:57+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
