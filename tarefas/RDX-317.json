@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Em 844x390, 390x844 e 320x568, do primeiro ao ultimo corte pelo toque, sem cobrir ferramentas"
@@ -67,6 +67,11 @@
       "quando": "2027-01-01T09:44:21+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: Bancada 46 verdes"
+    },
+    {
+      "quando": "2027-01-01T09:44:23+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: 3a revisao pedida de d9c65f8f"
     }
   ]
 }
