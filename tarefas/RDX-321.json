@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "cada um com teste que falha antes; se for comportamento pedido antes, registrar e nao mudar"
@@ -52,6 +52,11 @@
       "quando": "2027-01-01T07:39:40+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: Vitest inteiro rodando"
+    },
+    {
+      "quando": "2027-01-01T07:39:43+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: 2a revisao pedida de dc3a4aa7"
     }
   ]
 }
