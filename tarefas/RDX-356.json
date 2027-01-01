@@ -1,0 +1,29 @@
+{
+  "id": "RDX-356",
+  "titulo": "IA opcional no Dente rapido: prova em tomografias novas e prototipo separado (DentalSegmentator, CC BY 4.0)",
+  "descricao": "Autorizado pelo Luciano em 01/01/2027 ('aceito recomendaçao', opcao A): muda a regra 'sem IA nesta etapa' SO para este prototipo, em ambiente separado, so com tomografias publicas, sem publicar. Depois, modelo proprio do Radix. O Dente rapido continua funcionando sem IA. Projeto: claude/dossie/COMPARATIVO_opcoes_dente_3D_2027-01-01.md. REGRA DA PROVA, escrita antes de abrir as tomografias 006 e 007, com o metodo congelado do ensaio (guiar.py): aprova se, na media dos dentes, a coincidencia subir 0,010 ou mais sobre o Dente rapido sozinho; melhorar em 70% ou mais dos dentes; a tinta fora do dente nao subir mais de 1 ponto; e o pior dente nao cair mais de 0,020. Entram todos os dentes inteiros que o programa conseguir separar, com a exclusao anotada antes de medir.",
+  "prioridade": "P2",
+  "categoria": "pesquisa",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "prova feita uma vez, com a regra acima, resultado publicado mesmo se reprovar",
+    "se aprovar: prototipo em ramo separado, desligado por padrao, com registro de modelo e versao em cada pintura",
+    "nenhuma imagem do Radix usada; nada publicado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T22:35:16+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
