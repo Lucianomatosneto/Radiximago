@@ -1,0 +1,31 @@
+{
+  "id": "RDX-361",
+  "titulo": "3D da estrutura: cor pela densidade, dente transparente e medida de densidade no ponto tocado (sem IA)",
+  "descricao": "Pedido do Luciano em 01/01: mostrar no 3D a regiao menos densa de proposito, e medir a densidade no 3D. Ensaio em 5 dentes reais com fotos e codigo no Projeto: claude/dossie/ENSAIO_borda_e_densidade_3D_2027-01-01.md. Tres modos na janela 3D da estrutura: Superficie (como hoje), Densidade (cor pelo tom 0,5 a 1,1 mm abaixo da superficie, com legenda) e Transparente. Tocar no 3D mostra media e variacao numa bola de 1 mm de raio. Fazer depois da RDX-360. Nao muda pintura, volume nem STL.",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "o valor no ponto bate com o valor real do DICOM no mesmo lugar, em exame sintetico de densidade conhecida",
+    "valor sempre com a mesma marca do resto da Estacao (HU estimado), aviso de feixe conico nao calibrado e de uso educacional; nenhuma cor leva nome de doenca",
+    "sem escala confiavel em mm, a bola nao e apresentada como 1 mm",
+    "legenda legivel sem depender so da cor; textos nos 4 idiomas; toque e teclado",
+    "tempo e memoria medidos no navegador"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T23:16:29+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
