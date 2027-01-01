@@ -5,16 +5,16 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "causa reproduzida em teste",
     "imagem que pede a ciencia so libera depois da caixa marcada e de Continuar; teclas e cliques nao passam para a pagina por baixo",
     "imagem sem texto nao pisca o aviso"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 23h",
+  "reservada_em": "2027-01-01T16:36:49+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -29,6 +29,11 @@
       "quando": "2027-01-01T16:33:51+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Lido no codigo: a situacao comeca em 'sem_texto' e muda junto com a ficha, entao a hipotese de piscar na carga e fraca. Mais provavel: troca de imagem por tecla ou clique com a janela aberta (ela nao prende o teclado)."
+    },
+    {
+      "quando": "2027-01-01T16:36:49+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
