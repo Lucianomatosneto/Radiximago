@@ -4605,7 +4605,7 @@
       "semNome": "unnamed",
       "abrir": "Open",
       "poucosCortesCurto": "few slices",
-      "poucosCortes": "Fewer than 10 slices: the Workstation builds a volume from 10. See it in the image viewer, with the ‹ › arrows that change series.",
+      "poucosCortes": "Fewer than 10 slices: the Workstation builds a volume from 10. Once the image is approved, this series appears in the viewer, through the ‹ › arrows.",
       "pastaTitulo": "Save to your folder?",
       "pastaTexto": "{cortes} slices parallel to the {plano} plane go to YOUR folder for this study. Only you can see them. The original CT does not change.",
       "pastaBotao": "Save",

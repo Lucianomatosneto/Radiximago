@@ -4605,7 +4605,7 @@
       "semNome": "sans nom",
       "abrir": "Ouvrir",
       "poucosCortesCurto": "peu de coupes",
-      "poucosCortes": "Moins de 10 coupes : la Station construit le volume à partir de 10. Voyez-la dans la visionneuse de l'image, avec les flèches ‹ › pour changer de série.",
+      "poucosCortes": "Moins de 10 coupes : la Station construit le volume à partir de 10. Une fois l'image approuvée, cette série apparaît dans la visionneuse, avec les flèches ‹ ›.",
       "pastaTitulo": "Enregistrer dans votre dossier ?",
       "pastaTexto": "{cortes} coupes parallèles au plan {plano} vont dans VOTRE dossier de cette étude. Vous seul les voyez. La tomodensitométrie d’origine ne change pas.",
       "pastaBotao": "Enregistrer",

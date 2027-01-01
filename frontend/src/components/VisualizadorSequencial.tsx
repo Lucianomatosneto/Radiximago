@@ -204,8 +204,8 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     if (celulas > 1) setIndice((i) => Math.floor(i / celulas) * celulas)
   }, [celulas])
   // MOSAICO: um visor por imagem, em todos os tamanhos do seletor, se todos os itens da
-  // pagina tem estudo DICOM; senao, a grade de figuras paradas. Ate 31/12/2026 parava em 4 imagens, porque cada uma tinha a propria area de
-  // desenho; agora todas dividem uma (RDX-311, entrarNoMotor2d em lib/estacao/motor.ts).
+  // pagina tem estudo DICOM; senao, a grade de figuras paradas. Todos
+  // dividem uma area de desenho so (RDX-311, entrarNoMotor2d em lib/estacao/motor.ts).
   const mosaico = emGrade && itensPagina.length > 0 && itensPagina.every((it) => !!it.study_instance_uid)
   const areaRef = useRef<HTMLDivElement>(null)
   // Botao "R ⟳" de cada imagem e a tecla R: a CURADORIA grava o giro na

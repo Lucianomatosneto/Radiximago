@@ -106,6 +106,9 @@ vi.mock('../../../../frontend/src/components/visualizador/SeletorLayout', () => 
       <button type="button" onClick={() => onEscolher({ linhas: 1, colunas: 1 })}>
         layout 1x1
       </button>
+      <button type="button" onClick={() => onEscolher({ linhas: 2, colunas: 1 })}>
+        layout 2x1
+      </button>
       <button type="button" onClick={() => onEscolher({ linhas: 2, colunas: 2 })}>
         layout 2x2
       </button>
@@ -856,6 +859,38 @@ describe('RDX-311: mosaico no visualizador nativo, em todos os tamanhos', () => 
     await gravarParaTodos()
     await screen.findByRole('alert')
     expect(giros).toEqual([['1.1', 90], ['1.1', -90]])
+  })
+
+  it('uma coluna de imagens: o quadro ampliado fica ao lado da imagem, na altura dela, e as imagens encolhem', async () => {
+    const usuario = userEvent.setup()
+    servidor()
+    abrir([item(1, true), item(2, true)])
+    await usuario.click(botao('layout 2x1'))
+    const area = () => document.querySelector<HTMLElement>('.transition-\\[padding\\]')!.style.paddingRight
+    expect(area()).toBe('')
+    await usuario.click(botao('ampliar #6'))
+    expect(area()).toBe('50%')
+    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (this: Element) {
+      const [left, top, width, height] = this.getAttribute('data-celula') === '1' ? [60, 300, 440, 290] : [0, 0, 1000, 600]
+      return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) } as DOMRect
+    })
+    expect(etiquetas[2].areaAmpliada?.()).toEqual({ left: 508, top: 300, width: 432, height: 290 })
+  })
+
+  it('giro gravado, e a pessoa troca de página e volta: o arquivo já abre girado, e as marcações vão giradas', async () => {
+    sessao.perfil = 'curador'
+    const s = servidor({ 'POST /curation/ficha/1/girar': { corpo: {} } })
+    abrir([1, 2, 3, 4].map((n) => item(n, true)))
+    await screen.findAllByRole('button', { name: /Grava o giro na imagem/ })
+    fireEvent.keyDown(window, { key: 'r' })
+    await gravarParaTodos()
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    const girada = girarMarcacoes([MARCA as never], 90)[0]
+    await waitFor(() => expect(etiquetas[1].marcacoes?.[0]).toMatchObject({ x: girada.x, y: girada.y }))
+    expect(nativos['1.1'].marcacoes![0].x).toBeCloseTo(MARCA.x, 6)
+    fireEvent.keyDown(document, { key: 'ArrowRight' })
+    fireEvent.keyDown(document, { key: 'ArrowLeft' })
+    expect(nativos['1.1'].marcacoes![0].x).toBeCloseTo(girada.x, 6)
   })
 
   it('imagem fechada e reaberta antes de o servidor recusar: não gira ao contrário', async () => {

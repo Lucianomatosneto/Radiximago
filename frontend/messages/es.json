@@ -4605,7 +4605,7 @@
       "semNome": "sin nombre",
       "abrir": "Abrir",
       "poucosCortesCurto": "pocos cortes",
-      "poucosCortes": "Menos de 10 cortes: la Estación arma el volumen a partir de 10. Véala en el visor de la imagen, con las flechas ‹ › para cambiar de serie.",
+      "poucosCortes": "Menos de 10 cortes: la Estación arma el volumen a partir de 10. Con la imagen aprobada, esta serie aparece en el visor, con las flechas ‹ ›.",
       "pastaTitulo": "¿Guardar en su carpeta?",
       "pastaTexto": "{cortes} cortes paralelos al plano {plano} van a SU carpeta de este estudio. Solo usted los ve. La tomografía original no cambia.",
       "pastaBotao": "Guardar",
