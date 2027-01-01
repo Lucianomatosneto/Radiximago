@@ -19,5 +19,25 @@
       "BAIXA (antiga): mudar o tamanho do quadro desfaz o zoom; acertar a frase do documento"
     ],
     "quando": "2027-01-01T20:25:29+00:00"
+  },
+  {
+    "pr": 922,
+    "sha": "1621c3801ff65b96ac3d846bc73aa2643655957b",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Continua atendido: na bancada com o motor real, a imagem que não é quadrada cabe inteira depois de cada giro, sem reabrir e também ao mudar a janela, com a marcação no lugar. A junção da base não mudou o que foi pedido.",
+      "arquitetura": "O diff contra a redesign-ui tem só os 3 arquivos da RDX-342: motor2d.ts, o teste do giro e o documento. Em motor2d.ts e no teste, as linhas mudadas são idênticas às da versão que aprovei (862227be). Os PRs 920 e 921 não mexeram em motor2d.ts, e o ajuste do giro convive com a parte de medidas sem conflito.",
+      "seguranca": "Só muda a câmera do visor: nenhum arquivo, marcação ou dado é alterado. Sem rota, permissão ou dependência nova, e sem senha ou dado pessoal no diff. A verificação 'seguranca' está verde neste sha.",
+      "desempenho": "Igual à versão aprovada: uma conta simples por giro ou mudança de tamanho do quadro, sem pedido novo ao servidor.",
+      "qualidade": "tsc sem erro e nenhum marcador de conflito no documento nem no código. A frase corrigida agora está certa: o zoom é mantido no giro, e mudar o tamanho do quadro volta a imagem ao ajuste inteiro, como medi na revisão anterior.",
+      "testes": "Rodei neste sha: giro-na-curadoria (6 de 6), desfazer-no-quadro (7 de 7) e regua-no-quadro (1 de 1), com o motor real, e 127 testes de Vitest do visor 2D e do Image Studio. Não repeti a bancada studio-1046 nem os meus ensaios de zoom, mosaico e ponto não quadrado, porque o código do visor é o mesmo. No GitHub, na hora deste parecer, 8 partes da bancada, playwright, pytest e Vitest com build ainda rodavam: integrar só com tudo verde.",
+      "regressoes": "Nada dos PRs 920 e 921 se perdeu: as versões que aprovei dos dois estão dentro deste ramo, que contém a ponta atual da redesign-ui, e nenhuma linha deles aparece removida no diff. No documento, as seções da RDX-339, da RDX-341 e da RDX-342 e a linha da RDX-345 estão presentes."
+    },
+    "achados": [
+      "ALTA (já era assim, fora deste PR): continua valendo o achado da revisão anterior, para tarefa própria: em imagem com ponto não quadrado, as marcações saem do lugar mesmo sem girar. Não medi de novo neste sha."
+    ],
+    "quando": "2027-01-01T20:40:44+00:00"
   }
 ]
