@@ -499,7 +499,20 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   }
   core.eventTarget.addEventListener(perdeu, aoPerder)
 
+  // RDX-324: o mesmo exame em dois quadros divide as medidas, mas o motor so redesenha o quadro em que a
+  // pessoa mexe: no outro a regua parava no meio do arrasto, com o valor daquele instante. O aviso sai
+  // depois da conta, e redesenhar nao gera outro aviso.
+  const avisosDeMedida = ['ANNOTATION_MODIFIED', 'ANNOTATION_COMPLETED', 'ANNOTATION_REMOVED']
+    .map((n) => (tools.Enums.Events as unknown as Record<string, string>)?.[n]).filter(Boolean)
+  const aoMudarMedida = (ev: Event) => {
+    const d = (ev as CustomEvent<{ viewportId?: string; annotation?: { metadata?: { toolName?: string } } }>).detail
+    if (d?.viewportId === viewportId || ![nomeMotor('regua'), nomeMotor('angulo')].includes(d?.annotation?.metadata?.toolName ?? '')) return
+    try { tools.utilities.triggerAnnotationRender(elemento) } catch { /* quadro fechando */ }
+  }
+  avisosDeMedida.forEach((n) => core.eventTarget.addEventListener(n, aoMudarMedida))
+
   const destruir = () => {
+    avisosDeMedida.forEach((n) => core.eventTarget.removeEventListener(n, aoMudarMedida))
     core.eventTarget.removeEventListener(perdeu, aoPerder) // fechar tambem solta a area: nao e queda
     try { roTamanho?.disconnect() } catch { /* ja desconectado */ }
     try { tools.ToolGroupManager.destroyToolGroup(grupoId) } catch { /* ja destruido */ }
