@@ -384,6 +384,16 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
     setFeito((f) => (f && chaveDaEstrutura(f.nome) === de ? { ...f, nome: para } : f))
   }, [nomeTrocado])
 
+  // RDX-302: a estrutura foi apagada inteira: o "Desfazer" dela, e o aviso de que foi gravada, nao valem mais.
+  // Para traze-la de volta ha o "Recuperar", na lista das apagadas
+  const [inteiraApagada] = useComum(comum, 'inteiraApagada', null)
+  useEffect(() => {
+    if (!inteiraApagada || !feito || chaveDaEstrutura(feito.nome) !== inteiraApagada.chave) return
+    setFeito(null)
+    setRecado(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- so ao apagar: a gravacao seguinte, com o mesmo nome, tem o dela
+  }, [inteiraApagada])
+
   // a pintura antiga voltou das apagadas: desfazer o que veio depois devolve a ela
   const [recuperada] = useComum(comum, 'recuperada', null)
   useEffect(() => { if (recuperada?.certo) trocadas.current.delete(recuperada.chave) }, [recuperada])
