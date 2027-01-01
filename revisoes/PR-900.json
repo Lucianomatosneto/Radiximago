@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 900,
+    "sha": "a879b6277f59a0271ecdafed1ebd934d42963110",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Nenhuma tela cita ou abre o OHIF, nos 4 idiomas; falta acertar um teste do servidor que ainda exige o OHIF nas telas.",
+      "arquitetura": "O numero do estudo vem do servidor; um visor so; o que sobra do OHIF esta documentado para a etapa 3.",
+      "seguranca": "Nenhum acesso novo: nao muda o servidor e retira a troca de mensagens com a moldura.",
+      "desempenho": "Nenhum pedido novo; deixa de testar o OHIF pelo navegador. Tempos nao medidos.",
+      "qualidade": "Codigo menor; tsc sem erro; 4 idiomas com os mesmos textos; nenhuma chave retirada ainda usada.",
+      "testes": "Servidor inteiro: 1 falhou, 2304 passaram; telas inteiras 3525; 100 da bancada passaram. Tres comportamentos sem teste.",
+      "regressoes": "Quadro ao lado, troca de layout, pagina mista, giro e marcacoes conferidos; a quebra e a do teste do servidor."
+    },
+    "achados": [
+      "1. IMPEDE: test_servicos_painel_ohif.py exige avaliarOhif nas telas.",
+      "2. Menor: sem teste para o quadro ao lado numa coluna de imagens, a imagem encolher e zerar o giro ao trocar de pagina.",
+      "3. Menor: a dica de poucos cortes aponta um caminho que nao existe na Curadoria.",
+      "4. Menor: linha longa e comentarios que ainda citam o OHIF.",
+      "5. Menor: mensagem do commit que junta a base."
+    ],
+    "quando": "2027-01-01T04:35:57+00:00"
+  }
+]
