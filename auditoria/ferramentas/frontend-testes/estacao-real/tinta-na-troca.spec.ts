@@ -32,7 +32,7 @@ function coluna(corte: number, largura: number, altura: number) {
 const DESENHO = Array.from({ length: CORTES }, (_, c) => coluna(c, LADO, LADO))
 
 interface Olhada { t: number; corte: number; tintas: number[]; linha: boolean; aviso: boolean; aberto: boolean }
-type Janela = { olhadas: Olhada[] }
+type Janela = { olhadas: Olhada[]; semPintor: Set<number> }
 
 /** 60 cortes axiais pintados e com linha escudo; depois da preparacao, cada resposta do servidor demora `ms` */
 async function preparar(page: Page, plano: P2d, ms: number, outras = 0) {
@@ -75,16 +75,24 @@ async function preparar(page: Page, plano: P2d, ms: number, outras = 0) {
     }
     const w = window as unknown as Janela
     w.olhadas = []
-    const olhar = () => {
+    w.semPintor = new Set()
+    const ver = (): Olhada => {
       const q = document.querySelector<HTMLElement>(`[data-quadro-pintura="${p}"]`)!
       const tintas = new Set<number>()
       const por = (c: number | undefined) => { if (c !== undefined) tintas.add(c + 1) }
       q.querySelectorAll<HTMLImageElement>('[data-tinta-de="dente 11"] img[data-secao]').forEach((e) => { if (e.complete && e.naturalWidth) por(deQuem.get(e.currentSrc)) })
       q.querySelectorAll<HTMLCanvasElement>('[data-tinta-de="dente 11"] canvas').forEach((e) => por(daFolha(e)))
-      w.olhadas.push({
+      return {
         t: performance.now(), corte: Number(document.querySelector<HTMLInputElement>(`[data-barra-cortes="${p}"]`)!.value), tintas: [...tintas],
         linha: !!q.querySelector('[data-linha-escudo] :is(polygon, rect)'), aviso: !!q.querySelector('[data-carregando-tinta]'), aberto: q.hasAttribute('data-corte'),
-      })
+      }
+    }
+    // RDX-308: o pintor abre uns 0,2 s depois da troca. A maquina que fica mais do que isso sem desenhar so mostra
+    // quadros com ele ja aberto: o que veio antes dele e visto a cada mudanca da pagina, e nao a cada quadro
+    const antesDoPintor = () => { const o = ver(); if (!o.aberto && o.linha && o.tintas.includes(o.corte)) w.semPintor.add(o.corte); return o }
+    new MutationObserver(antesDoPintor).observe(document.querySelector(`[data-quadro-pintura="${p}"]`)!, { subtree: true, childList: true, attributes: true })
+    const olhar = () => {
+      w.olhadas.push(antesDoPintor())
       requestAnimationFrame(olhar)
     }
     requestAnimationFrame(olhar)
@@ -128,13 +136,15 @@ test('trocar de corte: a tinta e a linha vão junto com a imagem, sem esperar o 
   await page.waitForTimeout(2500)
   const trechos = await porCorte(page)
   await foto(page, 'rdx-216-tinta-na-troca')
-  expect(trechos.length).toBeGreaterThan(6) // a maquina lenta nao mostra todos os que passaram
+  // dos 12 que passaram depressa, a maquina lenta mostra so alguns; estes, em que se parou, tem de estar
+  expect(trechos.map((x) => x[0].corte)).toEqual(expect.arrayContaining([41, 42, 62, 22, 34]))
+  const semPintor = await page.evaluate(() => [...(window as unknown as Janela).semPintor])
   for (const trecho of trechos) {
     const { corte } = trecho[0]
     expect(trecho.filter((o) => o.tintas.some((c) => c !== corte)), `tinta de outro corte no ${corte}`).toEqual([])
     const comTinta = trecho.findIndex((o) => o.tintas.length > 0 && o.linha)
     expect(comTinta, `sem tinta ou sem linha no ${corte}`).toBeGreaterThanOrEqual(0)
-    if (trecho !== trechos[0]) expect(trecho[comTinta].aberto, `no ${corte}, so depois de o pintor abrir`).toBe(false)
+    if (trecho !== trechos[0]) expect(semPintor, `no ${corte}, so depois de o pintor abrir`).toContain(corte)
     expect(trecho.slice(comTinta).every((o) => o.tintas.length > 0 && o.linha), `piscou no ${corte}`).toBe(true)
     expect(trecho.some((o) => o.aviso), `avisou a toa no ${corte}`).toBe(false)
   }
