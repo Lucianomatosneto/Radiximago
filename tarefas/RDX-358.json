@@ -1,0 +1,31 @@
+{
+  "id": "RDX-358",
+  "titulo": "Prototipo IA no dente, parte 2: os pontos do Radix separam o dente e conferem a ponta da raiz",
+  "descricao": "Ramo proprio prototipo/ia-dente, a partir de redesign-ui. NAO integrar em redesign-ui sem novo sim do Luciano, porque o que entra ali vai na proxima versao. So tomografias publicas ou sinteticas; modelo e imagens fora do repositorio publico. Codigo de partida no Projeto: claude/dossie/SCRIPTS_IA_guiada_2027-01-01.md. Levar guiar.py para o calculo do Dente rapido. Avisar quando a ponta clicada ficou sem tinta e quando a IA e os pontos discordam.",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-357"
+  ],
+  "criterios": [
+    "resultado da prova repetido no codigo do sistema",
+    "nada pintado fora da linha escudo",
+    "testes atuais do Dente rapido continuam passando com a IA desligada"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T22:45:20+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
