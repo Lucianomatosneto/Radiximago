@@ -20,5 +20,27 @@
       "BAIXA (ja era assim): apagada corte a corte, o botao fica ate o clique"
     ],
     "quando": "2027-01-01T16:33:27+00:00"
+  },
+  {
+    "pr": 916,
+    "sha": "3a33727d3171a3fab4db28eaf36ddbd284c6cc1e",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendido; a falha de outro dente ja nao some",
+      "arquitetura": "Uma linha nas telas; base sem ajuste manual",
+      "seguranca": "Sem rota, permissao ou dado novo",
+      "desempenho": "Sem efeito",
+      "qualidade": "Claro; tsc sem erro",
+      "testes": "Os dois testes novos falham sem o que protegem; bancada 2 de 2",
+      "regressoes": "Nenhuma nos casos testados"
+    },
+    "achados": [
+      "BAIXA: semente em 3D, aviso de desfazer sem resposta fica apos apagar",
+      "BAIXA: teste do limite nao pega afrouxamento moderado",
+      "MEDIA (ja era assim): resposta perdida ao apagar, na RDX-344"
+    ],
+    "quando": "2027-01-01T16:36:34+00:00"
   }
 ]
