@@ -20,5 +20,26 @@
       "BAIXA: dois valores 'nao separado' podem ser calculados"
     ],
     "quando": "2027-01-01T12:58:35+00:00"
+  },
+  {
+    "pr": 911,
+    "sha": "7e5721e30b03069d594a5d27d36e979c00b25932",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Grafias erradas nao marcam mais; a tela pede a frase certa.",
+      "arquitetura": "Lista fechada no lugar certo.",
+      "seguranca": "2.300 transcricoes comparadas: nada marca a mais nem a menos que na base.",
+      "desempenho": "Sem efeito.",
+      "qualidade": "Codigo pequeno e comentado.",
+      "testes": "663 casos da voz, 259 do Vitest, tsc sem erro.",
+      "regressoes": "Nenhuma ficha diferente nas transcricoes; 372 de 55.350 combinacoes montadas mudam, todas do mesmo tipo."
+    },
+    "achados": [
+      "MEDIA: 'Ok. Anonimizada panoramica' deixava de preencher o tipo (sera corrigido na versao seguinte)",
+      "BAIXA: 1 em 160 falas parecidas marca, como na base"
+    ],
+    "quando": "2027-01-01T13:11:30+00:00"
   }
 ]
