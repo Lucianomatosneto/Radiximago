@@ -1064,6 +1064,13 @@ Limite: com 20 imagens numa tela de notebook, a barra de cortes da tomografia fi
 
 Ao girar na Curadoria, o visor nativo mostra a imagem girada sem carregar o arquivo de novo. As marcações da ficha passam para a posição do arquivo novo, e o visor as girava outra vez: elas saíam do lugar, e o curador podia redesenhar no lugar errado. Agora a Curadoria informa quanto já foi gravado (`giroGravado`), e o visor desconta o que ainda está só na tela. A marcação desenhada depois do giro é guardada na posição do arquivo novo. Teste com o motor de verdade: `estacao-real/giro-na-curadoria.spec.ts`.
 
+## Image Studio em janela estreita (01/01/2027, RDX-341)
+
+- O menu de quantidade de imagens cabe inteiro na tela (conferido de 320 a 1366 px) e rola se faltar altura.
+- No mosaico, as setas ficam uma em cima da outra, na margem, sem cobrir botões dos quadros.
+- O quadro é escolhido ao soltar o mouse, e não ao apertar: a troca muda o cabeçalho e a barra de baixo, os quadros mudam de altura, e o clique se perdia.
+- A ficha no tamanho normal ocupa metade do quadro da imagem (à direita, ou embaixo em quadro em pé); antes cobria a imagem inteira.
+
 ## Tomografia: a marcação aparece só no corte dela (31/12/2026, RDX-322)
 
 A marcação de tomografia guarda o plano e o corte em que foi feita, e as coordenadas valem só ali. O visor 2D nativo desenhava todas em todos os cortes. Agora:
