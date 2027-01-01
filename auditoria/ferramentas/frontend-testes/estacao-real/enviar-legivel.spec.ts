@@ -7,7 +7,7 @@ import { responder } from './simular'
 
 const IMAGEM = {
   curation_id: 100, numero: 100, tipo_radiografia: 'tomografia', achado_principal: 'carie', descricao_didatica: 'Imagem sintética.',
-  salvo_em: '2026-11-01T10:00:00Z', viewer_url: 'http://127.0.0.1:3790/viewer?StudyInstanceUIDs=1.2.3', marcacoes: [], dentes: [36],
+  salvo_em: '2026-11-01T10:00:00Z', study_instance_uid: '1.2.3', marcacoes: [], dentes: [36],
 }
 async function abrir(page: Page, tema: 'light' | 'dark' = 'light') {
   await page.emulateMedia({ colorScheme: tema, reducedMotion: 'reduce' })

@@ -15,7 +15,7 @@ import {
   StatusServico,
   checarHealthEndpoint,
 } from '../../lib/healthCheck'
-import { avaliarDocker, avaliarOhif, lerStatusEmail, lerStatusIntegracoes, type SituacaoAparelhos } from '../../lib/servicosSistema'
+import { avaliarDocker, lerStatusEmail, lerStatusIntegracoes, type SituacaoAparelhos } from '../../lib/servicosSistema'
 import { detalhesLegiveis } from '../../lib/acoesAuditoria'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
@@ -98,7 +98,6 @@ export default function PainelAdminPage() {
   })
 
   // B2 (01/11/2026): os mesmos servicos da tela Integracoes
-  const [ohif, setOhif] = useState<StatusServico>('aguardando')
   const [email, setEmail] = useState<StatusServico>('aguardando')
   const [armazenamento, setArmazenamento] = useState<StatusServico>('aguardando')
   const [aparelhos, setAparelhos] = useState<SituacaoAparelhos | null>(null)
@@ -118,10 +117,9 @@ export default function PainelAdminPage() {
 
   // nao segura a tela: o e-mail (login no servidor SMTP) pode levar uns segundos
   function carregarServicosExtras() {
-    void lerStatusIntegracoes().then(async (dados) => {
+    void lerStatusIntegracoes().then((dados) => {
       setArmazenamento(dados?.armazenamento?.status ?? 'instavel')
       setAparelhos(dados?.aparelhos ?? null)
-      setOhif((await avaliarOhif(dados)).status)
     })
     void lerStatusEmail().then((r) => setEmail(r.status))
   }
@@ -280,7 +278,6 @@ export default function PainelAdminPage() {
                     ['PostgreSQL', banco.status],
                     ['Orthanc', orthanc.status],
                     ['Next.js', 'online'],
-                    ['OHIF', ohif],
                     ['DICOMWeb (via Orthanc)', orthanc.status],
                     ['Docker', avaliarDocker(banco.status, orthanc.status)],
                     [tIntegracoes('servicoEmail'), email],

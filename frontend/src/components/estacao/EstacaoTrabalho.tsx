@@ -2585,7 +2585,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                           {t('gerar.abrir')}
                         </button>
                       ) : (
-                        <span className="text-[10px] text-slate-500" title={t('gerar.poucosCortes')}>{t('gerar.soOhif')}</span>
+                        <span className="text-[10px] text-slate-500" title={t('gerar.poucosCortes')}>{t('gerar.poucosCortesCurto')}</span>
                       )}
                     </li>
                   ))}

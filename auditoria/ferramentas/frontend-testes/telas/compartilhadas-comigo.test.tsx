@@ -6,7 +6,7 @@
 // por perfil, selecao, ver em sequencia, "i" com a descricao, marcacoes,
 // lupa e a contagem de anotacoes atualizada quando o visualizador avisa.
 // Simulados: menus, miniaturas (imagem real do servidor), visualizador em
-// sequencia (OHIF) e a secao de envios (teste proprio). Dados inventados.
+// sequencia e a secao de envios (teste proprio). Dados inventados.
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -67,7 +67,7 @@ function recebida(id: number, extra: object = {}) {
     permite_resposta: true,
     achado_principal: 'carie',
     descricao_didatica: `Descrição de teste ${id}`,
-    viewer_url: null,
+    study_instance_uid: null,
     marcacoes: [],
     ...extra,
   }

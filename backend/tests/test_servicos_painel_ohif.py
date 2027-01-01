@@ -69,5 +69,6 @@ def test_painel_mostra_os_mesmos_servicos_que_integracoes():
         assert f"'{nome}'" in painel, nome
     for chave in ("servicoEmail", "servicoArmazenamento"):
         assert chave in painel
-    # ninguem mais decide o OHIF so pelo navegador com texto proprio
-    assert "avaliarOhif" in integracoes and "avaliarOhif" in painel
+    # RDX-332: o OHIF saiu das telas (o conteiner e a checagem do servidor saem na RDX-313)
+    assert nomes
+    assert not re.search("ohif", integracoes + painel, re.IGNORECASE)

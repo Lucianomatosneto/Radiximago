@@ -6,7 +6,7 @@ import { responder } from './simular'
 
 const IMAGENS = Array.from({ length: 60 }, (_, i) => ({
   curation_id: 100 + i, numero: 100 + i, tipo_radiografia: 'periapical', achado_principal: 'carie', descricao_didatica: `Imagem sintética ${i + 1}.`,
-  salvo_em: '2026-11-01T10:00:00Z', viewer_url: 'http://127.0.0.1:3790/viewer?StudyInstanceUIDs=1.2.3', marcacoes: [], dentes: [36],
+  salvo_em: '2026-11-01T10:00:00Z', study_instance_uid: '1.2.3', marcacoes: [], dentes: [36],
 }))
 
 const TELAS: Array<[string, (page: Page) => Promise<void>]> = [

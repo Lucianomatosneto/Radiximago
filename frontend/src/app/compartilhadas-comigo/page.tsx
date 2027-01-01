@@ -68,7 +68,7 @@ interface Recebida {
   dentes?: number[] | null
   descricao_didatica: string | null
   erros_tecnicos?: string[]
-  viewer_url: string | null
+  study_instance_uid: string | null
 }
 
 const API = process.env.NEXT_PUBLIC_API_URL
@@ -269,7 +269,7 @@ export default function CompartilhadasComigoPage() {
     descricao_didatica: i.descricao_didatica,
     tipo_radiografia: i.tipo_radiografia,
     cortes: i.cortes,
-    viewer_url: i.viewer_url,
+    study_instance_uid: i.study_instance_uid,
     achados_detalhe: i.achados_detalhe,
     alteracoes_observadas: i.alteracoes_observadas,
     marcacoes: i.marcacoes,
@@ -723,7 +723,6 @@ export default function CompartilhadasComigoPage() {
             setIndiceVisualizador(null)
           }}
           descricaoAoLado
-          preferirNativo
         />
       )}
     </div>

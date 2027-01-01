@@ -510,7 +510,7 @@ export const TOPICOS_AJUDA: TopicoAjuda[] = [
         'Esc fecha o visualizador. O botão "Tela cheia" ocupa a tela inteira.',
       ],
       dica: 'O "Nº da imagem" e o identificador RADIX-… aparecem completos, cada um com o botão "Copiar" - útil para achar a mesma imagem depois na busca. Tomografias têm vários cortes: use a rolagem do mouse ou Page Up / Page Down (veja também o tópico "Tomografia: planos, espessura e janelas").',
-      palavras: 'visualizador ver imagem abrir ampliar zoom contraste girar medir ohif tela cheia setas teclado proxima anterior tomografia cortes copiar numero identificador radix id',
+      palavras: 'visualizador ver imagem abrir ampliar zoom contraste girar medir tela cheia setas teclado proxima anterior tomografia cortes copiar numero identificador radix id',
     },
     en: {
       titulo: 'Using the image viewer',
@@ -522,7 +522,7 @@ export const TOPICOS_AJUDA: TopicoAjuda[] = [
         'Esc closes the viewer. The "Full screen" button fills the whole screen.',
       ],
       dica: 'The "Image no." and the RADIX-… identifier are shown in full, each with a "Copy" button - handy to find the same image later in the search. CT scans have many slices: use the mouse wheel or Page Up / Page Down (see also the topic "CT: planes, thickness and windows").',
-      palavras: 'viewer open image zoom contrast rotate measure ohif full screen arrows keyboard next previous ct slices copy number identifier radix id',
+      palavras: 'viewer open image zoom contrast rotate measure full screen arrows keyboard next previous ct slices copy number identifier radix id',
     },
   },
   {
@@ -1174,23 +1174,23 @@ export const TOPICOS_AJUDA: TopicoAjuda[] = [
     link: '/painel-admin',
     pt: {
       titulo: 'Painel administrativo, integrações e configurações',
-      resumo: 'Visão geral da plataforma e situação dos serviços (Orthanc, OHIF, API...).',
+      resumo: 'Visão geral da plataforma e situação dos serviços (Orthanc, API...).',
       passos: [
         '"Painel administrativo": totais, alertas de segurança e atalhos de gestão.',
         '"Integrações": mostra se cada serviço está online. Use "Atualizar status" para checar de novo.',
         '"Configurações": mostra os parâmetros do servidor (só leitura; mudanças pedem suporte técnico).',
       ],
-      palavras: 'painel administrativo integracoes configuracoes servicos status online orthanc ohif servidor alerta',
+      palavras: 'painel administrativo integracoes configuracoes servicos status online orthanc servidor alerta',
     },
     en: {
       titulo: 'Admin panel, integrations and settings',
-      resumo: 'Platform overview and service status (Orthanc, OHIF, API...).',
+      resumo: 'Platform overview and service status (Orthanc, API...).',
       passos: [
         '"Admin panel": totals, security alerts and management shortcuts.',
         '"Integrations": shows whether each service is online. Use "Refresh status" to check again.',
         '"Settings": shows server parameters (read-only; changes need technical support).',
       ],
-      palavras: 'admin panel integrations settings services status online orthanc ohif server alert',
+      palavras: 'admin panel integrations settings services status online orthanc server alert',
     },
   },
 ]

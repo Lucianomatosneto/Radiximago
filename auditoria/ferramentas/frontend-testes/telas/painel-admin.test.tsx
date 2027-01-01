@@ -3,10 +3,10 @@
 // TELA "Painel administrativo" (frontend/src/app/painel-admin/page.tsx) - Fase 3b.
 // So o administrador. Confere: cartoes (usuarios, erros em 24 h, falhas de
 // e-mail), aviso de migracao pendente, situacao de cada servico (banco e
-// Orthanc pela checagem de saude; Docker deduzido; OHIF, e-mail,
+// Orthanc pela checagem de saude; Docker deduzido; e-mail,
 // armazenamento e aparelhos pela leitura das integracoes), alertas de login
 // falho e os erros (motivo, sem conexao, sessao vencida).
-// Simulados: leitura das integracoes/e-mail/OHIF (lib/servicosSistema, que
+// Simulados: leitura das integracoes/e-mail (lib/servicosSistema, que
 // tem teste proprio), quadro de integridade da auditoria e resumo de imagens.
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -24,13 +24,11 @@ vi.mock('../../../../frontend/src/components/ResumoImagens', () => ({
 const servicos = vi.hoisted(() => ({
   integracoes: null as null | { armazenamento?: { status: string }; aparelhos?: { status: string; liberados: number } },
   email: 'online',
-  ohif: 'online',
 }))
 vi.mock('../../../../frontend/src/lib/servicosSistema', async (original) => ({
   ...(await original<typeof import('../../../../frontend/src/lib/servicosSistema')>()),
   lerStatusIntegracoes: async () => servicos.integracoes,
   lerStatusEmail: async () => ({ status: servicos.email, etapa: '', erro: null }),
-  avaliarOhif: async () => ({ status: servicos.ohif }),
 }))
 
 const sessao = (perfil: string) => ({ id: 1, nome: 'Admin Teste', email: 'admin@exemplo.test', perfil, foto_perfil_url: null })
@@ -67,7 +65,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   servicos.integracoes = { armazenamento: { status: 'online' }, aparelhos: { status: 'online', liberados: 2 } }
   servicos.email = 'online'
-  servicos.ohif = 'online'
 })
 afterEach(() => cleanup())
 
@@ -94,7 +91,8 @@ describe('numeros e servicos', () => {
     expect(cartaoDe('Usuários ativos').textContent).toContain('15')
     expect(cartaoDe('Erros nas últimas 24 h').textContent).toContain('0')
     expect(cartaoDe('Falhas de envio de e-mail (7 dias)').textContent).toContain('Nenhuma falha de envio nos últimos 7 dias.')
-    await waitFor(() => expect(situacao('OHIF')).toBe('Online'))
+    await waitFor(() => expect(situacao('PostgreSQL')).toBe('Online'))
+    expect(document.body.textContent).not.toMatch(/OHIF/i) // RDX-332
     for (const s of ['FastAPI', 'PostgreSQL', 'Orthanc', 'Next.js', 'DICOMWeb (via Orthanc)', 'Docker', 'E-mail (SMTP)', 'Armazenamento']) {
       expect(situacao(s)).toBe('Online')
     }
@@ -105,16 +103,14 @@ describe('numeros e servicos', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('banco fora e Orthanc com erro: Docker "Offline" (nada no ar); e-mail e OHIF com problema', async () => {
+  it('banco fora e Orthanc com erro: Docker "Offline" (nada no ar); e-mail com problema', async () => {
     servicos.email = 'erro'
-    servicos.ohif = 'offline'
     servicos.integracoes = null // leitura das integracoes falhou
     await abrir({ 'GET /health/database': { status: 503 }, 'GET /health/orthanc': { corpo: { status: 'erro', orthanc: 'sem resposta' } } })
     await waitFor(() => expect(situacao('E-mail (SMTP)')).toBe('Erro'))
     expect(situacao('PostgreSQL')).toBe('Offline')
     expect(situacao('Orthanc')).toBe('Erro')
     expect(situacao('Docker')).toBe('Offline')
-    expect(situacao('OHIF')).toBe('Offline')
     expect(situacao('Armazenamento')).toBe('Instável') // sem leitura: nao da para afirmar que esta bem
     expect(within(screen.getByRole('link', { name: /Aparelhos da rede/ })).getByText('Verificando...')).toBeTruthy()
   })

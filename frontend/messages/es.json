@@ -732,7 +732,6 @@
     "inverteJanela": "invierte la ventana",
     "instrucaoRolagem": "Use la rueda del ratón o RePág / AvPág dentro del visor para recorrer todos los cortes de esta imagen.",
     "instrucaoSeries": " Use la flecha simple (‹ ›) para cambiar de serie y la flecha doble (« ») para cambiar de estudio.",
-    "visualizadorOhifTitulo": "Visor OHIF - Imagen #{numero}",
     "baixando": "Descargando...",
     "baixarImagensZip": "⬇ Descargar imágenes del estudio (ZIP, {total} imágenes de todas las series)",
     "baixarDicomZip": "⬇ Descargar DICOM (ZIP)",
@@ -804,8 +803,7 @@
       "personalizar": "Personalizar (filas × columnas)",
       "gradeAria": "{linhas} filas por {colunas} columnas",
       "dica": "Pase el ratón por la cuadrícula y haga clic para elegir. Haga clic en una imagen para ver sus datos; doble clic amplía solo esa.",
-      "celulaDica": "Clic para seleccionar · doble clic para ver solo esta imagen",
-      "visualizadorGradeTitulo": "Visor con {total} imágenes lado a lado"
+      "celulaDica": "Clic para seleccionar · doble clic para ver solo esta imagen"
     },
     "paginaDeSelecionadas": "(imágenes {de}–{ate} de {total} seleccionadas)",
     "detalhes": "Detalles",
@@ -959,7 +957,6 @@
     },
     "nativo": {
       "titulo": "Visor nativo",
-      "beta": "beta",
       "carregando": "Cargando imagen…",
       "erro": "No se pudo cargar la imagen.",
       "erroPlaca": "La tarjeta de video dejó de dibujar. Si no vuelve al intentarlo, espere unos 2 minutos e inténtelo de nuevo.",
@@ -1134,12 +1131,7 @@
       "naoDisponivel": "No fue posible cargar el visor para esta imagen.",
       "marcarImagem": "Marcar imagen",
       "fecharMarcacao": "Cerrar marcación",
-      "atalhoMarcar": "Abrir/cerrar la imagen para marcación (tecla M)",
-      "nativoRotulo": "Nativo",
-      "ohifRotulo": "OHIF",
-      "beta": "beta",
-      "usarNativo": "Probar el visor nativo (beta)",
-      "usarOhif": "Volver a OHIF"
+      "atalhoMarcar": "Abrir/cerrar la imagen para marcación (tecla M)"
     },
     "marcador": {
       "removerMarcacao": "✕ Quitar marcación",
@@ -1810,8 +1802,6 @@
     "descricaoNextjs": "El frontend está funcionando — usted está viendo esta página.",
     "servicoArmazenamento": "Almacenamiento",
     "descricaoDicomweb": "Mismo estado que Orthanc — DICOMWeb es un complemento suyo, no una verificación separada. {descricaoOrthanc}",
-    "ohifRespondeu": "Respondió en {url} (prueba hecha por su navegador).",
-    "ohifNaoRespondeu": "Su navegador no pudo probar el visor en {url}. Puede ser un bloqueo del navegador o de la red, y no una falla real — abra una imagen para confirmar.",
     "status": {
       "online": "En línea",
       "erro": "Error",
@@ -1826,7 +1816,6 @@
       "formatoInesperado": "Respuesta en formato inesperado.",
       "falhaRede": "Falla de red al verificar."
     },
-    "ohifSemEndereco": "No fue posible obtener la dirección de OHIF en el servidor.",
     "verificadoAgora": "Verificado ahora.",
     "dockerIndiretoOk": "Los servicios que se ejecutan en Docker (base de datos y Orthanc) están respondiendo.",
     "dockerIndiretoFalha": "Algún servicio que se ejecuta en Docker no respondió — vea las tarjetas de arriba.",
@@ -1872,8 +1861,6 @@
       "ok": "ok"
     },
     "emailDetalhe": "Respuesta del servidor: {detalhe}",
-    "ohifServidorOk": "El servidor confirmó ahora: el visor respondió por la red interna.",
-    "ohifServidorFalhou": "El servidor NO pudo comunicarse con el visor (código: {codigo}). Las imágenes pueden no abrirse — verifique el contenedor radix-ohif.",
     "servicoAparelhos": "Equipos de la red",
     "aparelhosNenhum": "Ninguno habilitado",
     "aparelhosLiberados": "{n, plural, one {1 habilitado} other {# habilitados}}",
@@ -2135,7 +2122,6 @@
     "tempoSessaoMinutos": "{minutos} minutos",
     "urlOrthanc": "URL de Orthanc",
     "urlDicomweb": "URL de DICOMWeb",
-    "urlOhif": "URL de OHIF",
     "tamanhoMaximoUpload": "Tamaño máximo de carga",
     "tamanhoMaximoUploadMb": "{mb} MB",
     "modalidadesRadiografia": "Modalidades de radiografía",
@@ -4618,8 +4604,8 @@
       "item": "Serie {numero} · {nome} · {cortes} cortes",
       "semNome": "sin nombre",
       "abrir": "Abrir",
-      "soOhif": "ver en OHIF",
-      "poucosCortes": "Menos de 10 cortes: la Estación arma el volumen a partir de 10 cortes; ábrala en OHIF.",
+      "poucosCortesCurto": "pocos cortes",
+      "poucosCortes": "Menos de 10 cortes: la Estación arma el volumen a partir de 10. Con la imagen aprobada, esta serie aparece en el visor, con las flechas ‹ ›.",
       "pastaTitulo": "¿Guardar en su carpeta?",
       "pastaTexto": "{cortes} cortes paralelos al plano {plano} van a SU carpeta de este estudio. Solo usted los ve. La tomografía original no cambia.",
       "pastaBotao": "Guardar",

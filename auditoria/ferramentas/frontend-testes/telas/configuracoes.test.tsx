@@ -20,7 +20,6 @@ const sessao = (perfil: string) => ({ id: 1, nome: 'Pessoa Teste', email: 'pesso
 const CONFIG = {
   orthanc_url: 'http://orthanc.teste:8042',
   dicomweb_url: 'http://orthanc.teste:8042/dicom-web',
-  ohif_base_url: 'http://ohif.teste',
   max_upload_size_mb: 50,
   environment: 'production',
   jwt_algorithm: 'HS256',
@@ -64,7 +63,7 @@ describe('valores', () => {
     expect(valor('Tempo de sessão')).toBe('60 minutos')
     expect(valor('URL do Orthanc')).toBe('http://orthanc.teste:8042')
     expect(valor('URL do DICOMWeb')).toBe('http://orthanc.teste:8042/dicom-web')
-    expect(valor('URL do OHIF')).toBe('http://ohif.teste')
+    expect(document.body.textContent).not.toMatch(/OHIF/i) // RDX-332
     expect(valor('Tamanho máximo de upload')).toBe('50 MB')
     expect(screen.queryByRole('note')).toBeNull()
     expect(screen.queryByRole('textbox')).toBeNull() // nada editavel

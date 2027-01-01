@@ -186,7 +186,7 @@
       "Échap ferme le visualiseur. Le bouton « Plein écran » occupe tout l’écran."
     ],
     "dica": "Le « N° de l’image » et l’identifiant RADIX-… sont affichés en entier, chacun avec le bouton « Copier » - utile pour retrouver la même image plus tard dans la recherche. Les tomodensitométries ont plusieurs coupes : utilisez la molette de la souris ou Page préc. / Page suiv. (voir aussi le sujet « Tomodensitométrie : plans, épaisseur et fenêtres »).",
-    "palavras": "visualiseur voir image ouvrir agrandir zoom contraste pivoter mesurer ohif plein ecran écran fleches flèches clavier suivante precedente précédente tomodensitometrie coupes copier numero numéro identifiant radix id"
+    "palavras": "visualiseur voir image ouvrir agrandir zoom contraste pivoter mesurer plein ecran écran fleches flèches clavier suivante precedente précédente tomodensitometrie coupes copier numero numéro identifiant radix id"
   },
   "layoutVisualizador": {
     "titulo": "Voir plusieurs images côte à côte",
@@ -443,12 +443,12 @@
   },
   "painelIntegracoes": {
     "titulo": "Panneau d’administration, intégrations et paramètres",
-    "resumo": "Vue d’ensemble de la plateforme et état des services (Orthanc, OHIF, API...).",
+    "resumo": "Vue d’ensemble de la plateforme et état des services (Orthanc, API...).",
     "passos": [
       "« Panneau d’administration » : totaux, alertes de sécurité et raccourcis de gestion.",
       "« Intégrations » : indique si chaque service est en ligne. Utilisez « Mettre à jour l’état » pour vérifier de nouveau.",
       "« Paramètres » : affiche les paramètres du serveur (lecture seule ; les changements demandent le support technique)."
     ],
-    "palavras": "panneau administration integrations intégrations parametres paramètres configuration services etat état en ligne orthanc ohif serveur alerte"
+    "palavras": "panneau administration integrations intégrations parametres paramètres configuration services etat état en ligne orthanc serveur alerte"
   }
 }

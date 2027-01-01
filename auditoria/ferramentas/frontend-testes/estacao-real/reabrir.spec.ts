@@ -157,7 +157,7 @@ test('com o erro na tela, os botões em volta da imagem continuam recebendo o cl
   await anotarAreas(page)
   const item = (id: number) => ({
     curation_id: id, tipo_radiografia: 'periapical', achado_principal: 'carie', descricao_didatica: 'Imagem sintética.', salvo_em: '2026-11-01T10:00:00Z',
-    viewer_url: `http://127.0.0.1:3790/viewer?StudyInstanceUIDs=${CALIBRADO}`, marcacoes: [], dentes: [36],
+    study_instance_uid: CALIBRADO, marcacoes: [], dentes: [36],
   })
   await page.route('**/saved-images/', (r) => responder(r, { itens: [item(101), item(102)] }))
   await page.goto('/minhas-imagens')

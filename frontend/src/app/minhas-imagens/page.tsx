@@ -58,7 +58,7 @@ interface ImagemSalva {
   total_segmentacoes?: number
   descricao_didatica: string | null
   salvo_em: string | null
-  viewer_url: string | null
+  study_instance_uid: string | null
   qualidade_tecnica?: string | null
   dentes?: number[] | null
   erros_tecnicos?: string[]
@@ -317,7 +317,7 @@ export default function MinhasImagensPage() {
     descricao_didatica: i.descricao_didatica,
     tipo_radiografia: i.tipo_radiografia,
     cortes: i.cortes,
-    viewer_url: i.viewer_url,
+    study_instance_uid: i.study_instance_uid,
     achados_detalhe: i.achados_detalhe,
     alteracoes_observadas: i.alteracoes_observadas,
     marcacoes: i.marcacoes,
@@ -770,7 +770,6 @@ export default function MinhasImagensPage() {
             setIndiceVisualizador(null)
           }}
           descricaoAoLado
-          preferirNativo
         />
       )}
       {quadroConfirmacao}

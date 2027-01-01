@@ -4,24 +4,23 @@
 
 | Onde | O que abre |
 |---|---|
-| Imagem única: tela da imagem aprovada, segunda opinião e radiografia na Curadoria | O **visualizador nativo** do Rádix (`VisualizadorNativo2D`, motor Cornerstone3D), sem alternativa (RDX-312). Se a imagem não abre, a tela diz o motivo e oferece "Tentar de novo" |
-| Imagem única: Pesquisa, Minhas imagens, Compartilhadas comigo | O nativo. Um botão ainda troca para o OHIF, até a etapa 2b (RDX-332) |
+| Imagem única: Pesquisa, Minhas imagens, Compartilhadas comigo, tela da imagem aprovada, segunda opinião e radiografia na Curadoria | O **visualizador nativo** do Rádix (`VisualizadorNativo2D`, motor Cornerstone3D), sem alternativa (RDX-312 e RDX-332). Se a imagem não abre, a tela diz o motivo e oferece "Tentar de novo" |
 | Tomografia na Curadoria | A **Estação de trabalho**, embutida na tela |
 | Tomografia no visualizador em sequência (Pesquisa, Minhas imagens, Compartilhadas comigo) | O visualizador nativo, que passa os cortes; o botão "Estação de trabalho" abre a Estação |
 | Tomografia na tela da imagem aprovada e na segunda opinião | O visualizador nativo, sem botão da Estação |
 | Imagens enviadas, recebidas ou para analisar | O nativo, também na tomografia com qualquer número de cortes (RDX-312) |
-| Várias imagens lado a lado, no visualizador em sequência | O nativo, em todos os tamanhos do seletor (até 20 quadros, RDX-311), com o exame DICOM disponível; imagem sem exame DICOM aparece como figura parada. Um botão troca para o OHIF, que fica de reserva |
+| Várias imagens lado a lado, no visualizador em sequência | O nativo, em todos os tamanhos do seletor (até 20 quadros, RDX-311), com o exame DICOM disponível. Se alguma imagem da página não tem exame DICOM, a página aparece em figuras paradas |
 | Tela "Imagens selecionadas" | O nativo na imagem em foco; as outras aparecem como figura parada |
 
 O visor abre pelo **número do estudo** (`study_instance_uid`), que o servidor informa em cada lista. Antes, a tela o tirava de dentro do link do OHIF (`viewer_url`), que sai na etapa 3.
 
 **Exame com mais de uma série** (imagem de localização, série gerada pela Estação): abre a série da imagem. O visor pergunta ao servidor (`GET /visualizador/serie/{id}`, com a mesma permissão da portaria) só quando o estudo tem mais de uma. Se o servidor não responde, a tela diz e oferece "Tentar de novo", em vez de abrir outra série sem avisar. Se o cadastro não sabe a série, abre a primeira com cortes (RDX-327).
 
-**Decisão em vigor:** o nativo está substituindo o OHIF. Não criar dependência nova do OHIF, nem removê-lo sem tarefa própria.
+**Decisão em vigor (31/12/2026):** só o visualizador nativo. Nenhuma tela abre ou cita o OHIF. O contêiner, a configuração e os testes dele ficam até a etapa 3 (RDX-313), para poder voltar a uma versão anterior.
 
 As seções abaixo são o registro de cada mudança, com data. As anteriores a 15/12/2026 que dizem "o OHIF continua sendo o visualizador das radiografias" ou que a Estação abre sozinha por cima do visualizador descrevem aquela época: **vale a tabela acima**.
 
-## O OHIF, visualizador de reserva
+## O OHIF, fora das telas desde a RDX-332
 
 Os ajustes do Rádix no **OHIF Viewer v3.9** ficam em `ohif/app-config.template.js`,
 que é carregado por ele. Nenhum ajuste de visualização, no nativo ou no OHIF, muda o

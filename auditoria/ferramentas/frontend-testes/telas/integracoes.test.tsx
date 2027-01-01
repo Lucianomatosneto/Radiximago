@@ -2,10 +2,10 @@
 //
 // TELA "Integracoes" (frontend/src/app/integracoes/page.tsx) - Fase 3b.
 // Situacao de cada servico para administrador e suporte: banco e Orthanc
-// (checagem de saude pelo servidor), Docker deduzido, OHIF, e-mail (com o
+// (checagem de saude pelo servidor), Docker deduzido, e-mail (com o
 // motivo e a etapa da falha), armazenamento (disco, Orthanc, backups e
 // alertas) e aparelhos da rede; "Atualizar status" refaz tudo.
-// Simulados: leitura das integracoes, do e-mail e do OHIF
+// Simulados: leitura das integracoes, do e-mail
 // (lib/servicosSistema, com teste proprio). Dados inventados.
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -20,7 +20,6 @@ vi.mock('../../../../frontend/src/components/Topbar', () => ({ default: () => <h
 const servicos = vi.hoisted(() => ({
   integracoes: null as unknown,
   email: {} as Record<string, unknown>,
-  ohif: {} as Record<string, unknown>,
   leituras: 0,
 }))
 vi.mock('../../../../frontend/src/lib/servicosSistema', async (original) => ({
@@ -30,7 +29,6 @@ vi.mock('../../../../frontend/src/lib/servicosSistema', async (original) => ({
     return servicos.integracoes
   },
   lerStatusEmail: async () => servicos.email,
-  avaliarOhif: async () => servicos.ohif,
 }))
 
 const sessao = (perfil: string) => ({ id: 1, nome: 'Pessoa Teste', email: 'pessoa@exemplo.test', perfil, foto_perfil_url: null })
@@ -67,7 +65,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   servicos.integracoes = structuredClone(INTEGRACOES)
   servicos.email = { status: 'online', etapa: 'ok', erro: null, servidor: 'smtp.exemplo.test' }
-  servicos.ohif = { status: 'online', motivo: 'ohifRespondeu', url: 'http://ohif.teste' }
   servicos.leituras = 0
 })
 afterEach(() => cleanup())
@@ -97,10 +94,10 @@ describe('tudo no ar', () => {
   it('cada cartao "Online", com descricao e detalhes', async () => {
     await abrir()
     await waitFor(() => expect(within(cartao('PostgreSQL')).getByText('Verificado agora.')).toBeTruthy())
-    for (const nome of ['FastAPI', 'PostgreSQL', 'Orthanc', 'Next.js', 'OHIF', 'DICOMWeb (via Orthanc)', 'Docker', 'E-mail (SMTP)', 'Armazenamento', 'Aparelhos da rede']) {
+    for (const nome of ['FastAPI', 'PostgreSQL', 'Orthanc', 'Next.js', 'DICOMWeb (via Orthanc)', 'Docker', 'E-mail (SMTP)', 'Armazenamento', 'Aparelhos da rede']) {
       expect(within(cartao(nome)).getByText('Online')).toBeTruthy()
     }
-    expect(within(cartao('OHIF')).getByText('Respondeu em http://ohif.teste (teste feito pelo seu navegador).')).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/OHIF/i) // RDX-332
     expect(within(cartao('Docker')).getByText(/estão respondendo/)).toBeTruthy()
     expect(within(cartao('E-mail (SMTP)')).getByText('Conectou e entrou em smtp.exemplo.test (teste sem enviar e-mail).')).toBeTruthy()
     const armazenamento = cartao('Armazenamento').textContent ?? ''
@@ -180,12 +177,10 @@ describe('com problemas', () => {
 
   it('leitura das integracoes falhou: armazenamento e aparelhos "Instável" com o aviso', async () => {
     servicos.integracoes = null
-    servicos.ohif = { status: 'offline', motivo: 'ohifSemEndereco' }
     await abrir()
     await waitFor(() => expect(cartao('Armazenamento').textContent).toContain('Não foi possível consultar o armazenamento agora.'))
     expect(situacao('Armazenamento')).toBe('Instável')
     expect(situacao('Aparelhos da rede')).toBe('Instável')
-    expect(cartao('OHIF').textContent).toContain('Não foi possível obter o endereço do OHIF no servidor.')
   })
 
   it('aparelhos: nenhum liberado; ou lista diferente do servidor de imagens; sem chegadas', async () => {

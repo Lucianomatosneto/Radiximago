@@ -732,7 +732,6 @@
     "inverteJanela": "inverts the window",
     "instrucaoRolagem": "Use the mouse scroll or Page Up / Page Down inside the viewer to go through all the slices of this image.",
     "instrucaoSeries": " Use the single arrow (‹ ›) to switch series and the double arrow (« ») to switch study.",
-    "visualizadorOhifTitulo": "OHIF Viewer - Image #{numero}",
     "baixando": "Downloading...",
     "baixarImagensZip": "⬇ Download study images (ZIP, {total} images from all series)",
     "baixarDicomZip": "⬇ Download DICOM (ZIP)",
@@ -804,8 +803,7 @@
       "personalizar": "Custom (rows × columns)",
       "gradeAria": "{linhas} rows by {colunas} columns",
       "dica": "Hover over the grid and click to choose. Click an image to see its details; double-click enlarges it alone.",
-      "celulaDica": "Click to select · double-click to view only this image",
-      "visualizadorGradeTitulo": "Viewer with {total} images side by side"
+      "celulaDica": "Click to select · double-click to view only this image"
     },
     "paginaDeSelecionadas": "(images {de}–{ate} of {total} selected)",
     "detalhes": "Details",
@@ -959,7 +957,6 @@
     },
     "nativo": {
       "titulo": "Native viewer",
-      "beta": "beta",
       "carregando": "Loading image…",
       "erro": "Could not load the image.",
       "erroPlaca": "The graphics card stopped drawing. If trying again does not work, wait about 2 minutes and retry.",
@@ -1134,12 +1131,7 @@
       "naoDisponivel": "Couldn't load the viewer for this image.",
       "marcarImagem": "Mark image",
       "fecharMarcacao": "Close marking",
-      "atalhoMarcar": "Open/close the marking image (M key)",
-      "nativoRotulo": "Native",
-      "ohifRotulo": "OHIF",
-      "beta": "beta",
-      "usarNativo": "Try the native viewer (beta)",
-      "usarOhif": "Back to OHIF"
+      "atalhoMarcar": "Open/close the marking image (M key)"
     },
     "marcador": {
       "removerMarcacao": "✕ Remove marking",
@@ -1810,8 +1802,6 @@
     "descricaoNextjs": "The frontend is running — you're looking at this page.",
     "servicoArmazenamento": "Storage",
     "descricaoDicomweb": "Same status as Orthanc — DICOMWeb is a plugin of it, not a separate check. {descricaoOrthanc}",
-    "ohifRespondeu": "Answered at {url} (test made by your browser).",
-    "ohifNaoRespondeu": "Your browser could not test the viewer at {url}. It may be a browser or network block, not a real failure — open an image to confirm.",
     "status": {
       "online": "Online",
       "erro": "Error",
@@ -1826,7 +1816,6 @@
       "formatoInesperado": "Unexpected response format.",
       "falhaRede": "Network failure while checking."
     },
-    "ohifSemEndereco": "Could not get the OHIF address from the server.",
     "verificadoAgora": "Checked just now.",
     "dockerIndiretoOk": "The services running in Docker (database and Orthanc) are responding.",
     "dockerIndiretoFalha": "A service running in Docker did not respond — see the cards above.",
@@ -1872,8 +1861,6 @@
       "ok": "ok"
     },
     "emailDetalhe": "Server answer: {detalhe}",
-    "ohifServidorOk": "The server just confirmed: the viewer answered on the internal network.",
-    "ohifServidorFalhou": "The server could NOT reach the viewer (code: {codigo}). Images may not open — check the radix-ohif container.",
     "servicoAparelhos": "Network devices",
     "aparelhosNenhum": "None allowed",
     "aparelhosLiberados": "{n, plural, one {1 allowed} other {# allowed}}",
@@ -2135,7 +2122,6 @@
     "tempoSessaoMinutos": "{minutos} minutes",
     "urlOrthanc": "Orthanc URL",
     "urlDicomweb": "DICOMweb URL",
-    "urlOhif": "OHIF URL",
     "tamanhoMaximoUpload": "Maximum upload size",
     "tamanhoMaximoUploadMb": "{mb} MB",
     "modalidadesRadiografia": "Radiograph modalities",
@@ -4618,8 +4604,8 @@
       "item": "Series {numero} · {nome} · {cortes} slices",
       "semNome": "unnamed",
       "abrir": "Open",
-      "soOhif": "view in OHIF",
-      "poucosCortes": "Fewer than 10 slices: the Workstation builds a volume from 10 slices; open it in OHIF.",
+      "poucosCortesCurto": "few slices",
+      "poucosCortes": "Fewer than 10 slices: the Workstation builds a volume from 10. Once the image is approved, this series appears in the viewer, through the ‹ › arrows.",
       "pastaTitulo": "Save to your folder?",
       "pastaTexto": "{cortes} slices parallel to the {plano} plane go to YOUR folder for this study. Only you can see them. The original CT does not change.",
       "pastaBotao": "Save",

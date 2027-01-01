@@ -6,14 +6,14 @@
  *
  *  - ESQUERDA (65%, ajustavel arrastando a divisoria): as imagens, de inicio
  *    em 2x2 (tambem 1x1 e 1x2); clicar numa imagem a escolhe. As marcacoes do
- *    curador sao desenhadas pelo proprio Radix (sem OHIF).
+ *    curador sao desenhadas pelo proprio Radix.
  *  - DIREITA (35%): dois modos -
  *      1. "Curadoria": a ficha completa da imagem escolhida;
  *      2. "Estrutura marcada": cada marcacao, a imagem so com ela, o que e
  *         (achado e dente), como se reconhece na radiografia (ficha do
  *         achado / VTRI) e as informacoes complementares da curadoria.
  *  - "Trabalhar com a imagem" (parte 6): abre o visualizador completo da
- *    imagem escolhida - OHIF para radiografia, Estacao para tomografia -
+ *    imagem escolhida, com a Estacao para a tomografia,
  *    com todas as ferramentas que ja existiam (nada se perde).
  *
  * Os textos seguem o idioma escolhido (next-intl); as listas da curadoria
@@ -30,7 +30,7 @@ import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
 import { TextoDefinicao, useDefinicaoAchado, useNomeDente } from '../visualizador/DefinicaoAchado'
 import { textoMarcacao, dentesDaMarcacao, useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
 import type { ItemSequencia } from '../VisualizadorSequencial'
-import { estudoDe, ehVolumetrica } from '../../lib/viewerUrl'
+import { ehVolumetrica } from '../../lib/volumetrica'
 import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/VisualizadorNativo2D'
 import AcoesSelecao from '../pesquisa/AcoesSelecao'
 import AnotacoesImagem from '../detalhe/AnotacoesImagem'
@@ -430,8 +430,7 @@ export default function VisualizacaoSelecionadas({
                   que funciona de verdade pintando — navegar entre as imagens
                   selecionadas (so as 2D), brilho/contraste da imagem de fundo e
                   o concluir. Regua, angulo, girar e holofote pertencem ao motor
-                  nativo (Cornerstone) e so acendem quando o pintor migrar para
-                  ele (mesma fase de aposentar o OHIF). */}
+                  nativo (Cornerstone) e so acendem quando o pintor migrar para ele. */}
               <div className="flex flex-wrap items-center gap-2 rounded-xl bg-black/30 px-3 py-1.5">
                 <span className="text-xs font-semibold text-amber-200">{t('pintandoTitulo', { numero: item.numero })}</span>
                 {indicesPintaveis.length > 1 && (
@@ -529,7 +528,7 @@ export default function VisualizacaoSelecionadas({
               // ressonância) também abre no visor NATIVO, com os ícones e a barra
               // de rolagem dos cortes — não mais só "use o Image Studio". A pintura
               // segue sendo 2D (ativo2d exclui o volumétrico).
-              const estudoNativo = escolhidaAgora ? estudoDe(it.viewer_url) : null
+              const estudoNativo = escolhidaAgora ? it.study_instance_uid : null
               if (estudoNativo) {
                 return (
                   <div

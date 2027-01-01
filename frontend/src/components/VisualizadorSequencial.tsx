@@ -22,13 +22,12 @@ import { BotaoAnexosImagem } from './anexos/AnexosCuradoria'
 
 // ESTACAO DE TRABALHO COMO TELA DA TOMOGRAFIA (04/12/2026, decisao do Luciano:
 // "Tudo na Estacao"). Carregada so quando uma tomografia abre (o motor 3D e
-// grande); o OHIF continua sendo o visualizador das radiografias.
+// grande).
 const EstacaoTrabalho = dynamic(() => import('./estacao/EstacaoTrabalho'), { ssr: false })
 import type { Marcacao } from '../lib/marcacoes'
-import { ehVolumetrica, estudoDe } from '../lib/viewerUrl'
+import { ehVolumetrica } from '../lib/volumetrica'
 import VisualizadorNativo2D, { type VisorNativoHandle } from './visualizador/VisualizadorNativo2D'
 import type { InfoCompartilhamento } from './compartilhar/AnotacoesCompartilhadas'
-import { textoMarcacao } from '../lib/descricaoCuradoria'
 import { girarMarcacoes } from '../lib/orientacao'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
 import { planoPeloMenos } from '../lib/sessao'
@@ -49,12 +48,13 @@ export interface ItemSequencia {
   tipo_radiografia: string | null
   /** nº real de cortes do exame (1 = 2D; >1 = volume) - decide o visor */
   cortes?: number | null
-  viewer_url: string | null
+  /** StudyInstanceUID: por onde o visor abre a imagem; sem ele, aparece a figura parada */
+  study_instance_uid: string | null
   achados_detalhe?: string | null
   alteracoes_observadas?: string[] | null
   marcacoes?: Marcacao[]
   /** ponto 17 (29/11/2026): marcacoes LOCAIS de quem respondeu um
-   *  compartilhamento - o OHIF as desenha rosa e tracejadas (sugerida) */
+   *  compartilhamento, desenhadas em rosa e tracejadas */
   marcacoes_locais?: Marcacao[]
   qualidade_tecnica?: string | null
   dentes?: number[] | null
@@ -65,38 +65,6 @@ export interface ItemSequencia {
 
 const CLASSE_BOTAO_COMPACTO =
   'rounded-md border border-base-border bg-base-surface/80 px-3 py-1 text-xs text-slate-200 hover:border-brand hover:text-brand-300 disabled:opacity-60'
-
-function origemDe(viewerUrl: string | null): string | null {
-  if (!viewerUrl) return null
-  try {
-    return new URL(viewerUrl).origin
-  } catch {
-    return null
-  }
-}
-
-// Um endereco do OHIF com todos os estudos da pagina, na ordem, e a grade.
-// Retorna null se algum item nao tiver estudo no OHIF.
-function montarUrlGrade(itensPagina: ItemSequencia[], grade: Grade): string | null {
-  if (itensPagina.length < 2) return null
-  const estudos = itensPagina.map((item) => estudoDe(item.viewer_url))
-  if (estudos.some((e) => !e)) return null
-  try {
-    const url = new URL(itensPagina[0].viewer_url as string)
-    url.search = ''
-    url.searchParams.set('StudyInstanceUIDs', estudos.join(','))
-    url.searchParams.set('radixGrade', `${grade.linhas}x${grade.colunas}`)
-    // abre sem a coluna "Studies" do OHIF (ver ohif/app-config.template.js)
-    url.searchParams.set('radixRecolherEstudos', '1')
-    // tecla R: quem decide e o Radix (ver girarImagem)
-    url.searchParams.set('radixTeclaR', '1')
-    // URLSearchParams codifica a virgula como %2C; o OHIF aceita os dois,
-    // mas deixamos a virgula legivel como no endereco original
-    return url.toString().replace(/%2C/g, ',')
-  } catch {
-    return null
-  }
-}
 
 /** acima disto, so o quadro escolhido mostra a barra de ferramentas: num quadro pequeno ela cobre a imagem */
 const MAX_BARRAS = 4
@@ -109,16 +77,8 @@ interface Props {
    *  ja abre assim - imagem a esquerda, dados da curadoria a direita e as
    *  marcacoes do curador ligadas, num clique so; ao navegar, o layout fica.
    *  "Expandir" de Minhas imagens: imagem na METADE ESQUERDA e a descricao
-   *  da imagem (quadro ampliado) na metade direita; a coluna "Studies" do
-   *  OHIF (miniaturas a esquerda) fica recolhida */
+   *  da imagem (quadro ampliado) na metade direita */
   descricaoAoLado?: boolean
-  /** 16/12/2026 (pedido do Luciano): abrir já no visor NATIVO (Cornerstone, com
-   *  todas as ferramentas) em vez do OHIF. 20/12/2026 (Fluxo de Acesso v6): o
-   *  Nativo passa a ser o PADRÃO em todos os fluxos (default true), atualizando
-   *  a decisão de 13/12 ("padrão segue OHIF até validar no ar"). Só vale para
-   *  imagem única com estudo DICOM; sem DICOM cai no padrão. O alternador
-   *  OHIF⇄nativo continua disponível. */
-  preferirNativo?: boolean
 }
 
 interface InfoSerie {
@@ -145,10 +105,10 @@ async function extrairErro(response: Response, generica: string): Promise<string
   return generica
 }
 
-export default function VisualizadorSequencial({ itens: itensRecebidos, indiceInicial, onFechar, descricaoAoLado = false, preferirNativo = true }: Props) {
+export default function VisualizadorSequencial({ itens: itensRecebidos, indiceInicial, onFechar, descricaoAoLado = false }: Props) {
   const router = useRouter()
   // GIRAR NO VISUALIZADOR (pedido de 20/10/2026):
-  // - "R" (todos): gira so na tela, como o atalho do proprio OHIF;
+  // - "R" (todos): gira so na tela;
   // - "Salvar em pe" (curadoria): grava o giro no arquivo (sem perda) - a
   //   imagem passa a abrir na posicao certa para todos. As marcacoes giram
   //   junto: aqui guardamos a versao girada para desenhar no lugar certo.
@@ -170,9 +130,6 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     [itensRecebidos, marcacoesGiradas]
   )
   const t = useTranslations('Visualizador')
-  const tToggle = useTranslations('Curadoria.visualizador')
-  const tDescricao = useTranslations('DescricaoCuradoria')
-  const tLocais = useTranslations('MarcacoesLocais')
   const tEstacao = useTranslations('Estacao')
   const tEnviar = useTranslations('Enviar')
   const containerRef = useRef<HTMLDivElement>(null)
@@ -187,12 +144,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
   const [telaCheia, setTelaCheia] = useState(false)
-  // alternador: visor 2D nativo (padrao desde 20/12/2026, Fluxo de Acesso v6) x
-  // OHIF. O alternador OHIF⇄nativo continua.
-  const [nativo, setNativo] = useState(preferirNativo)
   const [infoSerie, setInfoSerie] = useState<InfoSerie | null>(null)
-  // tomografia: abre na Estacao; "Voltar" da Estacao guarda aqui qual imagem
-  // a pessoa preferiu ver no visualizador antigo (OHIF)
   // 20/12/2026 (opção A, Luciano): a tomografia abre no visor NATIVO 2D (rola os
   // cortes); a Estação (3D) só abre quando a pessoa clica em "Abrir na Estação".
   // Guarda qual tomografia a pessoa pediu para ver na Estação (null = no Nativo).
@@ -208,8 +160,8 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // essa guarda, ao trocar de estudo (seta dupla) a serie da imagem
   // ANTERIOR ficava aplicada por uma fração de segundo na URL do estudo
   // NOVO (o `series`/`indiceSerie` só zeram de forma assíncrona, depois
-  // do primeiro render com o `indice` já atualizado) - o OHIF recebia um
-  // SeriesInstanceUID que não existe naquele estudo e dava erro.
+  // do primeiro render com o `indice` já atualizado), e o visor pedia uma
+  // série que não existe naquele estudo.
   const [seriesDoItem, setSeriesDoItem] = useState<number | null>(null)
   const [indiceSerie, setIndiceSerie] = useState(0)
   // painel "Detalhes" (classificacao completa + marcacao), fechado por padrao
@@ -223,7 +175,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   )
   // Marcacao destacada pela DESCRICAO (mouse sobre a linha "Marcação N")
   // e o "holofote" (escurece a imagem fora da marcacao em foco).
-  const [focoMarcacao, setFocoMarcacao] = useState<{ uid: string; indice: number } | null>(null)
+  const [focoMarcacao, setFocoMarcacao] = useState<{ id: number; indice: number } | null>(null)
   const [holofote, setHolofote] = useState(false)
   const [marcacaoPreviewUrl, setMarcacaoPreviewUrl] = useState('')
 
@@ -246,95 +198,30 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // "Pagina" de imagens visivel: as celulas mostram itens[inicio .. inicio+celulas-1]
   const inicioPagina = Math.floor(indice / celulas) * celulas
   const itensPagina = itens.slice(inicioPagina, inicioPagina + celulas)
-  // Ao trocar de layout, o OHIF recarrega com o 1o quadro ativo - os dados
+  // Ao trocar de layout, os quadros reabrem com o 1o ativo - os dados
   // embaixo voltam para a 1a imagem da pagina, para os dois combinarem.
   useEffect(() => {
     if (celulas > 1) setIndice((i) => Math.floor(i / celulas) * celulas)
   }, [celulas])
-  // UMA tela so com todas as imagens da pagina: um unico visualizador OHIF
-  // recebe todos os estudos da pagina e o parametro radixGrade
-  // (LINHASxCOLUNAS). O script do Radix dentro do OHIF (ohif/app-config)
-  // divide a area de imagens do proprio OHIF nessa grade - uma barra de
-  // ferramentas so, imagens lado a lado, como nos PACS. Se alguma imagem
-  // da pagina nao tiver estudo no OHIF, cai na grade de imagens simples.
-  const urlGrade = emGrade ? montarUrlGrade(itensPagina, grade) : null
-  // GRID NATIVO: todos os tamanhos do seletor, se todos os itens da pagina tem estudo
-  // DICOM. Ate 31/12/2026 parava em 4 imagens, porque cada uma tinha a propria area de
-  // desenho; agora todas dividem uma (RDX-311, entrarNoMotor2d em lib/estacao/motor.ts).
-  const todosComEstudoPagina = itensPagina.length > 0 && itensPagina.every((it) => !!estudoDe(it.viewer_url))
-  const podeNativoGrade = emGrade && todosComEstudoPagina
-  const origemOhif = origemDe(itens.find((i) => i.viewer_url)?.viewer_url ?? null)
-
-  // Ao clicar numa imagem dentro do OHIF, ele avisa qual estudo ficou
-  // ativo - os dados embaixo (classificacao, downloads...) passam a ser os
-  // dessa imagem. So aceita mensagens vindas da origem do OHIF.
-  useEffect(() => {
-    if (!emGrade || !origemOhif) return
-    function aoReceber(evento: MessageEvent) {
-      if (evento.origin !== origemOhif) return
-      const dados = evento.data as { tipo?: unknown; estudo?: unknown } | null
-      if (!dados || dados.tipo !== 'radix-estudo-ativo' || typeof dados.estudo !== 'string') return
-      const posicao = itens.findIndex((item) => estudoDe(item.viewer_url) === dados.estudo)
-      if (posicao >= 0) setIndice(posicao)
-    }
-    window.addEventListener('message', aoReceber)
-    return () => window.removeEventListener('message', aoReceber)
-  }, [emGrade, origemOhif, itens])
-
-  // Envia ao OHIF as marcacoes das imagens que estao nele e quais estao
-  // ligadas - ele mesmo desenha as formas por cima da imagem.
-  const ohifRef = useRef<HTMLIFrameElement>(null)
-  const enviarMarcacoesRef = useRef<() => void>(() => {})
-  enviarMarcacoesRef.current = () => {
-    const janela = ohifRef.current?.contentWindow
-    if (!janela || !origemOhif) return
-    // cada marcacao leva o texto ja traduzido ("Marcação 1: Cárie"),
-    // que o OHIF mostra ao passar o mouse sobre o numero ou a forma
-    const estudos: Record<string, (Marcacao & { texto: string; sugerida?: boolean })[]> = {}
-    const visiveis: string[] = []
-    for (const item of emGrade ? itensPagina : [itens[indice]]) {
-      const uid = estudoDe(item?.viewer_url ?? null)
-      if (!uid) continue
-      const { curador: naImagemCarregada, locais: locaisNaImagem } = marcacoesNoArquivoAberto(item)
-      estudos[uid] = [
-        ...naImagemCarregada.map((m, i) => ({
-          ...m,
-          texto: `${tDescricao('marcacaoN', { numero: i + 1 })}: ${textoMarcacao(m)}`,
-        })),
-        ...locaisNaImagem.map((m) => ({
-          ...m,
-          sugerida: true,
-          texto: `${tLocais('rotulo', { nome: item.compartilhamento?.remetente_nome ?? '' })}: ${textoMarcacao(m)}`,
-        })),
-      ]
-      if (marcacoesLigadas.includes(item.curation_id) || locaisNaImagem.length > 0) visiveis.push(uid)
-    }
-    // quadro de informacoes na metade direita: o OHIF deixa esse espaco livre
-    // so na area das imagens (a barra de ferramentas continua inteira)
-    const largura = areaRef.current?.getBoundingClientRect().width ?? 0
-    const espacoDireita = encolherArea && ohifUnico && largura ? Math.round(largura / 2) : 0
-    janela.postMessage({ tipo: 'radix-marcacoes', estudos, visiveis, foco: focoMarcacao, holofote, espacoDireita }, origemOhif)
-  }
-  useEffect(() => {
-    enviarMarcacoesRef.current()
-  })
+  // MOSAICO: um visor por imagem, em todos os tamanhos do seletor, se todos os itens da
+  // pagina tem estudo DICOM; senao, a grade de figuras paradas. Todos
+  // dividem uma area de desenho so (RDX-311, entrarNoMotor2d em lib/estacao/motor.ts).
+  const mosaico = emGrade && itensPagina.length > 0 && itensPagina.every((it) => !!it.study_instance_uid)
+  const areaRef = useRef<HTMLDivElement>(null)
   // Botao "R ⟳" de cada imagem e a tecla R: a CURADORIA grava o giro na
   // imagem (sem perda; passa a abrir assim para todos); os demais giram so
-  // na tela (o mesmo giro do OHIF, ou da propria imagem fora dele).
+  // na tela (no visor, ou na figura parada).
   const [rotacaoTela, setRotacaoTela] = useState<Record<number, number>>({})
-  // GIRO SEM APAGAR A TELA (pedido de 20/10/2026): antes, depois de gravar o
-  // giro, o OHIF inteiro era recarregado (tela preta e espera de varios
-  // segundos). Agora a imagem gira NA HORA, na propria tela (o mesmo giro do
-  // OHIF), e a gravacao no arquivo acontece por tras, sem recarregar nada.
+  // GIRO SEM APAGAR A TELA (pedido de 20/10/2026): a imagem gira NA HORA, e a
+  // gravacao no arquivo acontece por tras, sem recarregar nada.
   // Varios cliques seguidos viram UMA gravacao so (ex.: 2 cliques = 180°).
-  // giroSalvoNaTela: quanto do giro ja gravado esta sendo mostrado pelo OHIF
-  // aberto (que ainda tem o arquivo antigo carregado). As marcacoes enviadas a
+  // giroSalvoNaTela: quanto do giro ja gravado esta sendo mostrado pelo visor
+  // aberto (que ainda tem o arquivo antigo carregado). As marcacoes que vao a
   // ele "desgiram" esse tanto, para continuarem no lugar certo da imagem.
   const [giroSalvoNaTela, setGiroSalvoNaTela] = useState<Record<number, number>>({})
   const giroPendente = useRef<Record<number, number>>({})
   const gravandoGiro = useRef<Record<number, boolean>>({})
   const relogioGiro = useRef<Record<number, ReturnType<typeof setTimeout>>>({})
-  const ohifAbertoRef = useRef(false)
   // visores nativos na tela, por imagem: o giro e pedido a eles (RDX-311)
   const visores = useRef(new Map<number, VisorNativoHandle>())
   // o visor que girou: se a imagem foi fechada e reaberta, ela ja voltou sem o giro
@@ -353,7 +240,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   /** gira a imagem aberta num visualizador, que continua com o arquivo que ja carregou */
   function girarNoVisor(item: ItemSequencia, graus: 90 | -90): boolean {
     const visor = visores.current.get(item.curation_id)
-    if (!visor) return comandoOhif(item, graus > 0 ? 'rotateViewportCW' : 'rotateViewportCCW')
+    if (!visor) return false
     visor.girar(graus)
     visorGirado.current.set(item.curation_id, visor)
     return true
@@ -365,14 +252,6 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     const desfazer = (360 - (giroSalvoNaTela[item.curation_id] ?? 0)) % 360
     const acertar = (lista: Marcacao[]) => (desfazer ? girarMarcacoes(lista, desfazer as 90 | 180 | 270) : lista)
     return { curador: acertar(item.marcacoes ?? []), locais: acertar(item.marcacoes_locais ?? []) }
-  }
-
-  function comandoOhif(item: ItemSequencia, comando: 'rotateViewportCW' | 'rotateViewportCCW'): boolean {
-    const uid = estudoDe(item.viewer_url ?? null)
-    const janela = ohifRef.current?.contentWindow
-    if (!uid || !janela || !origemOhif || !ohifAbertoRef.current) return false
-    janela.postMessage({ tipo: 'radix-comando', comando, uid }, origemOhif)
-    return true
   }
 
   // BUG-17 (relatorio de 06/12/2026): gravar o giro muda a imagem para TODOS -
@@ -454,7 +333,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     } else {
       // nao gravou: desfaz o giro mostrado na tela
       if (noVisor) {
-        const reaberta = nativo && visores.current.get(id) !== visorGirado.current.get(id)
+        const reaberta = visores.current.get(id) !== visorGirado.current.get(id)
         for (let k = 0; k < graus / 90 && !reaberta; k++) girarNoVisor(item, -90)
       } else {
         setRotacaoTela((atual) => ({ ...atual, [id]: (((atual[id] ?? 0) - graus) % 360 + 360) % 360 }))
@@ -466,7 +345,6 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const girarImagemRef = useRef<() => void>(() => {})
   girarImagemRef.current = () => void girarImagem(itens[indice])
   useEffect(() => {
-    // tecla R com o foco fora do OHIF (dentro dele, o OHIF avisa)
     function aoTeclar(ev: KeyboardEvent) {
       if (estacaoAbertaRef.current) return
       if ((ev.key !== 'r' && ev.key !== 'R') || ev.ctrlKey || ev.metaKey || ev.altKey) return
@@ -478,37 +356,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [])
-  useEffect(() => {
-    // janela redimensionada: o espaco do quadro de informacoes muda junto
-    const reenviar = () => enviarMarcacoesRef.current()
-    window.addEventListener('resize', reenviar)
-    return () => window.removeEventListener('resize', reenviar)
-  }, [])
-  useEffect(() => {
-    if (!origemOhif) return
-    function aoProntoOhif(evento: MessageEvent) {
-      if (evento.origin !== origemOhif) return
-      const dados = evento.data as { tipo?: unknown } | null
-      if (dados && dados.tipo === 'radix-ohif-pronto') enviarMarcacoesRef.current()
-      if (dados && dados.tipo === 'radix-tecla-girar') girarImagemRef.current()
-      const quadros = (dados as { quadros?: unknown } | null)?.quadros
-      if (dados && dados.tipo === 'radix-quadros' && Array.isArray(quadros)) {
-        setQuadrosOhif(
-          quadros
-            .filter((q): q is { x: number; y: number; w: number; h: number } =>
-              !!q && ['x', 'y', 'w', 'h'].every((k) => Number.isFinite((q as Record<string, unknown>)[k]))
-            )
-            .slice(0, 25)
-        )
-      }
-    }
-    window.addEventListener('message', aoProntoOhif)
-    return () => window.removeEventListener('message', aoProntoOhif)
-  }, [origemOhif])
-
   const atual = itens[indice]
   const seriesValidas = seriesDoItem === atual.curation_id ? series : []
-  const estudoAtual = estudoDe(atual.viewer_url)
+  const estudoAtual = atual.study_instance_uid
   // a Estacao abre sozinha com UMA imagem na tela, quando ela e uma tomografia
   // (serie de cortes) e a lista de series dela ja chegou
   const ehTomografia =
@@ -517,30 +367,14 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // tomografia fica no visor Nativo 2D, com o botão "Abrir na Estação".
   const estacaoAberta = ehTomografia && estacaoPedida === atual.curation_id
   estacaoAbertaRef.current = estacaoAberta
-  // opção A: ao abrir uma tomografia, o visor padrão passa a ser o Nativo 2D
-  // (rola os cortes com a roda). A pessoa ainda pode alternar para o OHIF pelo
-  // botão de sempre; ao trocar de tomografia, volta a começar no Nativo.
-  useEffect(() => {
-    if (ehTomografia) setNativo(true)
-  }, [ehTomografia, atual.curation_id])
   const serieAtual = seriesValidas[indiceSerie] ?? null
-  const urlBase =
-    atual.viewer_url && serieAtual
-      ? `${atual.viewer_url}&SeriesInstanceUIDs=${serieAtual.series_instance_uid}`
-      : atual.viewer_url
-  // Sempre abre sem a coluna "Studies" do OHIF (ver ohif/app-config.template.js):
-  // a radiografia fica com a largura toda (o botao do OHIF reabre a coluna)
-  const urlComSerie = urlBase
-    ? `${urlBase}${urlBase.includes('?') ? '&' : '?'}radixRecolherEstudos=1&radixTeclaR=1`
-    : urlBase
-  // o giro na tela usa o OHIF quando ele esta aberto; senao, gira a imagem
-  ohifAbertoRef.current = emGrade ? !!urlGrade : !!urlComSerie
-  // cada vez que o OHIF recarrega (outra pagina/imagem/layout), ele ja abre
-  // o arquivo gravado (girado): nada mais a desfazer nas marcacoes
-  const chaveOhif = emGrade && urlGrade ? urlGrade : `${atual.curation_id}|${urlComSerie ?? ''}`
+  // outra pagina, imagem, serie ou layout: os visores abrem de novo, ja com o arquivo
+  // gravado (girado), e nao ha mais o que desfazer nas marcacoes
+  const chaveMosaico = `${grade.linhas}x${grade.colunas}|${itensPagina.map((i) => i.curation_id).join()}`
+  const chaveVisor = mosaico ? chaveMosaico : `${atual.curation_id}|${serieAtual?.series_instance_uid ?? ''}`
   useEffect(() => {
     setGiroSalvoNaTela({})
-  }, [chaveOhif, nativo])
+  }, [chaveVisor])
   const marcacoes = atual.marcacoes ?? []
   const marcacaoDisponivel = marcacoes.length > 0
   const temMarcacao = (item: ItemSequencia) => (item.marcacoes ?? []).length > 0
@@ -564,26 +398,21 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   }
 
   // Descricao ligada a imagem: mouse sobre "Marcação N" destaca a marcacao
-  // dentro do OHIF; clique isola (so ela aparece) - e liga as marcacoes
-  // daquela imagem, se estavam desligadas.
+  // na imagem; clique isola (so ela aparece) - e liga as marcacoes daquela
+  // imagem, se estavam desligadas.
   function focarMarcacaoDe(item: ItemSequencia, indiceMarcacao: number | null) {
-    const uid = estudoDe(item.viewer_url ?? null)
-    setFocoMarcacao(uid && indiceMarcacao !== null ? { uid, indice: indiceMarcacao } : null)
+    setFocoMarcacao(indiceMarcacao !== null ? { id: item.curation_id, indice: indiceMarcacao } : null)
   }
   // so esta marcacao aparece no visor nativo; de novo, ou Esc, volta a mostrar todas
   const [isoladas, setIsoladas] = useState<Record<number, number | null>>({})
   function isolarMarcacaoDe(item: ItemSequencia, indiceMarcacao: number) {
-    const uid = estudoDe(item.viewer_url ?? null)
     alternarMarcacaoDe(item.curation_id, true)
     setIsoladas((atual) => ({ ...atual, [item.curation_id]: atual[item.curation_id] === indiceMarcacao ? null : indiceMarcacao }))
-    const janela = ohifRef.current?.contentWindow
-    if (uid && janela && origemOhif) janela.postMessage({ tipo: 'radix-isolar', uid, indice: indiceMarcacao }, origemOhif)
   }
   // QUADRO DE INFORMACOES AMPLIADO: ocupa metade da area de imagens, do lado
   // que nao cobre a imagem descrita. Com uma coluna so (imagem unica ou uma
   // coluna de imagens) a area de imagens encolhe para a metade esquerda e o
   // quadro fica na direita - imagem de um lado, informacoes do outro.
-  const areaRef = useRef<HTMLDivElement>(null)
   const [quadroAmpliado, setQuadroAmpliado] = useState<number | null>(null)
   const itensNaTela = emGrade ? itensPagina : [atual]
   const itemAmpliado = itensNaTela.find((item) => item.curation_id === quadroAmpliado) ?? null
@@ -594,38 +423,11 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   }
   // RDX-319: a tomografia tem a barra de cortes na borda direita. As setas ficam FORA da imagem,
   // uma em cima da outra, como no mosaico; por cima dela, o puxador nao arrastava
-  const setasFora = nativo && !emGrade && ehVolumetrica(atual)
+  const setasFora = !emGrade && !!estudoAtual && ehVolumetrica(atual)
   const encolherArea = itemAmpliado !== null && ladoQuadro(itemAmpliado) === 'encolher'
-  // OHIF de uma imagem so (fora da grade): a barra dele (altura 52 px) fica
-  // livre e o quadro ampliado comeca logo abaixo dela
-  const ohifUnico = !emGrade && !!urlComSerie
-  const ALTURA_BARRA_OHIF = 56
-  // Posicao de cada quadro de imagem DENTRO do OHIF (ele avisa; ver
-  // ohif/app-config.template.js): o quadro de informacoes fica exatamente
-  // alinhado com eles - mesma linha de cima e de baixo, mesmo tamanho do
-  // quadro da imagem do lado oposto (pedido de 20/10/2026).
-  const [quadrosOhif, setQuadrosOhif] = useState<{ x: number; y: number; w: number; h: number }[]>([])
   type Retangulo = { left: number; top: number; width: number; height: number }
-  // Retangulo (na tela) do quadro de imagem numero k da pagina: com o OHIF,
-  // pela posicao que ele informa; sem o OHIF, pela propria celula da grade.
+  /** Retangulo (na tela) da celula k da grade; com uma imagem so, nao ha celula */
   function retanguloDaCelula(k: number): Retangulo | null {
-    const janela = ohifRef.current?.getBoundingClientRect()
-    if (janela && quadrosOhif.length > 0 && (ohifUnico || (emGrade && urlGrade))) {
-      const quadros = [...quadrosOhif].sort((a, b) => a.y - b.y || a.x - b.x)
-      // 30/11/2026 (tomografia): fora da grade, um exame so pode ocupar
-      // VARIOS quadros no OHIF (axial, sagital, coronal, 3D). A "imagem" e o
-      // conjunto deles; antes o quadro ampliado se encaixava ao lado so do 1o
-      // (axial) e cobria o sagital e o painel da tomografia.
-      if (!emGrade && quadros.length > 1) {
-        const x0 = Math.min(...quadros.map((q) => q.x))
-        const y0 = Math.min(...quadros.map((q) => q.y))
-        const x1 = Math.max(...quadros.map((q) => q.x + q.w))
-        const y1 = Math.max(...quadros.map((q) => q.y + q.h))
-        return { left: janela.left + x0, top: janela.top + y0, width: x1 - x0, height: y1 - y0 }
-      }
-      const q = quadros[emGrade ? k : 0]
-      if (q) return { left: janela.left + q.x, top: janela.top + q.y, width: q.w, height: q.h }
-    }
     if (emGrade) {
       const el = areaRef.current?.querySelector(`[data-celula="${k}"]`)
       const r = el?.getBoundingClientRect()
@@ -662,25 +464,23 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
         // varias imagens lado a lado: encaixa EXATAMENTE na celula vizinha
         const vizinha = retanguloDaCelula(celulaVizinha(posicaoNaPagina(item)))
         if (vizinha) return vizinha
-      } else {
-        // uma imagem (ou uma coluna): ocupa o espaco a direita dela, mesma
-        // altura e mesma margem que ela tem a esquerda
+      } else if (mosaico) {
+        // uma coluna de imagens: ao lado da imagem, na mesma altura dela
         const propria = retanguloDaCelula(posicaoNaPagina(item))
-        if (propria && (ohifUnico || (emGrade && urlGrade))) {
+        if (propria) {
           const direita = propria.left + propria.width
           const margem = Math.max(0, propria.left - r.left)
           return { left: direita + VAO, top: propria.top, width: Math.max(200, r.right - margem - direita - VAO), height: propria.height }
         }
       }
-      // sem as posicoes do OHIF: metade da area, abaixo da barra de ferramentas
+      // uma imagem, ou uma coluna delas: metade da area
       const metade = r.width / 2
       const esquerda = ladoQuadro(item) === 'esquerda'
-      const abaixoDaBarra = ohifUnico || (emGrade && !!urlGrade) ? ALTURA_BARRA_OHIF : 0
       return {
         left: Math.round(esquerda ? r.left + VAO : r.left + metade + 4),
-        top: Math.round(r.top + VAO + abaixoDaBarra),
+        top: Math.round(r.top + VAO),
         width: Math.round(metade - 12),
-        height: Math.round(r.height - 16 - abaixoDaBarra),
+        height: Math.round(r.height - 16),
       }
     }
   }
@@ -692,8 +492,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
       if (propria) return propria
       const r = areaRef.current?.getBoundingClientRect()
       if (!r) return null
-      const abaixoDaBarra = ohifUnico ? ALTURA_BARRA_OHIF : 0
-      return { left: r.left + 8, top: r.top + 8 + abaixoDaBarra, width: r.width - 16, height: r.height - 16 - abaixoDaBarra }
+      return { left: r.left + 8, top: r.top + 8, width: r.width - 16, height: r.height - 16 }
     }
   }
   // Moldura UNICA em volta da imagem e do seu quadro ampliado: os dois se
@@ -710,7 +509,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     return { left, top, width: right - left, height: bottom - top }
   }
 
-  /** o que todo visor nativo desta tela recebe, sozinho ou no mosaico */
+  /** o que todo visor desta tela recebe, sozinho ou no mosaico */
   function propsNativo(item: ItemSequencia) {
     const { curador, locais } = marcacoesNoArquivoAberto(item)
     return {
@@ -720,7 +519,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
       marcacoesSugeridas: locais,
       mostrarMarcacoes: mostraMarcacaoDe(item),
       holofote,
-      focoMarcacao: focoMarcacao?.uid === estudoDe(item.viewer_url) ? focoMarcacao?.indice : null,
+      focoMarcacao: focoMarcacao?.id === item.curation_id ? focoMarcacao.indice : null,
       marcacaoIsolada: isoladas[item.curation_id] ?? null,
       aoIsolarMarcacao: (i: number) => isolarMarcacaoDe(item, i),
       // chamado a cada carga: o visor passou a ter o arquivo gravado, ja girado
@@ -774,7 +573,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
         // sem essa informacao, a tela continua mostrando o download simples
       })
 
-    if (atual.viewer_url) {
+    if (atual.study_instance_uid) {
       const curationIdDaBusca = atual.curation_id
       fetch(`${process.env.NEXT_PUBLIC_API_URL}/search/${curationIdDaBusca}/series`, {
         credentials: 'include',
@@ -868,7 +667,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   aoTeclarRef.current = (evento) => {
     if (estacaoAbertaRef.current) return
     if (evento.key === 'Escape') {
-      if (nativo && itensNaTela.some((i) => (isoladas[i.curation_id] ?? null) !== null)) setIsoladas({}) // volta a mostrar todas
+      if (itensNaTela.some((i) => (isoladas[i.curation_id] ?? null) !== null)) setIsoladas({}) // volta a mostrar todas
       else if (!document.fullscreenElement) onFechar()
       return
     }
@@ -1097,7 +896,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   )
 
   // com a Estacao aberta, o visualizador por tras nao desenha nada (nem o
-  // OHIF, nem o quadro de informacoes ampliado, que ficaria por cima dela)
+  // quadro de informacoes ampliado, que ficaria por cima dela)
   if (estacaoAberta && estudoAtual) {
     return (
       <div ref={containerRef} className="fixed inset-0 z-50 isolate bg-base">
@@ -1197,14 +996,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
       <div
         ref={areaRef}
         className="relative flex flex-1 items-center justify-center overflow-hidden transition-[padding] duration-200"
-        // Quadro de informacoes na metade direita: com o OHIF, o visualizador
-        // continua com a largura toda (barra de ferramentas de ponta a ponta)
-        // e o proprio OHIF encolhe so a area das imagens (espacoDireita). Sem o
-        // OHIF, a area encolhe para a metade esquerda - isso vale para a imagem
-        // estatica (sem estudo) E para o visor nativo (que, ao contrario do
-        // OHIF, nao se encolhe sozinho; sem isto a radiografia ficava cortada
-        // atras do quadro).
-        style={encolherArea && (!ohifUnico || nativo) ? { paddingRight: '50%' } : undefined}
+        // quadro de informacoes na metade direita: a imagem encolhe para a esquerda,
+        // senao a radiografia ficava cortada atras dele
+        style={encolherArea ? { paddingRight: '50%' } : undefined}
       >
         {/* Seta de voltar (pagina/imagem anterior), colada na borda esquerda. */}
         <div
@@ -1234,12 +1028,12 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           )}
         </div>
 
-        {nativo && podeNativoGrade ? (
-          // GRID NATIVO: uma grade CSS de visores nativos, um por estudo, cada um com
-          // suas marcacoes. Trocar de layout abre de novo os quadros (a "key"), como no
-          // OHIF: as marcacoes e o giro ja gravado voltam a partir do arquivo.
+        {mosaico ? (
+          // MOSAICO: uma grade de visores, um por imagem, cada um com suas marcacoes.
+          // Trocar de layout ou de pagina abre de novo os quadros (a "key"): as
+          // marcacoes e o giro ja gravado voltam a partir do arquivo.
           <div
-            key={urlGrade}
+            key={chaveMosaico}
             className="grid h-full w-full gap-1 px-14 sm:px-16"
             style={{
               gridTemplateColumns: `repeat(${grade.colunas}, minmax(0, 1fr))`,
@@ -1247,7 +1041,6 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
             }}
           >
             {itensPagina.map((item, k) => {
-              const est = estudoDe(item.viewer_url)
               const idx = inicioPagina + k
               const ativa = idx === indice
               return (
@@ -1267,16 +1060,13 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                   }}
                   className="relative min-h-0 min-w-0 overflow-hidden rounded-md bg-black"
                 >
-                  {est && (
-                    <VisualizadorNativo2D
-                      estudo={est}
-                      serie={null}
-                      barraLarga
-                      recolhivel={false}
-                      barraOculta={celulas > MAX_BARRAS && !ativa}
-                      {...propsNativo(item)}
-                    />
-                  )}
+                  <VisualizadorNativo2D
+                    estudo={item.study_instance_uid!}
+                    barraLarga
+                    recolhivel={false}
+                    barraOculta={celulas > MAX_BARRAS && !ativa}
+                    {...propsNativo(item)}
+                  />
                   <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-sky-300">
                     #{item.numero}
                   </span>
@@ -1286,38 +1076,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
               )
             })}
           </div>
-        ) : emGrade && urlGrade ? (
-          // UMA tela, um visualizador: o OHIF divide a propria area de
-          // imagens na grade escolhida (ver montarUrlGrade). A "key" faz o
-          // OHIF recarregar so quando muda a pagina ou o layout.
-          <div className="relative h-full w-full px-14 sm:px-16">
-            <iframe
-              ref={ohifRef}
-              key={urlGrade}
-              src={urlGrade}
-              referrerPolicy="origin"
-              title={t('layout.visualizadorGradeTitulo', { total: itensPagina.length })}
-              className="h-full w-full border-0 bg-black"
-            />
-            {/* Selos de marcacao no canto de cada quadro do OHIF. O OHIF
-                roda em outra origem e nao deixa colocar nada DENTRO dele,
-                entao esta camada transparente repete a mesma grade por
-                cima, descontando a barra de ferramentas do OHIF (topo) e
-                as faixas laterais estreitas. So os selos recebem clique. */}
-            <div
-              className="pointer-events-none absolute inset-y-0 left-14 right-14 grid pb-1 pl-10 pr-10 pt-[52px] sm:left-16 sm:right-16"
-              style={{ gridTemplateColumns: `repeat(${grade.colunas}, minmax(0,1fr))`, gridTemplateRows: `repeat(${grade.linhas}, minmax(0,1fr))` }}
-            >
-              {itensPagina.map((item) => (
-                <div key={item.curation_id} className="relative">
-                  <SelosImagem {...propsSelos(item)} className="right-9 top-2" />
-                </div>
-              ))}
-            </div>
-          </div>
         ) : emGrade ? (
-          // Sem OHIF (ou com a marcacao do curador ligada): as imagens da
-          // pagina numa UNICA area preta, separadas so por linhas finas -
+          // Alguma imagem da pagina sem estudo DICOM: figuras paradas,
+          // numa UNICA area preta, separadas so por linhas finas -
           // sem molduras nem barras por imagem. Clique escolhe a imagem
           // (dados embaixo); clique duplo abre so ela (layout de 1).
           <div className="h-full w-full px-14 sm:px-16">
@@ -1380,9 +1141,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
               })}
             </div>
           </div>
-        ) : nativo && estudoAtual ? (
-          // VISOR NATIVO (beta, so imagem unica): desenha a imagem e as
-          // marcacoes do curador com o Cornerstone, no lugar do OHIF.
+        ) : estudoAtual ? (
           <div className={`relative h-full w-full flex-1 ${setasFora ? 'pr-14 sm:px-16' : ''}`}>
             <VisualizadorNativo2D
               key={`nativo-${atual.curation_id}`}
@@ -1391,18 +1150,6 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
               {...propsNativo(atual)}
             />
           </div>
-        ) : urlComSerie ? (
-          // As marcacoes do curador sao desenhadas DENTRO do OHIF (ver
-          // ohif/app-config.template.js): a imagem e a mesma com ou sem
-          // marcacao, so as formas aparecem/somem.
-          <iframe
-            ref={ohifRef}
-            key={chaveOhif}
-            src={urlComSerie}
-            referrerPolicy="origin"
-            title={t('visualizadorOhifTitulo', { numero: atual.numero })}
-            className="h-full w-full flex-1 border-0"
-          />
         ) : (
           <div
             key={`${atual.curation_id}|${versaoArquivo[atual.curation_id] ?? 0}`}
@@ -1426,50 +1173,22 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           </div>
         )}
 
-        {/* alternador OHIF x nativo */}
-        {((!emGrade && estudoAtual) || podeNativoGrade) && (
-          <button
-            type="button"
-            onClick={() => setNativo((v) => !v)}
-            aria-pressed={nativo}
-            title={nativo ? tToggle('usarOhif') : tToggle('usarNativo')}
-            className={`absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur-sm transition ${
-              nativo ? 'border-sky-400 bg-sky-500 text-white' : 'border-sky-400/60 bg-sky-400/15 text-sky-200 hover:bg-sky-400/25'
-            }`}
-          >
-            {nativo ? tToggle('ohifRotulo') : tToggle('nativoRotulo')}
-            {!nativo && <span className="rounded-sm bg-sky-400/30 px-1 text-[10px] uppercase">{tToggle('beta')}</span>}
-          </button>
-        )}
-
         {/* Selo das marcacoes do curador no canto da imagem (layout de 1) */}
         {!emGrade && (
           <SelosImagem
             {...propsSelos(atual)}
             className={
               encolherArea
-                ? urlComSerie
+                ? estudoAtual
                   ? 'right-[calc(50%+6rem)] top-[60px]'
                   : 'right-[calc(50%+5rem)] top-3'
-                : urlComSerie
+                : estudoAtual
                   ? 'right-24 top-[60px]'
                   : 'right-20 top-3'
             }
           />
         )}
 
-        {/* Lembrete dos atalhos de teclado do proprio visualizador OHIF
-            (nao e algo que a gente controla - sao atalhos que ja existem
-            dentro dele) - so aparece quando o OHIF esta de fato na tela
-            (nao faz sentido com a imagem com marcacao ou sem estudo). "R"
-            gira a imagem 90 graus e "I" inverte a janela (troca claro por
-            escuro, como um negativo de raio-x) - cada atalho numa linha,
-            com a letra dentro de um "selo" solido colorido (como uma tecla
-            de teclado) em vez de so texto colorido - mais facil de ver, e
-            resolve a letra "R" não aparecendo direito antes. Do lado
-            esquerdo da imagem - quando a fila estiver visivel, empurrado
-            pra depois dela (mesma logica da seta « de voltar), senao fica
-            colado na borda. */}
         {/* BUG-29 (06/12/2026): com o quadro da curadoria aberto na metade
             direita, as setas ficam ao lado dele (antes ficavam por baixo e o
             clique nao chegava ao botao) */}
@@ -1500,8 +1219,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
 
         {/* Anotacoes pessoais de estudo - qualquer usuario pode clicar em
             "+ Anotação" e marcar um ponto na imagem com uma nota colorida.
-            Fica por cima de tudo (inclusive do visualizador OHIF, que roda
-            num iframe) sem atrapalhar a navegacao normal - ver comentario
+            Fica por cima de tudo sem atrapalhar a navegacao normal - ver comentario
             dentro do proprio componente pra entender por que precisa desse
             botao em vez de so botao direito do mouse. */}
         {/* Anotacoes pessoais: so no layout de 1 imagem (a anotacao e
@@ -1569,7 +1287,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                 </button>
                 {/* ESTACAO DE TRABALHO (30/11/2026): abre a serie no visualizador
                     proprio (MPR em resolucao total, obliquo, espessura, 3D e
-                    medidas). O OHIF continua sendo o visualizador desta tela. */}
+                    medidas). */}
                 {estudoAtual && (
                   <button
                     type="button"

@@ -1,8 +1,8 @@
 'use client'
 
 // SEGUNDA OPINIAO (redesenhada em out/2026, no padrao das telas do Radix)
-// Tela inteira, como a Curadoria: fila a esquerda, OHIF (com todas as
-// ferramentas) no centro e o painel de trabalho a direita. Duas abas:
+// Tela inteira, como a Curadoria: fila a esquerda, a imagem (com as
+// ferramentas do visor) no centro e o painel de trabalho a direita. Duas abas:
 //  - "Para revisar": o REVISOR ve quem pediu, por que, e avalia a ficha
 //    ITEM POR ITEM (concordo / ajustar / discordo, com anotacao e valor
 //    proposto), da a avaliacao geral (escala tipo RADPEER) e envia;
@@ -57,7 +57,7 @@ export default function SegundaOpiniaoPage() {
   const [carregandoFilas, setCarregandoFilas] = useState(true)
   const [filaAberta, setFilaAberta] = useState(true)
   // BUG-21 (relatorio de 06/12/2026): em janela estreita (ate 1280 px) a fila
-  // aberta deixava o visualizador com ~350 px - barra do OHIF espremida e
+  // aberta deixava o visualizador com ~350 px - barra de ferramentas espremida e
   // imagem quase invisivel. A fila comeca recolhida nessas janelas.
   useEffect(() => {
     if (typeof window !== 'undefined' && window.innerWidth < 1280) setFilaAberta(false)
@@ -426,7 +426,7 @@ export default function SegundaOpiniaoPage() {
           </div>
         </div>
 
-        {/* area de trabalho: fila | OHIF | painel */}
+        {/* area de trabalho: fila | imagem | painel */}
         <div
           className={`grid min-h-0 flex-1 gap-3 max-lg:grid-rows-[auto_max(22rem,45vh)_max(18rem,34vh)] ${
             // o painel da ficha cede largura ao visualizador abaixo de 1280 px (BUG-21)

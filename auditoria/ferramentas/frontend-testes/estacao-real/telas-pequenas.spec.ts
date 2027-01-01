@@ -7,7 +7,7 @@ import { responder } from './simular'
 const IMAGENS = Array.from({ length: 24 }, (_, i) => ({
   id: i + 1, orthanc_reference_id: i + 1, curation_id: 100 + i, numero: 100 + i, tipo_radiografia: 'periapical', achado_principal: 'carie',
   descricao_didatica: `Imagem sintética ${i + 1}.`, salvo_em: '2026-11-01T10:00:00Z',
-  viewer_url: 'http://127.0.0.1:3790/viewer?StudyInstanceUIDs=1.2.3', marcacoes: [], dentes: [36],
+  study_instance_uid: '1.2.3', marcacoes: [], dentes: [36],
 }))
 
 for (const [width, height] of [[600, 360], [320, 568], [1278, 808]]) {
