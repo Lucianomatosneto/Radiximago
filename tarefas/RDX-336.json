@@ -1,0 +1,27 @@
+{
+  "id": "RDX-336",
+  "titulo": "Ensaio marcacao-por-corte falha as vezes no GitHub: o navegador fica mais de 20 s sem responder depois de ir ao corte 77",
+  "descricao": "Em 3 execucoes de 01/01/2027 (PR 909 duas vezes, PR 911 uma), nas duas tentativas de cada, expect.poll estourou sem receber resposta do navegador em marcacao-por-corte.spec.ts:58; em outras execucoes o mesmo ensaio passou em 23 a 34 s. Aqui passou 13 de 13, com o processador ocupado e com ele 10 vezes mais lento. Nao se sabe se e a leitura do canvas naquela maquina ou uma parada da tela. Proximo passo: medir o tempo de cada etapa no proprio ensaio e anotar a parada (longtask).",
+  "prioridade": "P3",
+  "categoria": "testes",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Causa dita com evidencia; se for da tela, corrigida; se for da maquina, o ensaio nao falha por isso"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T13:11:13+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
