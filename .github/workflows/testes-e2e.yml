@@ -53,6 +53,12 @@ jobs:
         env:
           RADIX_URL: http://127.0.0.1:3000
         run: npx playwright test --config playwright.config.ts
+      - name: Se falhou, o que o servidor e a tela registraram
+        # só contas descartáveis e dados sintéticos; senhas e chaves já saem escondidas (add-mask)
+        if: failure()
+        run: |
+          find auditoria/ferramentas/frontend-testes/test-results -name error-context.md -exec tail -n 80 {} +
+          tail -n 60 api.log || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:

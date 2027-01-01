@@ -34,8 +34,14 @@ async function aceitarTermoDeCiencia(page: Page) {
   await expect(dialogo).toBeVisible()
   await expect(page.locator('[data-teste=termo-aceitar]')).toBeDisabled()
   await page.locator('[data-teste=termo-caixa]').check()
+  // RDX-329: uma vez a janela nao fechou em 5 s, sem dizer por que. A resposta do servidor vem antes, para
+  // separar gravacao recusada, gravacao lenta e tela que nao fechou
+  const inicio = Date.now()
+  const gravou = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/auth/termo-ciencia/aceitar'), { timeout: 30_000 })
   await page.locator('[data-teste=termo-aceitar]').click()
-  await expect(dialogo).toBeHidden()
+  const resposta = await gravou
+  expect(resposta.status(), `o servidor respondeu ao aceite em ${Date.now() - inicio} ms`).toBe(200)
+  await expect(dialogo, `a janela fecha depois do aceite gravado (${Date.now() - inicio} ms)`).toBeHidden()
 }
 
 /**
