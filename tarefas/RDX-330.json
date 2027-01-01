@@ -5,14 +5,14 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "marcacao pessoal feita em tomografia aparece so no corte dela, tambem depois de reabrir",
     "a tela diz em que corte esta a pintura que nao aparece"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": "2027-01-01T11:09:16+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -33,6 +33,11 @@
       "quando": "2027-01-01T11:09:16+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T11:09:18+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_testes: Testes verdes"
     }
   ]
 }
