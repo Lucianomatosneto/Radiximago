@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "aviso curto tambem por largura, com teste que falha sem ele",
@@ -15,7 +15,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 912,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -38,6 +38,11 @@
       "quando": "2027-01-01T15:51:49+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: PR 912"
+    },
+    {
+      "quando": "2027-01-01T15:51:51+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Revisao aprovada"
     }
   ]
 }
