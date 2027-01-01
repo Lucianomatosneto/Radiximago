@@ -120,6 +120,8 @@ for (const fala of ['sem erro técnico. anonimização confirmada', 'pan. anonim
 for (const etapa of ['tipo', 'idade', 'genero', 'dentes', 'qualidade'] as const)
   caso(`anonimiza com ${etapa} aceso: ok, frase`, 'ok, anonimização confirmada', r => r.ficha.anonimizacao_validada === true, undefined, { etapa })
 caso('nao marca, mas preenche o resto da fala', 'ok, anonimizada, panorâmica', r => naoMarcou(r) && r.ficha.tipo_radiografia === 'panoramica', undefined, { etapa: 'anonimizacao' })
+for (const fala of ['Ok. Anonimizada panorâmica', 'ok, anonimizada e panorâmica', 'Ok. Panorâmica.'])
+  caso(`preenche o resto: ${fala}`, fala, r => naoMarcou(r) && r.ficha.tipo_radiografia === 'panoramica', undefined, { etapa: 'anonimizacao' })
 caso('descricao com a frase dentro continua texto', 'anonimização confirmada pelo setor', r => r.ficha.descricao_didatica === 'Anonimização confirmada pelo setor', undefined, { etapa: 'descricao' })
 for (const fala of ['ok', 'sim', 'confirmado', 'anonimizada', 'Anonimização validada.', 'anonimização ok', 'anonimização não confirmada', 'anonimização confirmada?',
   'Anonização confirmada.', 'Ok. Anonização confirmada.', 'Anonimitação confirmada.', 'Anonilização confirmada.', 'Anonymização confirmada.'])

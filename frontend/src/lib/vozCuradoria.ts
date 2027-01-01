@@ -625,7 +625,8 @@ export function interpretar(
   // fala curta sobre a anonimizacao que nao e a frase ("anonimização ok", "não confirmada"), ou que o servico de voz
   // escreveu errado ("anonização confirmada"): a tela diz a certa
   // so quando nao ha mais nada na fala: "ok, anonimizada, panorâmica" ainda preenche o tipo
-  const soDaAnonimizacao = /\b(anonim|anoniz|anonil|anonym|anomim)/.test(falaInteira) && !tokens.slice(DIZ_OK.has(tokens[0]?.n) ? 2 : 0, -1).some((t) => t.pontuacao) && !tokens.some((_, k) => casarGuia(tokens, k))
+  const okAntes = DIZ_OK.has(tokens[0]?.n) && tokens[1]?.pontuacao && /^\S+ confirmad[ao]$/.test(falaInteira.replace(/^\S+ /, ''))
+  const soDaAnonimizacao = /\b(anonim|anoniz|anonil|anonym|anomim)/.test(falaInteira) && !tokens.slice(okAntes ? 2 : 0, -1).some((t) => t.pontuacao) && !tokens.some((_, k) => casarGuia(tokens, k))
   if (etapa === 'anonimizacao' && (NAO_BASTA_PARA_ANONIMIZACAO.includes(falaInteira) || soDaAnonimizacao)) {
     return { ficha, alteracoes, naoReconhecidos, comandos, dica: 'anonimizacao' }
   }
