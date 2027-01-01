@@ -188,6 +188,21 @@ describe('Dente rápido nas telas', () => {
     expect(noBanco()).toBeGreaterThan(0)
   })
 
+  it('RDX-302: apagar um dente não esconde por que o outro não foi gravado', async () => {
+    let recusar = false
+    abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => (recusar ? { status: 422, corpo: { detail: 'Não coube.' } } : aceita(p)) } })
+    await denteProntoEFechado()
+    recusar = true
+    await act(async () => {
+      comum.mudar('escudos', (l: Escudo[]) => [...l, { ...l[0], nome: 'Dente 12' }], [])
+      comum.mudar('estrutura', { nome: 'Dente 12', dente: 12, cor: '#56b4e9' }, null)
+    })
+    for (const v of seis()) await clicar(v)
+    await waitFor(() => expect(screen.getByText(/Não coube\./)).toBeTruthy())
+    await act(async () => { banco = []; comum.mudar('inteiraApagada', { chave: 'dente 11' }, null) })
+    expect(screen.getByText(/Não coube\./)).toBeTruthy()
+  })
+
   it('depois da coroa e da raiz, o axial vai para a altura dos quatro lados', async () => {
     abrir()
     await clicar(b.marcas.coroa, 'coronal')

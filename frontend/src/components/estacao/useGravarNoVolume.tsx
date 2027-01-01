@@ -390,7 +390,7 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
   useEffect(() => {
     if (!inteiraApagada || !feito || chaveDaEstrutura(feito.nome) !== inteiraApagada.chave) return
     setFeito(null)
-    setRecado(null)
+    setRecado((r) => (r?.falha ? r : null)) // a falha e de outra estrutura, e a pessoa ainda precisa dela
     // eslint-disable-next-line react-hooks/exhaustive-deps -- so ao apagar: a gravacao seguinte, com o mesmo nome, tem o dela
   }, [inteiraApagada])
 
