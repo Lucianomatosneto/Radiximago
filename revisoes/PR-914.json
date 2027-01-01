@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 914,
+    "sha": "a0e33df87f5e96ca00c3c4bbff15e00f7fad5d9d",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os dois ensaios passam a mostrar onde o tempo foi; a causa das duas tarefas continua aberta.",
+      "arquitetura": "So ensaios e um passo no testes-e2e.yml.",
+      "seguranca": "Senhas, segredos e chave mascarados no registro; contas e banco descartaveis.",
+      "desempenho": "Nada muda em maquina rapida.",
+      "qualidade": "Separa demora da pagina e da leitura da imagem.",
+      "testes": "Com defeito proposital, reprova e registra; 16 testes com login passaram no GitHub.",
+      "regressoes": "Nenhuma conferencia retirada."
+    },
+    "achados": [
+      "MEDIA: gravacao lenta do aceite passa calada",
+      "MEDIA: regua-no-quadro sem aviso de demora",
+      "BAIXA: falta || true no find"
+    ],
+    "quando": "2027-01-01T15:15:40+00:00"
+  }
+]
