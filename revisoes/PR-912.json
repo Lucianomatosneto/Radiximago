@@ -22,5 +22,27 @@
       "BAIXA: menu continua aberto depois de girar, holofote e ao trocar de imagem"
     ],
     "quando": "2027-01-01T14:01:28+00:00"
+  },
+  {
+    "pr": 912,
+    "sha": "024451885689cff4f96e5ee351c43379168452de",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende as tres tarefas; os dois motivos da reprovacao corrigidos.",
+      "arquitetura": "Menu usa os mesmos botoes; a lista sabe para que lado abrir.",
+      "seguranca": "So telas e testes.",
+      "desempenho": "Conta do espaco so com a lista aberta.",
+      "qualidade": "Foco e Tab do menu corretos; cada botao age e fecha.",
+      "testes": "40 ensaios da bancada, 102 do Vitest, tsc sem erro.",
+      "regressoes": "Esc, setas e duplo clique como antes; dois toques em Girar nao abrem mais o Image Studio."
+    },
+    "achados": [
+      "BAIXA: com o menu aberto, as setas ainda trocam de imagem",
+      "BAIXA: dois toques em Mais controles abrem e fecham",
+      "BAIXA: quadro de 71 de altura sem as ferramentas ao alcance"
+    ],
+    "quando": "2027-01-01T14:43:30+00:00"
   }
 ]
