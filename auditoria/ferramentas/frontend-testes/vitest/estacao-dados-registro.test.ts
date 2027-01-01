@@ -31,7 +31,7 @@ vi.mock('@cornerstonejs/metadata', () => ({
   Enums: { MetadataModules: { NATURALIZED: 'naturalized' } },
 }))
 
-import { carregarSerie, ordenarInstancias } from '../../../../frontend/src/lib/estacao/dados'
+import { carregarSerie, naContagemDoServidor, ordenarInstancias } from '../../../../frontend/src/lib/estacao/dados'
 
 function instancia(sop: string) {
   return { '00080018': { vr: 'UI', Value: [sop] }, '00280030': { vr: 'DS', Value: [0.3, 0.3] } }
@@ -100,5 +100,33 @@ describe('ordenarInstancias: ordem física dos cortes (P1-01)', () => {
   it('um único corte (radiografia 2D) fica igual', () => {
     const um = [axial(0)]
     expect(ordenarInstancias(um)).toHaveLength(1)
+  })
+})
+
+// RDX-322: o corte N do visor 2D e o corte N do servidor (de_baixo_para_cima, em reconstrucao/fonte.py)
+describe('naContagemDoServidor: o corte 1 é o mais baixo, como na Estação e no servidor', () => {
+  const serie = (ori: number[], passo: number[]) => [0, 1, 2].map((k) => ({ '00200032': { Value: passo.map((v) => v * k) }, '00200037': { Value: ori }, '00080018': { Value: [String(k)] } }))
+  it.each([
+    ['axial', [1, 0, 0, 0, 1, 0], [0, 0, 1], '012'],
+    ['axial com a coluna ao contrário', [1, 0, 0, 0, -1, 0], [0, 0, 1], '012'],
+    ['axial com a coluna ao contrário, gravado de cima para baixo', [1, 0, 0, 0, -1, 0], [0, 0, -1], '210'],
+    ['coronal, alto em cima', [1, 0, 0, 0, 0, -1], [0, 1, 0], '012'],
+  ])('%s', (_n, ori, passo, esperado) => {
+    expect(naContagemDoServidor(ordenarInstancias(serie(ori, passo))).map((i) => i['00080018'].Value![0]).join('')).toBe(esperado)
+  })
+
+  it('a pilha 2D usa essa contagem; o volume, que tem a dele, não', async () => {
+    const cortes = serie([1, 0, 0, 0, -1, 0], [0, 0, 1])
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => cortes }) as Response))
+    const sops = (ids: string[]) => ids.map((id) => id.split('/instances/')[1][0]).join('')
+    expect(sops(await carregarSerie('1.2.e', '1.2.s'))).toBe('012')
+    expect(sops(await carregarSerie('1.2.e', '1.2.s', null, undefined, true))).toBe('210')
+    vi.unstubAllGlobals()
+  })
+
+  it('uma imagem só, ou sem posição no arquivo: nada muda', () => {
+    const so = [{ '00080018': { Value: ['a'] } }, { '00080018': { Value: ['b'] } }]
+    expect(naContagemDoServidor(so)).toEqual(so)
+    expect(naContagemDoServidor(so.slice(1))).toEqual(so.slice(1))
   })
 })

@@ -1058,3 +1058,14 @@ Limite: com 20 imagens numa tela de notebook, a barra de cortes da tomografia fi
 ## Curadoria: a marcação acompanha o giro gravado (31/12/2026, RDX-323)
 
 Ao girar na Curadoria, o visor nativo mostra a imagem girada sem carregar o arquivo de novo. As marcações da ficha passam para a posição do arquivo novo, e o visor as girava outra vez: elas saíam do lugar, e o curador podia redesenhar no lugar errado. Agora a Curadoria informa quanto já foi gravado (`giroGravado`), e o visor desconta o que ainda está só na tela. A marcação desenhada depois do giro é guardada na posição do arquivo novo. Teste com o motor de verdade: `estacao-real/giro-na-curadoria.spec.ts`.
+
+## Tomografia: a marcação aparece só no corte dela (31/12/2026, RDX-322)
+
+A marcação de tomografia guarda o plano e o corte em que foi feita, e as coordenadas valem só ali. O visor 2D nativo desenhava todas em todos os cortes. Agora:
+
+- a marcação (da ficha, sugerida ou pessoal) e a estrutura pintada aparecem só no corte delas; a marcação sem corte, como a de radiografia, aparece sempre;
+- um aviso no quadro diz quantas estão em outros cortes, e um toque leva à próxima. Escolher uma marcação na lista de informações também leva ao corte dela;
+- as do plano sagital ou coronal não existem nos cortes gravados: o visor só avisa quantas são. Elas abrem na leitura da tomografia, na página da imagem;
+- o número do corte segue a contagem do servidor (de baixo para cima, `lib/estacao/contagem.ts`). Série gravada de cabeça para baixo saía contada ao contrário.
+
+Limites: a marcação guarda o número do corte, não a série. Em estudo com mais de uma série, o visor do mosaico abre a primeira, que pode não ser a marcada. Teste com o motor de verdade: `estacao-real/marcacao-por-corte.spec.ts`.

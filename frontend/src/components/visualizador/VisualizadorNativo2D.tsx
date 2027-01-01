@@ -153,6 +153,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   // unica (radiografia): a barra nao aparece.
   const [totalCortes, setTotalCortes] = useState(1)
   const [corteAtual, setCorteAtual] = useState(0)
+  // o corte que esta DESENHADO: a barra anda na hora, e a imagem so muda quando o arquivo chega
+  const [corteNaTela, setCorteNaTela] = useState(0)
   const prontoRef = useRef(false)
   prontoRef.current = !carregando && !erro
   const cancelarCorte = useRef<(() => void) | null>(null)
@@ -189,8 +191,9 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
         // barra de rolagem dos cortes: estado inicial + acompanha a roda do mouse
         setTotalCortes(visor.totalCortes())
         setCorteAtual(visor.corteAtual())
+        setCorteNaTela(visor.corteAtual())
         cancelarCorte.current?.()
-        cancelarCorte.current = visor.assinarCorte((i) => setCorteAtual(i))
+        cancelarCorte.current = visor.assinarCorte((i) => { setCorteAtual(i); setCorteNaTela(i) })
         setCarregando(false)
       } catch {
         if (!cancelado) {
@@ -273,6 +276,24 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     futuro.current = []
     setVersaoHist((n) => n + 1)
   }, [estudo, serie, tentativa])
+
+  // RDX-322: a marcacao (e a pintura) de tomografia vale so no corte em que foi feita. A pilha
+  // tem os cortes gravados, que o servidor chama de axial, na mesma contagem; os outros dois
+  // planos sao calculados e nao existem aqui. Sem plano (radiografia), vale na imagem aberta.
+  const noCorte = (m: { plano?: string | null; corte?: number | null }) => !m.plano || (m.plano === 'axial' && m.corte === corteNaTela)
+  const irParaCorte = useCallback((i: number) => { setCorteAtual(i); visorRef.current?.irParaCorte(i) }, [])
+  const isoladaAqui = marcacaoIsolada !== null ? marcacoes?.[marcacaoIsolada] : undefined
+  const fora = [...(!mostrarMarcacoes ? [] : isoladaAqui ? [isoladaAqui] : marcacoes ?? []), ...(marcacoesSugeridas ?? [])].filter((m) => !noCorte(m))
+  // corte que esta pilha nao tem: a marcacao e de outra serie do exame
+  const alcanca = (m: Marcacao) => m.plano === 'axial' && typeof m.corte === 'number' && m.corte < totalCortes
+  const emOutroCorte = fora.filter(alcanca).map((m) => m.corte!).sort((a, b) => a - b)
+  const proximoMarcado = emOutroCorte.find((c) => c > corteNaTela) ?? emOutroCorte[0]
+  const emOutroPlano = fora.length - emOutroCorte.length
+  // escolher so uma marcacao (no quadro de informacoes) leva ao corte dela
+  const corteDaIsolada = isoladaAqui?.plano === 'axial' ? isoladaAqui.corte ?? null : null
+  useEffect(() => {
+    if (corteDaIsolada !== null && visorAtivo && corteDaIsolada < visorAtivo.totalCortes()) irParaCorte(corteDaIsolada)
+  }, [corteDaIsolada, marcacaoIsolada, visorAtivo, irParaCorte])
 
   const FORMAS: TipoMarcacao[] = ['oval', 'retangulo', 'seta']
 
@@ -414,7 +435,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
             min={0}
             max={totalCortes - 1}
             value={corteAtual}
-            onChange={(e) => { const i = Number(e.target.value); setCorteAtual(i); visorRef.current?.irParaCorte(i) }}
+            onChange={(e) => irParaCorte(Number(e.target.value))}
             aria-label={t('cortesBarra', { atual: corteAtual + 1, total: totalCortes })}
             title={t('cortes')}
             className="pointer-events-auto h-44 min-h-0 shrink cursor-pointer accent-sky-500"
@@ -425,7 +446,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
 
       {/* estruturas pintadas pelo curador (coloridas), acompanhando zoom/mover */}
       {mostrarSegmentacoes && segmentacoes && segmentacoes.length > 0 && (
-        <CamadaSegmentacoesNativo visor={visorAtivo} segmentacoes={segmentacoes} mostrar={mostrarSegmentacoes} />
+        <CamadaSegmentacoesNativo visor={visorAtivo} segmentacoes={segmentacoes.filter(noCorte)} mostrar={mostrarSegmentacoes} />
       )}
 
       {/* marcacoes (curador e sugeridas), acompanhando zoom/mover/giro */}
@@ -441,7 +462,26 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           foco={focoMarcacao}
           isolada={marcacaoIsolada}
           aoIsolar={aoIsolarMarcacao}
+          noCorte={noCorte}
         />
+      )}
+
+      {/* as marcacoes que NAO estao neste corte: quantas sao, e um toque leva ate elas. Some com
+          os outros controles do quadro (em mosaico com muitas imagens, so o escolhido mostra) */}
+      {visorAtivo && !barraOculta && !erro && !carregando && (proximoMarcado !== undefined || emOutroPlano > 0) && (
+        <div className="pointer-events-none absolute bottom-14 left-2 z-10 flex max-w-[calc(100%-4rem)] flex-col items-start gap-1 text-[11px]">
+          {proximoMarcado !== undefined && (
+            <button
+              type="button"
+              onClick={() => irParaCorte(proximoMarcado)}
+              title={t('marcacoesForaDica')}
+              className="pointer-events-auto rounded bg-black/80 px-2 py-1 text-left text-white ring-1 ring-sky-400/60 hover:bg-sky-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300"
+            >
+              {t('marcacoesFora', { total: emOutroCorte.length, corte: proximoMarcado + 1 })}
+            </button>
+          )}
+          {emOutroPlano > 0 && <span className="rounded bg-black/80 px-2 py-1 text-white/85">{t('marcacoesOutroPlano', { total: emOutroPlano })}</span>}
+        </div>
       )}
 
       {/* modo desenho: criar uma marcacao sobre a imagem */}
