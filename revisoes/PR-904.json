@@ -23,5 +23,27 @@
       "BAIXA: janela Compartilhar reaparece ao marcar outra imagem"
     ],
     "quando": "2027-01-01T07:38:14+00:00"
+  },
+  {
+    "pr": 904,
+    "sha": "dc3a4aa70b6b862076dff8c3cfacbaa8a2e12d36",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os tres atritos resolvidos e os quatro pontos da primeira revisao corrigidos.",
+      "arquitetura": "Limpeza em esquecerSessao(), que o login ja chamava.",
+      "seguranca": "Troca de pessoa na mesma aba, sem recarregar: Pesquisa vazia para a segunda.",
+      "desempenho": "Nenhum pedido a mais. Tempo nao medido.",
+      "qualidade": "Tentar de novo devolve selecao e lugar, tambem apos duas falhas; filtro mudado faz pesquisa nova.",
+      "testes": "3 testes novos falham com a versao anterior e passam com esta; tres-atritos 5; Vitest 291 pertinentes; tsc sem erro.",
+      "regressoes": "esquecerSessao() so e chamada ao entrar e ao aceitar termo. Vitest inteiro nao rodado pelo revisor."
+    },
+    "achados": [
+      "BAIXA: o teste atualizado nao confere mais que o item acendeu",
+      "BAIXA: outra aba do mesmo navegador nao fica sabendo da troca de pessoa (so filtros e numeros)",
+      "Limites aceitos: a volta vale uma vez; janela Compartilhar reaparece"
+    ],
+    "quando": "2027-01-01T07:45:02+00:00"
   }
 ]
