@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "cada um com teste que falha antes; se for comportamento pedido antes, registrar e nao mudar"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 904,
-  "evidencias": [],
+  "evidencias": [
+    "PR 904, merge 07bb35e5; 2a revisao aprovada de dc3a4aa7 (a 1a reprovou); verificacoes do GitHub verdes; bancada tres-atritos falha sem a mudanca. Nao publicado"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -57,6 +59,11 @@
       "quando": "2027-01-01T07:39:43+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: 2a revisao pedida de dc3a4aa7"
+    },
+    {
+      "quando": "2027-01-01T08:11:18+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: Regra antiga do Ajustar (primeiro clique so acendia) mudou de proposito"
     }
   ]
 }
