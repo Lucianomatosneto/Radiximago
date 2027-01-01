@@ -25,7 +25,7 @@ import { BotaoAnexosImagem } from './anexos/AnexosCuradoria'
 // grande); o OHIF continua sendo o visualizador das radiografias.
 const EstacaoTrabalho = dynamic(() => import('./estacao/EstacaoTrabalho'), { ssr: false })
 import type { Marcacao } from '../lib/marcacoes'
-import { estudoDe } from '../lib/viewerUrl'
+import { ehVolumetrica, estudoDe } from '../lib/viewerUrl'
 import VisualizadorNativo2D, { type VisorNativoHandle } from './visualizador/VisualizadorNativo2D'
 import type { InfoCompartilhamento } from './compartilhar/AnotacoesCompartilhadas'
 import { textoMarcacao } from '../lib/descricaoCuradoria'
@@ -590,6 +590,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     const coluna = itensPagina.indexOf(item) % grade.colunas
     return coluna < grade.colunas / 2 ? 'direita' : 'esquerda'
   }
+  // RDX-319: a tomografia tem a barra de cortes na borda direita. As setas ficam FORA da imagem,
+  // uma em cima da outra, como no mosaico; por cima dela, o puxador nao arrastava
+  const setasFora = nativo && !emGrade && ehVolumetrica(atual)
   const encolherArea = itemAmpliado !== null && ladoQuadro(itemAmpliado) === 'encolher'
   // OHIF de uma imagem so (fora da grade): a barra dele (altura 52 px) fica
   // livre e o quadro ampliado comeca logo abaixo dela
@@ -1201,7 +1204,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
       >
         {/* Seta de voltar (pagina/imagem anterior), colada na borda esquerda. */}
         <div
-          className={"absolute left-2 z-30 flex items-center gap-1.5 sm:left-6"}
+          className={`absolute left-2 z-30 flex items-center gap-1.5 ${setasFora ? 'flex-col sm:left-2.5' : 'sm:left-6'}`}
         >
           <button
             type="button"
@@ -1209,7 +1212,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
             disabled={emGrade ? inicioPagina === 0 : indice === 0}
             aria-label={t('estudoAnteriorAria')}
             title={t('estudoAnterior')}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-xl text-white hover:bg-white/20 disabled:opacity-30"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-xl text-white ring-1 ring-inset ring-white/30 hover:bg-black/90 disabled:opacity-40"
           >
             «
           </button>
@@ -1220,7 +1223,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
               disabled={indiceSerie === 0}
               aria-label={t('serieAnterior')}
               title={t('serieAnteriorTitulo')}
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-2xl text-white hover:bg-white/20 disabled:opacity-30"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-2xl text-white ring-1 ring-inset ring-white/30 hover:bg-black/90 disabled:opacity-40"
             >
               ‹
             </button>
@@ -1376,7 +1379,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
         ) : nativo && estudoAtual ? (
           // VISOR NATIVO (beta, so imagem unica): desenha a imagem e as
           // marcacoes do curador com o Cornerstone, no lugar do OHIF.
-          <div className="relative h-full w-full flex-1">
+          <div className={`relative h-full w-full flex-1 ${setasFora ? 'pr-14 sm:px-16' : ''}`}>
             <VisualizadorNativo2D
               key={`nativo-${atual.curation_id}`}
               estudo={estudoAtual}
@@ -1466,7 +1469,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
         {/* BUG-29 (06/12/2026): com o quadro da curadoria aberto na metade
             direita, as setas ficam ao lado dele (antes ficavam por baixo e o
             clique nao chegava ao botao) */}
-        <div className={`absolute z-10 flex items-center gap-1.5 ${encolherArea ? 'right-[calc(50%+0.5rem)]' : 'right-2 sm:right-6'}`}>
+        <div className={`absolute z-10 flex items-center gap-1.5 ${setasFora ? 'flex-col' : ''} ${encolherArea ? 'right-[calc(50%+0.5rem)]' : setasFora ? 'right-1.5 sm:right-2.5' : 'right-2 sm:right-6'}`}>
           {seriesValidas.length > 1 && (
             <button
               type="button"
@@ -1474,7 +1477,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
               disabled={indiceSerie === seriesValidas.length - 1}
               aria-label={t('proximaSerie')}
               title={t('proximaSerieTitulo')}
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-2xl text-white hover:bg-white/20 disabled:opacity-30"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-2xl text-white ring-1 ring-inset ring-white/30 hover:bg-black/90 disabled:opacity-40"
             >
               ›
             </button>
@@ -1485,7 +1488,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
             disabled={emGrade ? inicioPagina + celulas >= itens.length : indice === itens.length - 1}
             aria-label={t('proximoEstudo')}
             title={t('proximoEstudoTitulo')}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-xl text-white hover:bg-white/20 disabled:opacity-30"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-xl text-white ring-1 ring-inset ring-white/30 hover:bg-black/90 disabled:opacity-40"
           >
             »
           </button>

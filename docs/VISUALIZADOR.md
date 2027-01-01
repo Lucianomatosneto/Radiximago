@@ -1069,3 +1069,7 @@ A marcação de tomografia guarda o plano e o corte em que foi feita, e as coord
 - o número do corte segue a contagem do servidor (de baixo para cima, `lib/estacao/contagem.ts`). Série gravada de cabeça para baixo saía contada ao contrário.
 
 Limites: a marcação guarda o número do corte, não a série. Em estudo com mais de uma série, o visor do mosaico abre a primeira, que pode não ser a marcada. Teste com o motor de verdade: `estacao-real/marcacao-por-corte.spec.ts`.
+
+## Uma tomografia na tela: setas ao lado da imagem (31/12/2026, RDX-319)
+
+No visualizador em sequência, com uma imagem só, a seta de próxima ficava sobre a barra de cortes, e o puxador não arrastava no meio do curso. Com tomografia, as setas de imagem e de série ficam agora fora da imagem, uma em cima da outra, como no mosaico. Na radiografia, que não tem barra, continuam sobre a imagem. As setas têm fundo escuro, para aparecerem também no tema claro. Teste com o motor de verdade: `estacao-real/seta-e-barra.spec.ts`.
