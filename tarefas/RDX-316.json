@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "voltar a um grupo ja visto na mesma visita nao baixa de novo as miniaturas",
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 903,
-  "evidencias": [],
+  "evidencias": [
+    "PR 903, merge a36bcc46; revisao aprovada de 3d00f275; verificacoes do GitHub verdes; bancada: volta a grupo ja visto 844 para 65 ms. Nao publicado"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -44,6 +46,11 @@
       "quando": "2027-01-01T06:36:59+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: Revisao pedida de 3d00f275"
+    },
+    {
+      "quando": "2027-01-01T07:08:41+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: Ganho com o Orthanc real nao medido"
     }
   ]
 }
