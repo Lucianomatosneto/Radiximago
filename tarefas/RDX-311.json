@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Todos os tamanhos do seletor abrem no nativo, com o motor de imagem real, sem perder a area de desenho",
@@ -16,7 +16,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 893,
-  "evidencias": [],
+  "evidencias": [
+    "7 verificacoes verdes e revisao separada aprovada em e00d76b7; bancada com motor real: 10 e 20 imagens todas desenhadas (sem a correcao paravam em 16); sem publicacao"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -43,6 +45,11 @@
       "quando": "2026-12-31T22:15:24+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "em_revisao: Revisao pedida; depois pode-integrar 893"
+    },
+    {
+      "quando": "2027-01-01T00:31:37+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "concluida: PR 893 integrado em redesign-ui (merge f9477588), sha revisado e00d76b7."
     }
   ]
 }
