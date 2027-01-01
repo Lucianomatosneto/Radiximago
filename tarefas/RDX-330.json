@@ -1,0 +1,28 @@
+{
+  "id": "RDX-330",
+  "titulo": "Tomografia no visor 2D: marcacao pessoal sem corte, e pintura e destaque de outro corte sem aviso",
+  "descricao": "Sobras da revisao do PR 896: (a) a marcacao pessoal (lib/marcacoesPessoais.ts e GeometriaForma no servidor) nao guarda plano nem corte; feita numa tomografia, aparece em todos; (b) estrutura pintada em outro corte nao aparece, sem dizer onde esta; (c) com as marcacoes desligadas, apontar na lista uma marcacao de outro corte nao mostra nada.",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "marcacao pessoal feita em tomografia aparece so no corte dela, tambem depois de reabrir",
+    "a tela diz em que corte esta a pintura que nao aparece"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T01:06:30+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
