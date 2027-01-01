@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 913,
+    "sha": "511f216028e03403b75e5f799904351fb13a2722",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os ensaios deixam de falhar por lentidao e exigem o mesmo; a RDX-336 continua aberta, a causa nao e conhecida.",
+      "arquitetura": "So dois ensaios.",
+      "seguranca": "Exame sintetico.",
+      "desempenho": "Mesmo tempo em maquina rapida.",
+      "qualidade": "Separa o confirmado do desconhecido.",
+      "testes": "Pegam os defeitos para os quais existem. 48 arrastos do revisor: valor certo em ate 53 ms.",
+      "regressoes": "Nenhuma conferencia retirada."
+    },
+    "achados": [
+      "MEDIA: registrar tambem na falha dos 90 s",
+      "MEDIA: registrar a demora na regua",
+      "BAIXA: a RDX-336 deve continuar aberta"
+    ],
+    "quando": "2027-01-01T14:19:59+00:00"
+  }
+]
