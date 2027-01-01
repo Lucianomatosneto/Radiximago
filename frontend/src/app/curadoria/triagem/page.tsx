@@ -22,6 +22,7 @@ import { ORDEM_MODALIDADES } from '../../../components/curadoria/EscolhaModalida
 import { TIPOS_EXAME } from '../../../components/envios/TipoExameEnvio'
 import { useVerificarSessao } from '../../../lib/useVerificarSessao'
 import { fetchOuNulo } from '../../../lib/fetchSeguro'
+import { useMiniaturasGuardadas } from '../../../lib/miniaturasGuardadas'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 const PERFIS_PERMITIDOS = ['curador', 'administrador']
@@ -68,6 +69,7 @@ export default function TriagemPage() {
   const [erro, setErro] = useState('')
   const [cargaFalhou, setCargaFalhou] = useState<[string, number, number] | null>(null) // o que pedir de novo
   const [ampliada, setAmpliada] = useState<number | null>(null)
+  const guardadas = useMiniaturasGuardadas()
 
   const { semConexao, verificando, tentarDeNovo } = useVerificarSessao((sessao) => {
     if (!PERFIS_PERMITIDOS.includes(sessao.perfil)) {
@@ -364,7 +366,7 @@ export default function TriagemPage() {
                       marcada ? 'border-brand-300 ring-2 ring-brand-300/50' : 'border-base-border hover:border-brand-hover/50'
                     }`}
                   >
-                    <MiniaturaFila orthancReferenceId={id} tamanho="ampliada" alt={t('imagem', { id })} className="aspect-square w-full object-contain" />
+                    <MiniaturaFila orthancReferenceId={id} tamanho="ampliada" guardadas={guardadas} alt={t('imagem', { id })} className="aspect-square w-full object-contain" />
                     {marcada && (
                       <span aria-hidden="true" className="absolute left-2 top-2 rounded-full bg-brand-300 px-1.5 text-xs font-bold text-black">
                         ✓
