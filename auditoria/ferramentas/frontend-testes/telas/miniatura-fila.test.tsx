@@ -2,9 +2,10 @@
 //
 // MINIATURA DAS IMAGENS SEM FICHA (frontend/src/components/MiniaturaFila.tsx), RDX-303:
 // a que saiu da tela para de baixar, senao a lista do grupo novo espera por ela.
-import { cleanup, render, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import MiniaturaFila from '../../../../frontend/src/components/MiniaturaFila'
+import { useMiniaturasGuardadas } from '../../../../frontend/src/lib/miniaturasGuardadas'
 
 const pedidos: { url: string; sinal?: AbortSignal | null }[] = []
 beforeEach(() => {
@@ -34,5 +35,53 @@ describe('miniatura da fila', () => {
     render(<><MiniaturaFila orthancReferenceId={11} alt="" tamanho="ampliada" /><MiniaturaFila orthancReferenceId={12} alt="" /></>)
     await waitFor(() => expect(pedidos).toHaveLength(2))
     expect(pedidos.map((p) => p.url.replace(/^.*\/curation/, ''))).toEqual(['/11/preview?tamanho=ampliada', '/12/preview'])
+  })
+})
+
+// RDX-316: voltar a um grupo ja visto pedia todas as miniaturas outra vez
+describe('miniaturas guardadas enquanto a pagina esta aberta', () => {
+  const soltas: string[] = []
+  beforeEach(() => {
+    soltas.length = 0
+    let n = 0
+    URL.createObjectURL = vi.fn(() => `blob:${++n}`)
+    URL.revokeObjectURL = vi.fn((url: string) => { soltas.push(url) })
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => { pedidos.push({ url }); return { ok: true, blob: async () => new Blob(['x']) } }))
+  })
+  function Pagina({ grupo }: { grupo: number[] }) {
+    const guardadas = useMiniaturasGuardadas()
+    return <>{grupo.map((id) => <MiniaturaFila key={id} orthancReferenceId={id} alt={`Imagem ${id}`} tamanho="ampliada" guardadas={guardadas} />)}</>
+  }
+  const imagem = (id: number) => screen.findByRole('img', { name: `Imagem ${id}` })
+
+  it('a que volta a tela aparece na hora, sem novo pedido; ao sair da pagina, todas sao soltas', async () => {
+    const { rerender, unmount } = render(<Pagina grupo={[11, 12]} />)
+    const url = (await imagem(11) as HTMLImageElement).src
+    await imagem(12)
+    rerender(<Pagina grupo={[21]} />)
+    await imagem(21)
+    expect(soltas).toEqual([])
+    rerender(<Pagina grupo={[11, 12]} />)
+    expect((screen.getByRole('img', { name: 'Imagem 11' }) as HTMLImageElement).src).toBe(url) // ja no primeiro desenho
+    await new Promise((ok) => setTimeout(ok, 20))
+    expect(pedidos).toHaveLength(3)
+    unmount()
+    expect(soltas.sort()).toEqual(['blob:1', 'blob:2', 'blob:3'])
+  })
+
+  it('a que falhou nao fica guardada: e pedida de novo', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => { pedidos.push({ url }); return new Response(null, { status: 502 }) }))
+    const { rerender } = render(<Pagina grupo={[11]} />)
+    await waitFor(() => expect(pedidos).toHaveLength(1))
+    rerender(<Pagina grupo={[21]} />)
+    rerender(<Pagina grupo={[11]} />)
+    await waitFor(() => expect(pedidos).toHaveLength(3))
+  })
+
+  it('sem guardar (as outras telas): a imagem e solta ao sair', async () => {
+    const { unmount } = render(<MiniaturaFila orthancReferenceId={11} alt="Imagem 11" />)
+    await imagem(11)
+    unmount()
+    expect(soltas).toEqual(['blob:1'])
   })
 })
