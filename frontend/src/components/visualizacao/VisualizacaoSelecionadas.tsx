@@ -551,7 +551,10 @@ export default function VisualizacaoSelecionadas({
                     {/* controles AMBAR (esquerda): girar so na tela e holofote
                         (escurece fora da marcacao). As ferramentas azuis ficam a
                         direita, dentro do proprio visor nativo. */}
-                    <div className="pointer-events-none absolute left-2 top-2 z-10 flex gap-1">
+                    {/* RDX-320: em quadro estreito a fila passava por cima das ferramentas da direita. Ali
+                        vira coluna, que dobra para o lado quando falta altura, e deixa livre o pe do quadro */}
+                    <div className="pointer-events-none absolute inset-x-2 bottom-24 top-2 z-10 [container-type:size]">
+                    <div className="flex h-full items-start gap-1 [@container(max-width:820px)]:flex-col [@container(max-width:820px)]:flex-wrap [@container(max-width:820px)]:content-start">
                       {/* RETRAIR TUDO: esconde/mostra todos os controles de uma vez */}
                       <button type="button" onClick={() => setRetraido((v) => !v)}
                               aria-pressed={retraido}
@@ -600,6 +603,7 @@ export default function VisualizacaoSelecionadas({
                           )}
                         </>
                       )}
+                    </div>
                     </div>
                     {/* DESCRITOR da marcação pessoal SELECIONADA (a recém-feita ou
                         a que você clicou): barra compacta embaixo, que aparece só
