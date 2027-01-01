@@ -22,6 +22,8 @@ const QUASE_NADA_PX = 3
 
 /** em que quadro a pessoa mexeu por ultimo: o passo e dele */
 let quadroDoGesto = ''
+/** em que quadro a pessoa esta: mexeu na imagem, ou nos botoes dele */
+let quadroDaPessoa = ''
 /** os quadros abertos: o mesmo exame pode estar em mais de um */
 const quadros = new Map<string, { elemento: HTMLElement; anotar: () => void; emDesenho: () => string | null; desistir: () => boolean }>()
 /** a medida pela metade e de um quadro so, mas o motor a guarda na lista de todos */
@@ -123,13 +125,33 @@ export function ligarMedidas({ viewportId, elemento, imageIds, nomes, emDesenho,
     if (uid) terminadas.add(uid)
     agendar()
   }
+  // RDX-347: o clique que so leva a pessoa a outro quadro nao comeca uma medida nele. Arrastar mede, e clicar
+  // numa medida a escolhe. No quadro em que ela ja esta, um clique comeca e o outro termina
+  let chegouAqui: number[] | null = null
+  const areaToda = elemento.closest?.('[data-testid="visor-nativo-2d"]') ?? elemento
+  const aoChegar = (e: Event) => {
+    const { clientX, clientY } = e as PointerEvent
+    // o mesmo clique tambem da o foco ao quadro, logo depois
+    if (e.type === 'pointerdown') chegouAqui = quadroDaPessoa && quadroDaPessoa !== viewportId && quadros.has(quadroDaPessoa) ? [clientX, clientY] : null
+    quadroDaPessoa = viewportId
+  }
+  const soChegou = (e: Event) => {
+    const de = chegouAqui
+    chegouAqui = null
+    if (!de || e.type !== 'pointerup' || Math.hypot((e as PointerEvent).clientX - de[0], (e as PointerEvent).clientY - de[1]) >= QUASE_NADA_PX) return
+    const gesto = apertouEm
+    // o motor so comeca a medida depois de saber que nao foi clique duplo; antes do Delete, que espera um pouco mais
+    setTimeout(() => { if (apertouEm === gesto) desistir() }, Math.max(0, apertouEm + ESPERA_DO_CLIQUE_MS - 20 - performance.now()))
+  }
   const aoApertar = (e: Event) => {
     // RDX-345: com uma medida pela metade em outro quadro, o motor nao comeca a deste
     quadros.forEach((q, id) => { if (id !== viewportId) q.desistir() })
     noToque = (e as PointerEvent).pointerType === 'touch'
     quadroDoGesto = viewportId; apertado = true; apertouEm = performance.now()
   }
-  const aoSoltar = () => { if (apertado) { apertado = false; agendar() } }
+  const aoSoltar = (e: Event) => { if (apertado) { apertado = false; soChegou(e); agendar() } }
+  areaToda.addEventListener('pointerdown', aoChegar, true)
+  areaToda.addEventListener('focusin', aoChegar)
   elemento.addEventListener('pointerdown', aoApertar, true)
   // na janela, e no fim: o motor ainda vai fechar a medida com este mesmo soltar
   globalThis.addEventListener?.('pointerup', aoSoltar)
@@ -184,6 +206,8 @@ export function ligarMedidas({ viewportId, elemento, imageIds, nomes, emDesenho,
       soltarAjuste() // e arrastar uma pronta, tambem (RDX-352)
       if (hora) clearTimeout(hora)
       quadros.delete(viewportId)
+      areaToda.removeEventListener('pointerdown', aoChegar, true)
+      areaToda.removeEventListener('focusin', aoChegar)
       elemento.removeEventListener('pointerdown', aoApertar, true)
       globalThis.removeEventListener?.('pointerup', aoSoltar)
       globalThis.removeEventListener?.('pointercancel', aoSoltar)

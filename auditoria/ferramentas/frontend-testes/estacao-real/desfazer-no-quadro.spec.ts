@@ -196,7 +196,10 @@ test('medida pela metade e troca de imagem, de layout ou de quadro: a régua con
   expect(await comprimentos(page, 0)).toEqual([])
   await expect.poll(() => visores(page).first().evaluate((v) => v.querySelectorAll('[data-area-visor] svg line').length)).toBe(0) // a de 0 mm saiu
 
-  // layout
+  // layout. O primeiro clique so leva ao quadro (RDX-347)
+  const q0 = (await visores(page).first().boundingBox())!
+  await page.mouse.click(q0.x + q0.width / 2, q0.y + q0.height / 2 + 110)
+  await page.waitForTimeout(600)
   if ((await regua(0).getAttribute('aria-pressed')) !== 'true') await regua(0).click()
   await umClique(0)
   await page.getByTitle('Layout da tela: quantas imagens lado a lado').click()
@@ -255,6 +258,43 @@ test('apertar, demorar e tremer não deixa medida quase nula, e a próxima sai c
   await expect(visores(page).getByRole('button', { name: 'Desfazer' })).toBeDisabled()
   await medir(page, 0, 120, 60)
   await expect.poll(() => comprimentos(page, 0)).toEqual([120])
+})
+
+// RDX-347: o clique que so devia levar a pessoa ao outro quadro comecava uma medida nele
+test('régua ligada nos dois quadros: clicar no outro só muda de quadro, e o clique numa régua escolhe a que o Delete apaga', async ({ page }) => {
+  await abrir(page, [TOMOGRAFIA, SEM_ESCALA])
+  await medir(page, 0, 160, 0)
+  await medir(page, 1, 140, 0)
+  await medir(page, 1, 90, 70)
+  const centro = async (k: number) => { const q = (await visores(page).nth(k).boundingBox())!; return [q.x + q.width / 2, q.y + q.height / 2] }
+  // num lugar vazio do primeiro, e o mouse passeia
+  let [x, y] = await centro(0)
+  await page.mouse.click(x - 40, y - 90)
+  await page.waitForTimeout(600)
+  await page.mouse.move(x + 60, y - 60, { steps: 5 })
+  await page.waitForTimeout(300)
+  expect(await reguas(page)).toEqual([1, 2])
+  expect(await comprimentos(page, 0)).toEqual([160])
+  // ja neste quadro, os dois cliques de sempre fazem uma medida
+  await page.mouse.click(x - 60, y - 90)
+  await page.waitForTimeout(600)
+  await page.mouse.move(x + 50, y - 90, { steps: 6 })
+  await page.mouse.click(x + 50, y - 90)
+  await page.waitForTimeout(600) // o motor espera, para saber se e clique duplo
+  await expect.poll(() => comprimentos(page, 0)).toEqual([160, 110])
+  // no segundo, um clique na primeira regua dele: e ela que sai, com o Delete logo depois
+  ;[x, y] = await centro(1)
+  await page.mouse.click(x - 30, y)
+  await page.waitForTimeout(150)
+  await page.keyboard.press('Delete')
+  await expect.poll(() => comprimentos(page, 1)).toEqual([90])
+  expect(await comprimentos(page, 0)).toEqual([160, 110])
+  // e um clique no vazio, com o Delete em seguida, nao deixa nada pela metade
+  ;[x, y] = await centro(0)
+  await page.mouse.click(x - 40, y + 100)
+  await page.waitForTimeout(600)
+  await page.keyboard.press('Control+z')
+  await expect.poll(() => comprimentos(page, 0)).toEqual([160])
 })
 
 test.describe('no toque', () => {
