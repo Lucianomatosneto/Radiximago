@@ -1,0 +1,28 @@
+{
+  "id": "RDX-326",
+  "titulo": "Curadoria: acertos pequenos depois do giro gravado (PR 895)",
+  "descricao": "Achados baixos da revisao do PR 895: (a) se o visor recarrega entre a gravacao do giro e a resposta, a conta do que ja esta no arquivo pode errar: ligar a conta ao SOPInstanceUID carregado; (b) o teste 'a carga nova recomeca a conta' nao recarrega de fato; (c) ja existia: com uma forma de desenho ligada, a camada de desenho (z-20) cobre os botoes do visor (z-10).",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "recarga no meio da gravacao nao tira a marcacao do lugar, com teste que falha sem a correcao",
+    "com uma forma ligada, os botoes do visor continuam clicaveis"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T00:33:32+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
