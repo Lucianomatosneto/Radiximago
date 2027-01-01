@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "em 390x844 com 1, 2 e 4 imagens, nenhum controle coberto nem fora do quadro"
@@ -22,6 +22,11 @@
       "quando": "2027-01-01T06:30:54+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T14:43:38+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "planejada: Criterio claro; junto com a 331 e a 325, no PR 912"
     }
   ]
 }
