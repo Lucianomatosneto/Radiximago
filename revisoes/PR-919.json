@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 919,
+    "sha": "735e7524e85461c91b55062891ec785173d12b1f",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os tres caminhos devolvem a pesquisa; mas o Voltar pode levar ao login quem ja entrou",
+      "arquitetura": "Boa; falta tratar o login",
+      "seguranca": "Nada novo; troca de conta apaga",
+      "desempenho": "Sem custo",
+      "qualidade": "Curto e claro",
+      "testes": "Falham na base; falta o login e o avancar e voltar",
+      "regressoes": "Voltar depois de entrar por link com retorno"
+    },
+    "achados": [
+      "ALTA: login fica no historico",
+      "MEDIA (antiga): a pesquisa volta uma vez so",
+      "BAIXA: Voltar para pesquisa em Detalhes abertos por fora",
+      "BAIXA (antiga): sair pelo menu e voltar"
+    ],
+    "quando": "2027-01-01T18:09:53+00:00"
+  }
+]
