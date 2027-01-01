@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "com a tomografia ativa em 2 ou mais quadros, abre a Estacao com ela; se nao puder, a tela diz o motivo"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "x",
+  "reservada_em": "2027-01-01T23:07:30+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2027-01-01T20:02:41+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Achado do teste da v227 (01/01)"
+    },
+    {
+      "quando": "2027-01-01T23:07:30+00:00",
+      "quem": "x",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
