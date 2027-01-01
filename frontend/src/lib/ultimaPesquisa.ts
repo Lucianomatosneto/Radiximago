@@ -42,9 +42,10 @@ export function esquecerPesquisa() {
 
 export const haVoltaDaPesquisa = () => pedida
 
-/** a pesquisa a devolver, uma vez so */
+/** a pesquisa a devolver. Continua guardada, para quem avanca e volta de novo, ate a pessoa pesquisar outra coisa */
 export function tomarPesquisa<F>(): PesquisaGuardada<F> | null {
   const volta = pedida ? (guardada as PesquisaGuardada<F>) : null
-  esquecerPesquisa()
+  if (!volta) esquecerPesquisa()
+  pedida = false
   return volta
 }

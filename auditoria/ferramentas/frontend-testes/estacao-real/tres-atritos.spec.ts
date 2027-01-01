@@ -73,5 +73,23 @@ for (const [como, voltar] of [
     await expect(page.getByRole('button', { name: /Ver 2\b/ })).toBeVisible()
     await expect(caixa(page, 20)).toBeChecked()
     await expect(cartao(20)).toBeInViewport({ ratio: 0.9 })
+    // avancar e voltar de novo: a mesma lista
+    await page.goForward()
+    await expect(page).toHaveURL(/visualizar\/119/)
+    await voltar(page)
+    await expect(page.locator('[data-cartao-imagem]')).toHaveCount(24, { timeout: 30_000 })
+    await expect(page.getByRole('button', { name: /Ver 2\b/ })).toBeVisible()
   })
 }
+
+test('entrar por um link que pede login: o "Voltar" do topo vai ao Início, e não à tela de login', async ({ page }) => {
+  await page.route('**/auth/login', (r) => responder(r, { perfil: 'curador' }))
+  await page.route('**/saved-images/', (r) => responder(r, { itens: [] }))
+  await page.goto('/login?volta=/minhas-imagens')
+  await page.getByLabel(/[Ee]-?mail/).first().fill('curador@exemplo.test')
+  await page.locator('input[type=password]').fill('senha-de-ensaio')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/minhas-imagens$/, { timeout: 30_000 })
+  await page.getByRole('navigation', { name: 'Trilha de navegação' }).getByRole('button', { name: 'Voltar' }).click()
+  await expect(page).toHaveURL(/banco-imagens/)
+})

@@ -45,7 +45,7 @@ import {
 } from '../../lib/catalogoTermos'
 import { NOMES_PT_ACHADOS_REGIOES } from '../../lib/nomesPtAchados'
 import { margemDaBarraDoTopo } from '../../lib/barraDoTopo'
-import { guardarPesquisa, haVoltaDaPesquisa, tomarPesquisa, type PesquisaGuardada } from '../../lib/ultimaPesquisa'
+import { esquecerPesquisa, guardarPesquisa, haVoltaDaPesquisa, tomarPesquisa, type PesquisaGuardada } from '../../lib/ultimaPesquisa'
 
 // `chave` referencia o namespace Pesquisa.opcoes das mensagens de traducao
 // (messages/pt.json e messages/en.json) - o rotulo (label) visivel vem de
@@ -642,6 +642,7 @@ function PesquisaConteudo() {
   async function pesquisar(filtrosParaUsar: Filtros = filtros, volta?: PesquisaGuardada<Filtros>) {
     if (!autenticado) return
     voltaPendente.current = volta
+    if (!volta) esquecerPesquisa()
     setPesquisando(true)
     setErro('')
     setJaPesquisou(true)
