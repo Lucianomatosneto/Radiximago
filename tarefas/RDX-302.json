@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "O botao some quando a estrutura e apagada, ou diz o que faz; clicar nele nunca altera outra estrutura; com teste"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 916,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -47,6 +47,11 @@
       "quando": "2027-01-01T16:10:25+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: Testes prontos"
+    },
+    {
+      "quando": "2027-01-01T16:10:28+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Espera revisao separada"
     }
   ]
 }
