@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "com a tomografia ativa em 2 ou mais quadros, abre a Estacao com ela; se nao puder, a tela diz o motivo"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 2,
   "autorizacao": null,
-  "pr": null,
+  "pr": 926,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -47,6 +47,11 @@
       "quando": "2027-01-01T23:20:45+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: testes locais passaram"
+    },
+    {
+      "quando": "2027-01-01T23:20:47+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: PR 926 aberto; aguarda revisao separada"
     }
   ]
 }
