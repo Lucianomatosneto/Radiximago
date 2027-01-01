@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-311"
   ],
@@ -19,9 +19,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 896,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "registrar o parecer, esperar as 7 verificacoes e integrar",
   "historico": [
     {
       "quando": "2026-12-31T22:25:05+00:00",
@@ -42,6 +42,11 @@
       "quando": "2027-01-01T00:52:43+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "em_testes: PR 896 aberto (6c179ab9). Bancada local e testes pertinentes passaram."
+    },
+    {
+      "quando": "2027-01-01T00:52:45+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "em_revisao: Revisao separada pedida para 6c179ab9."
     }
   ]
 }
