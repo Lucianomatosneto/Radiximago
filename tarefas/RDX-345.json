@@ -1,0 +1,29 @@
+{
+  "id": "RDX-345",
+  "titulo": "Visualizador 2D: trocar de imagem com uma medida pela metade deixa a regua sem funcionar",
+  "descricao": "Achado da revisao do PR 918 (RDX-339), ja era assim antes. Um clique com a Regua ligada, seta para a outra imagem: medir nao cria nada; ao voltar, a regua de 0 mm continua la. Com o mesmo exame em dois quadros, a regua pela metade num deles impede a primeira do outro. Ideia: ao fechar o quadro, cancelar a medida pela metade (cancelarDesenho, do PR 918); nenhum quadro lista a medida em andamento do outro.",
+  "prioridade": "P1",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-339"
+  ],
+  "criterios": [
+    "motor real: trocar de imagem, de layout e de quadro com a medida pela metade, e medir em seguida funciona; nao sobra regua de 0 mm"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T17:54:47+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
