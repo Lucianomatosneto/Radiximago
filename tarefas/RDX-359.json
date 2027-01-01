@@ -1,0 +1,31 @@
+{
+  "id": "RDX-359",
+  "titulo": "Prototipo IA no dente, parte 3: tela de teste, com a sugestao para conferir antes de salvar",
+  "descricao": "Ramo proprio prototipo/ia-dente, a partir de redesign-ui. NAO integrar em redesign-ui sem novo sim do Luciano, porque o que entra ali vai na proxima versao. So tomografias publicas ou sinteticas; modelo e imagens fora do repositorio publico. Codigo de partida no Projeto: claude/dossie/SCRIPTS_IA_guiada_2027-01-01.md. Chave desligada por padrao. Botao 'Sugerir com IA' ao lado do Dente rapido; a pessoa confere, corrige e salva. Credito aos autores do modelo na tela de creditos.",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-358"
+  ],
+  "criterios": [
+    "cada pintura guarda se teve ajuda de IA, modelo e versao",
+    "aviso: sugestao automatica, conferir; nao e diagnostico",
+    "textos nos 4 idiomas; fotos da tela para o Luciano decidir"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T22:45:24+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
