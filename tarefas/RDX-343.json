@@ -1,0 +1,27 @@
+{
+  "id": "RDX-343",
+  "titulo": "Tomografia no visualizador 2D: abrir no corte da marcacao, ou no do meio, e nao no corte 1",
+  "descricao": "Sugestao do teste da v226: o corte 1 do exame 2411 e todo preto e parece erro. Espera o sim do Luciano. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v226_2027-01-01.md",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "com marcacao, abre no corte da primeira; sem, no do meio; o numero do corte confere com as outras telas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T16:33:43+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
