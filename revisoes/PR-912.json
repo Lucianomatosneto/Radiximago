@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 912,
+    "sha": "8bd57eb36949d6089623b66d6c113932316e2d72",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Criterios escritos atendidos, mas no celular nao da para escolher o descritor da marcacao pessoal.",
+      "arquitetura": "Menu reaproveita os mesmos botoes.",
+      "seguranca": "So telas, textos e testes.",
+      "desempenho": "Sem laco em 144 situacoes.",
+      "qualidade": "Foco do teclado se perde no menu; Esc fecha a tela inteira.",
+      "testes": "Novos falham sem a mudanca; seta-e-barra, que ja existia, falha com o PR.",
+      "regressoes": "144 situacoes comparadas: melhora em todas, menos no quadro de 71 de altura."
+    },
+    "achados": [
+      "ALTA: sugestoes do descritor abrem para fora do quadro no celular",
+      "ALTA: seta-e-barra falha em 390x844",
+      "MEDIA: Esc com o menu aberto fecha a tela",
+      "MEDIA: foco do teclado no menu",
+      "BAIXA: menu continua aberto depois de girar, holofote e ao trocar de imagem"
+    ],
+    "quando": "2027-01-01T14:01:28+00:00"
+  }
+]
