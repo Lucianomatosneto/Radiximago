@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Angulo entre faces menor que hoje em dente artificial, com volume a no maximo 1% do pintado",
@@ -13,9 +13,9 @@
     "Tela, foto e STL usam a mesma malha, fechada; 'Sem suavizar' continua; a tinta salva nao muda",
     "Vale tambem para a estrutura dentro do 3D da tomografia"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 23h",
+  "reservada_em": "2027-01-01T15:33:47+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -40,6 +40,11 @@
       "quando": "2027-01-01T15:33:45+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "planejada: Lista do sistema so espera o GitHub (PR 912); P1 da Workstation com criterio claro"
+    },
+    {
+      "quando": "2027-01-01T15:33:47+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
