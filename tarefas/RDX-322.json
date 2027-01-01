@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-311"
   ],
@@ -15,9 +15,9 @@
     "a tela diz que ha marcacoes em outros cortes e leva ate elas; radiografia sem corte nao muda",
     "teste com motor real que falha sem a correcao"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 17h",
+  "reservada_em": "2027-01-01T00:31:45+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -32,6 +32,11 @@
       "quando": "2026-12-31T22:25:07+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Achado do teste da v225, confirmado na leitura do codigo"
+    },
+    {
+      "quando": "2027-01-01T00:31:45+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
