@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 895,
+    "sha": "05681217bedf1f0d71d81fa579e6997b22380ffd",
+    "autor": "Rodada Radix 2026-12-31 17h",
+    "revisor": "Agente revisor separado (PR 895)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os dois critérios da RDX-323 foram reproduzidos com o motor real: após gravar 90, 180 e 270 graus a marcação segue sobre a esfera, e a desenhada antes, durante e depois do giro foi enviada no PATCH da ficha na posição do arquivo gravado. O PR não muda nada fora disso.",
+      "arquitetura": "O desconto fica em VisualizadorNativo2D e a soma dos giros vem do giroDaImagem, que a Curadoria já tinha; girarQuanto reaproveita girarMarcacoes. VisualizadorSequencial mantém a conta própria (giroSalvoNaTela) e não passa giroGravado, então não há desconto em dobro, mas o projeto fica com dois mecanismos para o mesmo problema.",
+      "seguranca": "A mudança é só de tela, em 4 arquivos do frontend: não cria rota, permissão, dado exposto nem segredo, e não toca na anonimização; o teste usa exame sintético.",
+      "desempenho": "Só faz uma conta pequena por marcação ao redesenhar; com giro zero girarQuanto devolve a mesma lista, e não há pedido novo ao servidor nem recarga da imagem. Avaliado pela leitura, sem medição.",
+      "qualidade": "O código é curto e comentado, e a falha ao gravar foi ensaiada: o giro volta na tela e as marcações continuam certas. Resta uma corrida rara quando o visor recarrega com a resposta do giro a caminho, descrita nos achados.",
+      "testes": "Com frontend/src da base, os 2 testes novos de tela e o teste novo do motor real falham; com o PR passam. Falta teste para a recarga por Tentar de novo: removida a linha setGiroNaCarga da carga, os 21 testes de visualizador-nativo-2d continuam passando.",
+      "regressoes": "Passaram 376 testes de tela dos visores, da Curadoria e da voz, e o tsc não apontou erro. As outras telas que usam VisualizadorNativo2D não passam giroGravado e ficam com desconto zero, conferido pela leitura."
+    },
+    "achados": [
+      "BAIXA, nova neste PR (reproduzida no motor real com resposta atrasada em 7 s; na base o mesmo ensaio passa): se o visor recarrega depois de o servidor trocar o arquivo e antes de a resposta do giro chegar, ele abre o arquivo já girado com a conta antiga, desconta o giro de novo e a marcação fica fora do lugar; pela leitura do código, a desenhada ali também seria guardada fora, até reabrir a imagem. Exige recarga dentro dessa janela curta (Tentar de novo, ou abertura lenta com R); o botão OHIF/Nativo, usado no ensaio, fica escondido na Curadoria. Sugestão: tarefa própria, por exemplo ligar a conta ao arquivo carregado (SOPInstanceUID).",
+      "BAIXA, nova: o título do teste de tela diz que 'a carga nova recomeça a conta', mas ele nunca recarrega; sem a linha setGiroNaCarga em aoInfo, os 21 testes passam. O comportamento está certo (ensaiado no motor real com Tentar de novo), só falta o teste.",
+      "OBSERVAÇÃO: há agora dois mecanismos para o mesmo desconto, giroGravado aqui e giroSalvoNaTela em VisualizadorSequencial; não se somam, e vale unificar depois.",
+      "JÁ EXISTIA (CamadaDesenhoNativo, fora deste PR): com uma forma ligada, a camada de desenho (z-20) cobre os botões do visor (z-10), e o clique do mouse em Oval não a desliga. Merece tarefa."
+    ],
+    "quando": "2027-01-01T00:11:06+00:00"
+  }
+]
