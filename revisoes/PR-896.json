@@ -23,5 +23,27 @@
       "baixo: serie com posicao e sem orientacao conta diferente do servidor"
     ],
     "quando": "2027-01-01T00:53:07+00:00"
+  },
+  {
+    "pr": 896,
+    "sha": "a64f87de4c12b51ba877e418e72c4c34bcd29f30",
+    "autor": "Rodada Radix 2026-12-31 17h",
+    "revisor": "agente separado de revisao (a0a373da)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "ok",
+      "arquitetura": "ok",
+      "seguranca": "ok",
+      "desempenho": "ok",
+      "qualidade": "ok",
+      "testes": "ok",
+      "regressoes": "ok"
+    },
+    "achados": [
+      "baixo: em quadro estreito o texto longo tapa a vista de alguns icones, sem bloquear o clique",
+      "baixo: o teste de 20 quadros nao protege a forma curta",
+      "baixo: em quadro baixo, marcacao so sagital ou coronal nao tem aviso"
+    ],
+    "quando": "2027-01-01T01:32:42+00:00"
   }
 ]
