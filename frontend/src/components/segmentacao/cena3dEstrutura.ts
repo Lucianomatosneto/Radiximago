@@ -6,8 +6,9 @@
  * da Estacao de trabalho:
  *   - "marching cubes" (vtkImageMarchingCubes) acha a borda entre pintado e
  *     nao pintado e a transforma em triangulos;
- *   - opcionalmente suaviza (vtkWindowedSincPolyDataFilter), sem mudar o
- *     tamanho da estrutura (filtro que preserva volume);
+ *   - opcionalmente suaviza: o volume 0/1 vira um campo continuo antes dos
+ *     triangulos (lib/superficie3d.ts, RDX-310), e a malha passa pelo
+ *     vtkWindowedSincPolyDataFilter, que preserva o tamanho;
  *   - mouse: arrastar gira, roda aproxima/afasta, botao do meio desloca
  *     (o interator padrao do vtk.js).
  * As coordenadas ficam em mm, no sistema do proprio exame (origem da caixa
@@ -25,6 +26,7 @@ import vtkActor from '@kitware/vtk.js/Rendering/Core/Actor'
 import vtkSTLWriter from '@kitware/vtk.js/IO/Geometry/STLWriter'
 import type { Estrutura3d } from '../../lib/segmentacao3d'
 import { desempacotarVoxels } from '../../lib/segmentacao3d'
+import { campoLiso } from '../../lib/superficie3d'
 
 // FormatTypes.BINARY do vtkSTLWriter (IO/Geometry/STLWriter/Constants: e um texto)
 const STL_BINARIO = 'binary'
@@ -61,6 +63,21 @@ function corRgb(hex: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
 }
 
+/** O volume que vira triangulos: 0/1 como foi pintado ou, com `lisa`, o campo continuo dele. */
+function imagemDaEstrutura(e: Estrutura3d, origem: [number, number, number], lisa: boolean) {
+  const [nx, ny, nz] = e.dimensoes
+  const voxels = desempacotarVoxels(e.dados, nx * ny * nz)
+  const campo = lisa ? campoLiso(voxels, e.dimensoes, e.espacamento_mm) : null
+  const folga = campo?.folga ?? 0
+  const imagem = vtkImageData.newInstance()
+  imagem.setDimensions(...(campo?.dimensoes ?? e.dimensoes))
+  imagem.setSpacing(e.espacamento_mm)
+  // a folga recua a origem: a estrutura continua no mesmo lugar, em mm
+  imagem.setOrigin(origem.map((o, i) => o - folga * e.espacamento_mm[i]) as [number, number, number])
+  imagem.getPointData().setScalars(vtkDataArray.newInstance({ name: 'pintado', numberOfComponents: 1, values: campo?.valores ?? voxels }))
+  return imagem
+}
+
 /**
  * SUPERFICIE PARA A ESTACAO (05/12/2026): um ator vtk.js com a estrutura,
  * ja na posicao do paciente (grade_paciente_mm + origem_mm), para ser posto
@@ -70,12 +87,8 @@ function corRgb(hex: string): [number, number, number] {
  */
 export function atorDaEstrutura(e: Estrutura3d, opcoes: { opacidade?: number } = {}): unknown | null {
   if (!e.grade_paciente_mm) return null
-  const [nx, ny, nz] = e.dimensoes
-  const imagem = vtkImageData.newInstance()
-  imagem.setDimensions(nx, ny, nz)
-  imagem.setSpacing(e.espacamento_mm)
-  imagem.setOrigin([0, 1, 2].map((i) => (e.grade_paciente_mm as number[])[i] + e.origem_mm[i]) as [number, number, number])
-  imagem.getPointData().setScalars(vtkDataArray.newInstance({ name: 'pintado', numberOfComponents: 1, values: desempacotarVoxels(e.dados, nx * ny * nz) }))
+  const origem = [0, 1, 2].map((i) => (e.grade_paciente_mm as number[])[i] + e.origem_mm[i]) as [number, number, number]
+  const imagem = imagemDaEstrutura(e, origem, true)
   const cubos = vtkImageMarchingCubes.newInstance({ contourValue: 0.5, computeNormals: false, mergePoints: true })
   cubos.setInputData(imagem)
   const suave = vtkWindowedSincPolyDataFilter.newInstance({ numberOfIterations: 15, passBand: 0.1, normalizeCoordinates: 1 })
@@ -122,13 +135,7 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
 
   return {
     mostrar(e, { suavizar }) {
-      const [nx, ny, nz] = e.dimensoes
-      const imagem = vtkImageData.newInstance()
-      imagem.setDimensions(nx, ny, nz)
-      imagem.setSpacing(e.espacamento_mm)
-      imagem.setOrigin(e.origem_mm)
-      const voxels = desempacotarVoxels(e.dados, nx * ny * nz)
-      imagem.getPointData().setScalars(vtkDataArray.newInstance({ name: 'pintado', numberOfComponents: 1, values: voxels }))
+      const imagem = imagemDaEstrutura(e, e.origem_mm, suavizar)
       const cubos = vtkImageMarchingCubes.newInstance({ contourValue: 0.5, computeNormals: !suavizar, mergePoints: true })
       cubos.setInputData(imagem)
       if (suavizar) {
