@@ -29,17 +29,32 @@ export interface InfoCalibracao2d {
 /**
  * Decide qual serie abrir:
  * - se `serie` veio preenchida, usa ela;
- * - senao, lista as series do estudo e escolhe a primeira COM cortes
- *   (se nenhuma informar a contagem, cai na primeira da lista).
+ * - senao, lista as series do estudo. Com uma so, e ela. Com mais de uma (imagem de
+ *   localizacao, serie gerada pela Estacao), o servidor diz qual e a da `imagem`
+ *   (orthanc_reference_id); se ele nao responde, e erro: abrir a primeira mostraria
+ *   outra serie sem ninguem saber (RDX-327);
+ * - sem `imagem`, ou se o cadastro nao sabe a serie, a primeira COM cortes (se nenhuma
+ *   informar a contagem, a primeira da lista).
  * Lanca 'sem-serie' se o estudo nao tiver nenhuma serie.
  */
-export async function resolverSerie(estudo: string, serie?: string | null): Promise<string> {
+export async function resolverSerie(estudo: string, serie?: string | null, imagem?: number | null): Promise<string> {
   if (serie) return serie
   const series = await listarSeries(estudo)
   const comCortes = series.filter((s) => s.cortes > 0)
-  const escolhida = (comCortes.length ? comCortes : series)[0]
+  const candidatas = comCortes.length ? comCortes : series
+  if (imagem && candidatas.length > 1) {
+    const uid = await serieDaImagem(imagem)
+    if (candidatas.some((s) => s.uid === uid)) return uid!
+  }
+  const escolhida = candidatas[0]
   if (!escolhida?.uid) throw new Error('sem-serie')
   return escolhida.uid
+}
+
+async function serieDaImagem(imagem: number): Promise<string | null> {
+  const r = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/visualizador/serie/${imagem}`, { credentials: 'include' }).catch(() => null)
+  if (!r?.ok) throw new Error(r && [401, 403, 404].includes(r.status) ? 'sem-permissao' : 'falha-dicomweb')
+  return (await r.json()).series_instance_uid ?? null
 }
 
 /**
@@ -55,11 +70,12 @@ export async function carregarPilha2d(
   estudo: string,
   serie?: string | null,
   aoInfo?: (info: InfoCalibracao2d) => void,
+  imagem?: number | null,
 ): Promise<string[]> {
   // o motor precisa estar ligado ANTES de receber os metadados (como na Estacao):
   // senao a primeira imagem aberta na pagina saia preta e a regua, sem valor
   await iniciarMotor()
-  const uid = await resolverSerie(estudo, serie)
+  const uid = await resolverSerie(estudo, serie, imagem)
   const { calibracao, confirmada } = await buscarEscala(uid)
   let pixelArquivoMm: number | null = null
   const ids = await carregarSerie(estudo, uid, calibracao?.mm_por_pixel ?? null, (px) => { pixelArquivoMm = px })

@@ -12,7 +12,7 @@ import FilaCuradoriaHorizontal, { ImagemPendente } from '../../components/curado
 import PainelVisualizador, { ViewerInfo } from '../../components/curadoria/PainelVisualizador'
 import type { VisorNativoHandle } from '../../components/visualizador/VisualizadorNativo2D'
 // 05/12/2026 (decisao do Luciano): tomografia na Curadoria abre na ESTACAO DE
-// TRABALHO do Radix (cornerstone3D), no lugar do OHIF com o painel antigo.
+// TRABALHO do Radix (cornerstone3D).
 // O motor de imagens so roda no navegador (WebGL).
 const EstacaoTrabalho = dynamic(() => import('../../components/estacao/EstacaoTrabalho'), { ssr: false })
 import MarcadorAchado from '../../components/curadoria/MarcadorAchado'
@@ -305,7 +305,7 @@ export default function CuradoriaPage() {
   // Muda a cada giro da imagem (ControleOrientacao): remonta o visualizador
   // e a imagem de marcacao, que buscam de novo o arquivo ja girado.
   const [versaoImagem, setVersaoImagem] = useState(0)
-  // so a imagem de marcacao: muda a cada giro gravado (o OHIF nao recarrega)
+  // so a imagem de marcacao: muda a cada giro gravado (o visor nao recarrega)
   const [versaoMarcador, setVersaoMarcador] = useState(0)
   const [carregandoViewer, setCarregandoViewer] = useState(false)
   // Sinais de "a imagem principal terminou de carregar" - usados so pra
@@ -315,13 +315,11 @@ export default function CuradoriaPage() {
   // antes, permitirCarregarMiniaturas so olhava pra `!!fichaAtiva`, que
   // vira true e fica true pra sempre a partir da 1a imagem, entao a
   // partir da 2a imagem em diante a fila nunca mais era travada de novo).
-  // ohifCarregado vira true no evento "load" do iframe do OHIF (o sinal
-  // mais proximo de "terminou" que da pra observar de fora, ja que o OHIF
-  // e cross-origin - nao mede se ele ja RENDERIZOU a imagem por dentro).
+  // visorResolvido vira true quando a imagem aparece no visor, ou a carga falha.
   // marcadorPronto vira true quando a imagem do painel "Imagem para
   // marcacao" (MarcadorAchado) termina de carregar - esse painel e 100%
   // nosso, entao aqui o sinal e exato.
-  const [ohifCarregado, setOhifCarregado] = useState(false)
+  const [visorResolvido, setVisorResolvido] = useState(false)
   const [marcadorPronto, setMarcadorPronto] = useState(false)
   // Nao e o alvo da Fullscreen API (ver comentario grande no efeito que
   // arma o clique da Curadoria no Sidebar, mais abaixo) - continua
@@ -361,7 +359,7 @@ export default function CuradoriaPage() {
   // "Abrir marcação" (botao da secao Marcações, tecla M ou atalho no
   // cabecalho do visualizador): a imagem para marcacao ocupa o lugar grande
   // da esquerda e o visualizador vira uma miniatura no canto (clicar nela
-  // fecha a marcacao). Nada e desmontado - o iframe do OHIF nao recarrega.
+  // fecha a marcacao). Nada e desmontado - a imagem nao recarrega.
   const [marcacaoAberta, setMarcacaoAberta] = useState(false)
   // painel de marcacao: formas (circulo, seta...) ou pintura de estruturas
   const [abaMarcacao, setAbaMarcacao] = useState<'formas' | 'pintura'>('formas')
@@ -710,39 +708,18 @@ export default function CuradoriaPage() {
   }
 
 
-  // GIRO SEM APAGAR A TELA (pedido de 20/10/2026): a imagem gira NA HORA
-  // dentro do OHIF (o mesmo giro da ferramenta dele) e o arquivo e gravado por
-  // tras (ControleOrientacao). O OHIF NAO recarrega - so a imagem de marcacao
-  // (escondida) busca o arquivo novo. Sem o OHIF aberto, recarrega como antes.
-  const ohifRef = useRef<HTMLIFrameElement>(null)
-  // visor NATIVO (alternador beta do PainelVisualizador): quando ligado, o giro
-  // vai para ca em vez do OHIF. Ref para girar na tela; estado para saber qual
-  // dos dois esta na tela.
+  // GIRO SEM APAGAR A TELA (pedido de 20/10/2026): a imagem gira NA HORA no visor e o
+  // arquivo e gravado por tras (ControleOrientacao). O visor NAO recarrega - so a imagem de
+  // marcacao (escondida) busca o arquivo novo. Sem visor montado, recarrega.
   const nativoRef = useRef<VisorNativoHandle>(null)
-  const [visualizadorNativo, setVisualizadorNativo] = useState(false)
   function girarNaTela(graus: Giro): boolean {
-    // visor nativo na tela: gira o viewport do Cornerstone (a gravacao no
-    // arquivo e a auditoria seguem o mesmo fluxo do OHIF, pelo ControleOrientacao)
-    if (visualizadorNativo && nativoRef.current) {
-      nativoRef.current.girar(graus)
-      return true
-    }
-    const janela = ohifRef.current?.contentWindow
-    const url = viewerInfo?.viewer_url
-    if (!janela || !url) return false
-    let origem = ''
-    try {
-      origem = new URL(url).origin
-    } catch {
-      return false
-    }
-    const comandos = graus === 270 ? ['rotateViewportCCW'] : graus === 180 ? ['rotateViewportCW', 'rotateViewportCW'] : ['rotateViewportCW']
-    for (const comando of comandos) janela.postMessage({ tipo: 'radix-comando', comando }, origem)
+    if (!nativoRef.current) return false
+    nativoRef.current.girar(graus)
     return true
   }
 
   // Giro GRAVADO no servidor (arquivo novo): as marcacoes ainda nao salvas
-  // giram com a mesma conta do servidor; o OHIF ja mostra a imagem girada.
+  // giram com a mesma conta do servidor; o visor ja mostra a imagem girada.
   function aoGirarImagem(graus: Giro, mostradoNaTela: boolean) {
     if (!fichaAtiva || !aindaNa(fichaAtiva.curationId)) return // a resposta chegou com outra ficha aberta
     // com marcacoes, isto conta como mudanca e e gravado de novo: uma gravacao com a posicao antiga pode ter chegado
@@ -754,7 +731,7 @@ export default function CuradoriaPage() {
     setMarcadorPronto(false)
     setVersaoMarcador((v) => v + 1)
     if (!mostradoNaTela) {
-      setOhifCarregado(false)
+      setVisorResolvido(false)
       setVersaoImagem((v) => v + 1)
       void carregarViewerUrl(fichaAtiva.orthancReferenceId)
     }
@@ -1123,7 +1100,7 @@ export default function CuradoriaPage() {
         setIndiceAtual(ordemInicialRef.current.findIndex((i) => i.orthanc_reference_id === imagem.orthanc_reference_id))
         // imagem nova comeca sem os sinais de "carregou": as miniaturas da fila esperam por eles
         // (enquanto ela abre, quem segura as miniaturas e o criandoId)
-        setOhifCarregado(false)
+        setVisorResolvido(false)
         setMarcadorPronto(false)
         mostrarViewer(viewer)
       })
@@ -1843,19 +1820,18 @@ export default function CuradoriaPage() {
   // "Imagem principal terminou de carregar" = os dois sinais resolvidos,
   // cada um com um fallback pra quando o sinal correspondente NUNCA vai
   // disparar (senao a fila ficaria travada pra sempre nesses casos):
-  // - OHIF: so espera o iframe carregar (ohifCarregado) SE houver de fato
-  //   um iframe pra carregar (viewerPronto) - imagens sem StudyInstanceUID
-  //   (viewerInfo.abrivel === false) nunca renderizam iframe nenhum.
+  // - Visor: so espera (visorResolvido) SE houver imagem para abrir (viewerPronto) -
+  //   sem StudyInstanceUID (viewerInfo.abrivel === false) o visor nem monta.
   // - Marcador: so espera o painel "Imagem para marcacao" carregar
   //   (marcadorPronto) SE ele estiver de fato visivel (fichaVisivel) -
   //   no modo "Ajustar a tela" (modoAjustado) esse painel nem monta.
-  // tomografia (varios cortes) com estudo conhecido: a Estacao no lugar do OHIF
+  // tomografia (varios cortes) com estudo conhecido: a Estacao no lugar do visor
   const estudoTomografia = textoNaImagem.cortes > 1 && viewerInfo?.abrivel ? viewerInfo.study_instance_uid ?? null : null
-  // sem OHIF para esperar quando a Estacao abre no lugar dele
-  const viewerPronto = !estudoTomografia && !!(viewerInfo?.abrivel && viewerInfo.viewer_url)
-  const ohifResolvido = !carregandoViewer && (!viewerPronto || ohifCarregado)
+  // sem visor para esperar quando a Estacao abre no lugar dele
+  const viewerPronto = !estudoTomografia && !!(viewerInfo?.abrivel && viewerInfo.study_instance_uid)
+  const imagemResolvida = !carregandoViewer && (!viewerPronto || visorResolvido)
   const marcadorResolvido = !fichaVisivel || marcadorPronto
-  const imagemPrincipalPronta = ohifResolvido && marcadorResolvido && criandoId === null
+  const imagemPrincipalPronta = imagemResolvida && marcadorResolvido && criandoId === null
 
   // Badge + dropdown "Aguardando sua decisao" - ao lado dos botoes de acao
   // (Salvar/Aprovar/Solicitar segunda opiniao/Descartar) na barra superior,
@@ -2164,9 +2140,8 @@ export default function CuradoriaPage() {
               )}
               {/* Atalho visivel para a tela cheia "de verdade" (sem abas e
                   barra de endereco): o navegador so deixa entrar nela com um
-                  clique ou tecla da pessoa - e cliques DENTRO do visualizador
-                  (iframe do OHIF) nao chegam a esta pagina, entao o
-                  "primeiro clique" automatico nem sempre consegue. Some
+                  clique ou tecla da pessoa, e o "primeiro clique" automatico
+                  nem sempre consegue. Some
                   assim que a tela cheia esta ativa. */}
               {!telaCheia && !janelaCheia && (
                 <button
@@ -2244,7 +2219,7 @@ export default function CuradoriaPage() {
                 criandoId={criandoId}
                 ativoOrthancReferenceId={fichaAtiva?.orthancReferenceId}
                 // So libera os fetches de preview das miniaturas depois que a
-                // imagem principal (OHIF) E o painel de marcacao terminam de
+                // imagem principal E o painel de marcacao terminam de
                 // carregar de verdade - ver imagemPrincipalPronta acima. O
                 // `!!fichaAtiva` continua aqui porque imagemPrincipalPronta
                 // sozinho comeca TRUE antes de qualquer ficha existir (nenhum
@@ -2263,7 +2238,7 @@ export default function CuradoriaPage() {
               />
               )}
 
-              {/* Imagem (visualizador OHIF) sem o cabecalho de botoes por cima;
+              {/* Imagem sem o cabecalho de botoes por cima;
                   "Abrir marcação": a imagem para marcacao ocupa o mesmo quadro.
                   O MarcadorAchado fica sempre montado (escondido) para a
                   imagem de marcacao ir carregando junto com a principal. */}
@@ -2279,7 +2254,7 @@ export default function CuradoriaPage() {
               <div
                 className={`flex min-h-0 min-w-0 ${
                   // marcacao aberta: o visualizador fica INVISIVEL por baixo
-                  // (continua montado - o OHIF nao recarrega) e a imagem de
+                  // (continua montado - nao recarrega) e a imagem de
                   // marcacao ocupa exatamente o mesmo quadro. Atencao: nao
                   // juntar "relative" com "absolute" na mesma classe - no
                   // CSS do Tailwind "relative" vence e o quadro invisivel
@@ -2315,20 +2290,18 @@ export default function CuradoriaPage() {
                   segundaOpiniaoReview={segundaOpiniaoReview}
                   form={form}
                   onChange={setForm}
-                  onIframeCarregado={() => setOhifCarregado(true)}
+                  onImagemResolvida={() => setVisorResolvido(true)}
                   miniatura={marcacaoGrande}
                   marcacaoAtiva={marcacaoAberta}
                   onAlternarMarcacao={modoSemMarcacao ? undefined : alternarMarcacao}
                   dadosNaColuna
                   semCabecalho={fichaVisivel}
-                  iframeRef={ohifRef}
                   nativoRef={nativoRef}
-                  onUsarNativo={setVisualizadorNativo}
                   chaveImagem={fichaAtiva?.orthancReferenceId}
                   giroGravado={giroDaImagem}
                 />
                 )}
-                {/* roda de giro: pequena, no canto de baixo a direita da imagem (fora do contador do OHIF) */}
+                {/* roda de giro: pequena, no canto de baixo a direita da imagem */}
                 {fichaAtiva && !marcacaoGrande && !estudoTomografia && (
                   <div className="pointer-events-none absolute bottom-10 right-16 z-20">
                     <ControleOrientacao
@@ -2341,7 +2314,6 @@ export default function CuradoriaPage() {
                       onGirou={aoGirarImagem}
                       naFila={giroNaFila}
                       acoesRef={giroRef}
-                      iframeOhifRef={ohifRef}
                     />
                   </div>
                 )}

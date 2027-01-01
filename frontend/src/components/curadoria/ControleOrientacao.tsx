@@ -13,7 +13,7 @@ import { arcadaDosDentes, chaveSugestao, type Giro } from '../../lib/orientacao'
  * Quando a imagem ja foi girada, aparece um terceiro icone para voltar a
  * posicao em que ela chegou.
  *
- * RAPIDO, SEM APAGAR A TELA: o clique gira a imagem NA HORA dentro do OHIF
+ * RAPIDO, SEM APAGAR A TELA: o clique gira a imagem NA HORA na tela
  * (`onGirarNaTela`) e a gravacao no arquivo acontece por tras, sem perda
  * (backend: POST /curation/imagem/{id}/girar). Cliques seguidos viram UMA
  * gravacao so (ex.: dois cliques = 180°). A imagem passa a aparecer assim
@@ -22,9 +22,7 @@ import { arcadaDosDentes, chaveSugestao, type Giro } from '../../lib/orientacao'
  * A sugestao de posicao pelos dentes marcados aparece ao parar o mouse.
  *
  * TECLA R (pedido de 22/10/2026): R gira 90° para a direita e Shift+R para
- * a esquerda - com o foco na tela do Radix OU dentro do OHIF (o OHIF avisa
- * por mensagem, ver ohif/app-config.template.js). Ignorada enquanto se
- * digita num campo. Um selo "R" na pilula lembra o atalho.
+ * a esquerda. Ignorada enquanto se digita num campo. Um selo "R" na pilula lembra o atalho.
  */
 export interface AcoesDoGiro {
   /** ha giro mostrado na tela e ainda nao gravado no arquivo */
@@ -40,7 +38,6 @@ export default function ControleOrientacao({
   giroAtual,
   onGirarNaTela,
   onGirou,
-  iframeOhifRef,
   naFila = (tarefa) => tarefa(),
   acoesRef,
 }: {
@@ -49,16 +46,14 @@ export default function ControleOrientacao({
   tipoRadiografia: string | null
   /** quanto a imagem ja foi girada desde que chegou (0, 90, 180, 270) */
   giroAtual: number | null
-  /** gira so na tela, na hora; devolve false se o OHIF nao estiver aberto */
+  /** gira so na tela, na hora; devolve false se a imagem nao estiver aberta */
   onGirarNaTela: (graus: Giro) => boolean
-  /** giro gravado no arquivo (mostradoNaTela: o OHIF ja mostra girado) */
+  /** giro gravado no arquivo (mostradoNaTela: a tela ja mostra girado) */
   onGirou: (graus: Giro, mostradoNaTela: boolean) => void
   /** espera a vez das gravacoes da ficha, para as marcacoes nao chegarem na posicao antiga depois do giro (RDX-269) */
   naFila?: (tarefa: () => Promise<boolean>) => Promise<boolean>
   /** para a tela gravar o giro antes de trocar de imagem: sair em menos de 0,6 s o perdia sem aviso (RDX-272) */
   acoesRef?: React.RefObject<AcoesDoGiro | null>
-  /** o OHIF da Curadoria: so aceita o aviso de tecla R vindo DELE */
-  iframeOhifRef?: React.RefObject<HTMLIFrameElement | null>
 }) {
   const t = useTranslations('Curadoria.orientacao')
   const [girando, setGirando] = useState(false)
@@ -97,7 +92,7 @@ export default function ControleOrientacao({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // tecla R (aqui ou dentro do OHIF): sempre chama o girar mais recente
+  // tecla R: sempre chama o girar mais recente
   const girarRef = useRef<(graus: Giro) => void>(() => {})
   useEffect(() => {
     function aoTeclar(ev: KeyboardEvent) {
@@ -108,24 +103,9 @@ export default function ControleOrientacao({
       ev.preventDefault()
       girarRef.current(ev.shiftKey ? 270 : 90)
     }
-    function aoReceber(ev: MessageEvent) {
-      const quadro = iframeOhifRef?.current
-      const janela = quadro?.contentWindow
-      if (!quadro || !janela || ev.source !== janela) return
-      // alem da janela, confere a ORIGEM (endereco) do OHIF carregado no quadro
-      let origemEsperada = ''
-      try { origemEsperada = new URL(quadro.src).origin } catch { return }
-      if (ev.origin !== origemEsperada) return
-      const dados = ev.data as { tipo?: unknown; sentido?: unknown } | null
-      if (dados && dados.tipo === 'radix-tecla-girar' && !janelaPorCima(null, true)) girarRef.current(dados.sentido === 'anti' ? 270 : 90)
-    }
     window.addEventListener('keydown', aoTeclar)
-    window.addEventListener('message', aoReceber)
-    return () => {
-      window.removeEventListener('keydown', aoTeclar)
-      window.removeEventListener('message', aoReceber)
-    }
-  }, [iframeOhifRef])
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [])
 
   function girar(graus: Giro) {
     setErro('')

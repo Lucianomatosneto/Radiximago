@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 //
-// ALTERNADOR BETA do PainelVisualizador (13/12/2026, Fatia 2):
-// troca o iframe do OHIF pelo visualizador 2D nativo. Padrao OHIF; o botao so
-// aparece quando a imagem tem StudyInstanceUID. O VisualizadorNativo2D e
-// SIMULADO (o de verdade precisa de canvas/WebGL).
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+// IMAGEM DA CURADORIA no PainelVisualizador: um visor so, o do Radix (RDX-312). O
+// VisualizadorNativo2D e SIMULADO (o de verdade precisa de canvas/WebGL).
+import { act, cleanup, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+const visor = vi.hoisted(() => ({ resolver: undefined as undefined | (() => void) }))
 vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', async () => {
   const { forwardRef } = await import('react')
   return {
     default: forwardRef(function Stub(
-      { estudo, serie }: { estudo: string; serie?: string | null },
+      { estudo, serie, aoResolver }: { estudo: string; serie?: string | null; aoResolver?: () => void },
       _ref: unknown,
     ) {
+      visor.resolver = aoResolver
       return <div data-testid="stub-nativo">{`nativo:${estudo}:${serie ?? 'sem-serie'}`}</div>
     }),
   }
@@ -35,51 +35,38 @@ const BASE = {
   onChange: vi.fn(),
   dadosNaColuna: true,
 }
-const comUid = { abrivel: true, viewer_url: 'http://ohif/x', study_instance_uid: '1.2.est', series_instance_uid: '1.2.serie' }
-const iframe = () => document.querySelector('iframe')
+const comUid = { abrivel: true, study_instance_uid: '1.2.est', series_instance_uid: '1.2.serie' }
 
 afterEach(() => cleanup())
 
-describe('alternador OHIF / nativo', () => {
-  it('padrao e o visor nativo; o botao "OHIF" aparece quando ha StudyInstanceUID', () => {
+describe('imagem da Curadoria', () => {
+  it('abre no visor do Radix, no estudo e na serie da imagem, sem nada do OHIF na tela', () => {
     montarTela(<PainelVisualizador {...BASE} viewerInfo={comUid} />)
     expect(screen.getByTestId('stub-nativo').textContent).toBe('nativo:1.2.est:1.2.serie')
-    expect(iframe()).toBeNull()
-    expect(screen.getByRole('button', { name: /OHIF/i })).toBeTruthy()
+    expect(document.querySelector('iframe')).toBeNull()
+    expect(document.body.innerHTML).not.toMatch(/OHIF/i)
   })
 
-  it('clicar troca para o OHIF (iframe aparece) e o botao passa a "Nativo"', () => {
-    montarTela(<PainelVisualizador {...BASE} viewerInfo={comUid} />)
-    fireEvent.click(screen.getByRole('button', { name: /OHIF/i }))
-    expect(iframe()).toBeTruthy()
-    expect(screen.queryByTestId('stub-nativo')).toBeNull()
-    expect(screen.getByRole('button', { name: /Nativo/i })).toBeTruthy()
+  it('avisa quando a imagem aparece ou falha, para a Curadoria liberar as miniaturas', () => {
+    const onImagemResolvida = vi.fn()
+    montarTela(<PainelVisualizador {...BASE} viewerInfo={comUid} onImagemResolvida={onImagemResolvida} />)
+    expect(onImagemResolvida).not.toHaveBeenCalled()
+    act(() => visor.resolver!())
+    expect(onImagemResolvida).toHaveBeenCalledOnce()
   })
 
-  it('avisa a Curadoria (onUsarNativo): comeca no nativo (true); ao trocar para OHIF vira false', () => {
-    const onUsarNativo = vi.fn()
-    montarTela(<PainelVisualizador {...BASE} viewerInfo={comUid} onUsarNativo={onUsarNativo} />)
-    // comeca no nativo: avisado com true
-    expect(onUsarNativo).toHaveBeenLastCalledWith(true)
-    fireEvent.click(screen.getByRole('button', { name: /OHIF/i }))
-    expect(onUsarNativo).toHaveBeenLastCalledWith(false)
-  })
-
-  it('outra imagem, mesmo da mesma serie: outro visor, e a escolha OHIF/nativo continua (RDX-277)', () => {
+  it('outra imagem, mesmo da mesma serie: outro visor (RDX-277)', () => {
     const { rerender } = montarTela(<PainelVisualizador {...BASE} viewerInfo={comUid} chaveImagem={301} />)
     const primeiro = screen.getByTestId('stub-nativo')
     rerender(comIdioma(<PainelVisualizador {...BASE} viewerInfo={comUid} chaveImagem={301} />))
     expect(screen.getByTestId('stub-nativo')).toBe(primeiro)
     rerender(comIdioma(<PainelVisualizador {...BASE} viewerInfo={comUid} chaveImagem={302} />))
     expect(screen.getByTestId('stub-nativo')).not.toBe(primeiro)
-    fireEvent.click(screen.getByRole('button', { name: /OHIF/i }))
-    rerender(comIdioma(<PainelVisualizador {...BASE} viewerInfo={comUid} chaveImagem={303} />))
-    expect(iframe()).toBeTruthy()
   })
 
-  it('sem StudyInstanceUID: nao ha alternador (so o OHIF)', () => {
-    montarTela(<PainelVisualizador {...BASE} viewerInfo={{ abrivel: true, viewer_url: 'http://ohif/x' }} />)
-    expect(screen.queryByRole('button', { name: /Nativo/i })).toBeNull()
-    expect(iframe()).toBeTruthy()
+  it('imagem que nao pode ser aberta: o motivo do servidor no lugar do visor', () => {
+    montarTela(<PainelVisualizador {...BASE} viewerInfo={{ abrivel: false, motivo: 'Motivo do servidor.' }} />)
+    expect(screen.getByText('Motivo do servidor.')).toBeTruthy()
+    expect(screen.queryByTestId('stub-nativo')).toBeNull()
   })
 })

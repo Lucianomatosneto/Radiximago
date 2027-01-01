@@ -96,7 +96,10 @@ export interface ViewerInfo {
   abrivel: boolean
   codigo?: 'imagem_retirada'
   motivo?: string
-  viewer_url: string | null
+  /** o estudo DICOM, por onde o visor abre a imagem */
+  study_instance_uid?: string | null
+  series_instance_uid?: string | null
+  orthanc_reference_id?: number
 }
 
 /** Um item da ficha como aparece na tela (rotulo + o que o curador registrou) */

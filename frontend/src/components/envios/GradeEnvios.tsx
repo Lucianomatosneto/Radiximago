@@ -41,7 +41,7 @@ type Item = {
   analista: string | null
   analise_nota: string | null
   devolucao_nota: string | null
-  viewer_url: string | null
+  study_instance_uid: string | null
   enviada_para?: number
   em_volume?: boolean
   cortes?: number
@@ -86,7 +86,7 @@ export default function GradeEnvios({
   const [ocupado, setOcupado] = useState(false)
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
-  // visor nativo das selecionadas (substitui o antigo "abrir no OHIF")
+  // visor das selecionadas
   const [visor, setVisor] = useState<{ itens: ItemEnvioVisor[]; indice: number } | null>(null)
 
   const carregar = useCallback(async () => {
@@ -242,7 +242,7 @@ export default function GradeEnvios({
 
   /** monta a lista para o visor nativo a partir de uma lista de envios */
   function paraVisor(lista: Item[]): ItemEnvioVisor[] {
-    return lista.map((i, n) => ({ id: i.id, numero: n + 1, viewer_url: i.viewer_url, tipo_radiografia: i.tipo_radiografia ?? null }))
+    return lista.map((i, n) => ({ id: i.id, numero: n + 1, study_instance_uid: i.study_instance_uid }))
   }
 
   function verSelecionadas() {
@@ -349,7 +349,7 @@ export default function GradeEnvios({
                         <path d="M12 11v6M12 7.5v.5" strokeLinecap="round" />
                       </svg>
                     </button>
-                    {item.viewer_url && (
+                    {item.study_instance_uid && (
                       <button type="button" onClick={() => setVisor({ itens: paraVisor(visiveis), indice })} aria-label={t('abrir')} title={t('abrir')}
                          className="flex items-center rounded-full border border-brand/50 bg-black/70 px-1.5 py-0.5 text-brand-300 hover:border-brand">
                         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">

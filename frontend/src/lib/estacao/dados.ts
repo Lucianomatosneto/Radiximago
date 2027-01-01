@@ -102,7 +102,8 @@ export function naContagemDoServidor(ordenadas: InstanciaDicom[]): InstanciaDico
 }
 
 async function lerJson(caminho: string) {
-  const r = await fetch(caminho, { credentials: 'include', headers: { Accept: 'application/dicom+json' } })
+  const r = await fetch(caminho, { credentials: 'include', headers: { Accept: 'application/dicom+json' } }).catch(() => null)
+  if (!r) throw new Error('falha-dicomweb') // sem conexao
   if (r.status === 401 || r.status === 403) throw new Error('sem-permissao')
   if (!r.ok) throw new Error('falha-dicomweb')
   return r.json()

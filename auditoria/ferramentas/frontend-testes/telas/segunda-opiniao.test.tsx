@@ -4,7 +4,7 @@
 // O REVISOR avalia a ficha de outro curador e envia o parecer; QUEM PEDIU ve o
 // parecer, acrescenta ou dispensa cada anotacao e aprova/descarta a ficha.
 // Os paineis da propria tela (fila, parecer, devolvida) sao os de verdade;
-// so o visualizador OHIF (moldura de outro site) fica de fora.
+// so o visor da imagem (motor de video) fica de fora.
 // Dados inventados: pessoas, fichas e textos nao sao reais.
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -20,12 +20,12 @@ vi.mock('../../../../frontend/src/components/segundaOpiniao/VisualizadorRevisao'
     carregando,
     marcacoesSugeridas,
   }: {
-    viewerInfo: { viewer_url: string | null } | null
+    viewerInfo: { study_instance_uid?: string | null } | null
     carregando: boolean
     marcacoesSugeridas?: { id: string }[]
   }) => (
     <div data-testid="visualizador">
-      {carregando ? 'abrindo imagem' : (viewerInfo?.viewer_url ?? 'sem imagem')}
+      {carregando ? 'abrindo imagem' : (viewerInfo?.study_instance_uid ?? 'sem imagem')}
       <span data-testid="sugeridas-na-imagem">{(marcacoesSugeridas ?? []).map((m) => m.id).join(',')}</span>
     </div>
   ),
@@ -142,10 +142,10 @@ function rotasPadrao(extra: Record<string, Rota> = {}): Record<string, Rota> {
     [RESPONDIDAS]: { corpo: { itens: [DEVOLVIDA] } },
     'GET /curation/reviews/31/detalhe': { corpo: detalhe(31, 501) },
     'GET /curation/501': { corpo: ficha(501) },
-    'GET /curation/901/viewer-url': { corpo: { abrivel: true, viewer_url: 'http://ohif.teste/viewer?StudyInstanceUIDs=1.2.3' } },
+    'GET /curation/901/viewer-url': { corpo: { abrivel: true, study_instance_uid: '1.2.3' } },
     'GET /curation/reviews/41/detalhe': { corpo: DETALHE_DEVOLVIDA },
     'GET /curation/601': { corpo: ficha(601) },
-    'GET /curation/902/viewer-url': { corpo: { abrivel: true, viewer_url: 'http://ohif.teste/viewer?StudyInstanceUIDs=4.5.6' } },
+    'GET /curation/902/viewer-url': { corpo: { abrivel: true, study_instance_uid: '4.5.6' } },
     ...extra,
   }
 }
@@ -205,7 +205,7 @@ describe('permissao por perfil', () => {
     expect(screen.getByText(PEDIDO.motivo)).toBeTruthy()
     expect(screen.getByText('Parece lesão periapical.')).toBeTruthy()
     // a imagem do pedido foi pedida ao servidor
-    expect((await screen.findByTestId('visualizador')).textContent).toContain('StudyInstanceUIDs=1.2.3')
+    expect((await screen.findByTestId('visualizador')).textContent).toBe('1.2.3')
     // fila: o pedido aparece com quem pediu
     expect(screen.getByText('Pedido por Curadora Alfa')).toBeTruthy()
   })
@@ -279,7 +279,7 @@ describe('filas', () => {
   it('RDX-318: a imagem saiu do acervo depois de a fila chegar: o revisor lê o motivo, e não que foi ele quem pediu', async () => {
     await abrir(rotasPadrao({
       'GET /curation/reviews/31/detalhe': { corpo: detalhe(31, 501, { pode_responder: false }) },
-      'GET /curation/901/viewer-url': { corpo: { abrivel: false, codigo: 'imagem_retirada', viewer_url: null } },
+      'GET /curation/901/viewer-url': { corpo: { abrivel: false, codigo: 'imagem_retirada' } },
     }))
     expect(await screen.findByText('Esta imagem foi retirada do acervo e não pode ser aberta.')).toBeTruthy()
     expect(screen.queryByText(/Você pediu esta segunda opinião: outro curador/)).toBeNull()

@@ -34,7 +34,7 @@ test('gravar 90, 180 e 270 graus, e voltar: a marcação continua sobre a esfera
   await page.route('**/voz/**', (r) => responder(r, { frases: [], disponivel: true, termos: [] }))
   await page.route('**/curation/301', (r) => responder(r, { curation_id: 501 }))
   await page.route('**/curation/501', (r) => responder(r, FICHA))
-  await page.route('**/curation/*/viewer-url', (r) => responder(r, { abrivel: true, viewer_url: `http://127.0.0.1:3790/viewer?StudyInstanceUIDs=${CALIBRADO}`, study_instance_uid: CALIBRADO, giro_graus: 0 }))
+  await page.route('**/curation/*/viewer-url', (r) => responder(r, { abrivel: true, study_instance_uid: CALIBRADO, giro_graus: 0 }))
   await page.route('**/curation/imagem/*/girar', (r) => { gravados += 1; return responder(r, { giro_graus: gravados * 90, mensagem: 'ok' }) })
   await page.goto('/curadoria')
   await page.getByTestId('visor-nativo-2d').getByRole('slider').fill('40', { timeout: 90_000 }) // o meio da esfera

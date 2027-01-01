@@ -3,7 +3,7 @@
 // PILHA 2D (13/12/2026): camada de dados do visualizador 2D nativo.
 // resolverSerie escolhe qual serie abrir (a dada, ou a 1a com cortes do estudo
 // quando o 2D nao traz SeriesInstanceUID) e carregarPilha2d monta os cortes.
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
   listarSeries: vi.fn(),
@@ -48,6 +48,41 @@ describe('resolverSerie', () => {
   it('sem serie e nenhuma informa cortes: cai na primeira da lista', async () => {
     mListar.mockResolvedValue([serie('s9', 0)])
     expect(await resolverSerie('1.2.est')).toBe('s9')
+  })
+
+  // RDX-327: a primeira serie do estudo pode nao ser a da imagem (localizacao, serie gerada pela Estacao)
+  describe('estudo com mais de uma serie', () => {
+    const responder = (status: number, corpo: object = {}) => {
+      const pedir = vi.fn(async () => new Response(JSON.stringify(corpo), { status }))
+      vi.stubGlobal('fetch', pedir)
+      return pedir
+    }
+    beforeEach(() => mListar.mockResolvedValue([serie('localizacao', 1), serie('tomografia', 80)]))
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('abre a da imagem, que o servidor informa', async () => {
+      const pedir = responder(200, { series_instance_uid: 'tomografia' })
+      expect(await resolverSerie('1.2.est', null, 41)).toBe('tomografia')
+      expect(pedir).toHaveBeenCalledWith(expect.stringMatching(/\/visualizador\/serie\/41$/), { credentials: 'include' })
+    })
+    it('com uma serie so, nao pergunta', async () => {
+      const pedir = responder(200)
+      mListar.mockResolvedValue([serie('vazia', 0), serie('unica', 3)])
+      expect(await resolverSerie('1.2.est', null, 41)).toBe('unica')
+      expect(pedir).not.toHaveBeenCalled()
+    })
+    it.each([[404, 'sem-permissao'], [502, 'falha-dicomweb']])('servidor responde %s: erro, e nao a primeira serie calada', async (status, codigo) => {
+      responder(status)
+      await expect(resolverSerie('1.2.est', null, 41)).rejects.toThrow(codigo)
+    })
+    it('sem conexao: erro', async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+      await expect(resolverSerie('1.2.est', null, 41)).rejects.toThrow('falha-dicomweb')
+    })
+    it('o cadastro nao sabe a serie: a primeira com cortes, como antes', async () => {
+      responder(200, { series_instance_uid: null })
+      expect(await resolverSerie('1.2.est', null, 41)).toBe('localizacao')
+    })
   })
 
   it('estudo sem series: lanca sem-serie', async () => {

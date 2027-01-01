@@ -1,6 +1,6 @@
 'use client'
 
-import { forwardRef, useEffect, useState } from 'react'
+import { forwardRef } from 'react'
 import { useTranslations } from 'next-intl'
 import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/VisualizadorNativo2D'
 import SegundaOpiniaoBanner, { ReviewInfo } from './SegundaOpiniaoBanner'
@@ -12,7 +12,6 @@ import type { FormularioFicha } from './FichaCuradoriaForm'
 export interface ViewerInfo {
   abrivel: boolean
   motivo?: string
-  viewer_url: string | null
   /** quanto a imagem ja foi girada na Curadoria (0, 90, 180, 270) */
   giro_graus?: number
   /** estudo e serie DICOM (tomografia: a Curadoria abre a Estacao com eles) */
@@ -20,23 +19,11 @@ export interface ViewerInfo {
   series_instance_uid?: string | null
 }
 
-// Painel central: mantem o OHIF exatamente como estava (iframe puro,
-// mesmo src, sem postMessage nem nenhuma outra integracao) e adiciona
-// controles que so afetam o CONTAINER por fora do iframe:
-// - Tela cheia: Fullscreen API do navegador. Chegou a ser removido daqui
-//   (a Curadoria passou a entrar em tela cheia automaticamente ao clicar
-//   no item do menu, ver Sidebar.tsx/aoClicarCuradoria), mas o automatico
-//   nem sempre engata (varia por navegador) - o botao manual VOLTOU por
-//   pedido explicito, como garantia sempre disponivel independente do
-//   automatico funcionar ou nao.
-// - Ampliar imagem: reaproveita o mesmo mecanismo de colapso da fila (e
-//   tambem recolhe a coluna da ficha), dando mais largura ao visualizador
-//   sem sair da pagina. Chamava-se "Ajustar a tela" antes - mesma funcao,
-//   so o rotulo mudou (pedido explicito).
-//
-// NAO tem mais "Centralizar" aqui (removido por pedido explicito) - era
-// um recarregamento forcado do iframe do OHIF (mesma URL), ja que nao ha
-// ponte (postMessage) com ele pra pedir "recentralizar" por dentro.
+// Painel central: a imagem no visor do Radix (Cornerstone), com os controles do quadro:
+// - Tela cheia: Fullscreen API do navegador. A Curadoria entra nela sozinha ao clicar
+//   no item do menu (ver Sidebar.tsx/aoClicarCuradoria), mas isso nem sempre engata; o
+//   botao fica como garantia.
+// - Ampliar imagem: recolhe a fila e a coluna da ficha, sem sair da pagina.
 const PainelVisualizador = forwardRef<HTMLElement, {
   fichaAtiva: boolean
   carregandoViewer: boolean
@@ -49,37 +36,25 @@ const PainelVisualizador = forwardRef<HTMLElement, {
   segundaOpiniaoReview: ReviewInfo | null
   form: FormularioFicha
   onChange: (form: FormularioFicha) => void
-  /** Chamado quando o <iframe> do OHIF termina de carregar (evento nativo
-   * "load") - a Curadoria usa isso, junto com onCarregou do
-   * MarcadorAchado, pra saber quando pode liberar o carregamento das
-   * miniaturas da fila. Nao mede se o OHIF ja terminou de RENDERIZAR a
-   * imagem (isso e interno, cross-origin, fora do nosso alcance) - so
-   * quando o documento do iframe carregou, que e o sinal mais proximo
-   * disso que da pra observar de fora. Opcional pra nao quebrar nenhum
-   * outro uso deste componente. */
-  onIframeCarregado?: () => void
+  /** A imagem apareceu ou a carga falhou: a Curadoria usa isto, junto com o onCarregou do
+   * MarcadorAchado, para liberar as miniaturas da fila. */
+  onImagemResolvida?: () => void
   /** Modo miniatura (tela cheia da Curadoria, com a imagem de marcacao em
    * destaque): esconde o cabecalho e a caixa de dados sobreposta, deixando
-   * so a imagem do OHIF. Nada e desmontado - o iframe nao recarrega. */
+   * so a imagem. Nada e desmontado - ela nao recarrega. */
   miniatura?: boolean
   /** Botao "Marcar imagem" (no fim da caixa de dados): abre/fecha o painel
    * da imagem para marcacao. */
   marcacaoAtiva?: boolean
   onAlternarMarcacao?: () => void
   /** Layout em coluna da Curadoria: os dados da imagem ficam na coluna da
-   * direita (secao "Dados da imagem"), entao a caixa sobreposta some e o
-   * OHIF recebe radixRecolherEstudos=1 para recolher a coluna "Studies"
-   * (ver ohif/app-config.template.js) - a radiografia ganha essa largura. */
+   * direita (secao "Dados da imagem"), entao a caixa sobreposta some. */
   dadosNaColuna?: boolean
   /** Sem o cabecalho de botoes (logo, status, Marcar imagem, Ampliar,
    * Tela cheia) acima da imagem - layout de curadoria com a ficha ao lado. */
   semCabecalho?: boolean
-  /** acesso ao <iframe> do OHIF (girar a imagem na hora, sem recarregar) */
-  iframeRef?: React.Ref<HTMLIFrameElement>
-  /** acesso ao visor NATIVO (girar na tela, quando o alternador esta ligado) */
+  /** acesso ao visor (girar na tela, na hora) */
   nativoRef?: React.Ref<VisorNativoHandle>
-  /** avisa a Curadoria quando o visor nativo liga/desliga (para rotear o giro) */
-  onUsarNativo?: (nativo: boolean) => void
   /** de qual imagem e o visor nativo: outra imagem, outro visor (forma armada, giro e inversao nao passam de uma para a outra) */
   chaveImagem?: number
   /** soma dos giros ja gravados no arquivo (ver VisualizadorNativo2D) */
@@ -97,43 +72,20 @@ const PainelVisualizador = forwardRef<HTMLElement, {
     segundaOpiniaoReview,
     form,
     onChange,
-    onIframeCarregado,
+    onImagemResolvida,
     miniatura = false,
     marcacaoAtiva = false,
     onAlternarMarcacao,
     dadosNaColuna = false,
     semCabecalho = false,
-    iframeRef,
     nativoRef,
-    onUsarNativo,
     chaveImagem,
     giroGravado,
   },
   ref
 ) {
   const t = useTranslations('Curadoria.visualizador')
-  // ALTERNADOR BETA (13/12/2026, Fatia 2): troca o iframe do OHIF pelo
-  // visualizador 2D NATIVO (Cornerstone). Padrao OHIF; so aparece quando ha
-  // StudyInstanceUID (o nativo precisa dele). O OHIF segue intacto - trocar
-  // apenas escolhe qual dos dois a tela monta.
-  // 15/12/2026: padrao agora e o visor nativo (era OHIF). Se o nativo nao abrir,
-  // o estado de erro oferece "Ver no OHIF"; o alternador beta tambem troca.
-  const [nativo, setNativo] = useState(true)
-  const podeNativo = !!viewerInfo?.study_instance_uid
-  const viewerPronto = !!(viewerInfo?.abrivel && viewerInfo.viewer_url)
-  // mantem a Curadoria sabendo quando o visor nativo esta REALMENTE na tela
-  // (ligado E com StudyInstanceUID) - e assim que ela roteia o giro para ca
-  useEffect(() => {
-    onUsarNativo?.(nativo && podeNativo)
-  }, [nativo, podeNativo, onUsarNativo])
-  const urlViewer =
-    viewerPronto && dadosNaColuna
-      ? `${viewerInfo!.viewer_url!}${viewerInfo!.viewer_url!.includes('?') ? '&' : '?'}radixRecolherEstudos=1&radixTeclaR=1`
-      : viewerPronto
-        ? `${viewerInfo!.viewer_url!}${viewerInfo!.viewer_url!.includes('?') ? '&' : '?'}radixTeclaR=1`
-        : viewerInfo?.viewer_url ?? ''
-  // radixTeclaR=1: a tecla R dentro do OHIF nao gira so a tela - avisa o
-  // Radix, que gira E GRAVA (ControleOrientacao)
+  const estudo = viewerInfo?.abrivel ? viewerInfo.study_instance_uid ?? null : null
 
   return (
     <section
@@ -154,7 +106,7 @@ const PainelVisualizador = forwardRef<HTMLElement, {
               <StatusBadge status={statusFicha} />
             </div>
 
-            {viewerPronto && (
+            {estudo && (
               <div className="flex items-center gap-2">
                 {/* Atalho sempre visivel para a imagem de marcacao (tambem
                     pela tecla M e pelo botao no fim da caixa de dados). */}
@@ -176,24 +128,6 @@ const PainelVisualizador = forwardRef<HTMLElement, {
                     </svg>
                     {marcacaoAtiva ? t('fecharMarcacao') : t('marcarImagem')}
                     <kbd className="ml-0.5 rounded-sm border border-current/40 px-1 font-mono text-[10px] opacity-80">M</kbd>
-                  </button>
-                )}
-                {podeNativo && (
-                  <button
-                    type="button"
-                    onClick={() => setNativo((v) => !v)}
-                    aria-pressed={nativo}
-                    title={nativo ? t('usarOhif') : t('usarNativo')}
-                    className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
-                      nativo
-                        ? 'border-sky-400 bg-sky-500 text-white'
-                        : 'border-sky-400/60 bg-sky-400/15 text-sky-200 hover:bg-sky-400/25'
-                    }`}
-                  >
-                    {nativo ? t('ohifRotulo') : t('nativoRotulo')}
-                    {!nativo && (
-                      <span className="rounded-sm bg-sky-400/30 px-1 text-[10px] uppercase">{t('beta')}</span>
-                    )}
                   </button>
                 )}
                 <button
@@ -241,27 +175,18 @@ const PainelVisualizador = forwardRef<HTMLElement, {
           <div className="flex h-full items-center justify-center text-slate-400">
             {t('carregandoVisualizador')}
           </div>
-        ) : nativo && podeNativo ? (
+        ) : estudo ? (
           <VisualizadorNativo2D
             key={chaveImagem}
             ref={nativoRef}
-            estudo={viewerInfo!.study_instance_uid!}
+            estudo={estudo}
             serie={viewerInfo?.series_instance_uid ?? null}
+            imagemId={chaveImagem}
             marcacoes={form.marcacoes}
             giroGravado={giroGravado}
             permitirDesenho={!!onAlternarMarcacao}
             onCriarMarcacao={(m) => onChange({ ...form, marcacoes: [...(form.marcacoes ?? []), m] })}
-            aoVerNoOhif={() => setNativo(false)}
-          />
-        ) : viewerPronto ? (
-          <iframe
-            ref={iframeRef}
-            src={urlViewer}
-            // o OHIF so aceita comandos (girar) de quem o abriu - precisa saber a origem
-            referrerPolicy="origin"
-            title={t('ohifTitulo')}
-            className="h-full w-full border-0"
-            onLoad={onIframeCarregado}
+            aoResolver={onImagemResolvida}
           />
         ) : (
           <div className="flex h-full items-center justify-center p-8 text-center text-slate-500">
@@ -269,34 +194,7 @@ const PainelVisualizador = forwardRef<HTMLElement, {
           </div>
         )}
 
-        {/* Caixa sobreposta por cima do canto superior esquerdo do iframe do
-            OHIF: ocupa visualmente a area onde o OHIF normalmente mostra o
-            painel "Studies" (lista de estudos). Nao da pra remover esse
-            painel de dentro do OHIF sem tocar na configuracao dele (o
-            iframe e cross-origin - o Radix nao enxerga nem altera o que
-            esta la dentro, entao nao ha como medir o painel real do OHIF
-            e acompanhar o limite dele com precisao - isso e sempre uma
-            aproximacao), entao a solucao fica inteiramente do lado de
-            fora: uma caixa da propria pagina do Radix, com fundo solido e
-            z-index acima do iframe, cobrindo aquele canto.
-
-            Largura FIXA em px (280px) - historico dos ajustes: 300px fixo
-            ficava largo demais em janela normal (passava do limite do
-            OHIF e invadia a imagem); depois, clamp() com preferencial em
-            % recuou demais (a % de um painel normal fica bem abaixo do
-            que o OHIF realmente usa). 280px fixo e o meio-termo atual.
-            Ajustar aqui (em px) se, na pratica, ainda sobrar ou faltar
-            espaco.
-
-            left-6 (24px, antes left-2/8px): recuo pedido na borda
-            ESQUERDA pra deixar um icone do proprio OHIF (que fica
-            visualmente atras desta caixa, mais pra esquerda que o resto
-            do painel "Studies" que ela cobre) espiando pra fora - so a
-            borda esquerda mudou, largura/altura continuam as mesmas.
-            Valor de partida escolhido sem poder confirmar visualmente
-            (limitacao do ambiente onde este ajuste foi feito) - se ainda
-            cobrir o icone ou recuar demais/de menos, so mudar o valor
-            aqui (ex.: left-4 = 16px, left-8 = 32px). */}
+        {/* Dados da ficha sobre o canto superior esquerdo da imagem, quando nao ha a coluna da direita */}
         {fichaAtiva && !dadosNaColuna && (
           <div className={`absolute bottom-2 left-6 top-2 z-10 w-[280px] ${miniatura ? 'hidden' : ''}`}>
             <PainelDadosSobrepostos

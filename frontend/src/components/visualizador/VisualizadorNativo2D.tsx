@@ -3,13 +3,9 @@
 /**
  * VISUALIZADOR 2D NATIVO (13/12/2026) - Fatia 1.
  *
- * Mostra uma serie 2D com o Cornerstone DENTRO da tela do Radix, no lugar do
- * iframe do OHIF. Nesta fatia ele ainda NAO e usado por nenhuma tela (entra so
- * na Fatia 2, atras de um alternador na Curadoria) - aqui ele apenas EXISTE e
- * e testado, para o OHIF seguir intacto enquanto validamos o nativo.
- *
- * O que faz: exibe, janela (brilho/contraste), zoom, mover e passa os cortes
- * (roda do mouse). As medidas (regua/angulo) ficam para a fatia seguinte.
+ * Mostra uma serie com o Cornerstone DENTRO da tela do Radix: janela (brilho/contraste),
+ * zoom, mover, cortes (roda do mouse e barra), regua, angulo, giro e marcacoes.
+ * E o unico visor de Curadoria, Segunda opiniao, Ver imagem e envios (RDX-312).
  */
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
@@ -34,6 +30,14 @@ const GRUPOS_2D: { chave: 'ver' | 'medir'; ferramentas: NomeFerramenta2d[] }[] =
   { chave: 'ver', ferramentas: ['janela', 'zoom', 'mover'] },
   { chave: 'medir', ferramentas: ['regua', 'angulo'] },
 ]
+
+// o que dizer em cada falha de pilha2d.ts e dados.ts; o resto cai na mensagem geral
+const MOTIVOS: Record<string, 'erroPermissao' | 'erroServidor' | 'erroSemImagem'> = {
+  'sem-permissao': 'erroPermissao',
+  'falha-dicomweb': 'erroServidor',
+  'sem-serie': 'erroSemImagem',
+  'sem-imagens': 'erroSemImagem',
+}
 
 // Icone de cada ferramenta da barra (lucide-react). O texto do nome vem do
 // title/aria-label e agora tambem aparece ESCRITO ao lado do icone.
@@ -63,6 +67,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   estudo: string
   /** SeriesInstanceUID; pode vir vazio (o visor descobre a serie pelo estudo) */
   serie?: string | null
+  /** orthanc_reference_id da imagem: sem `serie`, diz qual abrir quando o estudo tem mais de uma */
+  imagemId?: number | null
   className?: string
   /** marcacoes do curador a desenhar por cima (opcional) */
   marcacoes?: Marcacao[]
@@ -92,10 +98,9 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   aoIsolarMarcacao?: (indice: number) => void
   /** recebe os dados de calibracao da serie (para o painel de calibrar medidas) */
   aoInfoCalibracao?: (info: InfoCalibracao2d) => void
+  /** a imagem apareceu ou a carga falhou (a Curadoria so entao carrega as miniaturas) */
+  aoResolver?: () => void
   /** estruturas pintadas pelo curador, mostradas coloridas sobre a imagem */
-  /** quando definido, o estado de erro mostra "Ver no OHIF" (rede de seguranca
-   *  ao tornar o visor nativo o padrao) */
-  aoVerNoOhif?: () => void
   segmentacoes?: Segmentacao[]
   /** mostra/esconde as estruturas pintadas (padrao: esconde) */
   mostrarSegmentacoes?: boolean
@@ -116,7 +121,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
    *  esquerda, so ha o numero da imagem */
   barraLarga?: boolean
 }>(function VisualizadorNativo2D(
-  { estudo, serie, className, marcacoes, marcacoesSugeridas, marcacoesPessoais, aoClicarMarcacaoPessoal, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoVerNoOhif, segmentacoes, mostrarSegmentacoes = false, barraOculta = false, historicoEdicao = false, recolhivel = true, barraLarga = false, focoMarcacao = null, marcacaoIsolada = null, aoIsolarMarcacao, giroGravado = 0 },
+  { estudo, serie, imagemId, className, marcacoes, marcacoesSugeridas, marcacoesPessoais, aoClicarMarcacaoPessoal, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoResolver, segmentacoes, mostrarSegmentacoes = false, barraOculta = false, historicoEdicao = false, recolhivel = true, barraLarga = false, focoMarcacao = null, marcacaoIsolada = null, aoIsolarMarcacao, giroGravado = 0 },
   ref,
 ) {
   const t = useTranslations('Visualizador.nativo')
@@ -138,7 +143,10 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   const giroSoNaTela = giroGravado - giroNaCarga
   const [visorAtivo, setVisorAtivo] = useState<Visor2d | null>(null)
   const [carregando, setCarregando] = useState(true)
-  const [erro, setErro] = useState<false | 'erro' | 'erroPlaca'>(false)
+  const [erro, setErro] = useState<false | 'erro' | 'erroPlaca' | 'erroPermissao' | 'erroServidor' | 'erroSemImagem'>(false)
+  const aoResolverRef = useRef(aoResolver)
+  aoResolverRef.current = aoResolver
+  useEffect(() => { if (!carregando) aoResolverRef.current?.() }, [carregando])
   // null = nenhuma ferramenta ativa (liga/desliga: clicar na ativa desliga)
   const [ferramenta, setFerramenta] = useState<NomeFerramenta2d | null>('janela')
   // bump para "tentar de novo" recomecar o efeito
@@ -174,7 +182,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           if (cancelado) return
           setGiroNaCarga(giroGravadoRef.current)
           aoInfoRef.current?.(info)
-        })
+        }, imagemId)
         if (cancelado) return
         const visor = await montarVisor2d(area, ids, 0, confirmada === false ? naoCalibradoRef.current : '', {
           sinal: saida.signal,
@@ -195,9 +203,9 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
         cancelarCorte.current?.()
         cancelarCorte.current = visor.assinarCorte((i) => { setCorteAtual(i); setCorteNaTela(i) })
         setCarregando(false)
-      } catch {
+      } catch (e) {
         if (!cancelado) {
-          setErro('erro')
+          setErro(MOTIVOS[(e as Error)?.message] ?? 'erro')
           setCarregando(false)
         }
       }
@@ -211,7 +219,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       visorRef.current = null
       setVisorAtivo(null)
     }
-  }, [estudo, serie, tentativa])
+  }, [estudo, serie, imagemId, tentativa])
 
   const escolher = useCallback((nome: NomeFerramenta2d) => {
     if (ferramenta === nome) {
@@ -275,7 +283,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     passado.current = []
     futuro.current = []
     setVersaoHist((n) => n + 1)
-  }, [estudo, serie, tentativa])
+  }, [estudo, serie, imagemId, tentativa])
 
   // RDX-322: a marcacao (e a pintura) de tomografia vale so no corte em que foi feita. A pilha
   // tem os cortes gravados, que o servidor chama de axial, na mesma contagem; os outros dois
@@ -298,7 +306,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   const FORMAS: TipoMarcacao[] = ['oval', 'retangulo', 'seta']
 
   // a Curadoria (ControleOrientacao) gira por aqui; a gravacao no arquivo e a
-  // auditoria continuam no mesmo fluxo do OHIF
+  // auditoria ficam com ele
   useImperativeHandle(ref, () => ({
     girar: (graus: number) => { visorRef.current?.girar(graus); registrarAcao({ tipo: 'girar', graus }) },
     pronto: () => prontoRef.current,
@@ -517,15 +525,6 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
             >
               {t('tentar')}
             </button>
-            {aoVerNoOhif && (
-              <button
-                type="button"
-                onClick={aoVerNoOhif}
-                className="rounded border border-white/30 px-3 py-1 text-white/90 hover:bg-white/10"
-              >
-                {t('verNoOhif')}
-              </button>
-            )}
           </div>
         </div>
       )}

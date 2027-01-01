@@ -2,10 +2,9 @@
 //
 // VISOR NATIVO DAS "IMAGENS ENVIADAS POR MIM"
 // (frontend/src/components/envios/VisorEnviosNativo.tsx).
-// Abre o visor nativo do Radix a partir do estudo do Orthanc (viewer_url),
-// navega entre as selecionadas e, para tomografia (volume) ou sem estudo,
-// oferece a ponte para o OHIF. O visor 2D em si e simulado.
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+// Abre o visor do Radix pelo numero do estudo, tambem na tomografia, e navega
+// entre as selecionadas. O visor em si e simulado.
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import VisorEnviosNativo, { type ItemEnvioVisor } from '../../../../frontend/src/components/envios/VisorEnviosNativo'
@@ -15,11 +14,10 @@ vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D',
   default: ({ estudo }: { estudo: string }) => <div data-testid="nativo">nativo estudo {estudo}</div>,
 }))
 
-const url = (uid: string) => `http://ohif.teste/viewer?StudyInstanceUIDs=${uid}`
 const ITENS: ItemEnvioVisor[] = [
-  { id: 1, numero: 1, viewer_url: url('1.2.1'), tipo_radiografia: 'periapical' },
-  { id: 2, numero: 2, viewer_url: url('1.2.2'), tipo_radiografia: 'periapical' },
-  { id: 3, numero: 3, viewer_url: url('1.2.3'), tipo_radiografia: 'tomografia' },
+  { id: 1, numero: 1, study_instance_uid: '1.2.1' },
+  { id: 2, numero: 2, study_instance_uid: '1.2.2' },
+  { id: 3, numero: 3, study_instance_uid: null },
 ]
 
 afterEach(() => cleanup())
@@ -36,13 +34,12 @@ describe('VisorEnviosNativo', () => {
     expect(screen.getByTestId('nativo').textContent).toContain('1.2.2')
   })
 
-  it('tomografia: oferece abrir no OHIF em vez do visor nativo 2D', async () => {
-    const abrirJanela = vi.spyOn(window, 'open').mockImplementation(() => null)
+  // RDX-312: exame com varios cortes ia para o OHIF; agora todos abrem aqui
+  it('sem o numero do estudo: diz o motivo, sem botao que nao resolve', () => {
     montarTela(<VisorEnviosNativo itens={ITENS} indiceInicial={2} onFechar={() => {}} />)
     expect(screen.queryByTestId('nativo')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir no OHIF' }))
-    expect(abrirJanela).toHaveBeenCalledWith(url('1.2.3'), '_blank', 'noopener,noreferrer')
-    abrirJanela.mockRestore()
+    expect(screen.getByText('Esta imagem não tem o número do estudo e não pode ser aberta.')).toBeTruthy()
+    expect(screen.queryByText(/OHIF/)).toBeNull()
   })
 
   it('o X fecha o visor', async () => {

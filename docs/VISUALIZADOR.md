@@ -1,16 +1,21 @@
 # Visualizadores de imagem do Rádix
 
-## Qual visualizador abre hoje (conferido no código em 30/12/2026)
+## Qual visualizador abre hoje (conferido no código em 01/01/2027)
 
 | Onde | O que abre |
 |---|---|
-| Imagem única: Pesquisa, Minhas imagens, Compartilhadas comigo, tela da imagem aprovada, segunda opinião e radiografia na Curadoria | O **visualizador nativo** do Rádix (`VisualizadorNativo2D`, motor Cornerstone3D). Um botão troca para o OHIF, que fica de reserva |
+| Imagem única: tela da imagem aprovada, segunda opinião e radiografia na Curadoria | O **visualizador nativo** do Rádix (`VisualizadorNativo2D`, motor Cornerstone3D), sem alternativa (RDX-312). Se a imagem não abre, a tela diz o motivo e oferece "Tentar de novo" |
+| Imagem única: Pesquisa, Minhas imagens, Compartilhadas comigo | O nativo. Um botão ainda troca para o OHIF, até a etapa 2b (RDX-332) |
 | Tomografia na Curadoria | A **Estação de trabalho**, embutida na tela |
 | Tomografia no visualizador em sequência (Pesquisa, Minhas imagens, Compartilhadas comigo) | O visualizador nativo, que passa os cortes; o botão "Estação de trabalho" abre a Estação |
 | Tomografia na tela da imagem aprovada e na segunda opinião | O visualizador nativo, sem botão da Estação |
-| Imagens enviadas ou recebidas (grade de envios) | Radiografia: o nativo. Tomografia: um aviso e um botão que abre o OHIF em outra aba |
+| Imagens enviadas, recebidas ou para analisar | O nativo, também na tomografia com qualquer número de cortes (RDX-312) |
 | Várias imagens lado a lado, no visualizador em sequência | O nativo, em todos os tamanhos do seletor (até 20 quadros, RDX-311), com o exame DICOM disponível; imagem sem exame DICOM aparece como figura parada. Um botão troca para o OHIF, que fica de reserva |
 | Tela "Imagens selecionadas" | O nativo na imagem em foco; as outras aparecem como figura parada |
+
+O visor abre pelo **número do estudo** (`study_instance_uid`), que o servidor informa em cada lista. Antes, a tela o tirava de dentro do link do OHIF (`viewer_url`), que sai na etapa 3.
+
+**Exame com mais de uma série** (imagem de localização, série gerada pela Estação): abre a série da imagem. O visor pergunta ao servidor (`GET /visualizador/serie/{id}`, com a mesma permissão da portaria) só quando o estudo tem mais de uma. Se o servidor não responde, a tela diz e oferece "Tentar de novo", em vez de abrir outra série sem avisar. Se o cadastro não sabe a série, abre a primeira com cortes (RDX-327).
 
 **Decisão em vigor:** o nativo está substituindo o OHIF. Não criar dependência nova do OHIF, nem removê-lo sem tarefa própria.
 

@@ -155,6 +155,7 @@ def _item(db: Session, ref: OrthancReference) -> dict:
         # (qualquer situacao); sem ficha, volume e tomografia; senao, vazio
         "tipo_radiografia": _tipo_do_envio(curadoria, ref),
         # abrir no visualizador (a portaria das imagens confere quem pode ver)
+        "study_instance_uid": ref.study_instance_uid,
         "viewer_url": (f"{settings.OHIF_BASE_URL}/viewer?StudyInstanceUIDs={ref.study_instance_uid}"
                        if ref.study_instance_uid else None),
         "enviada_para": db.query(EnvioDestinatario).filter(EnvioDestinatario.orthanc_reference_id == ref.id).count(),

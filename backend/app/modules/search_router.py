@@ -522,6 +522,8 @@ def pesquisar_imagens(
             "tem_informacoes_adicionais": bool(ficha.informacoes_adicionais),
             "total_anexos": anexos.get(ficha.id, 0),
             "origem": ref.origem,
+            # RDX-312: o visor do Radix abre pelo numero do estudo; antes a tela o tirava do link do OHIF
+            "study_instance_uid": ref.study_instance_uid,
             "viewer_url": viewer_url,
             # volume real (tomografia/ressonancia com varios cortes): o visor
             # decide pela contagem, nao pelo rotulo (17/12/2026)
@@ -701,11 +703,16 @@ def obter_series_do_estudo(
     mesmo estudo no visualizador em sequencia.
     """
     ficha = _buscar_ficha_aprovada(db, curation_id)
-    orthanc_study_id, _ = _instancias_do_estudo_da_ficha(ficha)
+    detalhes_instancia = _chamar_orthanc(
+        "listar as séries do estudo", orthanc_client.obter_detalhes_instancia, ficha.orthanc_reference.orthanc_id,
+    )
+    serie_da_imagem = detalhes_instancia["ParentSeries"]
+    detalhes_serie = _chamar_orthanc("listar as séries do estudo", orthanc_client.obter_detalhes_serie, serie_da_imagem)
     series = _chamar_orthanc(
         "listar as séries do estudo",
         orthanc_client.listar_series_do_estudo,
-        orthanc_study_id,
+        detalhes_serie["ParentStudy"],
+        serie_da_imagem,
     )
     return {"series": series}
 

@@ -963,6 +963,9 @@
       "carregando": "Cargando imagen…",
       "erro": "No se pudo cargar la imagen.",
       "erroPlaca": "La tarjeta de video dejó de dibujar. Si no vuelve al intentarlo, espere unos 2 minutos e inténtelo de nuevo.",
+      "erroPermissao": "Se rechazó su acceso a esta imagen. Vuelva a entrar en Radix; si continúa, es posible que la imagen haya salido del acervo.",
+      "erroServidor": "El servidor no pudo entregar esta imagen.",
+      "erroSemImagem": "No hay imagen en este examen.",
       "tentar": "Intentar de nuevo",
       "janela": "Brillo/contraste",
       "mover": "Mover",
@@ -981,7 +984,6 @@
         "navegar": "Navegar",
         "medir": "Medir"
       },
-      "verNoOhif": "Ver en OHIF",
       "inverter": "Invertir colores",
       "restaurar": "Restaurar",
       "recolherBarra": "Contraer la barra",
@@ -1129,7 +1131,6 @@
       "telaCheia": "Pantalla completa",
       "selecioneImagem": "Seleccione una imagen en la cola al lado",
       "carregandoVisualizador": "Cargando visor...",
-      "ohifTitulo": "Visor OHIF",
       "naoDisponivel": "No fue posible cargar el visor para esta imagen.",
       "marcarImagem": "Marcar imagen",
       "fecharMarcacao": "Cerrar marcación",
@@ -2736,7 +2737,6 @@
     },
     "visualizador": {
       "carregando": "Cargando el visor…",
-      "titulo": "Visor de imágenes (OHIF)",
       "indisponivel": "Imagen no disponible en el visor.",
       "retirada": "Esta imagen fue retirada del acervo y no se puede abrir.",
       "retiradaPedido": "La solicitud queda guardada. Si la imagen vuelve al acervo, la solicitud regresa a la cola de quien revisa.",
@@ -5839,9 +5839,7 @@
     "anterior": "Anterior",
     "proxima": "Siguiente",
     "fechar": "Cerrar",
-    "abrirOhif": "Abrir en OHIF",
-    "volumeOhif": "Esta imagen tiene varios cortes — ábrela en OHIF para recorrerlos.",
-    "semEstudo": "No se pudo abrir esta imagen en el visor nativo."
+    "semEstudo": "Esta imagen no tiene el número del estudio y no se puede abrir."
   },
   "Assinatura": {
     "titulo": "Planes y",

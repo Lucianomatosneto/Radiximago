@@ -9,13 +9,14 @@
 // - recebidas: some quando vazia, marca as novas como vistas.
 // Erros: motivo do servidor, mensagem padrao, sem conexao.
 // Simulados: miniatura (imagem real) e seletor de pessoas (teste proprio).
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import SecaoEnvios from '../../../../frontend/src/components/envios/SecaoEnvios'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 vi.mock('../../../../frontend/src/components/MiniaturaFila', () => ({ default: ({ alt }: { alt: string }) => <img alt={alt} /> }))
+vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', () => ({ default: ({ estudo }: { estudo: string }) => <p>visor {estudo}</p> }))
 vi.mock('../../../../frontend/src/components/envios/SeletorPessoasGrupos', () => ({
   default: ({ aoMudar }: { aoMudar: (p: { id: number; nome: string }[], g: number[]) => void }) => (
     <button type="button" onClick={() => aoMudar([{ id: 4, nome: 'Ana' }], [9])}>
@@ -33,11 +34,11 @@ const item = (id: number, situacao: string, extra: object = {}) => ({
   analise_nota: null,
   devolucao_nota: null,
   curation_id: null,
-  viewer_url: null,
+  study_instance_uid: null,
   ...extra,
 })
 const MEUS = [
-  item(1, 'so_para_mim', { viewer_url: 'http://ohif.teste/v?1' }),
+  item(1, 'so_para_mim', { study_instance_uid: '1.2.1' }),
   item(2, 'devolvida', { devolucao_nota: 'Imagem cortada', analise_nota: 'É lesão?' }),
   item(3, 'em_analise', { analista: 'Prof. Teste' }),
   item(4, 'no_banco', { enviada_para: 3 }),
@@ -64,11 +65,16 @@ describe('meus envios', () => {
     expect(await screen.findByText(/Você ainda não enviou nenhuma imagem/)).toBeTruthy()
   })
 
-  it('cada cartao mostra a situacao, com quem esta, recados e o link do visualizador', async () => {
+  it('cada cartao mostra a situacao, com quem esta, recados e o botao de ver', async () => {
     abrir('meus', meus())
     expect(await screen.findByRole('heading', { name: 'Imagens enviadas por mim' })).toBeTruthy()
     expect(within(cartao(1)).getByText('Só para mim')).toBeTruthy()
-    expect(within(cartao(1)).getByRole('link', { name: 'Abrir no visualizador' }).getAttribute('href')).toBe('http://ohif.teste/v?1')
+    // RDX-312: antes era um link para o OHIF, em outra aba
+    fireEvent.click(within(cartao(1)).getByRole('button', { name: 'Abrir no visualizador' }))
+    expect(screen.getByRole('dialog', { name: 'Imagens enviadas' }).textContent).toContain('visor 1.2.1')
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(within(cartao(2)).queryByRole('button', { name: 'Abrir no visualizador' })).toBeNull()
     expect(within(cartao(2)).getByText('Recado: “Imagem cortada”')).toBeTruthy()
     expect(within(cartao(2)).getByText('“É lesão?”')).toBeTruthy()
     expect(within(cartao(3)).getByText('Com Prof. Teste')).toBeTruthy()
