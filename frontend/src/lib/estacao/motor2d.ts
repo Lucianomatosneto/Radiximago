@@ -382,27 +382,31 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   }
 
   // PROJECAO imagem->tela (para a camada de marcacoes nativa). Usa a conversao
-  // do proprio Cornerstone (imageToWorldCoords -> worldToCanvas), entao acompanha
+  // do proprio Cornerstone para a tela (worldToCanvas), entao acompanha
   // zoom/mover/giro automaticamente.
   const vpVista = vp as unknown as {
     getCurrentImageId?: (indice?: number) => string | undefined
-    getImageData?: () => { dimensions?: number[] } | undefined
+    getImageData?: () => { dimensions?: number[]; origin?: number[]; spacing?: number[]; direction?: ArrayLike<number> } | undefined
     worldToCanvas: (world: number[]) => [number, number]
     canvasToWorld: (canvas: number[]) => number[]
   }
   const vista = (): VistaVisor2d | null => {
     const imageId = vpVista.getCurrentImageId?.()
-    const dims = vpVista.getImageData?.()?.dimensions
-    if (!imageId || !dims || dims.length < 2) return null
+    const desenhada = vpVista.getImageData?.()
+    const dims = desenhada?.dimensions
+    if (!imageId || !desenhada || !dims || dims.length < 2) return null
     const cols = dims[0]
     const rows = dims[1]
+    // RDX-353: imageToWorldCoords e worldToImageCoords, do Cornerstone, usam a distancia entre LINHAS no sentido
+    // da largura, e a entre colunas no da altura. Com pixel que nao e quadrado, a marcacao saia do lugar
+    // Aqui, a conta usa o lugar e o pixel com que o motor desenhou esta imagem
+    const { origin: canto = [0, 0, 0], spacing: [dx, dy] = [1, 1], direction: d = [1, 0, 0, 0, 1, 0] } = desenhada
+    const [u, v] = [[d[0], d[1], d[2]], [d[3], d[4], d[5]]]
     const paraTela = (rx: number, ry: number): [number, number] | null => {
       try {
-        const world = (core.utilities as unknown as {
-          imageToWorldCoords: (id: string, coord: number[]) => number[] | undefined
-        }).imageToWorldCoords(imageId, [rx * cols, ry * rows])
-        if (!world) return null
-        const p = vpVista.worldToCanvas(world)
+        // o canto do arquivo e o MEIO do primeiro pixel
+        const [x, y] = [(rx * cols - 0.5) * dx, (ry * rows - 0.5) * dy]
+        const p = vpVista.worldToCanvas([0, 1, 2].map((i) => canto[i] + u[i] * x + v[i] * y))
         return [p[0], p[1]]
       } catch {
         return null
@@ -411,12 +415,9 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     const telaParaImagem = (x: number, y: number): [number, number] | null => {
       try {
         const world = vpVista.canvasToWorld([x, y])
-        if (!world) return null
-        const img = (core.utilities as unknown as {
-          worldToImageCoords: (id: string, world: number[]) => number[] | undefined
-        }).worldToImageCoords(imageId, world)
-        if (!img || !cols || !rows) return null
-        return [img[0] / cols, img[1] / rows]
+        if (!world || !cols || !rows) return null
+        const ao = (eixo: ArrayLike<number>) => [0, 1, 2].reduce((t, i) => t + (world[i] - canto[i]) * eixo[i], 0)
+        return [(ao(u) / dx + 0.5) / cols, (ao(v) / dy + 0.5) / rows]
       } catch {
         return null
       }

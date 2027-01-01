@@ -469,6 +469,7 @@ describe('Dente rápido nas telas', () => {
     await denteProntoEFechado()
     await act(async () => { expect(dente.voltar()).toBe(true) })
     await waitFor(() => expect(screen.getByText('“Dente 11” voltou ao que era antes.')).toBeTruthy())
+    await waitFor(() => expect(dente.gravando).toBe(false)) // o recado sai antes de a gravacao acabar
     expect(s.feitos()).toEqual(['lote', 'lote/desfazer'])
     expect(botao('Calcular o dente').disabled).toBe(false)
     await act(async () => { expect(dente.voltar()).toBe(true) })
