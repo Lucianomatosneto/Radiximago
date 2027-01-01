@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "a suite passa com o relogio em 2027, e a data futura do teste nao vence"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 897,
-  "evidencias": [],
+  "evidencias": [
+    "7 verificacoes verdes e revisao separada aprovada; com o relogio em 2027, 3 falhavam antes e nenhum depois"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2027-01-01T00:54:53+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "em_revisao: Revisao separada pedida."
+    },
+    {
+      "quando": "2027-01-01T01:32:39+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "concluida: PR 897 integrado (merge 88b0bdf9), sha revisado 28bfcc67, com 'pode integrar' na hora. O teste de navegador falhou uma vez e passou na repeticao: RDX-329."
     }
   ]
 }
