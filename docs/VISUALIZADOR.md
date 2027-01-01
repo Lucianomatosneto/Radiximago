@@ -1064,6 +1064,10 @@ Limite: com 20 imagens numa tela de notebook, a barra de cortes da tomografia fi
 
 Ao girar na Curadoria, o visor nativo mostra a imagem girada sem carregar o arquivo de novo. As marcações da ficha passam para a posição do arquivo novo, e o visor as girava outra vez: elas saíam do lugar, e o curador podia redesenhar no lugar errado. Agora a Curadoria informa quanto já foi gravado (`giroGravado`), e o visor desconta o que ainda está só na tela. A marcação desenhada depois do giro é guardada na posição do arquivo novo. Teste com o motor de verdade: `estacao-real/giro-na-curadoria.spec.ts`.
 
+## Visor 2D: imagem girada cabe no quadro (01/01/2027, RDX-342)
+
+O Cornerstone ajusta a imagem ao quadro como se ela estivesse em pé. Girada 90 graus, a que não é quadrada passava da borda (ou ficava pequena) até reabrir. `motor2d.ts` refaz a conta a cada giro e a cada mudança de tamanho do quadro, mantendo, no giro, o zoom da pessoa na mesma proporção. Mudar o tamanho do quadro volta a imagem ao ajuste inteiro.
+
 ## Image Studio em janela estreita (01/01/2027, RDX-341)
 
 - O menu de quantidade de imagens cabe inteiro na tela (conferido de 320 a 1366 px) e rola se faltar altura.
