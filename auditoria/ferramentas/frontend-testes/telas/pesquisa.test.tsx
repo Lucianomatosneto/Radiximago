@@ -12,6 +12,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PesquisaPage from '../../../../frontend/src/app/pesquisa/page'
+import { pedirVoltaDaPesquisa } from '../../../../frontend/src/lib/ultimaPesquisa'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 const nav = vi.hoisted(() => ({
@@ -474,8 +475,7 @@ describe('resultados: selecao e acoes', () => {
     await pesquisarTudo(usuario)
     expect(screen.getByRole('heading', { level: 1, name: /Resultados\s+da busca/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Ir para busca avançada' }).getAttribute('title')).toBe('Ir para busca avançada')
-    // antes de selecionar: nenhuma acao
-    expect(document.querySelector('[data-acoes-selecao]')).toBeNull()
+    // antes de selecionar: nenhuma acao a vista
     expect(screen.queryByRole('button', { name: /^Imprimir$/ })).toBeNull()
     const [primeira] = screen.getAllByRole('checkbox', { name: /^Selecionar imagem/ })
     await usuario.click(primeira)
@@ -522,5 +522,54 @@ describe('resultados: selecao e acoes', () => {
     expect(lupa.getAttribute('aria-pressed')).toBe('true') // continua ampliada
     await usuario.click(lupa)
     expect(lupa.getAttribute('aria-pressed')).toBe('false')
+  })
+})
+
+// RDX-321: a barra crescia ao marcar a primeira imagem, a lista descia, e o clique seguinte abria os detalhes
+it('sem imagem marcada, o lugar das acoes fica guardado, sem aparecer nem receber o foco', async () => {
+  const usuario = userEvent.setup()
+  await abrir(rotasPadrao())
+  await usuario.click(screen.getByRole('button', { name: /Pesquisar/ }))
+  await screen.findByText(/^3 imagens encontradas/)
+  const acoes = document.querySelector<HTMLElement>('[data-acoes-selecao]')!
+  expect(acoes.parentElement!.style.visibility).toBe('hidden')
+  for (const nome of [/Ver 1 /, /Limpar seleção/]) expect(screen.queryByRole('button', { name: nome })).toBeNull()
+  await usuario.click(screen.getAllByRole('checkbox', { name: /Selecionar imagem/ })[0])
+  expect(document.querySelector('[data-acoes-selecao]')).toBe(acoes) // o mesmo bloco, agora a vista
+  expect(acoes.parentElement!.style.visibility).toBe('')
+  expect(screen.getByRole('button', { name: /Ver 1 / })).toBeTruthy()
+})
+
+// RDX-321: "Voltar para pesquisa", nos Detalhes da imagem
+describe('voltar dos Detalhes', () => {
+  async function abrirDetalhes(usuario: ReturnType<typeof userEvent.setup>) {
+    await abrir(rotasPadrao())
+    await usuario.click(screen.getByRole('button', { name: /Pesquisar/ }))
+    await screen.findByText(/^3 imagens encontradas/)
+    for (const k of [0, 2]) await usuario.click(screen.getAllByRole('checkbox', { name: /Selecionar imagem/ })[k])
+    await usuario.click(document.querySelector<HTMLElement>('[data-curation="12"] [role="button"], [data-curation="12"][role="button"]')!)
+    expect(nav.roteador.push).toHaveBeenLastCalledWith('/visualizar/12')
+    cleanup()
+  }
+  const marcadas = () => screen.getAllByRole('checkbox', { name: /Selecionar imagem/ }).map((c) => (c as HTMLInputElement).checked)
+
+  it('devolve a pesquisa, mesmo sem filtro, com a selecao; a que saiu do acervo nao volta marcada', async () => {
+    await abrirDetalhes(userEvent.setup())
+    pedirVoltaDaPesquisa()
+    const servidor = await abrir(rotasPadrao({ [PESQUISA]: { corpo: { itens: ACHADOS.slice(1), total: 2 } } }))
+    await screen.findByText(/^2 imagens encontradas/)
+    expect(servidor.pedidos.filter((p) => p.caminho.startsWith('/search?'))).toHaveLength(1) // pedida de novo ao servidor
+    expect(marcadas()).toEqual([false, true])
+  })
+
+  it('por outro caminho (o menu), a Pesquisa comeca do zero', async () => {
+    await abrirDetalhes(userEvent.setup())
+    await abrir(rotasPadrao())
+    expect(await screen.findByText('Use os filtros acima para buscar imagens')).toBeTruthy()
+    // e a volta vale uma vez so
+    pedirVoltaDaPesquisa()
+    cleanup()
+    await abrir(rotasPadrao())
+    expect(await screen.findByText('Use os filtros acima para buscar imagens')).toBeTruthy()
   })
 })
