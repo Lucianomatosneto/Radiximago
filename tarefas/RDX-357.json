@@ -1,0 +1,30 @@
+{
+  "id": "RDX-357",
+  "titulo": "Prototipo IA no dente, parte 1: servico separado que marca o que e dente",
+  "descricao": "Ramo proprio prototipo/ia-dente, a partir de redesign-ui. NAO integrar em redesign-ui sem novo sim do Luciano, porque o que entra ali vai na proxima versao. So tomografias publicas ou sinteticas; modelo e imagens fora do repositorio publico. Codigo de partida no Projeto: claude/dossie/SCRIPTS_IA_guiada_2027-01-01.md. Conteiner proprio, como o radix-whisper, sem acesso a internet, so processador, com fila de um exame por vez. Entrada: volume e tamanho do ponto. Saida: probabilidade de dente. Peca trocavel: nome, versao, licenca e sha256 do modelo na resposta.",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "mesmo resultado do ensaio (diferenca de coincidencia ate 0,002) nos exames 001 a 008",
+    "memoria e tempo medidos; recusa exame sem tamanho de ponto confiavel, dizendo por que",
+    "servico desligado: o Dente rapido funciona como hoje",
+    "comparado com o DentalSegmentator original"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T22:45:15+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
