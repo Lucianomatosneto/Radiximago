@@ -21,5 +21,26 @@
       "BAIXA (antiga): sair pelo menu e voltar"
     ],
     "quando": "2027-01-01T18:09:53+00:00"
+  },
+  {
+    "pr": 919,
+    "sha": "e336882706dc26db67937483d4b6a1ce229b42a2",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendidos",
+      "arquitetura": "Correcao no lugar certo",
+      "seguranca": "Nenhuma pesquisa da conta anterior apareceu",
+      "desempenho": "Sem custo",
+      "qualidade": "Pequena e comentada",
+      "testes": "Bancada 8 de 8; 151 de tela",
+      "regressoes": "Nenhuma em relacao a base"
+    },
+    "achados": [
+      "MEDIA: a selecao devolvida pode ser a antiga",
+      "BAIXA: Limpar filtros nao apaga a guardada"
+    ],
+    "quando": "2027-01-01T18:22:18+00:00"
   }
 ]
