@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "menu inteiro na tela em 1366, 1046 e 390 px",
@@ -25,6 +25,11 @@
       "quando": "2027-01-01T16:33:39+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T16:33:58+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Achado do teste da v226 (01/01)"
     }
   ]
 }
