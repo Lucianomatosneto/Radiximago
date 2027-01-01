@@ -29,16 +29,17 @@ type Passo = Parameters<ReturnType<typeof ligarMedidas>['aplicar']>[0]
 const regua = (uid: string, imagem: string, ate: number): A => ({ annotationUID: uid, metadata: { toolName: 'Length', referencedImageId: imagem }, data: { handles: { points: [[0, 0, 0], [ate, 0, 0]], textBox: { hasMoved: false, worldPosition: null } }, cachedStats: { x: 1 } } })
 /** a que ainda esta sendo desenhada, em cada quadro */
 const metade: Record<string, string | null> = {}
+const soltos: string[] = []
 const abertos: { desligar: () => void }[] = []
 function quadro(id: string, imageIds: string[]) {
   const elemento = document.body.appendChild(document.createElement('div'))
   const [passos, cortes] = [[] as Passo[], [] as number[]]
-  const q = ligarMedidas({ viewportId: id, elemento, imageIds, nomes: ['Length', 'Angle'], emDesenho: () => metade[id] ?? null, cancelarDesenho: () => { metade[id] = null }, irParaImagem: (i) => cortes.push(i) })
+  const q = ligarMedidas({ viewportId: id, elemento, imageIds, nomes: ['Length', 'Angle'], emDesenho: () => metade[id] ?? null, cancelarDesenho: () => { metade[id] = null }, soltarAjuste: () => { soltos.push(id) }, naTela: (p) => p, irParaImagem: (i) => cortes.push(i) })
   q.assinar((p) => passos.push(...p))
   abertos.push(q)
   /** a pessoa mexe neste quadro; o motor avisa todos */
-  const mexer = (f: () => void, outros: (typeof q)[] = []) => {
-    elemento.dispatchEvent(new Event('pointerdown'))
+  const mexer = (f: () => void, outros: (typeof q)[] = [], dedo = false) => {
+    elemento.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType: dedo ? 'touch' : 'mouse' }))
     f()
     for (const x of [q, ...outros]) x.aoEvento()
     window.dispatchEvent(new Event('pointerup'))
@@ -141,4 +142,34 @@ it('RDX-345: fechar o quadro, ou medir em outro, desiste da medida pela metade; 
   a.mexer(() => { metade.a = 'outra'; m.todas.push(regua('outra', 'i0', 0)) })
   a.q.desligar()
   expect([pontas(), metade.a]).toEqual([[['pronta', 10], ['de b', 20]], null])
+})
+
+it('RDX-352: a medida quase nula que a pessoa terminou sai, sem virar passo; a pequena que já existia fica', () => {
+  const a = quadro('a', ['i0'])
+  const terminar = (uid: string) => a.q.aoEvento(new CustomEvent('feita', { detail: { annotation: { annotationUID: uid } } }))
+  a.mexer(() => { m.todas.push(regua('treme', 'i0', 1)); terminar('treme') })
+  expect(pontas()).toEqual([])
+  expect(a.passos).toEqual([])
+  expect(a.q.temMedidas()).toBe(false)
+  a.mexer(() => m.todas.push(regua('guardada', 'i0', 2))) // posta pelo sistema, vista sem zoom
+  a.mexer(() => { m.todas.push(regua('certa', 'i0', 30)); terminar('certa') })
+  expect(pontas()).toEqual([['guardada', 2], ['certa', 30]])
+})
+
+it('RDX-352: no toque, a medida que só começou sai; com o mouse, espera o segundo clique', () => {
+  const a = quadro('a', ['i0'])
+  const comecar = () => { m.todas.push(regua('r', 'i0', 0)); metade.a = 'r' }
+  a.mexer(comecar)
+  expect(pontas()).toEqual([['r', 0]])
+  a.q.cancelarDesenho()
+  a.mexer(comecar, [], true)
+  expect(pontas()).toEqual([])
+  expect(metade.a).toBeNull()
+})
+
+it('RDX-352: fechar o quadro larga a medida que estava sendo arrastada', () => {
+  const a = quadro('a', ['i0'])
+  soltos.length = 0
+  a.q.desligar()
+  expect(soltos).toEqual(['a'])
 })
