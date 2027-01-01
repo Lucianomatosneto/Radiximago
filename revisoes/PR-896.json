@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 896,
+    "sha": "6c179ab99c749cfefcfd83a91b70279f77746539",
+    "autor": "Rodada Radix 2026-12-31 17h",
+    "revisor": "agente separado de revisao (a0a373da)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "ok",
+      "arquitetura": "ok",
+      "seguranca": "ok",
+      "desempenho": "ok",
+      "qualidade": "reprovado",
+      "testes": "reprovado",
+      "regressoes": "reprovado"
+    },
+    "achados": [
+      "BLOQUEIA: 6 testes de estacao-cena.test.ts quebram: contaParaFrente saiu de cena.ts",
+      "BLOQUEIA: na grade de 20, o aviso cobre Brilho, Zoom, Mover e Regua do quadro ativo",
+      "baixo: pintura de outro corte some sem aviso",
+      "baixo: marcacao pessoal nao guarda o corte",
+      "baixo: destaque com as marcacoes desligadas nao avisa",
+      "baixo: serie com posicao e sem orientacao conta diferente do servidor"
+    ],
+    "quando": "2027-01-01T00:53:07+00:00"
+  }
+]
