@@ -4,10 +4,10 @@ import { expect, test } from '@playwright/test'
 import { CALIBRADO, foto } from './apoio'
 import { responder } from './simular'
 const ficha = (id: number, t: string | null, extra = {}) => ({ id, status: 'em_analise', tipo_radiografia: 'periapical', dentes: [36], idade_min: null, idade_max: null, genero: null, marcacoes: [], achados_detalhe: null, alteracoes_observadas: [], qualidade_tecnica: null, descricao_didatica: null, observacoes_internas: null, anonimizacao_validada: false, texto_na_imagem: t, texto_regioes: 2, giro_graus: 0, ...extra })
-for (const tipo of ['periapical', 'panoramica']) {
+// nenhum guia foi visto: "Como laudar" e o da Estacao abrem sozinhos no primeiro uso, e soltavam as teclas
+for (const [tipo, cortes] of [['periapical', 1], ['panoramica', 1], ['tomografia', 80]] as const) {
   test(`${tipo}: o aviso só sai com a ciência e Continuar; nenhuma tecla ou clique chega à ficha`, async ({ page }) => {
     await page.setViewportSize({ width: 1046, height: 661 })
-    await page.addInitScript(() => localStorage.setItem('radix-guia-laudo-visto', '1'))
     await page.route('**/auth/me', (r) => responder(r, { id: 7, nome: 'Curador Teste', email: 'curador@exemplo.test', perfil: 'curador', foto_perfil_url: null }))
     await page.route('**/curation/pending*', (r) => responder(r, { itens: [301, 302].map((i) => ({ orthanc_reference_id: i, orthanc_id: `sintetico-${i}`, resource_type: 'instance', dicomweb_url: null })), total_pendentes: 2, aguardando_recorte: 0 }))
     await page.route('**/curation/reviews/answered', (r) => responder(r, { itens: [] }))
@@ -19,7 +19,7 @@ for (const tipo of ['periapical', 'panoramica']) {
       await page.route(`**/curation/30${i}`, (r) => responder(r, { curation_id: 500 + i }))
       await page.route(`**/curation/50${i}`, (r) => {
         if (r.request().method() !== 'GET') gravou.push(r.request().postData() ?? '')
-        return responder(r, ficha(500 + i, texto, { tipo_radiografia: tipo }))
+        return responder(r, ficha(500 + i, texto, { tipo_radiografia: tipo, cortes }))
       })
     }
     await page.goto('/curadoria')
@@ -27,10 +27,13 @@ for (const tipo of ['periapical', 'panoramica']) {
     const ciente = aviso.getByRole('checkbox')
     await expect(aviso).toBeVisible({ timeout: 60_000 })
     await expect(ciente).toBeFocused()
-    await expect(page.getByTestId('visor-nativo-2d').locator('canvas').first()).toBeVisible()
+    if (cortes > 1) await expect(page.getByRole('dialog', { name: /Estação de trabalho/ }).locator('canvas').first().or(page.locator('[data-estacao] canvas').first())).toBeAttached({ timeout: 60_000 })
+    else await expect(page.getByTestId('visor-nativo-2d').locator('canvas').first()).toBeVisible()
+
+    if (cortes > 1) await expect(page.locator('[aria-labelledby="estacao-guia-titulo"]')).toBeVisible() // atras do aviso
 
     // o caminho do defeito: Enter valida por baixo; Tab ate o fim da ficha, seta ate "Salvar" e Enter
-    for (const tecla of ['Enter', ...Array(16).fill('Tab'), 'ArrowLeft', 'Enter', 'Escape', 'm', 'r', 'ArrowDown', '5']) await page.keyboard.press(tecla)
+    for (const tecla of ['Enter', ...Array(24).fill('Tab'), 'ArrowLeft', 'Enter', 'Escape', 'm', 'r', 'ArrowDown', '5']) await page.keyboard.press(tecla)
     await page.waitForTimeout(1500)
     await expect(aviso).toBeVisible()
     await expect(ciente).toBeFocused()
@@ -52,6 +55,12 @@ for (const tipo of ['periapical', 'panoramica']) {
     await expect(aviso.getByRole('button', { name: 'Continuar' })).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(aviso).toHaveCount(0)
+    expect(gravou).toEqual([])
+    const guia = page.getByRole('dialog', { name: /Como laudar/ })
+    await expect(guia).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(guia).toHaveCount(0)
+    if (cortes > 1) return // o guia da Estacao esta aberto, e a ficha espera
     const validada = page.locator('[data-etapa="anonimizacao"]').getByRole('checkbox')
     await expect(validada).not.toBeChecked()
     await page.keyboard.press('Enter')

@@ -2,7 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { janelaPorCima } from '../../lib/digitando'
+
+const COM_FOCO = 'input:not(:disabled), button:not(:disabled), a[href], select:not(:disabled), textarea:not(:disabled)'
+/** a janela que esta mesmo por cima do aviso (sessao acabando, por exemplo), e nao uma aberta atras dele */
+function janelaNaFrente(aviso: Element): Element | null {
+  const r = aviso.getBoundingClientRect()
+  const noMeio = document.elementFromPoint?.(r.left + r.width / 2, r.top + r.height / 2)
+  return !noMeio || aviso.contains(noMeio) ? null : noMeio.closest('[aria-modal="true"]')
+}
 
 /**
  * Aviso da verificacao automatica de texto gravado na imagem
@@ -42,14 +49,17 @@ export default function AvisoTextoNaImagem({
   useEffect(() => {
     function tecla(e: KeyboardEvent) {
       const janela = janelaRef.current
-      // outra janela por cima (sessao acabando, guia): as teclas sao dela
-      if (!janela || janelaPorCima(janela, true)) return
+      // outra janela por cima: as teclas sao dela. O foco que sair dela volta para ela, e nao vai para a ficha
+      if (!janela) return
+      const frente = janelaNaFrente(janela)
+      if (frente?.contains(document.activeElement)) return
       e.stopImmediatePropagation()
-      const fora = !janela.contains(document.activeElement)
+      const alvo = frente ?? janela
+      const fora = !alvo.contains(document.activeElement)
       const doNavegador = e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.key)
       if (doNavegador || (!fora && e.key !== 'Tab')) return
       e.preventDefault()
-      const campos = [...janela.querySelectorAll<HTMLElement>('input, button:not(:disabled)')]
+      const campos = [...alvo.querySelectorAll<HTMLElement>(COM_FOCO)]
       const atual = campos.indexOf(document.activeElement as HTMLElement)
       campos[fora ? 0 : (atual + (e.shiftKey ? -1 : 1) + campos.length) % campos.length]?.focus()
     }

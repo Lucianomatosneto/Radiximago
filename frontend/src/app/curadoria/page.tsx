@@ -2474,7 +2474,8 @@ export default function CuradoriaPage() {
         <AvisoTextoNaImagem key={fichaAtiva.curationId} {...textoNaImagem} onCiente={() => setCienteDe(fichaAtiva.curationId)} />
       )}
       {quadroConfirmacao}
-      <GuiaLaudo aberto={guiaAberto} onFechar={() => setGuiaAberto(false)} />
+      {/* no primeiro uso ele abre sozinho: espera a ciencia, que vem antes de tudo */}
+      <GuiaLaudo aberto={guiaAberto && !pedeCiencia} onFechar={() => setGuiaAberto(false)} />
 
       {/* CONFERENCIA ANTES DE APROVAR: bloqueios impedem; avisos deixam
           aprovar "mesmo assim" (decisao do curador, que fica registrada

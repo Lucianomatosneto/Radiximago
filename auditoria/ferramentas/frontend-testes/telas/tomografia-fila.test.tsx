@@ -87,8 +87,20 @@ describe('aviso da ficha', () => {
     expect(document.activeElement).toBe(ciente())
     expect(atras).not.toHaveBeenCalled()
     rerender(comIdioma(<><AvisoTextoNaImagem situacao="nao_verificado" regioes={null} onCiente={vi.fn()} /><div role="alertdialog" aria-modal="true"><button type="button">sessão</button></div></>))
-    fireEvent.keyDown(screen.getByRole('button', { name: 'sessão' }), { key: 'Enter' })
+    const sessao = screen.getByRole('button', { name: 'sessão' })
+    // aberta atras do aviso (o guia da Estacao, no primeiro acesso): nao leva as teclas
+    sessao.focus()
+    fireEvent.keyDown(sessao, { key: 'Enter' })
+    expect(atras).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(ciente())
+    // na frente: as teclas sao dela, e o foco que sair volta para ela
+    Object.assign(document, { elementFromPoint: () => sessao })
+    fireEvent.keyDown(ciente(), { key: 'Enter' })
+    expect(atras).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(sessao)
+    fireEvent.keyDown(sessao, { key: 'Enter' })
     expect(atras).toHaveBeenCalledTimes(1)
+    delete (document as { elementFromPoint?: unknown }).elementFromPoint
     document.removeEventListener('keydown', atras)
   })
 })
