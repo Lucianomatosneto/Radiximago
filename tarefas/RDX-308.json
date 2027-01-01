@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "testes",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "O teste nao depende da velocidade da maquina e continua falhando se a tinta so vier com o pintor"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": "2027-01-01T05:12:10+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -42,6 +42,11 @@
       "quando": "2027-01-01T05:12:10+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T05:26:58+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_testes: PR 901; falha reproduzida e corrigida"
     }
   ]
 }
