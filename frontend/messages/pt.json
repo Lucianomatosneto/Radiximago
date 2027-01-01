@@ -2703,6 +2703,7 @@
       "pedidoPor": "Pedido por {nome}",
       "revisadoPor": "Parecer de {nome}",
       "anotacoesPendentes": "{total, plural, one {1 anotação a decidir} other {# anotações a decidir}}",
+      "imagemRetirada": "imagem retirada do acervo",
       "soLeitura": "só leitura"
     },
     "vazio": {
@@ -2737,6 +2738,8 @@
       "carregando": "Carregando o visualizador…",
       "titulo": "Visualizador de imagens (OHIF)",
       "indisponivel": "Imagem indisponível no visualizador.",
+      "retirada": "Esta imagem foi retirada do acervo e não pode ser aberta.",
+      "retiradaPedido": "O pedido fica guardado. Se a imagem voltar ao acervo, ele volta para a fila de quem revisa.",
       "mostrarMarcacoes": "Mostrar marcações do curador ({total})",
       "esconderMarcacoes": "Esconder marcações do curador ({total})",
       "semMarcacoesCurador": "O curador não fez marcações nesta imagem",
@@ -2778,6 +2781,7 @@
     "parecer": {
       "tituloItens": "Ficha do curador — avalie cada item",
       "contagem": "{anotados} de {total} com anotação",
+      "jaRespondida": "Outra pessoa já deu o parecer deste pedido.",
       "propriaSolicitacao": "Você pediu esta segunda opinião: outro curador precisa dar o parecer. Aqui você só acompanha.",
       "instrucaoItens": "Tudo começa como ✓ Concordo. Marque ✎ Ajustar ou ✕ Discordo nos itens em que tiver algo a dizer e escreva a sua anotação — ela volta para o curador, que poderá acrescentá-la à curadoria.",
       "tituloGeral": "Avaliação geral",

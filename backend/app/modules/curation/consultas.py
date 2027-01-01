@@ -12,6 +12,7 @@ from fastapi import Depends, HTTPException, Query, Response
 from sqlalchemy import and_, func, not_, or_
 from sqlalchemy.orm import Session
 
+from app.core.acesso_imagens import PERFIS_VEEM_RETIRADAS
 from app.core.cabecalhos import disposicao_de_arquivo
 from app.core.config import settings
 from app.core.database import devolver_conexao, get_db
@@ -277,12 +278,24 @@ def listar_reviews_pendentes(
     Lista as solicitacoes de segunda opiniao com status 'solicitada'
     (ainda sem resposta do revisor), com o contexto da ficha e da imagem
     vinculadas para dar visao de qual imagem e qual e o caso.
+
+    Imagem retirada do acervo (RDX-318): a portaria nao a mostra ao curador,
+    entao ele nao recebe o pedido de outra pessoa. Quem pediu continua vendo, e
+    tambem administrador e suporte, que abrem a imagem; o item vai com
+    "ativo": false. Reativada a imagem, o pedido volta para todos.
     """
     resultados = (
         db.query(CurationReview, Curation, OrthancReference)
         .join(Curation, Curation.id == CurationReview.curation_id)
         .join(OrthancReference, OrthancReference.id == Curation.orthanc_reference_id)
-        .filter(CurationReview.status == StatusRevisao.SOLICITADA.value)
+        .filter(
+            CurationReview.status == StatusRevisao.SOLICITADA.value,
+            or_(
+                OrthancReference.ativo.is_(True),
+                CurationReview.solicitante_id == usuario.id,
+                _perfil(usuario) in PERFIS_VEEM_RETIRADAS,
+            ),
+        )
         .order_by(CurationReview.id)
         .all()
     )
@@ -305,6 +318,7 @@ def listar_reviews_pendentes(
             "orthanc_reference": {
                 "id": imagem.id,
                 "orthanc_id": imagem.orthanc_id,
+                "ativo": imagem.ativo,  # False: retirada do acervo, a imagem nao abre
             },
         }
         for review, curation, imagem in resultados
@@ -375,6 +389,7 @@ def listar_reviews_respondidas(
             "orthanc_reference": {
                 "id": imagem.id,
                 "orthanc_id": imagem.orthanc_id,
+                "ativo": imagem.ativo,  # False: retirada do acervo, a imagem nao abre
             },
         }
         for review, curation, imagem in resultados
@@ -413,6 +428,21 @@ def obter_link_visualizador(
             status_code=404,
             detail=f"Imagem {orthanc_reference_id} nao encontrada em orthanc_references.",
         )
+
+    # retirada do acervo: so administrador e suporte abrem, como na portaria
+    # (visualizador_router.py). Antes o link saia e a imagem era recusada (RDX-318).
+    # A portaria decide pelo ESTUDO, e aqui vale a IMAGEM: com outra do mesmo estudo
+    # ativa, o link abriria essa outra no lugar da retirada
+    if not imagem.ativo and _perfil(usuario) not in PERFIS_VEEM_RETIRADAS:
+        return {
+            "abrivel": False,
+            "codigo": "imagem_retirada",
+            "motivo": "Esta imagem foi retirada do acervo.",
+            "orthanc_reference_id": imagem.id,
+            "orthanc_id": imagem.orthanc_id,
+            "dicomweb_url": None,
+            "viewer_url": None,
+        }
 
     if not imagem.study_instance_uid:
         return {

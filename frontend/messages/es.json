@@ -2703,6 +2703,7 @@
       "pedidoPor": "Pedido por {nome}",
       "revisadoPor": "Dictamen de {nome}",
       "anotacoesPendentes": "{total, plural, one {1 anotación por decidir} other {# anotaciones por decidir}}",
+      "imagemRetirada": "imagen retirada del acervo",
       "soLeitura": "solo lectura"
     },
     "vazio": {
@@ -2737,6 +2738,8 @@
       "carregando": "Cargando el visor…",
       "titulo": "Visor de imágenes (OHIF)",
       "indisponivel": "Imagen no disponible en el visor.",
+      "retirada": "Esta imagen fue retirada del acervo y no se puede abrir.",
+      "retiradaPedido": "La solicitud queda guardada. Si la imagen vuelve al acervo, la solicitud regresa a la cola de quien revisa.",
       "mostrarMarcacoes": "Mostrar marcaciones del curador ({total})",
       "esconderMarcacoes": "Ocultar marcaciones del curador ({total})",
       "semMarcacoesCurador": "El curador no hizo marcaciones en esta imagen",
@@ -2778,6 +2781,7 @@
     "parecer": {
       "tituloItens": "Ficha del curador — evalúe cada ítem",
       "contagem": "{anotados} de {total} con anotación",
+      "jaRespondida": "Otra persona ya respondió a esta solicitud.",
       "propriaSolicitacao": "Usted pidió esta segunda opinión: otro curador debe dar el dictamen. Aquí usted solo hace seguimiento.",
       "instrucaoItens": "Todo empieza como ✓ De acuerdo. Marque ✎ Ajustar o ✕ En desacuerdo en los ítems sobre los que tenga algo que decir y escriba su anotación — vuelve al curador, que podrá agregarla a la curaduría.",
       "tituloGeral": "Evaluación general",

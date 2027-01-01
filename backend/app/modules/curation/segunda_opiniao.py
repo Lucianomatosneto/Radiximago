@@ -18,12 +18,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
 
+from app.core.acesso_imagens import PERFIS_VEEM_RETIRADAS
 from app.core.database import get_db
 from app.core.dia_no_brasil import agora_no_brasil
 from app.core.ficha_ausente import falta_a_ficha
 from app.core.limites import MAX_ACHADOS, MAX_MARCACOES, TEXTO_LONGO_MAX
 from app.modules.auth import exigir_perfis, PERFIS_CURADORIA, PERFIS_CURADORIA_ESCRITA
-from app.modules.users import User, UserRole
+from app.modules.orthanc_references import OrthancReference
+from app.modules.users import User, UserRole, perfil_texto
 from app.modules.curations import (
     AchadoPrincipal,
     AvaliacaoItem,
@@ -108,6 +110,16 @@ def _validar_sugestao(chave: str, tipo: str, enum_valores: type[Enum] | None, va
             raise HTTPException(status_code=422, detail="Marcações sugeridas inválidas.")
         return [m.model_dump(mode="json", exclude_none=True) for m in valor]
     raise HTTPException(status_code=422, detail=f"O item '{chave}' não aceita valor sugerido, só anotação.")
+
+
+def _abre_a_imagem(db: Session, curation_id: int, usuario: User) -> bool:
+    """Sem a imagem na tela nao se da parecer: a retirada do acervo nao abre para o curador (RDX-318)."""
+    return perfil_texto(usuario) in PERFIS_VEEM_RETIRADAS or bool(
+        db.query(OrthancReference.ativo)
+        .join(Curation, Curation.orthanc_reference_id == OrthancReference.id)
+        .filter(Curation.id == curation_id)
+        .scalar()
+    )
 
 
 def _nome(db: Session, usuario_id: int | None) -> dict | None:
@@ -265,6 +277,12 @@ def responder_segunda_opiniao(
         raise HTTPException(
             status_code=403,
             detail="Quem solicitou a segunda opiniao nao pode responde-la.",
+        )
+
+    if not _abre_a_imagem(db, review.curation_id, usuario):
+        raise HTTPException(
+            status_code=409,
+            detail="Esta imagem foi retirada do acervo. O pedido volta para a fila se ela for reativada.",
         )
 
     # Parecer escrito e opcional - guarda None em vez de string vazia.
@@ -473,7 +491,8 @@ def detalhar_segunda_opiniao(
         "parecer_revisor": review.parecer_revisor,
         "decisao_final": review.decisao_final,
         "anotacoes": [_anotacao_para_json(n) for n in notas],
-        "pode_responder": review.status == StatusRevisao.SOLICITADA.value and review.solicitante_id != usuario.id,
+        "pode_responder": (review.status == StatusRevisao.SOLICITADA.value and review.solicitante_id != usuario.id
+                           and _abre_a_imagem(db, review.curation_id, usuario)),
         "pode_incorporar": _pode_incorporar(review, ficha, usuario),
     }
 

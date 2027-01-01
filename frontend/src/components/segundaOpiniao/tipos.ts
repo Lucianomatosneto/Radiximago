@@ -29,7 +29,8 @@ export interface ItemFila {
   concordancia?: string | null
   anotacoes_pendentes?: number
   curation: { id: number; achado_principal: string | null; tipo_radiografia: string | null }
-  orthanc_reference: { id: number; orthanc_id: string }
+  /** ativo false: a imagem foi retirada do acervo e nao abre (RDX-318) */
+  orthanc_reference: { id: number; orthanc_id: string; ativo?: boolean }
 }
 
 export interface AnotacaoServidor {
@@ -93,6 +94,7 @@ export interface Ficha {
 
 export interface ViewerInfo {
   abrivel: boolean
+  codigo?: 'imagem_retirada'
   motivo?: string
   viewer_url: string | null
 }

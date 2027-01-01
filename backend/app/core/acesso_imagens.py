@@ -42,6 +42,8 @@ METODOS_LEITURA = {"GET", "HEAD"}
 PERFIS_TUDO = {"administrador"}
 PERFIS_LEITURA_TOTAL = {"suporte"}
 PERFIS_CADASTRADOS = {"curador"}
+# estes abrem tambem a imagem retirada do acervo (orthanc_references.ativo = False)
+PERFIS_VEEM_RETIRADAS = PERFIS_TUDO | PERFIS_LEITURA_TOTAL
 
 
 @dataclass(frozen=True)

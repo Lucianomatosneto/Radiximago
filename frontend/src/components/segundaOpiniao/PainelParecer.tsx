@@ -62,6 +62,7 @@ export default function PainelParecer({
   parecer,
   onParecer,
   somenteLeitura,
+  avisoLeitura,
   etapa,
   onEtapa,
   orthancReferenceId,
@@ -74,6 +75,8 @@ export default function PainelParecer({
   parecer: string
   onParecer: (v: string) => void
   somenteLeitura: boolean
+  /** por que nao da para responder; sem ele, porque a pessoa mesma pediu */
+  avisoLeitura?: string
   /** holofote: indice do item aceso; itens.length = avaliacao geral; itens.length + 1 = enviar */
   etapa: number
   onEtapa: (n: number) => void
@@ -150,7 +153,7 @@ export default function PainelParecer({
           <h2 className="text-sm font-semibold text-ink">{t('parecer.tituloItens')}</h2>
           <span className="text-xs text-slate-400">{t('parecer.contagem', { anotados: anotados.length, total: itens.length })}</span>
         </div>
-        <p className="mb-2 text-xs text-slate-400">{somenteLeitura ? t('parecer.propriaSolicitacao') : t('parecer.instrucaoItens')}</p>
+        <p className="mb-2 text-xs text-slate-400">{somenteLeitura ? avisoLeitura ?? t('parecer.propriaSolicitacao') : t('parecer.instrucaoItens')}</p>
         {holofote && (
           <p className="mb-3 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
             <Tecla>↑</Tecla>
