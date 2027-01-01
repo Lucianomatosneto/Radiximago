@@ -406,6 +406,15 @@ it('escolher a forma e desenhar cria a marcação pessoal (POST com a forma esco
   expect((post?.corpo as { forma?: string }).forma).toBe('retangulo')
 })
 
+it('RDX-330: se o servidor não grava a marcação pessoal, a tela avisa', async () => {
+  servidorFalso({ 'GET /annotations/101': { corpo: { itens: [] } }, 'POST /annotations/101': { status: 500 } })
+  montarTela(<VisualizacaoSelecionadas itens={[soEstudo()] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Marcar (pessoal)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Retângulo' }))
+  fireEvent.click(await screen.findByText('desenhar'))
+  expect((await screen.findByRole('alert')).textContent).toMatch(/A marcação não foi salva/)
+})
+
 it('clicar numa marcação com descritor mostra a etiqueta e permite remover (DELETE)', async () => {
   const servidor = servidorFalso({
     'GET /annotations/101': { corpo: { itens: [{ id: 7, forma: 'oval', geometria: { tipo: 'oval', x: 0.1, y: 0.1, largura: 0.2, altura: 0.2 }, descritor_codigo: 'D003731', descritor_rotulo: 'Cárie Dentária' }] } },

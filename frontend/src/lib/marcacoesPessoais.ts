@@ -33,6 +33,9 @@ interface GeometriaApi {
   x2?: number | null
   y2?: number | null
   angulo?: number | null
+  /** tomografia: o corte em que foi feita (RDX-330) */
+  plano?: Marcacao['plano']
+  corte?: number | null
 }
 
 interface AnotacaoApi {
@@ -55,6 +58,7 @@ function paraMarcacao(a: AnotacaoApi): MarcacaoPessoal | null {
     x: num(g.x), y: num(g.y), largura: num(g.largura), altura: num(g.altura),
     x1: num(g.x1), y1: num(g.y1), x2: num(g.x2), y2: num(g.y2),
     angulo: g.angulo ?? null,
+    plano: g.plano ?? null, corte: g.corte ?? null,
     achado: a.descritor_codigo,
     achado_rotulo: a.descritor_rotulo,
   }
@@ -66,6 +70,7 @@ function corpoGeometria(m: Marcacao): GeometriaApi {
     x: m.x ?? null, y: m.y ?? null, largura: m.largura ?? null, altura: m.altura ?? null,
     x1: m.x1 ?? null, y1: m.y1 ?? null, x2: m.x2 ?? null, y2: m.y2 ?? null,
     angulo: m.angulo ?? null,
+    plano: m.plano ?? null, corte: m.corte ?? null,
   }
 }
 

@@ -44,6 +44,10 @@ class GeometriaForma(BaseModel):
     x2: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     y2: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     angulo: Optional[float] = None
+    # RDX-330: em tomografia, a forma vale so no corte em que foi feita, como
+    # na marcacao do curador. Sem os dois, vale na imagem inteira.
+    plano: Optional[Literal["axial", "sagital", "coronal"]] = None
+    corte: Optional[int] = Field(default=None, ge=0, le=100000)
 
     @model_validator(mode="after")
     def _coerente(self):
@@ -53,6 +57,8 @@ class GeometriaForma(BaseModel):
         faltando = [c for c in exigidas if getattr(self, c) is None]
         if faltando:
             raise ValueError(f"{self.tipo} precisa de {', '.join(exigidas)}")
+        if (self.plano is None) != (self.corte is None):
+            raise ValueError("Marcação de tomografia precisa do plano e do número do corte.")
         return self
 
 

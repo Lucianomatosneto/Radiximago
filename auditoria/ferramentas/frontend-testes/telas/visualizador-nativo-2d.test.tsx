@@ -399,6 +399,37 @@ describe('VisualizadorNativo2D', () => {
       expect(visorFake.irParaCorte).toHaveBeenCalledTimes(1)
     })
 
+    it('RDX-330: pessoal de outro corte não aparece, e a tela leva até ela', async () => {
+      await abrir({ marcacoesPessoais: [NO_5, { ...OVAL, id: 'p1' }] })
+      expect(numeros()).toEqual(['2']) // a antiga, sem corte, continua em todos
+      fireEvent.click(screen.getByRole('button', { name: '1 marcação em outro corte · ir ao corte 5' }))
+      act(() => mostrar(4))
+      expect(numeros()).toEqual(['1', '2'])
+    })
+
+    it('RDX-330: diz onde está a pintura que não aparece; não conta a vazia nem a que tem tinta aqui', async () => {
+      const P = { cor: '#f00', mascara: 'data:image/png;base64,AA==', dente: null, pixels: 9 }
+      const segmentacoes = [
+        { ...P, id: 1, nome: 'Canal', plano: 'axial', corte: 4 }, { ...P, id: 2, nome: 'Canal', plano: 'axial', corte: 2 }, { ...P, id: 3, nome: 'Raiz', plano: 'axial', corte: 0 },
+        { ...P, id: 4, nome: 'Vazia', plano: 'axial', corte: 3, pixels: 0 }, { ...P, id: 5, nome: 'Seio', plano: 'coronal', corte: 0 },
+      ]
+      const mudar = await abrir({ segmentacoes, mostrarSegmentacoes: true })
+      expect(screen.getByText(/^1 estrutura está pintada no plano sagital ou coronal/)).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: '1 estrutura pintada em outro corte · ir ao corte 3' })) // o mais perto do 1
+      expect(visorFake.irParaCorte).toHaveBeenLastCalledWith(2)
+      act(() => mostrar(3))
+      expect(screen.getByRole('button', { name: /^2 estruturas pintadas em outros cortes · ir ao corte [35]$/ })).toBeTruthy()
+      mudar({ segmentacoes, mostrarSegmentacoes: false })
+      expect(screen.queryByText(/estrutura/)).toBeNull()
+    })
+
+    it('RDX-330: com as marcações desligadas, apontar na lista uma de outro corte diz onde ela está', async () => {
+      const mudar = await abrir({ marcacoes: [NO_2, NO_5], mostrarMarcacoes: false })
+      expect(screen.queryByRole('button', { name: /ir ao corte/ })).toBeNull()
+      mudar({ marcacoes: [NO_2, NO_5], mostrarMarcacoes: false, focoMarcacao: 1 })
+      expect(screen.getByRole('button', { name: '1 marcação em outro corte · ir ao corte 5' })).toBeTruthy()
+    })
+
     it('sugerida, pintura e destaque seguem a mesma regra; sem plano (radiografia), nada muda', async () => {
       const PINTURA = { id: 1, nome: 'Canal', cor: '#f00', mascara: 'data:image/png;base64,AA==', dente: null, plano: 'axial', corte: 4 }
       await abrir({ marcacoes: [OVAL, NO_2], marcacoesSugeridas: [NO_5], marcacoesPessoais: [{ ...OVAL, id: 'p1' }], focoMarcacao: 1, segmentacoes: [PINTURA], mostrarSegmentacoes: true })

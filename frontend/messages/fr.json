@@ -989,7 +989,10 @@
       "refazer": "Rétablir",
       "marcacoesFora": "{total, plural, one {# marquage sur une autre coupe} other {# marquages sur d’autres coupes}} · aller à la coupe {corte}",
       "marcacoesOutroPlano": "{total, plural, one {# marquage appartient au plan sagittal ou coronal, ou à une autre série, et n’apparaît pas ici} other {# marquages appartiennent au plan sagittal ou coronal, ou à une autre série, et n’apparaissent pas ici}}",
-      "marcacoesForaCurto": "Marquage : coupe {corte}"
+      "marcacoesForaCurto": "Marquage : coupe {corte}",
+      "pinturaFora": "{total, plural, one {# structure peinte sur une autre coupe} other {# structures peintes sur d’autres coupes}} · aller à la coupe {corte}",
+      "pinturaForaCurto": "Peinture : coupe {corte}",
+      "pinturaOutroPlano": "{total, plural, one {# structure est peinte dans le plan sagittal ou coronal, ou dans une autre série, et n’apparaît pas ici} other {# structures sont peintes dans le plan sagittal ou coronal, ou dans une autre série, et n’apparaissent pas ici}}"
     }
   },
   "Curadoria": {
@@ -5574,6 +5577,7 @@
     "mostrarControles": "Afficher les commandes",
     "marcarPessoal": "Marquer (personnel)",
     "marcarPessoalDica": "Dessinez une flèche, un ovale ou un rectangle comme note d’étude personnelle (vous seul la voyez).",
+    "marcarPessoalErro": "Le marquage n’a pas été enregistré. Vérifiez la connexion et dessinez-le à nouveau.",
     "marcacoesPessoaisTitulo": "Mes marquages",
     "semMarcacoesPessoais": "Aucun marquage personnel pour l’instant.",
     "descritorOpcional": "Descripteur officiel (facultatif)",

@@ -989,7 +989,10 @@
       "refazer": "Refazer",
       "marcacoesFora": "{total, plural, one {# marcação em outro corte} other {# marcações em outros cortes}} · ir ao corte {corte}",
       "marcacoesOutroPlano": "{total, plural, one {# marcação é do plano sagital ou coronal, ou de outra série, e não aparece aqui} other {# marcações são do plano sagital ou coronal, ou de outra série, e não aparecem aqui}}",
-      "marcacoesForaCurto": "Marcação: corte {corte}"
+      "marcacoesForaCurto": "Marcação: corte {corte}",
+      "pinturaFora": "{total, plural, one {# estrutura pintada em outro corte} other {# estruturas pintadas em outros cortes}} · ir ao corte {corte}",
+      "pinturaForaCurto": "Pintura: corte {corte}",
+      "pinturaOutroPlano": "{total, plural, one {# estrutura está pintada no plano sagital ou coronal, ou em outra série, e não aparece aqui} other {# estruturas estão pintadas no plano sagital ou coronal, ou em outra série, e não aparecem aqui}}"
     }
   },
   "Curadoria": {
@@ -5574,6 +5577,7 @@
     "mostrarControles": "Mostrar os controles",
     "marcarPessoal": "Marcar (pessoal)",
     "marcarPessoalDica": "Desenhe seta, oval ou retângulo como nota pessoal de estudo (só você vê).",
+    "marcarPessoalErro": "A marcação não foi salva. Confira a conexão e desenhe de novo.",
     "marcacoesPessoaisTitulo": "Minhas marcações",
     "semMarcacoesPessoais": "Nenhuma marcação pessoal ainda.",
     "descritorOpcional": "Descritor oficial (opcional)",

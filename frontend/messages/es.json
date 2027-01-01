@@ -989,7 +989,10 @@
       "refazer": "Rehacer",
       "marcacoesFora": "{total, plural, one {# marcación en otro corte} other {# marcaciones en otros cortes}} · ir al corte {corte}",
       "marcacoesOutroPlano": "{total, plural, one {# marcación es del plano sagital o coronal, o de otra serie, y no aparece aquí} other {# marcaciones son del plano sagital o coronal, o de otra serie, y no aparecen aquí}}",
-      "marcacoesForaCurto": "Marcación: corte {corte}"
+      "marcacoesForaCurto": "Marcación: corte {corte}",
+      "pinturaFora": "{total, plural, one {# estructura pintada en otro corte} other {# estructuras pintadas en otros cortes}} · ir al corte {corte}",
+      "pinturaForaCurto": "Pintura: corte {corte}",
+      "pinturaOutroPlano": "{total, plural, one {# estructura está pintada en el plano sagital o coronal, o en otra serie, y no aparece aquí} other {# estructuras están pintadas en el plano sagital o coronal, o en otra serie, y no aparecen aquí}}"
     }
   },
   "Curadoria": {
@@ -5574,6 +5577,7 @@
     "mostrarControles": "Mostrar los controles",
     "marcarPessoal": "Marcar (personal)",
     "marcarPessoalDica": "Dibuje una flecha, óvalo o rectángulo como nota personal de estudio (solo usted la ve).",
+    "marcarPessoalErro": "La marcación no se guardó. Revise la conexión y dibújela de nuevo.",
     "marcacoesPessoaisTitulo": "Mis marcaciones",
     "semMarcacoesPessoais": "Aún no hay marcaciones personales.",
     "descritorOpcional": "Descriptor oficial (opcional)",

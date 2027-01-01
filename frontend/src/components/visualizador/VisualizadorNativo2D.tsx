@@ -90,8 +90,9 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   mostrarMarcacoes?: boolean
   /** quando definida, liga o modo DESENHO com essa forma (oval/retangulo/seta) */
   desenhando?: TipoMarcacao | null
-  /** chamada com a marcacao recem-desenhada (coords relativas 0-1) */
-  onCriarMarcacao?: (m: Marcacao) => void
+  /** chamada com a marcacao recem-desenhada (coords relativas 0-1) e o corte em que foi feita
+   *  (0 = o primeiro; null = imagem de um corte so) */
+  onCriarMarcacao?: (m: Marcacao, corte: number | null) => void
   /** mostra os botoes de forma (oval/retangulo/seta) para o curador desenhar */
   permitirDesenho?: boolean
   /** escurece a imagem fora das marcacoes (destaque da lesao) */
@@ -328,12 +329,26 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   const noCorte = (m: { plano?: string | null; corte?: number | null }) => !m.plano || (m.plano === 'axial' && m.corte === corteNaTela)
   const irParaCorte = useCallback((i: number) => { setCorteAtual(i); visorRef.current?.irParaCorte(i) }, [])
   const isoladaAqui = marcacaoIsolada !== null ? marcacoes?.[marcacaoIsolada] : undefined
-  const fora = [...(!mostrarMarcacoes ? [] : isoladaAqui ? [isoladaAqui] : marcacoes ?? []), ...(marcacoesSugeridas ?? [])].filter((m) => !noCorte(m))
+  // com as marcacoes desligadas, a apontada na lista aparece; se e de outro corte, a tela diz (RDX-330)
+  const apontada = !mostrarMarcacoes && focoMarcacao !== null ? marcacoes?.[focoMarcacao] : undefined
+  const doCurador = !mostrarMarcacoes ? (apontada ? [apontada] : []) : isoladaAqui ? [isoladaAqui] : marcacoes ?? []
+  const fora = [...doCurador, ...(marcacoesSugeridas ?? []), ...(marcacoesPessoais ?? [])].filter((m) => !noCorte(m))
   // corte que esta pilha nao tem: a marcacao e de outra serie do exame
-  const alcanca = (m: Marcacao) => m.plano === 'axial' && typeof m.corte === 'number' && m.corte < totalCortes
+  const alcanca = (m: { plano?: string | null; corte?: number | null }) => m.plano === 'axial' && typeof m.corte === 'number' && m.corte < totalCortes
   const emOutroCorte = fora.filter(alcanca).map((m) => m.corte!).sort((a, b) => a - b)
   const proximoMarcado = emOutroCorte.find((c) => c > corteNaTela) ?? emOutroCorte[0]
   const emOutroPlano = fora.length - emOutroCorte.length
+  // as estruturas pintadas que nao tem tinta neste corte; o botao leva ao corte mais perto (RDX-330)
+  const cortesDaPintura = new Map<string, number[]>()
+  for (const s of (mostrarSegmentacoes && segmentacoes) || []) {
+    if (s.pixels === 0 || !s.plano) continue
+    const nome = `${s.nome}|${s.dente ?? ''}`
+    cortesDaPintura.set(nome, [...(cortesDaPintura.get(nome) ?? []), ...(alcanca(s) ? [s.corte!] : [])])
+  }
+  const pinturasFora = [...cortesDaPintura.values()].filter((c) => !c.includes(corteNaTela))
+  const maisPerto = pinturasFora.flat().sort((a, b) => Math.abs(a - corteNaTela) - Math.abs(b - corteNaTela))[0] as number | undefined
+  const pinturasAlcancaveis = pinturasFora.filter((c) => c.length > 0).length
+  const pinturasEmOutroPlano = pinturasFora.length - pinturasAlcancaveis
   // escolher so uma marcacao (no quadro de informacoes) leva ao corte dela
   const corteDaIsolada = isoladaAqui?.plano === 'axial' ? isoladaAqui.corte ?? null : null
   useEffect(() => {
@@ -342,18 +357,24 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
 
   const FORMAS: TipoMarcacao[] = ['oval', 'retangulo', 'seta']
 
-  /** o atalho para a marcacao que esta em outro corte; `curto` = so cabe "ir ao corte N" */
-  const irAoMarcado = (curto: boolean) => visorAtivo && !barraOculta && !carregando && proximoMarcado !== undefined && (
+  /** os atalhos para a marcacao e para a pintura que estao em outro corte; `curto` = so cabe o numero dele */
+  const atalho = (curto: boolean, chave: 'marcacoesFora' | 'pinturaFora', total: number, corte: number | undefined) => corte !== undefined && (
     <button
       type="button"
-      onClick={() => irParaCorte(proximoMarcado)}
-      title={t('marcacoesFora', { total: emOutroCorte.length, corte: proximoMarcado + 1 })}
-      aria-label={t('marcacoesFora', { total: emOutroCorte.length, corte: proximoMarcado + 1 })}
+      onClick={() => irParaCorte(corte)}
+      title={t(chave, { total, corte: corte + 1 })}
+      aria-label={t(chave, { total, corte: corte + 1 })}
       className={`pointer-events-auto rounded bg-black/80 px-2 py-1 text-left text-white ring-1 ring-inset ring-sky-400/60 hover:bg-sky-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300 ${curto ? 'shrink-0 text-[11px] leading-4' : ''}`}
     >
-      {!curto && <span className="[@container(max-height:110px)]:hidden">{t('marcacoesFora', { total: emOutroCorte.length, corte: proximoMarcado + 1 })}</span>}
-      <span className={`whitespace-nowrap ${curto ? '' : 'hidden [@container(max-height:110px)]:inline'}`}>{t('marcacoesForaCurto', { corte: proximoMarcado + 1 })}</span>
+      {!curto && <span className="[@container(max-height:110px)]:hidden">{t(chave, { total, corte: corte + 1 })}</span>}
+      <span className={`whitespace-nowrap ${curto ? '' : 'hidden [@container(max-height:110px)]:inline'}`}>{t(`${chave}Curto`, { corte: corte + 1 })}</span>
     </button>
+  )
+  const atalhos = (curto: boolean) => visorAtivo && !barraOculta && !carregando && (
+    <>
+      {atalho(curto, 'pinturaFora', pinturasAlcancaveis, maisPerto)}
+      {atalho(curto, 'marcacoesFora', emOutroCorte.length, proximoMarcado)}
+    </>
   )
 
   // a Curadoria (ControleOrientacao) gira por aqui; a gravacao no arquivo e a
@@ -509,7 +530,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
             style={cortesDeitada ? undefined : { writingMode: 'vertical-lr', direction: 'rtl' }}
           />
           </div>
-          {cortesDeitada && irAoMarcado(true)}
+          {cortesDeitada && atalhos(true)}
         </div>
       )}
 
@@ -538,18 +559,19 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       {/* as marcacoes que NAO estao neste corte: quantas sao, e um toque leva ate elas. Some com
           os outros controles do quadro (em mosaico com muitas imagens, so o escolhido mostra).
           Mora entre a barra de ferramentas e os selos; em quadro baixo so cabe a forma curta */}
-      {visorAtivo && !barraOculta && !erro && !carregando && !cortesDeitada && (proximoMarcado !== undefined || emOutroPlano > 0) && (
+      {visorAtivo && !barraOculta && !erro && !carregando && !cortesDeitada && (proximoMarcado !== undefined || emOutroPlano > 0 || pinturasFora.length > 0) && (
         <div className="pointer-events-none absolute bottom-10 left-2 right-16 z-10 [container-type:size]" style={{ top: topoLivre }}>
           <div className="flex h-full flex-col items-start justify-end gap-1 pb-4 text-[11px] leading-4 [@container(max-height:110px)]:pb-0">
             {emOutroPlano > 0 && <span className="rounded bg-black/80 px-2 py-1 text-white/85 [@container(max-height:110px)]:hidden">{t('marcacoesOutroPlano', { total: emOutroPlano })}</span>}
-            {irAoMarcado(false)}
+            {pinturasEmOutroPlano > 0 && <span className="rounded bg-black/80 px-2 py-1 text-white/85 [@container(max-height:110px)]:hidden">{t('pinturaOutroPlano', { total: pinturasEmOutroPlano })}</span>}
+            {atalhos(false)}
           </div>
         </div>
       )}
 
       {/* modo desenho: criar uma marcacao sobre a imagem */}
       {desenhoAtivo && visorAtivo && !erro && (
-        <CamadaDesenhoNativo visor={visorAtivo} forma={desenhoAtivo} onCriar={(m) => onCriarMarcacao?.(girarQuanto([m], giroSoNaTela)[0])} />
+        <CamadaDesenhoNativo visor={visorAtivo} forma={desenhoAtivo} onCriar={(m) => onCriarMarcacao?.(girarQuanto([m], giroSoNaTela)[0], totalCortes > 1 ? corteNaTela : null)} />
       )}
 
       {carregando && (
