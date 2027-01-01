@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 901,
+    "sha": "a05b3f03fb7188da8000a5de6c1b12179ac00c73",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "So muda o teste. Sem ver os quadros do 1o segundo, o antigo falhou com a mesma mensagem do GitHub, e o novo passou.",
+      "arquitetura": "Mesmo arquivo; MutationObserver do proprio navegador, sem dependencia nova.",
+      "seguranca": "Teste com exame sintetico; nada de dado ou acesso.",
+      "desempenho": "Nada muda no sistema; o teste leva o mesmo tempo (22 a 23 s).",
+      "qualidade": "Comentario explica a causa; a lista so aceita o corte com tinta dele, linha e pintor fechado.",
+      "testes": "Com a tela estragada de 5 jeitos, o novo falhou em todos. Desfeito, passou 9 de 9.",
+      "regressoes": "Nenhum codigo do sistema mudou; os outros 2 testes passaram 3 de 3."
+    },
+    "achados": [
+      "Menor: dispensar o corte 40 pelo numero, e nao pela posicao.",
+      "Menor: o terceiro teste ainda depende dos quadros desenhados.",
+      "Limite: a falha nao foi repetida no proprio GitHub."
+    ],
+    "quando": "2027-01-01T05:50:40+00:00"
+  }
+]
