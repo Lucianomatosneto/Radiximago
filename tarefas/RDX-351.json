@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "pesquisa",
   "nivel": 1,
-  "estado": "aguardando_autorizacao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "mesmos dentes da STS-3D-Tooth, com uma tomografia nunca usada no ajuste",
@@ -17,8 +17,10 @@
   "tentativas": 0,
   "autorizacao": null,
   "pr": null,
-  "evidencias": [],
-  "proxima_acao": "Ler o resultado do ensaio no Projeto",
+  "evidencias": [
+    "26 dentes de 5 tomografias publicas: Dice 0,875 Dente rapido e 0,858 rede; tinta fora do dente 6,4% e 1,7%; angulo entre faces 5,2 e 4,3 graus; 5 min e 4,9 GB por tomografia, sem placa de video"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2027-01-01T20:07:35+00:00",
@@ -39,6 +41,11 @@
       "quando": "2027-01-01T20:24:37+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "aguardando_autorizacao: Ensaio em andamento na conversa com o Luciano, fora do repositorio. Outra rodada: nao pegar."
+    },
+    {
+      "quando": "2027-01-01T21:09:46+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "concluida: Usada a rede irma (MIC-DKFZ/nnUNet_toothfairy2), e nao a ToothSeg: o Zenodo recusou os downloads por excesso de pedidos. Relatorio no Projeto: claude/dossie/ENSAIO_rede_aberta_dente_3D_2027-01-01.md. Levar IA ao Radix depende do Luciano. (sem PR: Ensaio fora do repositorio; nenhum codigo mudou)"
     }
   ]
 }
