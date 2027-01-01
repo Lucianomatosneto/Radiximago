@@ -299,6 +299,10 @@ export default function CuradoriaPage() {
     regioes: null,
     cortes: 1,
   })
+  // RDX-338: a ficha em que a pessoa ja marcou a ciencia. Ate la, o teclado e a voz nao chegam a ficha:
+  // um Enter com o aviso aberto marcava "Anonimizacao validada" por baixo dele
+  const [cienteDe, setCienteDe] = useState<number | null>(null)
+  const pedeCiencia = !!fichaAtiva && textoNaImagem.situacao !== 'sem_texto' && cienteDe !== fichaAtiva.curationId
   const [statusFicha, setStatusFicha] = useState('em_analise')
   const [segundaOpiniaoReview, setSegundaOpiniaoReview] = useState<ReviewInfo | null>(null)
   const [viewerInfo, setViewerInfo] = useState<ViewerInfo | null>(null)
@@ -1753,7 +1757,7 @@ export default function CuradoriaPage() {
   const [acaoEscolhida, setAcaoEscolhida] = useState<'salvar' | 'aprovar' | 'segunda'>('aprovar')
   const acaoEscolhidaRef = useRef(acaoEscolhida)
   acaoEscolhidaRef.current = acaoEscolhida
-  const teclasLivres = !desistindo && !modalMotivo && !descarteFinalAlvo && !conferenciaAberta && !guiaAberto
+  const teclasLivres = !pedeCiencia && !desistindo && !modalMotivo && !descarteFinalAlvo && !conferenciaAberta && !guiaAberto
   useEffect(() => {
     if (etapaAtiva === 'aprovar') setAcaoEscolhida('aprovar')
   }, [etapaAtiva])
@@ -1949,6 +1953,7 @@ export default function CuradoriaPage() {
   const topoFicha = fichaAtiva ? (
     <PainelVoz
       semVoz={ehProfessor}
+      emEspera={pedeCiencia}
       fichaId={fichaAtiva.curationId}
       form={form}
       giroDaImagem={giroDaImagem}
@@ -2187,9 +2192,6 @@ export default function CuradoriaPage() {
               No modo "ampliar imagem" (ficha escondida) a barra volta para
               cima e a esquerda ocupa a largura toda. */}
           {fichaAtiva && !fichaVisivel && barraSuperior}
-          {fichaAtiva && !fichaVisivel && (
-            <AvisoTextoNaImagem situacao={textoNaImagem.situacao} regioes={textoNaImagem.regioes} cortes={textoNaImagem.cortes} chave={fichaAtiva.curationId} />
-          )}
           {/* PANORAMICA (23/11/2026, pedido do Luciano): a imagem e larga,
               entao ocupa os 2/3 de CIMA na largura toda e a ficha fica no
               1/3 de baixo, com as secoes em colunas. Os outros tipos seguem
@@ -2426,7 +2428,6 @@ export default function CuradoriaPage() {
 
             {fichaVisivel && fichaAtiva && (
               <aside className={`flex min-h-0 min-w-0 flex-col gap-2 ${layoutPanoramica ? 'h-[15rem] shrink-0' : 'flex-1 max-md:h-[90dvh] max-md:flex-none'}`}>
-                <AvisoTextoNaImagem situacao={textoNaImagem.situacao} regioes={textoNaImagem.regioes} cortes={textoNaImagem.cortes} chave={fichaAtiva.curationId} />
                 {/* P7 (13/12/2026): escolha do modo de curadoria */}
                 <div role="group" aria-label={t('ficha.modo.titulo')} className="flex shrink-0 gap-1 rounded-xl border border-base-border bg-base-surface p-1 text-xs">
                   {(['completa', 'metadados'] as const).map((m) => (
@@ -2456,7 +2457,7 @@ export default function CuradoriaPage() {
                   onEtapa={setEtapaAtiva}
                   marcacaoAberta={marcacaoAberta}
                   onAlternarMarcacao={alternarMarcacao}
-                  teclasAtivas={!desistindo && !modalMotivo && !descarteFinalAlvo && !conferenciaAberta && !guiaAberto}
+                  teclasAtivas={teclasLivres}
                   destaques={destaques}
                   revisadas={revisadas}
                   onNadaRegistrar={nadaARegistrar}
@@ -2469,6 +2470,9 @@ export default function CuradoriaPage() {
         </div>
       </main>
 
+      {pedeCiencia && fichaAtiva && (
+        <AvisoTextoNaImagem key={fichaAtiva.curationId} {...textoNaImagem} onCiente={() => setCienteDe(fichaAtiva.curationId)} />
+      )}
       {quadroConfirmacao}
       <GuiaLaudo aberto={guiaAberto} onFechar={() => setGuiaAberto(false)} />
 
