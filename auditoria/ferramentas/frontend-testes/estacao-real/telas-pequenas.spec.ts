@@ -327,3 +327,30 @@ for (const [width, height] of [[844, 390], [390, 844], [1278, 808]]) {
     await expect(aviso).toHaveCount(0)
   })
 }
+
+// RDX-316, teste do Luciano na v224: ao voltar a um grupo ja visto, as miniaturas eram pedidas outra vez
+test('RDX-316: Triagem, voltar a um grupo já visto mostra as miniaturas na hora, sem novo pedido', async ({ page }) => {
+  await page.setViewportSize({ width: 1278, height: 808 })
+  const pedidas: string[] = []
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+  await page.route('**/curation/pending?*', (r) => {
+    const oclusal = r.request().url().includes('oclusal')
+    return responder(r, { itens: IMAGENS.slice(0, 12).map((x) => ({ ...x, orthanc_reference_id: x.orthanc_reference_id + (oclusal ? 500 : 0) })), total_pendentes: 12, por_tipo: { periapical: 12, oclusal: 12 } })
+  })
+  await page.route('**/curation/*/preview?*', async (r) => { pedidas.push(r.request().url()); await new Promise((ok) => setTimeout(ok, 700)); await responder(r, PNG).catch(() => undefined) })
+  await page.goto('/curadoria/triagem?tipo=periapical')
+  const imagens = page.getByRole('main').getByRole('listitem').getByRole('img')
+  const mostrar = page.getByRole('main').getByRole('combobox').first()
+  const ateAparecerem = async (tipo: string) => {
+    const t = Date.now()
+    await mostrar.selectOption(tipo)
+    await expect(imagens).toHaveCount(12, { timeout: 30_000 })
+    return Date.now() - t
+  }
+  await expect(imagens).toHaveCount(12, { timeout: 60_000 })
+  const primeira = await ateAparecerem('oclusal')
+  const volta = await ateAparecerem('periapical')
+  console.log(`RDX-316: grupo novo ${primeira} ms, grupo ja visto ${volta} ms, ${pedidas.length} pedidos`)
+  expect(pedidas).toHaveLength(24)
+  expect(new Set(pedidas).size).toBe(24)
+})

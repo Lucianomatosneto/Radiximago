@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import type { MiniaturasGuardadas } from '../lib/miniaturasGuardadas'
 
 // Mesma logica da MiniaturaImagem (fetch com token + blob URL, pois a rota
 // e protegida), mas para imagens AINDA sem ficha aprovada - usa
@@ -33,6 +34,7 @@ export default function MiniaturaFila({
   habilitado = true,
   caminho,
   tamanho = 'original',
+  guardadas,
 }: {
   orthancReferenceId: number
   alt: string
@@ -42,8 +44,11 @@ export default function MiniaturaFila({
   caminho?: string
   /** versao reduzida e leve, para grades em que a imagem so serve para escolher (como na MiniaturaImagem) */
   tamanho?: 'original' | 'miniatura' | 'ampliada'
+  /** as ja baixadas nesta visita: a que volta a tela nao e pedida de novo (RDX-316) */
+  guardadas?: MiniaturasGuardadas
 }) {
-  const [src, setSrc] = useState('')
+  const endereco = `${caminho ?? `/curation/${orthancReferenceId}/preview`}${tamanho === 'original' ? '' : `?tamanho=${tamanho}`}`
+  const [src, setSrc] = useState(() => guardadas?.get(endereco) ?? '')
   const [erro, setErro] = useState(false)
   const [visivel, setVisivel] = useState(false)
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -76,6 +81,11 @@ export default function MiniaturaFila({
   }, [])
 
   useEffect(() => {
+    const jaBaixada = guardadas?.get(endereco)
+    if (jaBaixada) {
+      setSrc(jaBaixada)
+      return
+    }
     if (!visivel || !habilitado) return
 
     let urlObjeto = ''
@@ -86,7 +96,7 @@ export default function MiniaturaFila({
     async function carregar() {
       try {
         const resposta = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}${caminho ?? `/curation/${orthancReferenceId}/preview`}${tamanho === 'original' ? '' : `?tamanho=${tamanho}`}`,
+          `${process.env.NEXT_PUBLIC_API_URL}${endereco}`,
           // "priority" (Fetch Priority API) e ignorado silenciosamente em
           // navegadores sem suporte - nao precisa de feature-detection.
           { credentials: 'include', priority: 'low', signal: download.signal } as RequestInit
@@ -96,8 +106,11 @@ export default function MiniaturaFila({
           return
         }
         const blob = await resposta.blob()
-        urlObjeto = URL.createObjectURL(blob)
-        if (!cancelado) setSrc(urlObjeto)
+        if (cancelado) return
+        const url = URL.createObjectURL(blob)
+        if (guardadas) guardadas.set(endereco, url) // quem solta e a pagina, ao fechar
+        else urlObjeto = url
+        setSrc(url)
       } catch {
         if (!cancelado) setErro(true)
       }
@@ -109,7 +122,7 @@ export default function MiniaturaFila({
       download.abort()
       if (urlObjeto) URL.revokeObjectURL(urlObjeto)
     }
-  }, [visivel, habilitado, orthancReferenceId, caminho, tamanho])
+  }, [visivel, habilitado, endereco, guardadas])
 
   return (
     <div ref={containerRef} className={className}>
