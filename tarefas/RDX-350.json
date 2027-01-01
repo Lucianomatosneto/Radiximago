@@ -1,0 +1,27 @@
+{
+  "id": "RDX-350",
+  "titulo": "Visualizador 2D: os botoes mudam de lugar quando a lixeira aparece",
+  "descricao": "v227: o Refazer vai para onde estava o Desfazer. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v227_2027-01-01.md",
+  "prioridade": "P4",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Desfazer e Refazer ficam no mesmo lugar com e sem regua escolhida"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T20:02:48+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
