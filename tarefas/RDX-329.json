@@ -1,0 +1,27 @@
+{
+  "id": "RDX-329",
+  "titulo": "Teste de navegador do termo de ciencia falhou uma vez ao acaso (fluxos_autenticados.spec.ts:187)",
+  "descricao": "No PR 897, que nao toca em telas, a janela do termo nao fechou em 5 s apos o aceite; o mesmo teste passou em outros ramos no mesmo dia. Causa nao confirmada: lentidao do GitHub ou gravacao do aceite que demora ou falha.",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "causa dita com evidencia; se for do sistema, corrigida com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T01:06:27+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
