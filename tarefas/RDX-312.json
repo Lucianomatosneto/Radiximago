@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "curadoria",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-311"
   ],
@@ -14,9 +14,9 @@
     "Radiografia, tomografia de poucos cortes, exame recebido e segunda opiniao abrem no nativo, com o motor real",
     "Falha ao abrir mostra o motivo e 'Tentar de novo'"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 23h",
+  "reservada_em": "2027-01-01T02:41:05+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -31,6 +31,11 @@
       "quando": "2026-12-31T17:30:01+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Autorizada pelo Luciano em 31/12"
+    },
+    {
+      "quando": "2027-01-01T02:41:05+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
