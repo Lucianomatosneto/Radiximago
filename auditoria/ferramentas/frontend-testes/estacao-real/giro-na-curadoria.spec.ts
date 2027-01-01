@@ -24,8 +24,9 @@ const marca = (page: Page) => page.evaluate(() => {
   return { naEsfera: tom(cx, cy) > 90 && tom(oval.left + 1, oval.top + 1) < 40, lado: [Math.sign(cx - (r.left + r.width / 2)), Math.sign(cy - (r.top + r.height / 2))] }
 })
 
-test('gravar 90, 180 e 270 graus, e voltar: a marcação continua sobre a esfera', async ({ page }) => {
-  let gravados = 0
+/** a Curadoria com uma ficha; `arquivo` diz quanto a imagem do servidor ja foi girada */
+async function prepararCuradoria(page: Page) {
+  const arquivo = { giros: 0, gravados: 0, soltarResposta: Promise.resolve() }
   await page.addInitScript(() => localStorage.setItem('radix-guia-laudo-visto', '1'))
   await page.route('**/auth/me', (r) => responder(r, { id: 7, nome: 'Curador Teste', email: 'curador@exemplo.test', perfil: 'curador', foto_perfil_url: null }))
   await page.route('**/curation/pending*', (r) => responder(r, { itens: [{ orthanc_reference_id: 301, orthanc_id: 'sintetico-301', resource_type: 'instance', dicomweb_url: null }], total_pendentes: 1, aguardando_recorte: 0 }))
@@ -35,7 +36,17 @@ test('gravar 90, 180 e 270 graus, e voltar: a marcação continua sobre a esfera
   await page.route('**/curation/301', (r) => responder(r, { curation_id: 501 }))
   await page.route('**/curation/501', (r) => responder(r, FICHA))
   await page.route('**/curation/*/viewer-url', (r) => responder(r, { abrivel: true, study_instance_uid: CALIBRADO, giro_graus: 0 }))
-  await page.route('**/curation/imagem/*/girar', (r) => { gravados += 1; return responder(r, { giro_graus: gravados * 90, mensagem: 'ok' }) })
+  await page.route('**/curation/imagem/*/girar', async (r) => {
+    arquivo.giros = (arquivo.giros + (r.request().postDataJSON() as { graus: number }).graus / 90) % 4
+    arquivo.gravados += 1
+    await arquivo.soltarResposta
+    return responder(r, { giro_graus: arquivo.giros * 90, mensagem: 'ok' })
+  })
+  return arquivo
+}
+
+test('gravar 90, 180 e 270 graus, e voltar: a marcação continua sobre a esfera', async ({ page }) => {
+  const arquivo = await prepararCuradoria(page)
   await page.goto('/curadoria')
   await page.getByTestId('visor-nativo-2d').getByRole('slider').fill('40', { timeout: 90_000 }) // o meio da esfera
   await expect.poll(() => marca(page)).toEqual({ naEsfera: true, lado: [-1, -1] })
@@ -43,11 +54,112 @@ test('gravar 90, 180 e 270 graus, e voltar: a marcação continua sobre a esfera
   // o teclado fica com a barra de cortes ate ela perder o foco; R gira para a direita, e Shift+R volta
   await page.evaluate(() => (document.activeElement as HTMLElement).blur())
   for (const [tecla, lado] of [['r', [1, -1]], ['r', [1, 1]], ['r', [-1, 1]], ['Shift+R', [1, 1]]] as const) {
-    const antes = gravados
+    const antes = arquivo.gravados
     await page.keyboard.press(tecla)
-    await expect.poll(() => gravados).toBe(antes + 1)
+    await expect.poll(() => arquivo.gravados).toBe(antes + 1)
     await expect(page.getByLabel('Posição salva')).toBeVisible()
-    await expect.poll(() => marca(page), { message: `giro ${gravados}, com ${tecla}` }).toEqual({ naEsfera: true, lado })
+    await expect.poll(() => marca(page), { message: `giro ${antes + 1}, com ${tecla}` }).toEqual({ naEsfera: true, lado })
   }
   await foto(page, 'rdx-323-giro-na-curadoria')
+})
+
+/** como o servidor: o giro troca o arquivo por outro, com os pontos no lugar novo e outro identificador */
+async function girarArquivoDeVerdade(page: Page, arquivo: { giros: number }) {
+  await page.route(/\/dicom-web\/.*\/metadata$/, async (r) => {
+    const giros = arquivo.giros // o que o servidor tinha quando o pedido chegou
+    const cortes = await (await r.fetch()).json()
+    for (const c of cortes) c['00080018'].Value = [`${c['00080018'].Value[0]}.9${giros}`]
+    await r.fulfill({ json: cortes, contentType: 'application/dicom+json' })
+  })
+  await page.route(/\.9\d\/frames\/1$/, async (r) => {
+    const [, sop, giros] = r.request().url().match(/^(.*)\.9(\d)\/frames\/1$/)!
+    const resposta = await r.fetch({ url: `${sop}/frames/1` })
+    const corpo = Buffer.from(await resposta.body())
+    const inicio = corpo.indexOf('\r\n\r\n') + 4
+    const pontos = corpo.subarray(inicio, corpo.lastIndexOf('\r\n--'))
+    const n = Math.sqrt(pontos.length / 2)
+    expect(Number.isInteger(n)).toBe(true)
+    for (let g = 0; g < Number(giros); g += 1) {
+      const antes = Buffer.from(pontos)
+      for (let l = 0; l < n; l += 1) for (let c = 0; c < n; c += 1) antes.copy(pontos, (l * n + c) * 2, ((n - 1 - c) * n + l) * 2, ((n - 1 - c) * n + l) * 2 + 2)
+    }
+    await r.fulfill({ response: resposta, body: corpo })
+  })
+}
+const irAoMeio = (page: Page) => page.getByTestId('visor-nativo-2d').getByRole('slider').fill('40', { timeout: 90_000 })
+
+test('RDX-333: girar com a imagem ainda carregando: ela abre girada, com a marcação no lugar', async ({ page }) => {
+  const arquivo = await prepararCuradoria(page)
+  await girarArquivoDeVerdade(page, arquivo)
+  let soltar = () => {}
+  const espera = new Promise<void>((r) => { soltar = r })
+  let presos = 0
+  await page.route(/\/dicom-web\/.*\/frames\/1$/, async (r) => { presos += 1; await espera; await r.fallback() })
+  await page.goto('/curadoria')
+  await expect.poll(() => presos, { timeout: 90_000 }).toBeGreaterThan(0)
+  await page.keyboard.press('r')
+  await expect(page.getByLabel('Posição salva')).toBeVisible()
+  soltar()
+  await irAoMeio(page)
+  await expect.poll(() => marca(page)).toEqual({ naEsfera: true, lado: [1, -1] })
+  expect(arquivo.gravados).toBe(1)
+  await foto(page, 'rdx-333-girada-durante-a-carga')
+})
+
+test('RDX-333: girar com a carga em falha: a imagem é pedida de novo e abre girada', async ({ page }) => {
+  const arquivo = await prepararCuradoria(page)
+  await girarArquivoDeVerdade(page, arquivo)
+  let falhar = true
+  await page.route(/\/dicom-web\/.*\/metadata$/, (r) => (falhar ? r.fulfill({ status: 503, body: '' }) : r.fallback()))
+  await page.goto('/curadoria')
+  await expect(page.getByTestId('visor-nativo-2d').getByRole('button', { name: 'Tentar de novo' })).toBeVisible({ timeout: 90_000 })
+  falhar = false
+  await page.keyboard.press('r')
+  await irAoMeio(page)
+  await expect.poll(() => marca(page)).toEqual({ naEsfera: true, lado: [1, -1] })
+})
+
+test('RDX-326: o visor recarrega com o giro já gravado e a resposta a caminho: a marcação fica no lugar', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { areas: WebGL2RenderingContext[] }
+    w.areas = []
+    const pedir = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...a: unknown[]) {
+      const c = (pedir as (...x: unknown[]) => unknown).apply(this, a)
+      if (c instanceof WebGL2RenderingContext && !w.areas.includes(c)) w.areas.push(c)
+      return c
+    } as typeof pedir
+  })
+  const arquivo = await prepararCuradoria(page)
+  await girarArquivoDeVerdade(page, arquivo)
+  let soltar = () => {}
+  arquivo.soltarResposta = new Promise<void>((r) => { soltar = r })
+  await page.goto('/curadoria')
+  await irAoMeio(page)
+  await expect.poll(() => marca(page)).toEqual({ naEsfera: true, lado: [-1, -1] })
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  await page.keyboard.press('r')
+  await expect.poll(() => arquivo.gravados).toBe(1)
+  await page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.forEach((c) => c.getExtension('WEBGL_lose_context')?.loseContext()))
+  await page.getByTestId('visor-nativo-2d').getByRole('button', { name: 'Tentar de novo' }).click({ timeout: 30_000 })
+  // o arquivo lido ja e o girado, e a tela ainda nao sabe: so entao a resposta chega
+  await expect.poll(async () => { await irAoMeio(page); return marca(page) }, { timeout: 30_000 }).toEqual({ naEsfera: false, lado: [-1, -1] })
+  soltar()
+  await expect(page.getByLabel('Posição salva')).toBeVisible()
+  await irAoMeio(page)
+  await expect.poll(() => marca(page)).toEqual({ naEsfera: true, lado: [1, -1] })
+})
+
+test('RDX-326: com uma forma de desenho ligada, os botões do visor continuam clicáveis', async ({ page }) => {
+  await prepararCuradoria(page)
+  await page.goto('/curadoria')
+  await irAoMeio(page)
+  const visor = page.getByTestId('visor-nativo-2d')
+  const oval = visor.getByRole('button', { name: 'Oval' })
+  await oval.click()
+  await visor.getByRole('button', { name: 'Inverter cores' }).click()
+  await expect(visor.getByRole('button', { name: 'Inverter cores' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(oval).toHaveAttribute('aria-pressed', 'true') // a forma continua ligada, para desenhar
+  await oval.click()
+  await expect(oval).toHaveAttribute('aria-pressed', 'false')
 })

@@ -710,11 +710,17 @@ export default function CuradoriaPage() {
 
   // GIRO SEM APAGAR A TELA (pedido de 20/10/2026): a imagem gira NA HORA no visor e o
   // arquivo e gravado por tras (ControleOrientacao). O visor NAO recarrega - so a imagem de
-  // marcacao (escondida) busca o arquivo novo. Sem visor montado, recarrega.
+  // marcacao (escondida) busca o arquivo novo. Sem imagem na tela (carregando ou com falha) nao ha
+  // o que girar nela: grava na hora e recarrega (RDX-333). Recarrega tambem se o visor trocou de
+  // arquivo com o giro a caminho, porque nao se sabe se o arquivo lido ja era o girado (RDX-326).
   const nativoRef = useRef<VisorNativoHandle>(null)
+  const cargaDoGiro = useRef<number | null>(null)
   function girarNaTela(graus: Giro): boolean {
-    if (!nativoRef.current) return false
-    nativoRef.current.girar(graus)
+    const carga = nativoRef.current?.carga() ?? null
+    if (giroRef.current?.pendente() && cargaDoGiro.current !== carga) return false
+    cargaDoGiro.current = carga
+    if (carga === null) return false
+    nativoRef.current!.girar(graus)
     return true
   }
 
@@ -730,7 +736,7 @@ export default function CuradoriaPage() {
     setGiroDaImagem((g) => g + graus)
     setMarcadorPronto(false)
     setVersaoMarcador((v) => v + 1)
-    if (!mostradoNaTela) {
+    if (!mostradoNaTela || (nativoRef.current?.carga() ?? null) !== cargaDoGiro.current) {
       setVisorResolvido(false)
       setVersaoImagem((v) => v + 1)
       void carregarViewerUrl(fichaAtiva.orthancReferenceId)
