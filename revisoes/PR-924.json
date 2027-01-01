@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 924,
+    "sha": "009edae3fd60c4de6f338484c36f8416abcd4220",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendido nos dois casos, com o motor real. (1) Peguei a ponta, a linha e o texto de uma régua e de um ângulo prontos, troquei de imagem pela seta sem soltar o mouse e soltei fora. Nos 6 casos medir funcionou na outra imagem e na volta à primeira. Também funcionou ao trocar de layout com a ponta presa e ao fechar o visor desenhando uma régua nova. (2) No toque, um toque, toque demorado, toque em dois lugares e pinça não deixam medida, com a régua seguinte saindo certa.",
+      "arquitetura": "A mudança fica em medidas2d.ts e motor2d.ts, no mesmo lugar que já cuida da medida pela metade (RDX-345). Para largar o ajuste, o código liga isDrawing do Cornerstone antes de chamar cancel. Depende do funcionamento interno da biblioteca, mas está comentado e confere com o código da versão instalada.",
+      "seguranca": "Só mexe na tela: não toca em permissão, servidor, dados pessoais nem arquivo DICOM. O diff não traz senha nem dado real.",
+      "desempenho": "A conta nova olha só a medida que acabou de terminar, ou a que foi começada no toque, depois do gesto; não há pedido de rede. Não medi tempo; pela leitura, não há motivo para piora.",
+      "qualidade": "Código curto e comentado, tsc sem erros e documentação atualizada com as duas regras. O limite de 3 pontos é contado na tela, e não em milímetros: com muito zoom, uma medida de 6 pontos (0,01 mm) ficou, como deve.",
+      "testes": "Os 3 testes novos da bancada e os 3 de unidade falham com o código da base e passam no PR, conferido nas duas versões. No PR: desfazer-no-quadro e regua-no-quadro, 11 de 11; desfazer-no-quadro, cortes-no-toque, marcacao-pessoal-no-corte e mosaico-cortes, 19 de 19; unidade de medidas2d e visualizador-motor2d, 50 de 50. No GitHub, na última consulta, as partes estacao-1, 3, 4, 5 e 6 da bancada e o Vitest com build ainda rodavam; as demais verificações estavam verdes.",
+      "regressoes": "Não achei trabalho perdido em silêncio. A medida ajustada fica onde estava na hora da troca, com o valor de acordo com o traço (19,87 mm antes e depois). O ângulo em dois arrastos no toque não é descartado no meio, nem com 1,5 s de pausa. A régua de dois cliques com o mouse continua. Uma medida pequena feita com zoom continua quando vista sem zoom (0,2 ponto), e desfazer e refazer a mantêm. Uma pronta encolhida a 1 ponto não some e volta com Ctrl+Z. Depois de um descarte, Ctrl+Z, refazer e Delete agem só nas medidas de verdade, e o refazer não se perde. Com o mesmo exame em dois quadros, o descarte em um não mexe na medida do outro."
+    },
+    "achados": [
+      "BAIXA: os testes do repositório cobrem só a ponta da régua com troca pela seta. O ângulo em dois arrastos no toque e a medida pequena feita com zoom foram conferidos só na minha sonda. Valem um teste, porque são os casos em que um erro futuro apagaria trabalho.",
+      "BAIXA: a regra do toque vale só para pointerType 'touch'. Com caneta de tablet ('pen'), pela leitura do código, um toque só ainda pode deixar a medida de 0,00 mm até o próximo gesto. Não testei com caneta.",
+      "BAIXA: uma medida nova com menos de 3 pontos da tela sai sem aviso. Está na documentação e é o pedido da tarefa; quem quiser medir algo tão pequeno precisa dar zoom antes.",
+      "BAIXA, já era assim e fora deste PR: em Imagens selecionadas, com tomografia, dois toques rápidos com a Régua ou o Ângulo ligados mudam a tela para a vista ampliada, e a ferramenta deixa de estar ligada. No ângulo, a base faz o mesmo; na régua, a base deixava uma medida de 0,02 mm e não mudava a tela naquele teste.",
+      "BAIXA, igual na base: na simulação de tela de toque com mouse, a régua de dois cliques com o mouse logo depois de um toque não fechou no segundo clique, e ajustar com o dedo a ponta de uma régua pronta não respondeu no primeiro arrasto. Pode ser efeito da simulação; vale conferir num aparelho de verdade."
+    ],
+    "quando": "2027-01-01T22:12:11+00:00"
+  }
+]
