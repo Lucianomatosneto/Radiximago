@@ -196,10 +196,12 @@ export default function PainelDadosSobrepostos({
               onChange({ ...form, anonimizacao_validada: e.target.checked })
               if (e.target.checked) escolhido('anonimizacao')
             }}
-            className="h-5 w-5 rounded-sm border-base-border bg-base-surface2 text-brand"
+            className="h-5 w-5 shrink-0 rounded-sm border-base-border bg-base-surface2 text-brand"
           />
-          {t('anonimizacaoValidada')} <span className={OBRIGATORIO}>*</span>
-          <PalavraChave texto={t('chaveAnonimizacao')} visivel={pk('anonimizacao')} />
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <span>{t('anonimizacaoValidada')} <span className={OBRIGATORIO}>*</span></span>
+            <PalavraChave texto={t('chaveAnonimizacao')} visivel={pk('anonimizacao')} />
+          </span>
         </label>
       )}
 

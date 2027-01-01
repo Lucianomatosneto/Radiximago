@@ -319,6 +319,36 @@ Regras que acompanham:
 - palavra parecida com "radiografia", quando é tudo o que sobrou da fala, é ignorada, em vez de sugerir tomografia;
 - ao despausar, o que foi dito durante a pausa é descartado.
 
+### "Anonimização confirmada" (01/01/2027, RDX-315)
+
+Só essa frase marca o item (RDX-262). A pergunta era se ela devia entrar na dica `anonimizacao`, para ser mais reconhecida.
+Medido com o modelo da instalação (small) e **voz sintética** (Piper, cinco vozes, quatro do Brasil e uma de Portugal), com e sem
+chiado: 90 falas da frase, 200 falas de conversa ("ok", "sim, está confirmado", "autorização confirmada", "a anonimização
+ainda não foi feita"…) e 40 ruídos sem fala. O que conta é se `interpretar()` marcaria o item.
+
+| Dica | Frase marcou | Conversa marcou | Ruído marcou |
+|---|---|---|---|
+| sem dica | 45 de 90 | 0 de 200 | 0 de 40 |
+| **`anonimizacao`, em uso** ("Ok. Anonimizada. Sim. Validada.") | 68 de 90 | **0 de 200** | 0 de 40 |
+| em uso + a frase | 86 de 90 | 1 de 200 | 0 de 40 |
+| só a frase | 82 de 90 | **2 de 200** | 0 de 40 |
+| palavras soltas ("Anonimização. Confirmada. …") | 81 de 90 | 1 de 200 | 0 de 40 |
+| **`curto`, em uso** (fala anterior ainda em andamento) | 70 de 90 | 0 de 200 | 0 de 40 |
+
+**Decisão 1: a dica fica como está.** Com a frase nela, "anestesia confirmada" virou "Anonimização confirmada."; só com a
+frase, até "a anonimização ainda não foi feita" virou. Confirmar sem ninguém ter confirmado é o pior erro possível aqui.
+
+**Decisão 2: "Anonização confirmada" não marca.** É a grafia errada mais comum da frase (16 das 22 perdas), e aceitá-la
+levaria a 84 de 90. Mas é também o que o serviço escreve ao ouvir "harmonização", "ionização", "sonorização" ou
+"colonização confirmada": em 160 falas parecidas com a frase, sairia assim em 17. A tela passa a responder com a frase certa,
+como já fazia com "anonimizada", e a pessoa repete ou clica.
+
+**O que continua possível:** nas mesmas 160 falas parecidas, uma ("a monitorização confirmada", na voz de Portugal) saiu como
+"Anonimização confirmada." e marcou. Isso já acontecia. O item fica à vista na tela, e quem aprova a ficha confere antes.
+
+**Limites:** voz sintética não mede a precisão com pessoas. A frase colada em outra, sem pausa, continua sem marcar, de
+propósito.
+
 ### Com voz de pessoa (30/12/2026, versão 219; RDX-268)
 
 O Luciano falou 5 vezes "radiografia periapical do dente trinta e seis", com o Tipo em destaque. Uma voz, um computador,
