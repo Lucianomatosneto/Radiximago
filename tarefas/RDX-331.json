@@ -1,0 +1,28 @@
+{
+  "id": "RDX-331",
+  "titulo": "Aviso de marcacao em outro corte: quadro estreito, quadro baixo e teste da forma curta",
+  "descricao": "Sobras da 2a revisao do PR 896: (a) a forma curta do aviso depende so da altura; em quadro estreito (10 imagens em 1024x700, ou 390 de largura) o texto longo tapa a vista de alguns icones, sem bloquear o clique; (b) o teste de 20 quadros passa mesmo sem a forma curta: conferir com toBeVisible; (c) em quadro baixo, marcacao so do sagital ou coronal nao tem aviso.",
+  "prioridade": "P4",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "aviso curto tambem por largura, com teste que falha sem ele",
+    "quadro baixo avisa da marcacao de outro plano"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T01:32:45+00:00",
+      "quem": "Rodada Radix 2026-12-31 17h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
