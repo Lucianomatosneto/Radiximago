@@ -1,0 +1,32 @@
+{
+  "id": "RDX-364",
+  "titulo": "Pintura do dente: o Radix aponta tinta que parece fora do dente, e a pessoa tira ou mantem (sem IA)",
+  "descricao": "Seguimento aprovado pelo Luciano em 01/01/2027. Codigo aberto pesquisado antes: ideia do tamanho minimo do efeito Local Threshold (SlicerSegmentEditorExtraEffects, licenca BSD-3); registrar o credito e reler a licenca no repositorio antes de usar qualquer trecho. Metodo, prova e fotos no Projeto: claude/dossie/ENSAIO_sugestao_tinta_fora_do_dente_2027-01-01.md. So com o servidor atual (numpy), sem dependencia nova, se o tempo permitir; se precisar de SciPy, registrar a licenca e a decisao.",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-362"
+  ],
+  "criterios": [
+    "nunca tira tinta sozinho: cada pedaco com Tirar e Manter, mostrado no 3D e nos tres cortes; Desfazer devolve tudo",
+    "repete a prova: nos 14 dentes, o mesmo resultado do ensaio (18 sugestoes, 14 certas), rodada fora do repositorio; no repositorio, teste com exame sintetico",
+    "dente bem pintado nao recebe sugestao no exame sintetico; canal e cavidade dentro do dente nao sao apagados sem a pessoa aceitar",
+    "aviso claro de que a sugestao pode errar; 4 idiomas; teclado e toque; fica registrado quem aceitou"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-01T23:44:39+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
