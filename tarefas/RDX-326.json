@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "recarga no meio da gravacao nao tira a marcacao do lugar, com teste que falha sem a correcao",
@@ -23,6 +23,11 @@
       "quando": "2027-01-01T00:33:32+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T08:48:39+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "planejada: Feita no PR 906; falta so encerrar"
     }
   ]
 }
