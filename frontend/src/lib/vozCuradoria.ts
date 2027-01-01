@@ -458,7 +458,8 @@ function casarFrase(tokens: Token[], i: number, frase: string): number {
 }
 
 /** Como o reconhecimento escreve "anonimização", antes de "confirmada". Lista fechada: por semelhanca, "será confirmada" e
- *  "desanonimização confirmada" tambem marcavam */
+ *  "desanonimização confirmada" tambem marcavam. "Anonização confirmada" tambem nao entra:
+ *  e assim que saem "ionização", "harmonização" e "imunização confirmada" (RDX-315); a tela pede a frase certa */
 const ANONIMIZACAO_FALADA = [['anonimizacao'], ['anonimizada'], ['anonimizado'], ['anonima', 'acao'], ['anonimo', 'acao'], ['a', 'anonimizacao']]
 const DIZ_OK = new Set(['ok', 'okay', 'oquei', 'sim'])
 /** coladas a frase, antes ou depois, dizem que ela ainda nao vale */
@@ -621,9 +622,11 @@ export function interpretar(
   // holofote num item: a secao dele vale como secao ativa
   const etapa = opcoes.etapa
   if (etapa && !opcoes.secaoAtiva) opcoes = { ...opcoes, secaoAtiva: SECAO_DA_ETAPA[etapa] }
-  // fala curta sobre a anonimizacao que nao e a frase ("anonimização ok", "não confirmada"): a tela diz a certa
+  // fala curta sobre a anonimizacao que nao e a frase ("anonimização ok", "não confirmada"), ou que o servico de voz
+  // escreveu errado ("anonização confirmada"): a tela diz a certa
   // so quando nao ha mais nada na fala: "ok, anonimizada, panorâmica" ainda preenche o tipo
-  const soDaAnonimizacao = /\banonim/.test(falaInteira) && !tokens.slice(0, -1).some((t) => t.pontuacao) && !tokens.some((_, k) => casarGuia(tokens, k))
+  const okAntes = DIZ_OK.has(tokens[0]?.n) && tokens[1]?.pontuacao && /^\S+ confirmad[ao]$/.test(falaInteira.replace(/^\S+ /, ''))
+  const soDaAnonimizacao = /\b(anonim|anoniz|anonil|anonym|anomim)/.test(falaInteira) && !tokens.slice(okAntes ? 2 : 0, -1).some((t) => t.pontuacao) && !tokens.some((_, k) => casarGuia(tokens, k))
   if (etapa === 'anonimizacao' && (NAO_BASTA_PARA_ANONIMIZACAO.includes(falaInteira) || soDaAnonimizacao)) {
     return { ficha, alteracoes, naoReconhecidos, comandos, dica: 'anonimizacao' }
   }

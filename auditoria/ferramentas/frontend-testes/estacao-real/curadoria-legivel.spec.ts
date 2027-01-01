@@ -393,3 +393,20 @@ test('RDX-266: na janela de marcar, o Tab não sai para a tela de trás, e o foc
   })
   await expect(page.getByRole('button', { name: 'Fazer nova marcação' })).toBeFocused()
 })
+
+// RDX-315: em 768 a palavra da voz da anonimizacao saia pela borda do cartao
+test('a palavra da voz cabe no cartão do item, do celular ao computador', async ({ page }) => {
+  await abrirCuradoria(page, 'light')
+  const palavra = page.getByText('anonimização confirmada').first()
+  for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [844, 390], [1024, 768], [1366, 768]]) {
+    await page.setViewportSize({ width, height })
+    await expect(palavra).toBeVisible()
+    const sobra = () => palavra.evaluate((e) => {
+      const r = e.getBoundingClientRect()
+      const c = e.closest('[data-etapa]')!.getBoundingClientRect()
+      return [r.left >= c.left, r.right <= c.right, r.bottom <= c.bottom, r.right <= innerWidth]
+    })
+    await expect.poll(sobra, { message: `${width} x ${height}` }).toEqual([true, true, true, true])
+    if (width === 768) await foto(page, 'rdx-315-palavra-768')
+  }
+})
