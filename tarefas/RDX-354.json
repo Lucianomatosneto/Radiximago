@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "processo",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "a regra aparece nos dois arquivos, curta",
@@ -33,6 +33,11 @@
       "quando": "2027-01-01T23:44:44+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "backlog: Reforcado pelo Luciano em 01/01: 'temos que pesquisar obrigatoriamente os codigos abertos'. O texto deve dizer OBRIGATORIO em funcao nova ou metodo refeito, com o registro no PR: o que foi achado, licenca e decisao"
+    },
+    {
+      "quando": "2027-01-01T23:44:46+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Fazer antes das funcoes novas; tarefa curta"
     }
   ]
 }
