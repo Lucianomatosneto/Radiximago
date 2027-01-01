@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "backlog",
   "depende_de": [],
   "criterios": [
     "o valor no ponto bate com o valor real do DICOM no mesmo lugar, em exame sintetico de densidade conhecida",
@@ -31,6 +31,11 @@
       "quando": "2027-01-01T23:16:32+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Pedido do Luciano em 01/01. Depois da RDX-360"
+    },
+    {
+      "quando": "2027-01-01T23:26:49+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "backlog: O Luciano gostou da cor em 01/01. Cor em porcentagem do tom tipico do proprio dente, faixa neutra 88 a 125%, tom alisado so com pontos de dentro (cores.py, versoes B e C; secao 4.1 do ensaio). Falta ele escolher B ou C como padrao"
     }
   ]
 }
