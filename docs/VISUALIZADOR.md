@@ -1054,3 +1054,7 @@ Primeira etapa da retirada do OHIF. No visualizador em sequência, todos os tama
 Testes: `estacao-real/mosaico-de-10.spec.ts` (motor de verdade, 10 e 20 imagens), `telas/visualizador-sequencial.test.tsx`, `telas/camada-marcacoes-nativo.test.tsx`, `vitest/estacao-motor.test.ts`.
 
 Limite: com 20 imagens numa tela de notebook, a barra de cortes da tomografia fica do tamanho do puxador; a roda do mouse passa os cortes (RDX-317).
+
+## Curadoria: a marcação acompanha o giro gravado (31/12/2026, RDX-323)
+
+Ao girar na Curadoria, o visor nativo mostra a imagem girada sem carregar o arquivo de novo. As marcações da ficha passam para a posição do arquivo novo, e o visor as girava outra vez: elas saíam do lugar, e o curador podia redesenhar no lugar errado. Agora a Curadoria informa quanto já foi gravado (`giroGravado`), e o visor desconta o que ainda está só na tela. A marcação desenhada depois do giro é guardada na posição do arquivo novo. Teste com o motor de verdade: `estacao-real/giro-na-curadoria.spec.ts`.

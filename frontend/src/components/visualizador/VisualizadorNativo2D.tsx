@@ -20,6 +20,7 @@ import CamadaSegmentacoesNativo from './CamadaSegmentacoesNativo'
 import type { Segmentacao } from '../../lib/segmentacoes'
 import CamadaDesenhoNativo from './CamadaDesenhoNativo'
 import type { Marcacao, TipoMarcacao } from '../../lib/marcacoes'
+import { girarQuanto } from '../../lib/orientacao'
 import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, SunMoon, ChevronsRight, SlidersHorizontal, Undo2, Redo2, type LucideIcon } from 'lucide-react'
 
 // um passo reversível do histórico de ajustes do visor (desfazer/refazer)
@@ -65,6 +66,10 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   className?: string
   /** marcacoes do curador a desenhar por cima (opcional) */
   marcacoes?: Marcacao[]
+  /** soma dos giros GRAVADOS no arquivo desta imagem, em graus (RDX-323). O visor continua
+   *  com o arquivo que carregou, girado so na tela, e as marcacoes ja vem na posicao do arquivo
+   *  novo: sem descontar o giro, elas giravam duas vezes. A desenhada aqui sai na posicao nova. */
+  giroGravado?: number
   /** marcacoes SUGERIDAS pelo revisor (segunda opiniao); aparecem sempre */
   marcacoesSugeridas?: Marcacao[]
   /** marcacoes PESSOAIS do usuario (apoio de estudo); aparecem sempre, ambar */
@@ -111,7 +116,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
    *  esquerda, so ha o numero da imagem */
   barraLarga?: boolean
 }>(function VisualizadorNativo2D(
-  { estudo, serie, className, marcacoes, marcacoesSugeridas, marcacoesPessoais, aoClicarMarcacaoPessoal, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoVerNoOhif, segmentacoes, mostrarSegmentacoes = false, barraOculta = false, historicoEdicao = false, recolhivel = true, barraLarga = false, focoMarcacao = null, marcacaoIsolada = null, aoIsolarMarcacao },
+  { estudo, serie, className, marcacoes, marcacoesSugeridas, marcacoesPessoais, aoClicarMarcacaoPessoal, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoVerNoOhif, segmentacoes, mostrarSegmentacoes = false, barraOculta = false, historicoEdicao = false, recolhivel = true, barraLarga = false, focoMarcacao = null, marcacaoIsolada = null, aoIsolarMarcacao, giroGravado = 0 },
   ref,
 ) {
   const t = useTranslations('Visualizador.nativo')
@@ -126,6 +131,11 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   const naoCalibradoRef = useRef('')
   naoCalibradoRef.current = useTranslations('Escala')('naoCalibrado')
   aoInfoRef.current = aoInfoCalibracao
+  const giroGravadoRef = useRef(giroGravado)
+  giroGravadoRef.current = giroGravado
+  /** quanto ja estava gravado quando este arquivo foi carregado */
+  const [giroNaCarga, setGiroNaCarga] = useState(giroGravado)
+  const giroSoNaTela = giroGravado - giroNaCarga
   const [visorAtivo, setVisorAtivo] = useState<Visor2d | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<false | 'erro' | 'erroPlaca'>(false)
@@ -159,7 +169,9 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
         let confirmada: boolean | null | undefined
         const ids = await carregarPilha2d(estudo, serie, (info) => {
           confirmada = info.confirmada
-          if (!cancelado) aoInfoRef.current?.(info)
+          if (cancelado) return
+          setGiroNaCarga(giroGravadoRef.current)
+          aoInfoRef.current?.(info)
         })
         if (cancelado) return
         const visor = await montarVisor2d(area, ids, 0, confirmada === false ? naoCalibradoRef.current : '', {
@@ -420,9 +432,9 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       {((marcacoes && marcacoes.length > 0) || (marcacoesSugeridas && marcacoesSugeridas.length > 0) || (marcacoesPessoais && marcacoesPessoais.length > 0)) && (
         <CamadaMarcacoesNativo
           visor={visorAtivo}
-          marcacoes={marcacoes ?? []}
-          sugeridas={marcacoesSugeridas ?? []}
-          pessoais={marcacoesPessoais ?? []}
+          marcacoes={girarQuanto(marcacoes ?? [], -giroSoNaTela)}
+          sugeridas={girarQuanto(marcacoesSugeridas ?? [], -giroSoNaTela)}
+          pessoais={girarQuanto(marcacoesPessoais ?? [], -giroSoNaTela)}
           aoClicarPessoal={aoClicarMarcacaoPessoal}
           mostrar={mostrarMarcacoes}
           holofote={holofote}
@@ -434,7 +446,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
 
       {/* modo desenho: criar uma marcacao sobre a imagem */}
       {desenhoAtivo && visorAtivo && !erro && (
-        <CamadaDesenhoNativo visor={visorAtivo} forma={desenhoAtivo} onCriar={(m) => onCriarMarcacao?.(m)} />
+        <CamadaDesenhoNativo visor={visorAtivo} forma={desenhoAtivo} onCriar={(m) => onCriarMarcacao?.(girarQuanto([m], giroSoNaTela)[0])} />
       )}
 
       {carregando && (

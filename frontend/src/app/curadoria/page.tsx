@@ -245,7 +245,7 @@ export default function CuradoriaPage() {
   const editavelRef = useRef(true) // em segunda opiniao, o servidor recusa edicao
   const giroRef = useRef<AcoesDoGiro | null>(null)
   const concluindoRef = useRef(false) // o segundo clique em Aprovar, dado enquanto o giro ou a ficha ainda gravam, nao vale
-  const [giroDaImagem, setGiroDaImagem] = useState(0) // soma dos giros gravados, para o "Desfazer" da voz
+  const [giroDaImagem, setGiroDaImagem] = useState(0) // soma dos giros gravados, para o "Desfazer" da voz e o visor nativo
   const perdidaRef = useRef('')
   perdidaRef.current = t('ficha.mudancaPerdida')
   const faltaGuardar = () => !!fichaAtivaRef.current && fichaSalvaRef.current && editavelRef.current && guardadoRef.current !== retrato(formRef.current)
@@ -2325,6 +2325,7 @@ export default function CuradoriaPage() {
                   nativoRef={nativoRef}
                   onUsarNativo={setVisualizadorNativo}
                   chaveImagem={fichaAtiva?.orthancReferenceId}
+                  giroGravado={giroDaImagem}
                 />
                 )}
                 {/* roda de giro: pequena, no canto de baixo a direita da imagem (fora do contador do OHIF) */}
