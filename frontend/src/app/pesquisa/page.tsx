@@ -45,6 +45,7 @@ import {
 } from '../../lib/catalogoTermos'
 import { NOMES_PT_ACHADOS_REGIOES } from '../../lib/nomesPtAchados'
 import { margemDaBarraDoTopo } from '../../lib/barraDoTopo'
+import { guardarPesquisa, haVoltaDaPesquisa, tomarPesquisa, type PesquisaGuardada } from '../../lib/ultimaPesquisa'
 
 // `chave` referencia o namespace Pesquisa.opcoes das mensagens de traducao
 // (messages/pt.json e messages/en.json) - o rotulo (label) visivel vem de
@@ -362,7 +363,7 @@ function PesquisaConteudo() {
   // Busca avancada enquanto espera o vocabulario e a busca automatica - antes
   // ele aparecia por menos de 1 s antes das miniaturas. Fica no "Carregando"
   // ate a busca comecar (ai as miniaturas/skeleton ja aparecem).
-  const [aguardandoBuscaDaUrl, setAguardandoBuscaDaUrl] = useState(() => urlTemFiltros(searchParams))
+  const [aguardandoBuscaDaUrl, setAguardandoBuscaDaUrl] = useState(() => urlTemFiltros(searchParams) || haVoltaDaPesquisa())
 
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_VAZIOS)
   const [resultados, setResultados] = useState<ResultadoImagem[]>([])
@@ -518,6 +519,15 @@ function PesquisaConteudo() {
   useEffect(() => {
     if (!autenticado || !vocabularioCarregado) return
 
+    // "Voltar para pesquisa", nos Detalhes: a mesma pesquisa, com a selecao e no mesmo lugar (RDX-321)
+    const volta = tomarPesquisa<Filtros>()
+    if (volta) {
+      setFiltros(volta.filtros)
+      void pesquisar(volta.filtros, volta)
+      setAguardandoBuscaDaUrl(false)
+      return
+    }
+
     const filtrosDaUrl: Filtros = { ...FILTROS_VAZIOS, termos: [], errosTecnicos: [] }
     let temFiltroNaUrl = false
     // valores fora das listas fechadas (endereco digitado) sao ignorados
@@ -604,14 +614,34 @@ function PesquisaConteudo() {
   // Abre a imagem levando os filtros atuais na URL, para a tela de Detalhes
   // navegar so dentro do conjunto filtrado e o "Voltar" reabrir a Pesquisa.
   function abrirDetalhe(curationId: number) {
-    const qs = montarParamsBusca(filtros).toString()
+    guardarPesquisa({ filtros: pesquisados.current, selecionados, aberta: curationId })
+    const qs = montarParamsBusca(pesquisados.current).toString()
     router.push(`/visualizar/${curationId}${qs ? `?${qs}` : ''}`)
   }
 
   const [podeTentarDeNovo, setPodeTentarDeNovo] = useState(false)
 
-  async function pesquisar(filtrosParaUsar: Filtros = filtros) {
+  // os filtros da lista que esta na tela: o formulario pode ter mudado depois dela
+  const pesquisados = useRef<Filtros>(FILTROS_VAZIOS)
+  const [imagemDaVolta, setImagemDaVolta] = useState<number | null>(null)
+  useEffect(() => {
+    if (imagemDaVolta === null || !resultados.length) return
+    const cartao = gradeRef.current?.querySelector(`[data-curation="${imagemDaVolta}"]`)
+    const r = cartao?.getBoundingClientRect()
+    if (r && (r.top < 0 || r.bottom > window.innerHeight)) cartao!.scrollIntoView({ block: 'center' })
+    setImagemDaVolta(null)
+  }, [imagemDaVolta, resultados])
+
+  // a volta que falhou no servidor: "Tentar de novo" ainda devolve a selecao, se o filtro nao mudou
+  const voltaPendente = useRef<PesquisaGuardada<Filtros> | undefined>(undefined)
+  function repetirPesquisa() {
+    const volta = voltaPendente.current
+    void pesquisar(filtros, volta?.filtros === filtros ? volta : undefined)
+  }
+
+  async function pesquisar(filtrosParaUsar: Filtros = filtros, volta?: PesquisaGuardada<Filtros>) {
     if (!autenticado) return
+    voltaPendente.current = volta
     setPesquisando(true)
     setErro('')
     setJaPesquisou(true)
@@ -651,11 +681,15 @@ function PesquisaConteudo() {
       }
       setPodeTentarDeNovo(false)
       const dados = await resposta.json()
-      setResultados(dados.itens ?? [])
+      const itens: ResultadoImagem[] = dados.itens ?? []
+      setResultados(itens)
+      pesquisados.current = filtrosParaUsar
       setAvisosTermos(Array.isArray(dados.avisos_termos) ? dados.avisos_termos : [])
       setExplicacaoDecs(Array.isArray(dados.explicacao_busca) ? dados.explicacao_busca : [])
-      setTotalResultados(dados.total ?? (dados.itens ?? []).length)
-      setSelecionados([])
+      setTotalResultados(dados.total ?? itens.length)
+      // na volta, so as que continuam na lista: uma pode ter saido do acervo
+      setSelecionados(volta ? volta.selecionados.filter((id) => itens.some((i) => i.curation_id === id)) : [])
+      if (volta) setImagemDaVolta(volta.aberta)
     } catch {
       setPodeTentarDeNovo(true)
       setErro(t('semConexao'))
@@ -693,25 +727,32 @@ function PesquisaConteudo() {
     setSelecionados((atual) => [...atual, ...proximos])
   }
 
+  const paraItem = (imagem: ResultadoImagem, numero: number) => ({
+    curation_id: imagem.curation_id,
+    // 21/12/2026: necessário para o modo Pintura da Estação (sem ele, temPintura=false)
+    orthanc_reference_id: imagem.orthanc_reference_id,
+    numero,
+    descricao_didatica: imagem.descricao_didatica,
+    tipo_radiografia: imagem.tipo_radiografia,
+    cortes: imagem.cortes,
+    study_instance_uid: imagem.study_instance_uid,
+    achados_detalhe: imagem.achados_detalhe,
+    alteracoes_observadas: imagem.alteracoes_observadas,
+    marcacoes: imagem.marcacoes,
+    qualidade_tecnica: imagem.qualidade_tecnica,
+    dentes: imagem.dentes,
+    achado_principal: imagem.achado_principal,
+  })
   const itensSelecionados = resultados
     .map((imagem, indice) => ({ imagem, numero: indice + 1 }))
     .filter(({ imagem }) => selecionados.includes(imagem.curation_id))
-    .map(({ imagem, numero }) => ({
-      curation_id: imagem.curation_id,
-      // 21/12/2026: necessário para o modo Pintura da Estação (sem ele, temPintura=false)
-      orthanc_reference_id: imagem.orthanc_reference_id,
-      numero,
-      descricao_didatica: imagem.descricao_didatica,
-      tipo_radiografia: imagem.tipo_radiografia,
-      cortes: imagem.cortes,
-      study_instance_uid: imagem.study_instance_uid,
-      achados_detalhe: imagem.achados_detalhe,
-      alteracoes_observadas: imagem.alteracoes_observadas,
-      marcacoes: imagem.marcacoes,
-      qualidade_tecnica: imagem.qualidade_tecnica,
-      dentes: imagem.dentes,
-      achado_principal: imagem.achado_principal,
-    }))
+    .map(({ imagem, numero }) => paraItem(imagem, numero))
+  // RDX-321: as acoes so aparecem com imagens escolhidas, mas o lugar delas fica guardado. Antes, a
+  // barra crescia ao marcar a primeira, a lista descia, e o clique seguinte caia em outra imagem
+  const semSelecao = selecionados.length === 0
+  const itensDaBarra = semSelecao ? resultados.slice(0, 1).map((imagem) => paraItem(imagem, 1)) : itensSelecionados
+  const lugarGuardado = semSelecao ? ({ visibility: 'hidden' } as const) : undefined
+  const quantidadeNaBarra = Math.max(1, selecionados.length)
 
   if (semConexao) return <AvisoSemConexao aoTentar={tentarDeNovo} ocupado={verificando} />
   if (carregandoPagina || aguardandoBuscaDaUrl) {
@@ -853,7 +894,7 @@ function PesquisaConteudo() {
                   {podeTentarDeNovo && (
                     <button
                       type="button"
-                      onClick={() => pesquisar()}
+                      onClick={repetirPesquisa}
                       disabled={pesquisando}
                       className="ml-2 rounded-md border border-red-400/60 px-2 py-0.5 text-xs font-semibold text-red-500 hover:bg-red-500/10 disabled:opacity-50"
                     >
@@ -1224,7 +1265,7 @@ function PesquisaConteudo() {
                   {podeTentarDeNovo && (
                     <button
                       type="button"
-                      onClick={() => pesquisar()}
+                      onClick={repetirPesquisa}
                       disabled={pesquisando}
                       className="ml-2 rounded-md border border-red-400/60 px-2 py-0.5 text-xs font-semibold text-red-500 hover:bg-red-500/10 disabled:opacity-50"
                     >
@@ -1346,42 +1387,38 @@ function PesquisaConteudo() {
                       >
                         {t('selecionarMaisBotao')}
                       </button>
-                      {selecionados.length > 0 && (
-                        <>
-                          <span className="mx-0.5 h-4 w-px bg-base-border" aria-hidden="true" />
-                          <button
-                            type="button"
-                            onClick={limparSelecao}
-                            className="rounded-md px-2 py-0.5 text-xs text-slate-400 hover:bg-white/5 hover:text-status-danger"
-                          >
-                            {t('limparSelecao')}
-                          </button>
-                        </>
-                      )}
-                    </div>
-
-                    <div className="ml-auto flex flex-wrap items-center gap-1.5">
-                      {/* 05/12/2026 (Documento Mestre 2.3): as acoes so aparecem
-                          depois de escolher imagens; sem icone de impressao */}
-                      <AcoesSelecao itens={itensSelecionados} soIcone={barraRolada} />
-                      {selecionados.length > 0 && (
+                      <span className="flex items-center gap-1" style={lugarGuardado}>
+                        <span className="mx-0.5 h-4 w-px bg-base-border" aria-hidden="true" />
                         <button
                           type="button"
-                          onClick={() =>
-                            itensSelecionados.length > 0 && itensSelecionados.every(ehVolumetrica)
-                              ? setIndiceVisualizador(0)
-                              : setVisualizacao(0)
-                          }
-                          className="flex h-8 items-center gap-1.5 rounded-lg bg-brand px-3 text-xs font-semibold text-white shadow-glow transition hover:bg-brand-hover"
+                          onClick={limparSelecao}
+                          className="rounded-md px-2 py-0.5 text-xs text-slate-400 hover:bg-white/5 hover:text-status-danger"
                         >
-                          ▶{' '}
-                          {barraRolada
-                            ? t('verSelecionadasCurto', { quantidade: selecionados.length })
-                            : selecionados.length > 1
-                              ? t('verSelecionadasPlural', { quantidade: selecionados.length })
-                              : t('verSelecionadasSingular', { quantidade: selecionados.length })}
+                          {t('limparSelecao')}
                         </button>
-                      )}
+                      </span>
+                    </div>
+
+                    <div className="ml-auto flex flex-wrap items-center gap-1.5" style={lugarGuardado}>
+                      {/* 05/12/2026 (Documento Mestre 2.3): as acoes so aparecem
+                          depois de escolher imagens; sem icone de impressao */}
+                      <AcoesSelecao itens={itensDaBarra} soIcone={barraRolada} />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          itensSelecionados.length > 0 && itensSelecionados.every(ehVolumetrica)
+                            ? setIndiceVisualizador(0)
+                            : setVisualizacao(0)
+                        }
+                        className="flex h-8 items-center gap-1.5 rounded-lg bg-brand px-3 text-xs font-semibold text-white shadow-glow transition hover:bg-brand-hover"
+                      >
+                        ▶{' '}
+                        {barraRolada
+                          ? t('verSelecionadasCurto', { quantidade: quantidadeNaBarra })
+                          : quantidadeNaBarra > 1
+                            ? t('verSelecionadasPlural', { quantidade: quantidadeNaBarra })
+                            : t('verSelecionadasSingular', { quantidade: quantidadeNaBarra })}
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -1420,6 +1457,7 @@ function PesquisaConteudo() {
                       <div key={imagem.curation_id} className="relative aspect-square">
                         <div
                           data-cartao-imagem
+                          data-curation={imagem.curation_id}
                           onMouseLeave={() => {
                             if (ampliado && ampliacaoFixa !== imagem.curation_id) setAmpliacao(null)
                           }}

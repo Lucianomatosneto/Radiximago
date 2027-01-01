@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useCliqueDuplo } from '../curadoria/useAcender'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { rolarNoPainel } from '../../lib/rolarNoPainel'
@@ -88,6 +89,7 @@ export default function PainelParecer({
   const etapaGeral = itens.length
   const geralRef = useRef<HTMLElement>(null)
   const avancar = () => onEtapa(Math.min(etapa + 1, itens.length + 1))
+  const cliqueDuplo = useCliqueDuplo(String(etapa))
 
   // teclado: ↑/↓ muda de item; 1, 2, 3 escolhem; Enter passa adiante
   useEffect(() => {
@@ -147,7 +149,7 @@ export default function PainelParecer({
   const sugestao: Classificacao = temDiscordo ? 'discordancia_importante' : anotados.length ? 'discordancia_menor' : 'concordo'
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" onClickCapture={cliqueDuplo}>
       <section className="rounded-xl border border-base-border bg-base-surface p-4">
         <div className="mb-3 flex items-baseline justify-between gap-2">
           <h2 className="text-sm font-semibold text-ink">{t('parecer.tituloItens')}</h2>
@@ -197,14 +199,8 @@ export default function PainelParecer({
 
       <section
         ref={geralRef}
-        onClickCapture={(e) => {
-          // apagada: o primeiro clique so acende
-          if (holofote && etapa < etapaGeral) {
-            e.preventDefault()
-            e.stopPropagation()
-            onEtapa(etapaGeral)
-          }
-        }}
+        // apagada: o clique acende; numa das opcoes, ja escolhe (o botao cuida da etapa)
+        onClick={(e) => { if (holofote && etapa < etapaGeral && !(e.target as Element).closest('button')) onEtapa(etapaGeral) }}
         className={`scroll-my-6 rounded-xl border border-base-border bg-base-surface p-4 transition-[opacity,box-shadow] duration-200 ${
           holofote ? (etapa === etapaGeral ? ACESO : etapa < etapaGeral ? APAGADO : '') : ''
         }`}
@@ -304,7 +300,9 @@ function ItemRevisao({
   }, [aceso])
   // ajustar/discordar no item aceso: o cursor ja vai para a anotacao
   useEffect(() => {
-    if (aceso && valor.avaliacao !== 'concordo') notaRef.current?.focus({ preventScroll: true })
+    // quem acendeu o item clicando num campo dele continua nesse campo
+    const noCampo = ref.current?.contains(document.activeElement) && document.activeElement?.matches('input, select, textarea')
+    if (aceso && valor.avaliacao !== 'concordo' && !noCampo) notaRef.current?.focus({ preventScroll: true })
   }, [aceso, valor.avaliacao])
   const t = useTranslations('SegundaOpiniao')
   const rotular = useRotularValor()
@@ -320,14 +318,8 @@ function ItemRevisao({
     <>
     <li
       ref={ref}
-      onClickCapture={(e) => {
-        // item apagado: o primeiro clique so acende (nao muda nada)
-        if (apagado) {
-          e.preventDefault()
-          e.stopPropagation()
-          onAcender()
-        }
-      }}
+      // o mesmo clique que escolhe acende o item, como na Curadoria (RDX-279 e RDX-321)
+      onClick={() => { if (apagado) onAcender() }}
       className={`scroll-my-6 rounded-lg border p-2.5 transition-[opacity,box-shadow,background-color] duration-200 ${
         anotando ? COR_AVALIACAO[valor.avaliacao].borda : 'border-base-border'
       } ${aceso ? `${ACESO} p-3.5` : 'bg-base-surface2/40'} ${apagado ? APAGADO : ''}`}
