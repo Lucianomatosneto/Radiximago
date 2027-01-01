@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [
     "RDX-339"
   ],
@@ -24,6 +24,11 @@
       "quando": "2027-01-01T17:54:47+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-01T17:58:47+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "planejada: Defeito do sistema, critério claro"
     }
   ]
 }
