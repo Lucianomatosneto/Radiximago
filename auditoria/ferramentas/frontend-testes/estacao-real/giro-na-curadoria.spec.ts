@@ -1,7 +1,7 @@
 // RDX-323: na Curadoria, depois de gravar um giro, a marcacao continua sobre o mesmo objeto, com
 // o motor de verdade. Ela girava duas vezes: na tela, junto com a imagem, e de novo nos numeros.
 import { expect, test, type Page } from '@playwright/test'
-import { CALIBRADO, foto } from './apoio'
+import { CALIBRADO, CORONAL, foto } from './apoio'
 import { responder } from './simular'
 
 // o oval em volta da esfera do exame sintetico (centro 20, 20 e raio 8, num corte de 60 x 60 mm)
@@ -162,4 +162,39 @@ test('RDX-326: com uma forma de desenho ligada, os botões do visor continuam cl
   await expect(oval).toHaveAttribute('aria-pressed', 'true') // a forma continua ligada, para desenhar
   await oval.click()
   await expect(oval).toHaveAttribute('aria-pressed', 'false')
+})
+
+// RDX-342: o motor ajusta a imagem ao quadro como se ela estivesse em pe. Girada 90 graus, a que nao e
+// quadrada passava da borda ate reabrir. Aqui, a marcacao do tamanho da imagem diz onde ela esta na tela.
+test('imagem que não é quadrada: depois do giro ela cabe inteira, sem reabrir, também ao mudar o tamanho da janela', async ({ page }) => {
+  await page.setViewportSize({ width: 1278, height: 808 })
+  await prepararCuradoria(page)
+  await page.route('**/curation/501', (r) => responder(r, { ...FICHA, marcacoes: [{ id: 't', tipo: 'retangulo', x: 0, y: 0, largura: 1, altura: 1, achado: 'carie' }] }))
+  await page.route('**/curation/*/viewer-url', (r) => responder(r, { abrivel: true, study_instance_uid: CORONAL, giro_graus: 0 }))
+  await page.goto('/curadoria')
+  const visor = page.getByTestId('visor-nativo-2d')
+  await expect(visor.locator('canvas')).toBeVisible({ timeout: 90_000 })
+  /** quanto da imagem ha em cada sentido, em partes do quadro, e quanto ela passa da borda */
+  const lugar = () => visor.evaluate((v) => {
+    const q = v.querySelector('[data-area-visor]')!.getBoundingClientRect()
+    const r = [...v.querySelectorAll(':scope svg > g *')].map((e) => e.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]
+    if (!r) return null
+    const passa = Math.max(q.left - r.left, q.top - r.top, r.right - q.right, r.bottom - q.bottom)
+    return { largura: r.width, altura: r.height, passa: Math.round(passa), encosta: Math.max(r.width / q.width, r.height / q.height) > 0.97 }
+  })
+  await expect.poll(lugar).toMatchObject({ encosta: true })
+  const inicio = (await lugar())!
+  expect(Math.abs(inicio.largura / inicio.altura - 1)).toBeGreaterThan(0.1) // nao e quadrada: senao o teste nao prova nada
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  for (const tecla of ['r', 'r', 'r', 'r', 'Shift+R']) {
+    await page.keyboard.press(tecla)
+    await expect(page.getByLabel('Posição salva')).toBeVisible()
+    await expect.poll(async () => { const l = (await lugar())!; return { encosta: l.encosta, passa: l.passa <= 3 } }, { message: tecla }).toEqual({ encosta: true, passa: true })
+  }
+  await foto(page, 'rdx-342-deitada')
+  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined))
+  for (const [width, height] of [[1046, 661], [1366, 900]]) {
+    await page.setViewportSize({ width, height })
+    await expect.poll(async () => { const l = (await lugar())!; return { encosta: l.encosta, passa: l.passa <= 3 } }, { message: `${width}` }).toEqual({ encosta: true, passa: true })
+  }
 })
