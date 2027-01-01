@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 922,
+    "sha": "862227be14597d5772652f1393b7853771754875",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendido no motor real, em todos os giros",
+      "arquitetura": "Uma funcao no visor 2D",
+      "seguranca": "So a camera muda",
+      "desempenho": "Sem custo",
+      "qualidade": "Curta e comentada",
+      "testes": "Bancada 6 de 6; falha na base; 80 de Vitest",
+      "regressoes": "Nenhuma; regua com o mesmo valor em todos os giros"
+    },
+    "achados": [
+      "ALTA (antiga, tarefa propria): pixel nao quadrado tira a marcacao do lugar",
+      "BAIXA (antiga): mudar o tamanho do quadro desfaz o zoom; acertar a frase do documento"
+    ],
+    "quando": "2027-01-01T20:25:29+00:00"
+  }
+]
