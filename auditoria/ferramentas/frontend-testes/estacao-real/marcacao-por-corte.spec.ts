@@ -19,7 +19,12 @@ const marcas = (page: Page, k: number) => page.evaluate((qual) => {
   const c = document.querySelector(`[data-celula="${qual}"]`)!
   const tela = c.querySelector('canvas')!
   const r = tela.getBoundingClientRect()
-  const tom = (x: number, y: number) => tela.getContext('2d')!.getImageData(Math.round((x - r.left) * tela.width / r.width), Math.round((y - r.top) * tela.height / r.height), 1, 1).data[0]
+  const tom = (x: number, y: number) => {
+    const antes = performance.now()
+    const valor = tela.getContext('2d')!.getImageData(Math.round((x - r.left) * tela.width / r.width), Math.round((y - r.top) * tela.height / r.height), 1, 1).data[0]
+    ;(window as unknown as { leituras?: number[][] }).leituras?.push([Math.round(antes), Math.round(performance.now() - antes)])
+    return valor
+  }
   return [...c.querySelectorAll(':scope svg > g')].map((g) => {
     const q = g.querySelector('path')!.getBoundingClientRect()
     return { n: g.querySelector('text')!.textContent, noObjeto: tom(q.left + q.width / 2, q.top + q.height / 2) > 200 && tom(q.left - 6, q.bottom + 6) < 120 }
@@ -27,6 +32,12 @@ const marcas = (page: Page, k: number) => page.evaluate((qual) => {
 }, k)
 
 test('a marcação aparece só no corte dela, no lugar certo, e a tela leva até ela', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { longas: number[][]; leituras: number[][] }
+    w.longas = []
+    w.leituras = []
+    new PerformanceObserver((l) => l.getEntries().forEach((e) => w.longas.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ entryTypes: ['longtask'] })
+  })
   await page.route('**/studies/1.2.826.0.1.3680043.10.1338.2/series/*/metadata', async (r) => {
     const resposta = await r.fetch()
     const cortes = await resposta.json()
@@ -44,6 +55,23 @@ test('a marcação aparece só no corte dela, no lugar certo, e a tela leva até
   await page.getByRole('button', { name: '2 imagens', exact: true }).click()
   await expect(page.getByTestId('visor-nativo-2d').getByRole('slider')).toHaveCount(2, { timeout: 90_000 })
 
+  // RDX-336: em algumas maquinas do GitHub esta conferencia leva mais de 15 s logo depois de um salto de
+  // corte, com o corte ja recebido. Espera mais e, se demorar ou falhar, anota onde o tempo foi: tarefas
+  // longas da pagina, ou a leitura dos pontos do canvas
+  const chegar = async (k: number, mensagem: string, certo: object[]) => {
+    const inicio = Date.now()
+    let falhou: unknown
+    await expect.poll(() => marcas(page, k), { message: mensagem, timeout: 90_000 }).toEqual(certo).catch((e) => { falhou = e })
+    const levou = Date.now() - inicio
+    if (falhou || levou > 5_000) {
+      const onde = await page.evaluate(() => {
+        const w = window as unknown as { longas: number[][]; leituras: number[][] }
+        return { agora: Math.round(performance.now()), longas: w.longas.filter(([, d]) => d > 300).slice(-8), leituras: w.leituras.slice(-6) }
+      }).catch(() => 'a pagina nao respondeu')
+      console.log(`RDX-336: ${mensagem}: ${levou} ms${falhou ? ', falhou' : ''}; [inicio, duracao] ${JSON.stringify(onde)}`)
+    }
+    if (falhou) throw falhou
+  }
   for (const k of [0, 1]) {
     const q = page.locator(`[data-celula="${k}"]`)
     const barra = q.getByRole('slider')
@@ -55,10 +83,10 @@ test('a marcação aparece só no corte dela, no lugar certo, e a tela leva até
     // leva a seguinte (77) e, depois da ultima, volta a primeira (5)
     await q.getByRole('button', { name: '2 marcações em outros cortes · ir ao corte 77' }).click()
     await expect(barra).toHaveValue('76')
-    await expect.poll(() => marcas(page, k), { message: `quadro ${k}: a marcação 2 no corte 77` }).toEqual([{ n: '2', noObjeto: true }])
+    await chegar(k, `quadro ${k}: a marcação 2 no corte 77`, [{ n: '2', noObjeto: true }])
     await q.getByRole('button', { name: '1 marcação em outro corte · ir ao corte 5' }).click()
     await expect(barra).toHaveValue('4')
-    await expect.poll(() => marcas(page, k), { message: `quadro ${k}: a marcação 1 no corte 5` }).toEqual([{ n: '1', noObjeto: true }])
+    await chegar(k, `quadro ${k}: a marcação 1 no corte 5`, [{ n: '1', noObjeto: true }])
   }
   await foto(page, 'rdx-322-no-corte')
 })
