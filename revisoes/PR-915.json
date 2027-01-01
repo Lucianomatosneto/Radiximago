@@ -22,5 +22,29 @@
       "BAIXA: corrigir documento e descricao"
     ],
     "quando": "2027-01-01T15:52:07+00:00"
+  },
+  {
+    "pr": 915,
+    "sha": "42d1b660c11abdc9696c1e90bbf499ce7a6bea50",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "36 dentes artificiais: angulo caiu em todos, volume ate 0,42% do pintado; nada some, fecha ou solta",
+      "arquitetura": "Volume conferido na malha que vai para a tela; sem dependencia nova",
+      "seguranca": "So desenho no navegador",
+      "desempenho": "0,03 a 0,7 s em dente; 1,2 a 1,7 s perto do limite",
+      "qualidade": "Codigo claro, documento confere com o medido",
+      "testes": "38 passam; apagar a trava ou a media nova derruba testes; bancada 4 de 4",
+      "regressoes": "Sem malha aberta, casca solta ou ondulacao"
+    },
+    "achados": [
+      "BAIXA: parte grossa engorda ate cerca de 3% da area do corte para compensar a fina",
+      "BAIXA: limite do desvio sem teste",
+      "BAIXA: farelo de 2 voxels pode sumir do desenho",
+      "BAIXA: caso artificial com muitas pecas finas levou 5,2 s (4,0 antes)",
+      "BAIXA: nome do teste do canal com undefined"
+    ],
+    "quando": "2027-01-01T16:02:05+00:00"
   }
 ]
