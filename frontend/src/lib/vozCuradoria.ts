@@ -458,8 +458,12 @@ function casarFrase(tokens: Token[], i: number, frase: string): number {
 }
 
 /** Como o reconhecimento escreve "anonimização", antes de "confirmada". Lista fechada: por semelhanca, "será confirmada" e
- *  "desanonimização confirmada" tambem marcavam */
-const ANONIMIZACAO_FALADA = [['anonimizacao'], ['anonimizada'], ['anonimizado'], ['anonima', 'acao'], ['anonimo', 'acao'], ['a', 'anonimizacao']]
+ *  "desanonimização confirmada" tambem marcavam. As da 2a linha sairam na medicao da RDX-315, sao so erros de escrita e nao
+ *  existem como palavra: a dica do servico de voz ficou como estava, porque com a frase nela outra fala virava confirmacao */
+const ANONIMIZACAO_FALADA = [
+  ['anonizacao'], ['anonimitacao'], ['anonilizacao'], ['anonymizacao'], ['anomimizacao'],
+  ['anonimizacao'], ['anonimizada'], ['anonimizado'], ['anonima', 'acao'], ['anonimo', 'acao'], ['a', 'anonimizacao'],
+]
 const DIZ_OK = new Set(['ok', 'okay', 'oquei', 'sim'])
 /** coladas a frase, antes ou depois, dizem que ela ainda nao vale */
 const ADIA = new Set(['falta', 'faltou', 'ainda', 'mas', 'se', 'quando', 'depois', 'talvez', 'errado', 'errada', 'mentira'])

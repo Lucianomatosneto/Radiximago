@@ -319,6 +319,29 @@ Regras que acompanham:
 - palavra parecida com "radiografia", quando é tudo o que sobrou da fala, é ignorada, em vez de sugerir tomografia;
 - ao despausar, o que foi dito durante a pausa é descartado.
 
+### "Anonimização confirmada" (01/01/2027, RDX-315)
+
+Só essa frase marca o item (RDX-262). A pergunta era se ela devia entrar na dica `anonimizacao`, para ser mais reconhecida.
+Medido com o modelo da instalação (small) e **voz sintética** (Piper, cinco vozes, quatro do Brasil e uma de Portugal), com e sem
+chiado: 90 falas da frase, 200 falas de conversa ("ok", "sim, está confirmado", "autorização confirmada", "a anonimização
+ainda não foi feita"…) e 40 ruídos sem fala. O que conta é se `interpretar()` marcaria o item.
+
+| Dica | Frase marcou, antes | Frase marcou, agora | Conversa marcou | Ruído marcou |
+|---|---|---|---|---|
+| sem dica | 45 de 90 | 60 de 90 | 0 de 200 | 0 de 40 |
+| **em uso** ("Ok. Anonimizada. Sim. Validada.") | 68 de 90 | **86 de 90** | **0 de 200** | 0 de 40 |
+| em uso + a frase | 86 de 90 | 90 de 90 | 1 de 200 | 0 de 40 |
+| só a frase | 82 de 90 | 88 de 90 | **2 de 200** | 0 de 40 |
+| palavras soltas ("Anonimização. Confirmada. …") | não separado | 89 de 90 | 1 de 200 | 0 de 40 |
+
+**Decisão:** a dica fica como está. Com a frase nela, "a anonimização ainda não foi feita" e "anestesia confirmada" viraram
+"Anonimização confirmada.", e a confirmação errada é o pior erro possível aqui. As falas que se perdiam saíam, quase todas,
+como "Anonização confirmada". O interpretador passou a aceitar essa e outras quatro grafias que não existem como palavra em
+português. "A minimização" e "unanimização" continuam sem marcar.
+
+**Limites:** voz sintética não mede a precisão com pessoas. Quem fala a frase e não vê o item marcado repete ou clica.
+A frase colada em outra, sem pausa, continua sem marcar, de propósito.
+
 ### Com voz de pessoa (30/12/2026, versão 219; RDX-268)
 
 O Luciano falou 5 vezes "radiografia periapical do dente trinta e seis", com o Tipo em destaque. Uma voz, um computador,

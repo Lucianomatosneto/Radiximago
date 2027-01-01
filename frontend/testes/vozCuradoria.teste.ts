@@ -108,6 +108,7 @@ for (const fala of ['ok', 'Okay.', 'sim', 'certo', 'pode ser', 'confirmado', 'Ok
     caso(`nao anonimiza (${JSON.stringify(onde)}): ${fala}`, fala, naoMarcou, undefined, onde)
 // revisao do PR 891: negacao, adiamento, pergunta e palavra parecida
 for (const fala of ['anonimização será confirmada', 'anonimização a ser confirmada', 'anonimização nem confirmada', 'anonimização mal confirmada', 'anonimização foi confirmada?', 'desanonimização confirmada',
+  'minimização confirmada', 'a minimização confirmada', 'unanimização confirmada', 'organização confirmada', 'autorização confirmada', 'anestesia confirmada', 'anonização não confirmada', 'anonização confirmada?',
   'economização confirmada', 'a sonorização confirmada', 'anonimização confirmada não', 'anonimização confirmada, não', 'anonimização confirmada ainda não', 'Anonimização confirmada? Não.', 'Anonimização confirmada. Não.',
   'anonimização confirmada?', 'anonimização confirmada, certo?', 'não, anonimização confirmada não', 'não, anonimização confirmada', 'sem anonimização confirmada', 'falta a anonimização confirmada', 'falta anonimização confirmada',
   'ainda não está com a anonimização confirmada', 'você já deixou a anonimização confirmada?', 'anonimização confirmada pelo setor', 'anonimização confirmada, mas falta o nome',
@@ -122,7 +123,8 @@ caso('nao marca, mas preenche o resto da fala', 'ok, anonimizada, panorâmica', 
 caso('descricao com a frase dentro continua texto', 'anonimização confirmada pelo setor', r => r.ficha.descricao_didatica === 'Anonimização confirmada pelo setor', undefined, { etapa: 'descricao' })
 for (const fala of ['ok', 'sim', 'confirmado', 'anonimizada', 'Anonimização validada.', 'anonimização ok', 'anonimização não confirmada', 'anonimização confirmada?'])
   caso(`diz a frase certa: ${fala}`, fala, r => r.dica === 'anonimizacao' && r.naoReconhecidos.length === 0, undefined, { etapa: 'anonimizacao' })
-for (const fala of ['anonimização confirmada', 'Anonimização confirmada.', 'anonimizacao confirmada', 'Anonimização, confirmada.', 'Ok, anonimização confirmada.', 'anonimização confirmado', 'anonimizada confirmada', 'Anônima ação confirmada'])
+for (const fala of ['anonimização confirmada', 'Anonimização confirmada.', 'anonimizacao confirmada', 'Anonimização, confirmada.', 'Ok, anonimização confirmada.', 'anonimização confirmado', 'anonimizada confirmada', 'Anônima ação confirmada',
+  'Anonização confirmada.', 'Ok. Anonização confirmada.', 'Anonimitação confirmada.', 'Anonilização confirmada.', 'Anonymização confirmada.', 'Anomimização confirmada.'])
   caso(`anonimiza: ${fala}`, fala, r => r.ficha.anonimizacao_validada === true && r.dica === undefined && itemResolvidoPelaFala('anonimizacao', r), undefined, { etapa: 'anonimizacao' })
 caso('anonimizacao confirmada na frase', 'anonimização confirmada, tipo pe, sexo f, idade 35', r =>
   r.ficha.anonimizacao_validada === true && r.ficha.tipo_radiografia === 'periapical' && r.ficha.genero === 'feminino' && r.ficha.idade_min === '35' && r.ficha.idade_max === '35')
