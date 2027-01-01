@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "em 390x844 com 1, 2 e 4 imagens, nenhum controle coberto nem fora do quadro"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 912,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2027-01-01T14:43:42+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: Testes verdes"
+    },
+    {
+      "quando": "2027-01-01T14:43:44+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Aprovada em 02445188; espera o GitHub"
     }
   ]
 }
