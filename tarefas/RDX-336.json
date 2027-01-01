@@ -5,14 +5,14 @@
   "prioridade": "P3",
   "categoria": "testes",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Causa dita com evidencia; se for da tela, corrigida; se for da maquina, o ensaio nao falha por isso"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 23h",
+  "reservada_em": "2027-01-01T15:26:47+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2027-01-01T15:26:44+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "planejada: Causa medida no PR 914: a leitura dos pontos do canvas pelo proprio ensaio (getImageData) levou 13,7 s na maquina do GitHub, que desenha sem placa; o corte chega em 15 ms e a pagina nao teve tarefa longa. Nao e defeito da tela"
+    },
+    {
+      "quando": "2027-01-01T15:26:47+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
