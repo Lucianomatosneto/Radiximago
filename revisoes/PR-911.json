@@ -41,5 +41,25 @@
       "BAIXA: 1 em 160 falas parecidas marca, como na base"
     ],
     "quando": "2027-01-01T13:11:30+00:00"
+  },
+  {
+    "pr": 911,
+    "sha": "70a63cfd422c19f6a45ebe3d77bd15cdf21a8883",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Achado medio corrigido; grafias erradas so pedem a frase certa.",
+      "arquitetura": "Lista fechada no lugar certo.",
+      "seguranca": "2.300 transcricoes comparadas: nada marca a mais nem a menos que na base.",
+      "desempenho": "Sem efeito.",
+      "qualidade": "Codigo pequeno e comentado.",
+      "testes": "666 casos da voz, 259 do Vitest, tsc sem erro.",
+      "regressoes": "2.300 transcricoes: nenhuma ficha diferente da base; combinacoes montadas: de 372 para 72 diferencas."
+    },
+    "achados": [
+      "BAIXA: falas coladas com a palavra escrita errada pedem a frase e nao preenchem o resto, como a base ja faz com 'anonimizada panoramica'"
+    ],
+    "quando": "2027-01-01T13:16:29+00:00"
   }
 ]
