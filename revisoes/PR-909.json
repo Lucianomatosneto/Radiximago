@@ -42,5 +42,25 @@
       "Limites em tela muito pequena, ja anotados"
     ],
     "quando": "2027-01-01T11:09:06+00:00"
+  },
+  {
+    "pr": 909,
+    "sha": "be841a2dece2272205cc7b7525b0cc7cfe573092",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Versao ja aprovada (9aee5f42) mais a juncao de redesign-ui.",
+      "arquitetura": "Juncao refeita pelo revisor: igual, arquivo por arquivo.",
+      "seguranca": "Nada muda em relacao a versao aprovada.",
+      "desempenho": "Sem mudanca propria.",
+      "qualidade": "Sem conflito; tsc sem erro.",
+      "testes": "10 ensaios da bancada passaram nesta versao.",
+      "regressoes": "Regua nos dois quadros, marcacao por corte e cortes no toque funcionam juntas."
+    },
+    "achados": [
+      "Limites baixos ja anotados em 9aee5f42"
+    ],
+    "quando": "2027-01-01T12:58:33+00:00"
   }
 ]
