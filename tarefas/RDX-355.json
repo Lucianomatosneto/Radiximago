@@ -5,18 +5,18 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "motor real: a imagem cabe inteira ao abrir, nas orientacoes axial, coronal e inclinada, com ponto nao quadrado"
   ],
   "responsavel": "Rodada Radix 2027-01-02 11h",
-  "reservada_em": "2027-01-02T18:48:34+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "medir largura e altura nesse caso e comparar com a conta de encaixe do Cornerstone (getCubeSizeInView); se o ensaio estiver certo, calcular o encaixe em motor2d.ts ao abrir, restaurar e redimensionar",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2027-01-01T21:49:19+00:00",
@@ -42,6 +42,11 @@
       "quando": "2027-01-02T18:48:34+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T18:48:36+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "em_testes: feita no PR 942"
     }
   ]
 }
