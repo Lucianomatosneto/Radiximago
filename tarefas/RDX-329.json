@@ -5,14 +5,14 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "causa dita com evidencia; se for do sistema, corrigida com teste"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2027-01-02 17h",
+  "reservada_em": "2027-01-02T20:42:25+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2027-01-01T15:27:04+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "planejada: O ensaio agora separa gravacao recusada, lenta e tela que nao fechou, e mostra o registro do servidor na falha (PR 914). Falta acontecer de novo para dizer a causa"
+    },
+    {
+      "quando": "2027-01-02T20:42:25+00:00",
+      "quem": "Rodada Radix 2027-01-02 17h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
