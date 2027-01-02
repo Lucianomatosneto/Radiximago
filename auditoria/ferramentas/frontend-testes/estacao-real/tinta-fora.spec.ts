@@ -83,8 +83,8 @@ test('tinta fora do dente: aponta, mostra, tira só com o clique e devolve', asy
   await expect.poll(() => listas).toBeGreaterThan(antes) // os quadros, embaixo, releem a pintura
   await foto(page, 'rdx-364-tirado')
 
-  await janela.getByRole('button', { name: 'Desfazer: devolver tudo o que saiu' }).click()
-  await expect(janela.getByText('A tinta voltou.')).toBeVisible()
+  await janela.getByRole('button', { name: 'Desfazer: voltar a pintura a como estava' }).click()
+  await expect(janela.getByText('A pintura voltou a ser a de antes.')).toBeVisible()
   expect(desfeito).toBe(1)
   await page.keyboard.press('Escape')
   await expect(janela).toHaveCount(0)

@@ -3118,12 +3118,23 @@
         "tirado": "removed",
         "mantido": "kept",
         "aMais": "{total, plural, one {There is 1 more, smaller piece.} other {There are # more, smaller pieces.}} Answer these and look again.",
-        "desfazer": "Undo: put back everything that was removed",
-        "devolvido": "The paint is back.",
+        "desfazer": "Undo: return the painting to how it was",
+        "devolvido": "The painting is back to how it was.",
         "pintouDepois": "The painting changed afterwards. Nothing was undone. To go back, use “Previous versions” in each slice.",
         "jaTinhaSaido": "This piece had already been removed. To bring it back, use “Previous versions” in each slice.",
         "corte": "{plano} slice through the middle of the piece",
-        "legenda": "Pink: the piece. Yellow: the edge of the painting."
+        "legenda": "Pink: the piece. Yellow: the edge of the painting.",
+        "tituloFalta": "Is paint missing at the edge?",
+        "explicaFalta": "Radix proposes the paint missing around the painting, up to 0.7 mm, from what the image shows. It is only a suggestion and it can be wrong, mostly where root and bone have the same tone. It does not enter another structure or go past the shield line. Nothing changes unless you click Add.",
+        "completar": "Fill in the missing paint",
+        "completando": "Calculating…",
+        "proposta": "In pink, the proposed paint: {tamanho}. Look at the 3D view and the three slices before answering.",
+        "semTamanho": "This scan does not state the pixel size: the distance was counted in image points, not in millimetres.",
+        "acrescentar": "Add",
+        "deixar": "Leave as it is",
+        "acrescentada": "Paint added.",
+        "jaTinhaEntrado": "Nothing changed: this paint was already there, or its place was taken. To go back, use “Previous versions” in each slice.",
+        "nadaFalta": "No paint to propose: the edge of the painting already follows the image."
       }
     },
     "limiar": {

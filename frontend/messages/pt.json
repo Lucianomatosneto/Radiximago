@@ -3118,12 +3118,23 @@
         "tirado": "tirado",
         "mantido": "mantido",
         "aMais": "{total, plural, one {Há mais 1 pedaço menor.} other {Há mais # pedaços menores.}} Responda estes e procure de novo.",
-        "desfazer": "Desfazer: devolver tudo o que saiu",
-        "devolvido": "A tinta voltou.",
+        "desfazer": "Desfazer: voltar a pintura a como estava",
+        "devolvido": "A pintura voltou a ser a de antes.",
         "pintouDepois": "A pintura mudou depois. Nada foi desfeito. Para voltar atrás, use “Versões anteriores” em cada corte.",
         "jaTinhaSaido": "Este pedaço já tinha saído. Para trazê-lo de volta, use “Versões anteriores” em cada corte.",
         "corte": "Corte {plano} no meio do pedaço",
-        "legenda": "Rosa: o pedaço. Amarelo: a borda da pintura."
+        "legenda": "Rosa: o pedaço. Amarelo: a borda da pintura.",
+        "tituloFalta": "Falta tinta na borda?",
+        "explicaFalta": "O Radix propõe a tinta que falta em volta da pintura, até 0,7 mm, pelo que se vê na imagem. É só uma sugestão, e pode errar, principalmente onde raiz e osso têm o mesmo tom. Não entra em outra estrutura nem passa da linha escudo. Nada muda sem você clicar em Acrescentar.",
+        "completar": "Completar a tinta que falta",
+        "completando": "Calculando…",
+        "proposta": "Em rosa, a tinta proposta: {tamanho}. Olhe no 3D e nos três cortes antes de responder.",
+        "semTamanho": "Este exame não informa o tamanho do pixel: a distância foi contada em pontos da imagem, e não em milímetros.",
+        "acrescentar": "Acrescentar",
+        "deixar": "Deixar como está",
+        "acrescentada": "Tinta acrescentada.",
+        "jaTinhaEntrado": "Nada mudou: esta tinta já tinha entrado, ou o lugar dela foi ocupado. Para voltar atrás, use “Versões anteriores” em cada corte.",
+        "nadaFalta": "Nenhuma tinta a propor: a borda da pintura já acompanha a imagem."
       }
     },
     "limiar": {

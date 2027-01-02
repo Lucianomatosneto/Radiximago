@@ -46,6 +46,7 @@ from app.modules.integracoes_router import router as integracoes_router
 from app.modules.segmentacoes_router import router as segmentacoes_router
 from app.modules.segmentacoes_escudo_router import router as segmentacoes_escudo_router
 from app.modules.segmentacoes_pessoais_router import router as segmentacoes_pessoais_router
+from app.modules.segmentacoes_acrescimo_router import router as segmentacoes_acrescimo_router
 from app.modules.segmentacoes_retirada_router import router as segmentacoes_retirada_router
 from app.modules.sugestoes import router as sugestoes_router
 from app.modules.envios_router import router as envios_router
@@ -175,6 +176,7 @@ app.include_router(segmentacoes_router)
 app.include_router(segmentacoes_pessoais_router)
 app.include_router(segmentacoes_escudo_router)
 app.include_router(segmentacoes_retirada_router)
+app.include_router(segmentacoes_acrescimo_router)
 app.include_router(sugestoes_router)
 app.include_router(envios_router)
 app.include_router(dados_paciente_router)  # 29/11/2026: dados do paciente (ponto 14)

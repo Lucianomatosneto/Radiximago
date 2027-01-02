@@ -3118,12 +3118,23 @@
         "tirado": "quitada",
         "mantido": "mantenida",
         "aMais": "{total, plural, one {Hay 1 parte más, menor.} other {Hay # partes más, menores.}} Responda estas y busque de nuevo.",
-        "desfazer": "Deshacer: devolver todo lo que se quitó",
-        "devolvido": "La pintura ha vuelto.",
+        "desfazer": "Deshacer: devolver la pintura a como estaba",
+        "devolvido": "La pintura volvió a ser la de antes.",
         "pintouDepois": "La pintura cambió después. No se deshizo nada. Para volver atrás, use “Versiones anteriores” en cada corte.",
         "jaTinhaSaido": "Esta parte ya se había quitado. Para recuperarla, use “Versiones anteriores” en cada corte.",
         "corte": "Corte {plano} en el medio de la parte",
-        "legenda": "Rosa: la parte. Amarillo: el borde de la pintura."
+        "legenda": "Rosa: la parte. Amarillo: el borde de la pintura.",
+        "tituloFalta": "¿Falta pintura en el borde?",
+        "explicaFalta": "Radix propone la pintura que falta alrededor, hasta 0,7 mm, según lo que se ve en la imagen. Es solo una sugerencia y puede equivocarse, sobre todo donde la raíz y el hueso tienen el mismo tono. No entra en otra estructura ni pasa de la línea escudo. Nada cambia si no hace clic en Añadir.",
+        "completar": "Completar la pintura que falta",
+        "completando": "Calculando…",
+        "proposta": "En rosa, la pintura propuesta: {tamanho}. Mire el 3D y los tres cortes antes de responder.",
+        "semTamanho": "Este examen no informa el tamaño del píxel: la distancia se contó en puntos de la imagen, y no en milímetros.",
+        "acrescentar": "Añadir",
+        "deixar": "Dejar como está",
+        "acrescentada": "Pintura añadida.",
+        "jaTinhaEntrado": "Nada cambió: esta pintura ya había entrado, o su lugar fue ocupado. Para volver atrás, use “Versiones anteriores” en cada corte.",
+        "nadaFalta": "No hay pintura que proponer: el borde de la pintura ya sigue la imagen."
       }
     },
     "limiar": {

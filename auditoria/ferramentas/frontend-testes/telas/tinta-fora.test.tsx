@@ -55,7 +55,7 @@ describe('tinta fora do dente, na janela 3D', () => {
     const usuario = userEvent.setup()
     const e = comDois()
     const s = await abrir(e)
-    expect(screen.getByText(/É só uma sugestão, e pode errar/)).toBeTruthy()
+    expect(screen.getByText(/É só uma sugestão, e pode errar: canal/)).toBeTruthy()
     await procurar(usuario)
     expect(await screen.findByText(/^2 pedaços para conferir/)).toBeTruthy()
     expect(s.alteracoes()).toEqual([])
@@ -101,8 +101,8 @@ describe('tinta fora do dente, na janela 3D', () => {
     // mudou de ideia: o mantido tambem sai
     await usuario.click(screen.getByRole('button', { name: 'Tirar: Pedaço 1' }))
     await waitFor(() => expect(screen.getAllByText('tirado')).toHaveLength(2))
-    await usuario.click(screen.getByRole('button', { name: 'Desfazer: devolver tudo o que saiu' }))
-    expect(await screen.findByText('A tinta voltou.')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Desfazer: voltar a pintura a como estava' }))
+    expect(await screen.findByText('A pintura voltou a ser a de antes.')).toBeTruthy()
     expect(s.alteracoes().at(-1)).toMatchObject({ caminho: '/segmentacoes/ficha/1/estrutura-tirar/desfazer', corpo: { nome: 'Dente 11', pessoal: true, itens: [corte(7, 'v2', 'antes-7'), corte(8, 'v1', 'antes-8')] } })
     expect(screen.queryByText('tirado')).toBeNull()
     expect(screen.queryByRole('button', { name: /^Desfazer/ })).toBeNull()
@@ -147,7 +147,7 @@ describe('tinta fora do dente, na janela 3D', () => {
     await screen.findByRole('alert')
     await waitFor(() => expect(montagens()).toBe(4))
     await usuario.click(screen.getByRole('button', { name: /^Desfazer/ }))
-    expect(await screen.findByText('A tinta voltou.')).toBeTruthy()
+    expect(await screen.findByText('A pintura voltou a ser a de antes.')).toBeTruthy()
     expect(screen.queryByText('tirado')).toBeNull()
   })
 

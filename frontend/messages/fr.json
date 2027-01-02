@@ -3118,12 +3118,23 @@
         "tirado": "retirée",
         "mantido": "gardée",
         "aMais": "{total, plural, one {Il reste 1 partie plus petite.} other {Il reste # parties plus petites.}} Répondez à celles-ci, puis cherchez à nouveau.",
-        "desfazer": "Annuler : remettre tout ce qui a été retiré",
-        "devolvido": "La peinture est revenue.",
+        "desfazer": "Annuler : remettre la peinture comme avant",
+        "devolvido": "La peinture est redevenue celle d’avant.",
         "pintouDepois": "La peinture a changé depuis. Rien n’a été annulé. Pour revenir en arrière, utilisez « Versions précédentes » dans chaque coupe.",
         "jaTinhaSaido": "Cette partie avait déjà été retirée. Pour la récupérer, utilisez « Versions précédentes » dans chaque coupe.",
         "corte": "Coupe {plano} au milieu de la partie",
-        "legenda": "Rose : la partie. Jaune : le bord de la peinture."
+        "legenda": "Rose : la partie. Jaune : le bord de la peinture.",
+        "tituloFalta": "Manque-t-il de la peinture au bord ?",
+        "explicaFalta": "Radix propose la peinture qui manque autour, jusqu’à 0,7 mm, d’après ce que montre l’image. Ce n’est qu’une suggestion, qui peut se tromper, surtout là où la racine et l’os ont le même ton. Elle n’entre pas dans une autre structure et ne dépasse pas la ligne bouclier. Rien ne change sans un clic sur Ajouter.",
+        "completar": "Compléter la peinture manquante",
+        "completando": "Calcul…",
+        "proposta": "En rose, la peinture proposée : {tamanho}. Regardez la vue 3D et les trois coupes avant de répondre.",
+        "semTamanho": "Cet examen n’indique pas la taille du pixel : la distance a été comptée en points de l’image, et non en millimètres.",
+        "acrescentar": "Ajouter",
+        "deixar": "Laisser tel quel",
+        "acrescentada": "Peinture ajoutée.",
+        "jaTinhaEntrado": "Rien n’a changé : cette peinture était déjà là, ou sa place a été prise. Pour revenir en arrière, utilisez « Versions précédentes » dans chaque coupe.",
+        "nadaFalta": "Aucune peinture à proposer : le bord de la peinture suit déjà l’image."
       }
     },
     "limiar": {

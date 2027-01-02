@@ -55,6 +55,7 @@ from app.modules.segmentacoes import (
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal, minhas_neste_exame
 from app.modules.segmentacoes_apagadas import NaoCabe, NomeEmUso, apagar_estrutura, listar_apagadas, recuperar_estrutura, renomear_estrutura
 from app.modules.segmentacoes_escudo import EscudoDaEstrutura, area_da_ficha, area_da_pintura, escudo_da_estrutura, pinta_fora
+from app.modules.segmentacoes_ocupacao import ocupados_na_caixa
 from app.modules.segmentacoes_versoes import guardar_versao, listar_versoes
 from app.modules.orthanc_references import OrthancReference
 from app.modules.pintura_e_giro import conferir_imagem, imagem_da_pintura, segurar_imagem
@@ -64,6 +65,7 @@ from app.modules.segmentacao3d import (
     FatiaPintada,
     GradeVolume,
     empacotar,
+    empacotar_bits,
     filtrar_por_hu,
     lacunas_axiais_grandes,
     cortes_que_tocam,
@@ -439,6 +441,13 @@ def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pess
     return (q.with_for_update() if travar else q).all()  # travar: ver _segmentacao
 
 
+def _linhas_da_area(db: Session, ficha: Curation, usuario: User, pessoal: bool):
+    """A consulta de TODAS as pinturas da tomografia nesta area, na ordem em que as gravacoes as prendem."""
+    modelo = SegmentacaoPessoal if pessoal else SegmentacaoCuradoria
+    da_camada = minhas_neste_exame(ficha, usuario.id) if pessoal else SegmentacaoCuradoria.curation_id == ficha.id
+    return db.query(modelo).filter(da_camada, modelo.plano.isnot(None)).order_by(modelo.id)
+
+
 @router.get("/ficha/{curation_id}/estrutura3d")
 def estrutura_3d(
     curation_id: int,
@@ -447,6 +456,7 @@ def estrutura_3d(
     pessoal: bool = False,
     tons: bool = False,
     tons_da_caixa: bool = False,
+    ocupados: bool = False,
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
@@ -459,6 +469,7 @@ def estrutura_3d(
     as mesmas pessoas que veem a pintura (_pode_ver). Com `tons`, vai junto a
     densidade dos voxels pintados, no mesmo pedido: a tinta e os tons nunca sao
     de momentos diferentes. Com `tons_da_caixa`, vai a densidade da caixa inteira (RDX-364).
+    Com `ocupados`, vai tambem onde a tinta nova nao pode entrar: outras estruturas e fora da linha escudo (RDX-366).
     """
     # 21/12/2026: a volumetria/3D faz parte da Estação profissional (plano Workstation).
     exigir_plano_minimo(usuario, PLANO_WORKSTATION, "volumetria")
@@ -488,6 +499,11 @@ def estrutura_3d(
             pacote |= _tons_da_caixa(g, pacote) if tons_da_caixa else _tons_da_estrutura(g, volume)
         except ValueError as erro:  # a pintura esta certa: e o exame que nao da para ler
             raise HTTPException(status_code=422, detail=str(erro)) from erro
+    if ocupados:
+        outras = _linhas_da_area(db, ficha, usuario, pessoal).filter(func.lower(func.trim((SegmentacaoPessoal if pessoal else SegmentacaoCuradoria).nome)) != alvo)
+        inicio = (round(o / e) for o, e in zip(pacote["origem_mm"], pacote["espacamento_mm"], strict=True))
+        escudo = escudo_da_estrutura(db, area_da_ficha(ficha, usuario.id if pessoal else None), nome)
+        pacote["ocupados"] = empacotar_bits(ocupados_na_caixa(outras, escudo, grade, (*inicio, *pacote["dimensoes"])))
     planos: dict[str, int] = {}
     for f in fatias:
         if f.mascara.any():  # o corte que ficou sem tinta nao conta, como na lista de estruturas (RDX-181)

@@ -42,7 +42,7 @@ Lado = Annotated[int, Field(ge=1, le=4096)]
 Inicio = Annotated[int, Field(ge=0, le=100000)]
 
 
-class PedacoATirar(PedidoDaEstrutura):
+class PacoteDeVoxels(PedidoDaEstrutura):
     """`dados`: 1 bit por voxel da caixa (o 1o voxel e o bit 0), x mais rapido, como em `empacotar`."""
     dimensoes: tuple[Lado, Lado, Lado]  # x, y, z
     inicio: tuple[Inicio, Inicio, Inicio]  # x, y, z do 1o voxel da caixa na tomografia
@@ -64,6 +64,10 @@ class PedacoATirar(PedidoDaEstrutura):
         if len(bruto) != (nx * ny * nz + 7) // 8:
             raise HTTPException(status_code=422, detail="O pedaço não tem o tamanho informado.")
         return np.unpackbits(np.frombuffer(bruto, dtype=np.uint8), bitorder="little")[: nx * ny * nz].astype(bool).reshape(nz, ny, nx)
+
+    def conferir_lugar(self, grade: GradeVolume) -> None:
+        if any(i + n > lado for i, n, lado in zip(self.inicio, self.dimensoes, (grade.colunas, grade.linhas, grade.cortes), strict=True)):
+            raise HTTPException(status_code=422, detail="O pedaço passa do tamanho da tomografia.")
 
 
 def secao_do_pedaco(pedaco: np.ndarray, inicio: tuple[int, int, int], grade: GradeVolume, plano: str, corte: int) -> np.ndarray | None:
@@ -105,14 +109,13 @@ def no_tamanho_da_mascara(secao: np.ndarray, forma: tuple[int, int]) -> np.ndarr
 
 
 @router.post("")
-def tirar(curation_id: int, pedido: PedacoATirar, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+def tirar(curation_id: int, pedido: PacoteDeVoxels, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
     """Em todos os cortes, ou em nenhum. Devolve os que mudaram, com o que havia neles, para desfazer.
     Repetir o pedido, porque a resposta se perdeu, nao tira mais nada."""
     ficha, area = _abrir(db, usuario, curation_id, pedido.pessoal, mudar=True)
     pedaco = pedido.voxels()
     _g, grade, _origem = _grade_da_tomografia(db, ficha)  # antes da vez: pode demorar
-    if any(i + n > lado for i, n, lado in zip(pedido.inicio, pedido.dimensoes, (grade.colunas, grade.linhas, grade.cortes), strict=True)):
-        raise HTTPException(status_code=422, detail="O pedaço passa do tamanho da tomografia.")
+    pedido.conferir_lugar(grade)
     esperar_a_vez(db, area)
     linhas = _linhas_pintura(db, ficha, pedido.nome.strip().lower(), usuario, pedido.pessoal, travar=True)
     if not linhas:
