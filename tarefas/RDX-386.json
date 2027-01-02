@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "backlog",
   "depende_de": [],
   "criterios": [
     "Teste que falha sem a correcao: pedaco pequeno e solto na raiz nao entra na proposta; coroa com falha de esmalte continua fechando; aspereza da raiz nao piora ao acrescentar; nos 14 dentes publicos da prova a coincidencia nao cai e nenhum dente piora mais de 0,005"
@@ -27,6 +27,11 @@
       "quando": "2027-01-02T20:03:26+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "planejada: clara e com criterio; defeito relatado no teste da v230"
+    },
+    {
+      "quando": "2027-01-02T20:10:19+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "backlog: Pesquisa de codigo aberto em andamento na conversa com o Luciano; nao comecar o codigo antes da escolha dele"
     }
   ]
 }
