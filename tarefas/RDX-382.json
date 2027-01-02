@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Em Minhas imagens e Compartilhadas comigo, a tomografia enviada abre na Estacao, e a tela diz que esta sem ficha; radiografia nao mostra o botao; permissao igual, com teste"
@@ -14,9 +14,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 945,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "integrar o PR 945 quando pode-integrar liberar",
   "historico": [
     {
       "quando": "2027-01-02T17:01:02+00:00",
@@ -37,6 +37,11 @@
       "quando": "2027-01-02T19:57:05+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_testes: PR 945, 2a versao"
+    },
+    {
+      "quando": "2027-01-02T19:57:07+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "em_revisao: revisao aprovada no sha 3195e008; falta o GitHub terminar"
     }
   ]
 }
