@@ -21,5 +21,25 @@
       "Falta teste da modalidade entregue por carregarSerie"
     ],
     "quando": "2027-01-02T11:30:21+00:00"
+  },
+  {
+    "pr": 937,
+    "sha": "e458803d03a789da39ef338f365c1a01db3c78d0",
+    "autor": "Rodada Radix 2027-01-02 03h",
+    "revisor": "Agente revisor separado (PR 937)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "CT, MR e PT abrem no corte do meio, também com marcação em outro corte; radiografias abrem na primeira. um-visor-so confirmou 41/80 nos envios, Imagens selecionadas e mosaico.",
+      "arquitetura": "Uma linha de código mudou desde 1ebdd269 (dados.ts), sem estrutura nova. Usa o índice inicial já aceito por montarVisor2d e a mesma conta da PreviaCorte2d e da Estação.",
+      "seguranca": "Só leitura de metadados, testes e documento. Sem permissão, rota, anonimização ou segredo.",
+      "desempenho": "Sem pedido nem custo a mais, conferido pelo código. Tempo não medido.",
+      "qualidade": "Série vazia volta a lançar sem-imagens, com mensagem certa na tela. Documento corrigido.",
+      "testes": "78 de 78 no vitest dos arquivos tocados; 2 mutações refeitas e pegas; asserção afrouxada restaurada.",
+      "regressoes": "botoes-amarelos 7 e um-visor-so 3 na bancada real, 10 de 10; tsc sem erros. Demais usos conferidos em 1ebdd269."
+    },
+    "achados": [
+      "Achados 1 a 4 da revisão anterior resolvidos. Não executada localmente a suíte completa do vitest nem a bancada inteira neste sha; ficam por conta das verificações do GitHub."
+    ],
+    "quando": "2027-01-02T11:37:37+00:00"
   }
 ]
