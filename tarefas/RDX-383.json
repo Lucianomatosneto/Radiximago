@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Exame nao calibrado com ponto grande demais para um dente: a conta usa pontos da imagem e a tela avisa; calibrado, ou com ponto plausivel, fica igual; teste que falha antes"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2027-01-02 11h",
+  "reservada_em": "2027-01-02T18:48:54+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2027-01-02T18:48:52+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "planejada: clara e com criterio"
+    },
+    {
+      "quando": "2027-01-02T18:48:54+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
