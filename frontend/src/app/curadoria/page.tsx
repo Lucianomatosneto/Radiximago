@@ -209,6 +209,7 @@ export default function CuradoriaPage() {
   const [perguntandoModalidade, setPerguntandoModalidade] = useState(false)
   const tipoFiltroRef = useRef('')
   const modalidadeDecididaRef = useRef(false)
+  const [abertaNaTroca, setAbertaNaTroca] = useState<number | null>(null) // ficha que estava aberta quando a modalidade mudou
   const [criandoId, setCriandoId] = useState<number | null>(null)
   const [indiceAtual, setIndiceAtual] = useState<number | null>(null)
   // So dispara uma vez, na entrada na tela - depois disso, trocar de item
@@ -595,6 +596,9 @@ export default function CuradoriaPage() {
     tipoFiltroRef.current = tipo
     modalidadeDecididaRef.current = true
     setTipoFiltro(tipo)
+    setAbertaNaTroca(fichaAtivaRef.current?.curationId ?? null)
+    // aberta pelo endereco (?editar=), sem posicao na fila: passa a valer a da fila nova, para as setas e o aviso
+    if (fichaAtivaRef.current) setIndiceAtual((antes) => antes ?? -1)
     setErroAbrir('') // era da fila anterior
     setPerguntandoModalidade(false)
     const q = new URLSearchParams(window.location.search)
@@ -610,6 +614,8 @@ export default function CuradoriaPage() {
   async function carregarFila(opcoes?: { skip?: number; append?: boolean }) {
     setCarregandoFila(true)
     setErroFila('')
+    const tipoPedido = tipoFiltroRef.current
+    const passou = () => tipoPedido !== tipoFiltroRef.current // a modalidade mudou de novo: esta resposta e da fila antiga
     try {
       const skip = opcoes?.skip ?? 0
       const resposta = await fetch(
@@ -629,10 +635,12 @@ export default function CuradoriaPage() {
         // (permissao, erro no servidor, etc.) e mostrado na fila em vez de
         // mandar pro login, que antes fazia parecer que a conta tinha
         // "perdido o acesso" mesmo com a sessao certa.
-        setErroFila(await extrairErro(resposta, t('ficha.erroCarregarFila')))
+        const motivo = await extrairErro(resposta, t('ficha.erroCarregarFila'))
+        if (!passou()) setErroFila(motivo)
         return
       }
       const dados = await resposta.json()
+      if (passou()) return
       const contagem: Record<string, number> = dados.por_tipo ?? {}
       setPorTipo(contagem)
       if (!modalidadeDecididaRef.current && !ehProfessorRef.current) {
@@ -645,9 +653,9 @@ export default function CuradoriaPage() {
       aplicarFila(dados.itens ?? [], dados.total_pendentes ?? 0, { append: opcoes?.append })
       setAguardandoRecorte(dados.aguardando_recorte ?? 0)
     } catch {
-      setErroFila(t('ficha.erroConexao'))
+      if (!passou()) setErroFila(t('ficha.erroConexao'))
     } finally {
-      setCarregandoFila(false)
+      if (!passou()) setCarregandoFila(false)
       setCarregando(false)
     }
   }
@@ -1137,6 +1145,8 @@ export default function CuradoriaPage() {
 
   const podeAnterior = indiceDisponivel(-1) !== null
   const podeProxima = indiceDisponivel(1) !== null || ordemInicial.length < totalPendentes
+  // indiceAtual -1: a aberta nao esta na fila da modalidade escolhida
+  const avisoDaTroca = !!tipoFiltro && !!fichaAtiva && fichaAtiva.curationId === abertaNaTroca && indiceAtual === -1 && !carregandoFila && !erroFila
 
   async function irParaAnterior() {
     const i = indiceDisponivel(-1)
@@ -2113,6 +2123,25 @@ export default function CuradoriaPage() {
             )}
             {fichaAtiva && criandoId !== null && (
               <span role="status" className="whitespace-nowrap text-xs text-brand-texto">{t('barraSuperior.abrindo', { numero: numeroAbrindo })}</span>
+            )}
+            {/* RDX-349: trocar a modalidade nao tira a pessoa da ficha que esta fazendo; a tela diz isso e oferece a 1a da escolhida */}
+            {avisoDaTroca && (
+              <span className="flex flex-wrap items-center gap-2 whitespace-normal text-xs text-ink-2">
+                <span role="status">
+                  {tModalidade('abertaDeAntes')}
+                  {!podeProxima && ` ${tModalidade('semImagens', { nome: tModalidade(tipoFiltro) })}`}
+                </span>
+                {podeProxima && (
+                  <button
+                    type="button"
+                    onClick={irParaProxima}
+                    disabled={criandoId !== null}
+                    className="rounded-full border border-brand/40 bg-brand/10 px-2.5 py-1 font-medium text-brand-300 hover:bg-brand/20 disabled:opacity-50"
+                  >
+                    {tModalidade('abrirPrimeira', { nome: tModalidade(tipoFiltro) })}
+                  </button>
+                )}
+              </span>
             )}
             {erroAbrir && <p role="alert" className="text-xs text-red-400">{erroAbrir}</p>}
             {fichaAtiva && fichaVisivel && erroFila && <p role="alert" className="text-xs text-red-400">{erroFila}</p>}

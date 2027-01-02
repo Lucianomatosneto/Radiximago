@@ -906,6 +906,89 @@ describe('enquanto a proxima imagem abre', () => {
     window.history.replaceState(null, '', '/curadoria')
   })
 
+  describe('modalidade trocada com uma imagem aberta (RDX-349)', () => {
+    const por_tipo = { panoramica: 1, periapical: 2 }
+    const DE_ANTES = /^Esta imagem é a de antes da troca/
+    const PERIAPICAL = 'GET /curation/pending?skip=0&limit=50&tipo=periapical'
+    const PANORAMICA = 'GET /curation/pending?skip=0&limit=50&tipo=panoramica'
+    const filtrar = (tipo: string) => fireEvent.change(screen.getByRole('combobox', { name: 'Modalidade' }), { target: { value: tipo } })
+    async function comTodas(extra: Record<string, Rota> = {}) {
+      const servidor = await abrir(rotasPadrao({
+        ...DUAS,
+        [FILA]: { corpo: { itens: [IMAGEM(301), IMAGEM(302)], total_pendentes: 3, por_tipo } },
+        [PANORAMICA]: { corpo: { itens: [IMAGEM(301)], total_pendentes: 1, por_tipo } },
+        [PERIAPICAL]: { corpo: { itens: [IMAGEM(303), IMAGEM(304)], total_pendentes: 2, por_tipo } },
+        'GET /curation/pending?skip=0&limit=50&tipo=oclusal': { corpo: { itens: [], total_pendentes: 0, por_tipo } },
+        'POST /curation/303': { status: 201, corpo: { curation_id: 503 } },
+        'GET /curation/503': { corpo: ficha(503, { descricao_didatica: 'Da 503.' }) },
+        'GET /curation/303/viewer-url': { corpo: { abrivel: false } },
+        'POST /curation/501/soltar': { status: 204 },
+        ...extra,
+      }))
+      fireEvent.click(await screen.findByRole('button', { name: /^Todas/ }))
+      await screen.findByRole('region', { name: 'ficha simplificada' })
+      return servidor
+    }
+
+    it('a aberta continua, a tela diz que ela e a de antes, e o botao abre a 1a da escolhida', async () => {
+      const servidor = await comTodas({ 'GET /curation/501': { corpo: ficha(501, { salvo_em: '2026-12-30T13:54:22Z', descricao_didatica: 'Da 501.' }) } })
+      expect(screen.queryByText(DE_ANTES)).toBeNull()
+      const descricao = within(ficha_()).getByRole('textbox', { name: 'Descrição didática' })
+      fireEvent.change(descricao, { target: { value: 'Mudei agora.' } })
+      filtrar('periapical')
+      expect(await screen.findByText(DE_ANTES)).toBeTruthy()
+      expect((within(ficha_()).getByRole('textbox', { name: 'Descrição didática' }) as HTMLTextAreaElement).value).toBe('Mudei agora.')
+      fireEvent.click(screen.getByRole('button', { name: 'Abrir a primeira de Periapical' }))
+      await waitFor(() => expect(within(ficha_()).getByText('Da 503.')).toBeTruthy())
+      expect(screen.queryByText(DE_ANTES)).toBeNull()
+      // o que foi escrito na 501 foi gravado antes de sair dela
+      const gravada = servidor.alteracoes().find((p) => p.metodo === 'PATCH' && p.caminho === '/curation/501')
+      expect((gravada?.corpo as { descricao_didatica: string }).descricao_didatica).toBe('Mudei agora.')
+    })
+
+    it('a aberta tambem e da escolhida: sem aviso', async () => {
+      await comTodas()
+      filtrar('panoramica')
+      await waitFor(() => expect(screen.getByText('Imagem 1 de 1')).toBeTruthy())
+      expect(screen.queryByText(DE_ANTES)).toBeNull()
+    })
+
+    it('escolhida sem imagens: avisa, sem botao; voltar para Todas tira o aviso', async () => {
+      await comTodas()
+      filtrar('oclusal')
+      expect((await screen.findByText(DE_ANTES)).textContent).toContain('Não há imagem de Oclusal na fila.')
+      expect(screen.queryByRole('button', { name: /^Abrir a primeira/ })).toBeNull()
+      filtrar('')
+      await waitFor(() => expect(screen.queryByText(DE_ANTES)).toBeNull())
+    })
+
+    it('aberta pelo endereco (?editar=): tambem avisa e abre a 1a da escolhida', async () => {
+      window.history.replaceState(null, '', '/curadoria?editar=501&ref=301')
+      await abrirComFicha(rotasPadrao({
+        ...DUAS,
+        [FILA]: { corpo: { itens: [IMAGEM(302)], total_pendentes: 3, por_tipo } },
+        [PERIAPICAL]: { corpo: { itens: [IMAGEM(302)], total_pendentes: 1, por_tipo } },
+      }))
+      filtrar('periapical')
+      expect(await screen.findByText(DE_ANTES)).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Abrir a primeira de Periapical' }))
+      await waitFor(() => expect(within(ficha_()).getByText('Da 502.')).toBeTruthy())
+    })
+
+    it('duas trocas seguidas: a resposta atrasada da primeira nao toma o lugar da fila escolhida', async () => {
+      await comTodas()
+      atrasar((u) => (u.includes('tipo=panoramica') ? 500 : 0))
+      filtrar('panoramica')
+      filtrar('periapical')
+      expect(await screen.findByText(DE_ANTES)).toBeTruthy()
+      await esperar(700)
+      expect(screen.getByText(DE_ANTES)).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Abrir a primeira de Periapical' }))
+      await waitFor(() => expect(within(ficha_()).getByText('Da 503.')).toBeTruthy())
+      expect(screen.getByText('Imagem 1 de 2')).toBeTruthy()
+    })
+  })
+
   it('Salvar que entra atras de um giro, com a outra ja carregada: a ficha nunca salva nao e solta', async () => {
     const servidor = await abrirComFicha(rotasPadrao(DUAS))
     atrasar((u) => (u.endsWith('/curation/302') ? 200 : 0))
