@@ -1,0 +1,27 @@
+{
+  "id": "RDX-388",
+  "titulo": "Estrutura: o aviso 'Salvo as' nao muda depois de acrescentar tinta e de apagar",
+  "descricao": "Teste do Luciano na v230 (02/01/2027): ficou 'Salvo as 16:40' depois de acrescentar e apagar as 16:44. Nao se sabe se e so o texto ou se algo deixou de salvar. Conferir primeiro se a tinta acrescentada continua la ao recarregar a pagina; se nao continuar, subir para P1.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Teste que confirma que a tinta acrescentada esta no servidor depois de recarregar; o horario mostrado e o da ultima gravacao, inclusive por Acrescentar, Apagar area e Desfazer"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T20:03:16+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
