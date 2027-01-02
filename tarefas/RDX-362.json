@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-360"
   ],
@@ -17,9 +17,9 @@
     "legenda com numeros, legivel sem depender so da cor; 4 idiomas; foto do 3D sai com a legenda; STL e volume nao mudam",
     "quem nao ve a pintura nao recebe os tons (teste no servidor); tempo e memoria medidos no navegador"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 23h",
+  "reservada_em": "2027-01-02T01:51:50+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -34,6 +34,11 @@
       "quando": "2027-01-01T23:34:44+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Pedido do Luciano em 01/01: botar em pratica. Ordem: RDX-360, RDX-362, RDX-363"
+    },
+    {
+      "quando": "2027-01-02T01:51:50+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
