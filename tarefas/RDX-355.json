@@ -5,14 +5,14 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "motor real: a imagem cabe inteira ao abrir, nas orientacoes axial, coronal e inclinada, com ponto nao quadrado"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2027-01-02 11h",
+  "reservada_em": "2027-01-02T18:48:34+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -37,6 +37,11 @@
       "quando": "2027-01-02T12:38:27+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "planejada: clara, com criterio e ensaio pronto"
+    },
+    {
+      "quando": "2027-01-02T18:48:34+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
