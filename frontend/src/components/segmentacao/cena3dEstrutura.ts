@@ -32,6 +32,7 @@ import vtkActor from '@kitware/vtk.js/Rendering/Core/Actor'
 import vtkSTLWriter from '@kitware/vtk.js/IO/Geometry/STLWriter'
 import type { Estrutura3d } from '../../lib/segmentacao3d'
 import { desempacotarVoxels } from '../../lib/segmentacao3d'
+import { COR_DO_PEDACO } from './CortesDoPedaco'
 import { campoLiso, volumeDaMalha } from '../../lib/superficie3d'
 import { corDaDensidade, OPACIDADE_MAXIMA, PASSO_DA_OPACIDADE_MM, porcentagem, tomSobASuperficie, volumePorDentro, type MapaDeDensidade } from '../../lib/densidade3d'
 
@@ -67,6 +68,8 @@ export interface Cena3dEstrutura {
   ler(x: number, y: number): LeituraNo3d | null
   /** tira a marca do ponto */
   tirarMarca(): void
+  /** RDX-364: um pedaco da estrutura em destaque, com o resto transparente, visto do lado dele; null tira */
+  destacar(pedaco: PedacoNo3d | null): void
   /** gira a estrutura, em graus (teclado) */
   girar(horizontal: number, vertical: number): void
   redimensionar(): void
@@ -127,6 +130,10 @@ export function primeiroNoRaio({ p, t, n }: { p: ArrayLike<number>; t: ArrayLike
 
 /** um ponto da superficie, em mm no sistema de `origem_mm`, e o tom logo abaixo dele */
 export interface LeituraNo3d { ponto: Trio; tom: number | null }
+
+/** `voxels`: 0/1 na caixa; `origem`: do 1o voxel dela, em mm, como `origem_mm` */
+export interface PedacoNo3d { voxels: Uint8Array; dimensoes: Trio; espacamento: Trio; origem: Trio }
+const OPACIDADE_COM_DESTAQUE = 0.35
 
 function corRgb(hex: string): [number, number, number] {
   const n = /^#[0-9a-f]{6}$/i.test(hex) ? Number.parseInt(hex.slice(1), 16) : 0x56b4e9
@@ -229,6 +236,9 @@ export function criarCena3dEstrutura(container: HTMLElement, aoPerderAPlaca?: ()
   let marcado = false
   let dentro: ReturnType<typeof vtkVolume.newInstance> | null = null
   let semPlaca = false
+  let opacidade = 1
+  let destaque: ReturnType<typeof vtkActor.newInstance> | null = null
+  const valerOpacidade = () => ator.getProperty().setOpacity(destaque ? Math.min(opacidade, OPACIDADE_COM_DESTAQUE) : opacidade)
   const perdeu = () => {
     semPlaca = true
     aoPerderAPlaca?.()
@@ -292,11 +302,15 @@ export function criarCena3dEstrutura(container: HTMLElement, aoPerderAPlaca?: ()
     marcado = false
   }
 
+  const centroDe = (a: typeof ator): Trio => { const [x0, x1, y0, y1, z0, z1] = a.getBounds(); return [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] }
+
   function vista(v: Vista3d) {
+    olhar(VISTAS[v])
+  }
+
+  function olhar({ de, cima }: { de: Trio; cima: Trio }) {
     const camera = renderer.getActiveCamera()
-    const [x0, x1, y0, y1, z0, z1] = ator.getBounds()
-    const centro: [number, number, number] = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]
-    const { de, cima } = VISTAS[v]
+    const centro = centroDe(ator)
     camera.setFocalPoint(...centro)
     camera.setPosition(centro[0] + de[0] * 100, centro[1] + de[1] * 100, centro[2] + de[2] * 100)
     camera.setViewUp(...cima)
@@ -327,7 +341,8 @@ export function criarCena3dEstrutura(container: HTMLElement, aoPerderAPlaca?: ()
       return { triangulos, tamanhoMm: triangulos ? [x1 - x0, y1 - y0, z1 - z0] : null }
     },
     opacidade(valor) {
-      ator.getProperty().setOpacity(Math.min(1, Math.max(0.1, valor)))
+      opacidade = Math.min(1, Math.max(0.1, valor))
+      valerOpacidade()
       desenhar()
     },
     cor(hex) {
@@ -404,6 +419,29 @@ export function criarCena3dEstrutura(container: HTMLElement, aoPerderAPlaca?: ()
     },
     tirarMarca() {
       tirarMarca()
+      desenhar()
+    },
+    destacar(pedaco) {
+      if (destaque) renderer.removeActor(destaque)
+      destaque = null
+      if (pedaco && !semPlaca) {
+        // um pouco para fora da superficie dele: rente a da estrutura, as duas se misturariam
+        const cubos = vtkImageMarchingCubes.newInstance({ contourValue: 0.1, computeNormals: true, mergePoints: true })
+        cubos.setInputData(imagemVtk(pedaco.voxels, pedaco.dimensoes, pedaco.espacamento, pedaco.origem))
+        const m = vtkMapper.newInstance()
+        m.setInputConnection(cubos.getOutputPort())
+        destaque = vtkActor.newInstance()
+        destaque.setMapper(m)
+        destaque.getProperty().setColor(...corRgb(COR_DO_PEDACO))
+        renderer.addActor(destaque)
+        const [c, p] = [centroDe(ator), centroDe(destaque)]
+        const lado = Math.hypot(p[0] - c[0], p[1] - c[1])
+        // no eixo do dente (ponta da raiz ou da coroa), de frente ja se ve
+        valerOpacidade()
+        olhar(lado > 0.5 ? { de: [(p[0] - c[0]) / lado, (p[1] - c[1]) / lado, 0], cima: [0, 0, 1] } : VISTAS.frente)
+        return
+      }
+      valerOpacidade()
       desenhar()
     },
     girar(horizontal, vertical) {

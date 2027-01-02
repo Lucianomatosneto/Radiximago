@@ -490,6 +490,18 @@ function PintorSegmentacaoImpl({
     }
     return certo
   }
+  /** RDX-364: a janela 3D tira (ou devolve) um pedaco da pintura. O motivo da recusa aparece la, e nao aqui embaixo */
+  async function mudarPelo3d<T>(nome: string, pedir: () => Promise<T>): Promise<T> {
+    if (conflitos.length > 0 || mudandoInteira || quadro?.sementes3d?.gravando) throw new Error(t(conflitos.length > 0 ? 'pendente.escolha' : 'inteira.aguarde'))
+    setMudandoInteira(true)
+    try {
+      await esperarTracos(t('sementes3d.tracoACaminho'))
+      return await pedir()
+    } finally {
+      estruturaMudouInteira(nome) // na falha tambem: a resposta pode ter se perdido depois de valer
+      setMudandoInteira(false)
+    }
+  }
   /** depois de mudar a mascara, por qualquer ferramenta: tira o que passou da linha e desenha */
   function mostrar(id: number, caixa?: Caixa): boolean {
     const [s, m] = [segsRef.current.find((x) => x.id === id), mascaras.current.get(id)]
@@ -2909,7 +2921,7 @@ function PintorSegmentacaoImpl({
   const avisosDaTela = (
     <>
       {recadoPublicar && <p role="status" className="px-2 py-1 text-[11px] text-emerald-200">{recadoPublicar}</p>}
-      {ver3d && <Estrutura3d curationId={curationId} nome={ver3d} onFechar={() => setVer3d(null)} pessoal={pessoal} aoCalibrar={aoCalibrar} />}
+      {ver3d && <Estrutura3d curationId={curationId} nome={ver3d} onFechar={() => setVer3d(null)} pessoal={pessoal} aoCalibrar={aoCalibrar} mudarTinta={(pedir) => mudarPelo3d(ver3d, pedir)} />}
       <BannerRecadoPlano recado={recadoPlano} aoFechar={limparRecadoPlano} />
     </>
   )

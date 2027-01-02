@@ -268,16 +268,16 @@ def caixa_da_estrutura(vol: np.ndarray, margem: int = 1) -> tuple[slice, slice, 
     return faixa(zs, vol.shape[0]), faixa(ys, vol.shape[1]), faixa(xs, vol.shape[2])
 
 
-def empacotar(vol: np.ndarray, grade: GradeVolume) -> dict:
+def empacotar(vol: np.ndarray, grade: GradeVolume, margem: int = 1, maximo: int | None = None) -> dict:
     """
     Recorta a caixa da estrutura e compacta (1 bit por voxel, base64).
     Ordem dos voxels: x varia mais rapido, depois y, depois z - a ordem do
     vtkImageData no navegador. `origem_mm` e a posicao do 1o voxel da caixa
     no grid da tomografia (0,0,0 = 1o voxel do 1o corte), em mm.
     """
-    cz, cy, cx = caixa_da_estrutura(vol)
+    cz, cy, cx = caixa_da_estrutura(vol, margem)
     sub = vol[cz, cy, cx]
-    if sub.size > MAX_VOXELS_SAIDA:
+    if sub.size > (maximo or MAX_VOXELS_SAIDA):
         raise EstruturaGrandeDemais("A estrutura pintada é grande demais para o 3D.")
     dz, dy, dx = grade.espacamento
     return {

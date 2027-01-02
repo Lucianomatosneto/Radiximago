@@ -24,6 +24,8 @@ import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import { desempacotarTons, mapaDeDensidade, porcentagem, REFERENCIA_MINIMA } from '../../lib/densidade3d'
 import type { Cena3dEstrutura, LeituraNo3d, Vista3d } from './cena3dEstrutura'
 import { CortesNoPonto } from './CortesNoPonto'
+import { CortesDoPedaco } from './CortesDoPedaco'
+import ProcurarTintaFora, { type MudarTinta, type PedacoEscolhido } from './ProcurarTintaFora'
 import { fotoComLegenda, LegendaDaDensidade } from './LegendaDaDensidade'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, FOCO, FUNDO, VIDRO } from '../estacao/estilo'
 
@@ -44,7 +46,9 @@ function baixar(url: string, nome: string) {
   a.remove()
 }
 
-export default function Estrutura3d({ curationId, nome, onFechar, pessoal = false, aoCalibrar }: { curationId: number; nome: string; onFechar: () => void; pessoal?: boolean; aoCalibrar?: () => void }) {
+export default function Estrutura3d({ curationId, nome, onFechar, pessoal = false, aoCalibrar, mudarTinta }: { curationId: number; nome: string; onFechar: () => void; pessoal?: boolean; aoCalibrar?: () => void
+  /** quem abriu a janela pinta esta estrutura, e sabe gravar com a pintura parada (RDX-364) */
+  mudarTinta?: MudarTinta }) {
   const t = useTranslations('Segmentacao.tres')
   const lugar = useLugarDaJanela()
   const formato = useFormatter()
@@ -89,6 +93,9 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
     const [x, y, z] = dados.dimensoes
     return mapaDeDensidade(desempacotarVoxels(dados.dados, x * y * z), desempacotarTons(dados.tons), dados.dimensoes, dados.espacamento_mm, dados.origem_mm)
   }, [dados])
+  /** RDX-364: o pedaco apontado que esta em destaque */
+  const [pedaco, setPedaco] = useState<PedacoEscolhido | null>(null)
+  useEffect(() => { if (pedaco) setModo('superficie') }, [pedaco])
   const calibrado = dados?.calibrado
   const comparavel = !!mapa && mapa.referencia >= REFERENCIA_MINIMA
   const pintada = modo === 'densidade' && comparavel
@@ -184,6 +191,13 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
     setModo('superficie')
     setErroDosTons(t('densidade.lento'))
   }, [pronta, porDentro, mapa, t])
+
+  const destacava = useRef(false)
+  useEffect(() => {
+    if (!pronta || (!pedaco && !destacava.current)) return
+    destacava.current = !!pedaco
+    cenaRef.current?.destacar(pedaco?.no3d ?? null)
+  }, [pronta, pedaco])
 
   useEffect(() => {
     cenaRef.current?.opacidade(opacidade)
@@ -302,6 +316,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
               ) : <p className="rounded-lg bg-black/80 px-2 py-1 text-slate-200">{t('densidade.inclinado')}</p>)}
             </div>
           )}
+          {pedaco && <CortesDoPedaco p={pedaco} />}
           <p className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-black/60 px-3 py-1 text-[11px] text-slate-300">{t('mouse')}</p>
         </div>
         <aside className={`flex w-72 shrink-0 max-[800px]:max-h-[45%] max-[800px]:w-full flex-col gap-3 overflow-y-auto rounded-xl p-3 text-xs ${VIDRO}`} aria-label={t('painel')}>
@@ -394,6 +409,9 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
               </>
             )}
           </section>
+          {mudarTinta && dados && ehDente(dados) && !semPlaca && (
+            <ProcurarTintaFora curationId={curationId} nome={nome} pessoal={pessoal} mudarTinta={mudarTinta} aoEscolher={setPedaco} aoMudar={() => setVersao((v) => v + 1)} />
+          )}
           <section className="space-y-1.5">
             <h3 className="font-semibold text-white">{t('refinar')}</h3>
             <p className="text-slate-400">{t('refinarDica')}</p>

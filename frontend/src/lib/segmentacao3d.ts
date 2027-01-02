@@ -40,10 +40,12 @@ export interface Estrutura3d {
   /** RDX-362: densidade (HU ou estimativa) so dos voxels pintados, na ordem da caixa; int16 em base64 */
   tons?: string
   tons_em_hu?: boolean
+  /** RDX-364: o mesmo, de todos os voxels da caixa */
+  tons_da_caixa?: string
 }
 
-export async function buscarEstrutura3d(curationId: number, nome: string, interpolar = true, pessoal = false, tons = false): Promise<Estrutura3d> {
-  const params = new URLSearchParams({ nome, interpolar: interpolar ? 'true' : 'false', ...(pessoal ? { pessoal: 'true' } : {}), ...(tons ? { tons: 'true' } : {}) })
+export async function buscarEstrutura3d(curationId: number, nome: string, interpolar = true, pessoal = false, tons = false, tonsDaCaixa = false): Promise<Estrutura3d> {
+  const params = new URLSearchParams({ nome, interpolar: interpolar ? 'true' : 'false', ...(pessoal ? { pessoal: 'true' } : {}), ...(tons ? { tons: 'true' } : {}), ...(tonsDaCaixa ? { tons_da_caixa: 'true' } : {}) })
   const r = await fetchOuNulo(`${API}/segmentacoes/ficha/${curationId}/estrutura3d?${params}`, { credentials: 'include', cache: 'no-store' })
   if (!r) throw new Error('Sem conexão com o servidor. Tente de novo.')
   if (!r.ok) {
@@ -57,6 +59,15 @@ export async function buscarEstrutura3d(curationId: number, nome: string, interp
     throw new Error(detalhe)
   }
   return r.json()
+}
+
+/** o inverso de desempacotarVoxels */
+export function empacotarVoxels(voxels: Uint8Array): string {
+  const bytes = new Uint8Array(Math.ceil(voxels.length / 8))
+  voxels.forEach((v, i) => { if (v) bytes[i >> 3] |= 1 << (i & 7) })
+  let texto = ''
+  for (let i = 0; i < bytes.length; i += 8192) texto += String.fromCharCode(...bytes.subarray(i, i + 8192))
+  return btoa(texto)
 }
 
 export interface VolumeEstrutura { volume_mm3: number; volume_cm3: number; uso: string; aviso?: string | null; calibrado?: boolean | null }

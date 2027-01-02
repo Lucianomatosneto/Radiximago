@@ -34,10 +34,13 @@ import AvisoPinturaPendente from '../../../../frontend/src/components/AvisoPintu
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 // a janela 3D (vtk.js/WebGL) tem teste proprio (estrutura-3d.test.tsx)
+/** o que a janela 3D manda fazer com a pintura parada (RDX-364), e como terminou */
+const noServidor = vi.hoisted(() => ({ tirar: vi.fn(async () => undefined), fim: vi.fn() }))
 vi.mock('../../../../frontend/src/components/segmentacao/Estrutura3d', () => ({
-  default: ({ nome, onFechar }: { nome: string; onFechar: () => void }) => (
+  default: ({ nome, onFechar, mudarTinta }: { nome: string; onFechar: () => void; mudarTinta?: <T>(pedir: () => Promise<T>) => Promise<T> }) => (
     <div role="dialog" aria-label={`3D de ${nome}`}>
       <button type="button" onClick={onFechar}>fechar 3D</button>
+      <button type="button" onClick={() => { mudarTinta!(noServidor.tirar).then(() => noServidor.fim('certo'), (e: Error) => noServidor.fim(e.message)) }}>tirar pelo 3D</button>
     </div>
   ),
 }))
@@ -1217,6 +1220,33 @@ describe('no corte da tomografia', () => {
     expect(screen.getByRole('dialog', { name: '3D de Lesão' })).toBeTruthy()
     await usuario.click(screen.getByRole('button', { name: 'fechar 3D' }))
     expect(screen.queryByRole('dialog', { name: '3D de Lesão' })).toBeNull()
+  })
+
+  it('a janela 3D tira um pedaco: espera o traco a caminho, e a tela rele a pintura, tambem quando falha (RDX-364)', async () => {
+    const usuario = userEvent.setup()
+    const s = servidor([NO_CORTE, OUTRO_CORTE], { 'GET /reconstrucao/55/plano.png?*': { corpo: {} } })
+    montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]} urlImagem="http://api.teste/reconstrucao/55/plano.png?plano=sagital&indice=35" corteTc={{ plano: 'sagital', corte: 35 }} />)
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    await usuario.click(within(screen.getByRole('region', { name: 'Estruturas desta tomografia' })).getByRole('button', { name: 'Ver Lesão em 3D' }))
+    const leituras = () => s.pedidos.filter((p) => p.metodo === 'GET' && p.caminho === '/segmentacoes/ficha/1').length
+    const soltar = segurarSaida() // um traco a caminho do servidor
+    noServidor.tirar.mockClear()
+    noServidor.fim.mockClear()
+    let antes = leituras()
+    await usuario.click(screen.getByRole('button', { name: 'tirar pelo 3D' }))
+    await new Promise((ok) => setTimeout(ok, 400))
+    expect(noServidor.tirar).not.toHaveBeenCalled()
+    soltar()
+    await waitFor(() => expect(noServidor.fim).toHaveBeenLastCalledWith('certo'))
+    await waitFor(() => expect(leituras()).toBeGreaterThan(antes))
+    antes = leituras()
+    noServidor.tirar.mockRejectedValueOnce(new Error('Sem conexão.'))
+    await usuario.click(screen.getByRole('button', { name: 'tirar pelo 3D' }))
+    await waitFor(() => expect(noServidor.fim).toHaveBeenLastCalledWith('Sem conexão.'))
+    await waitFor(() => expect(leituras()).toBeGreaterThan(antes))
+    // e a seguinte nao fica presa
+    await usuario.click(screen.getByRole('button', { name: 'tirar pelo 3D' }))
+    await waitFor(() => expect(noServidor.fim).toHaveBeenLastCalledWith('certo'))
   })
 
   it('estrutura nova com o nome de uma que ja existe em outro corte usa a mesma cor', async () => {
