@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Teste que confirma que a tinta acrescentada esta no servidor depois de recarregar; o horario mostrado e o da ultima gravacao, inclusive por Acrescentar, Apagar area e Desfazer"
@@ -22,6 +22,11 @@
       "quando": "2027-01-02T20:03:16+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T20:03:31+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "planejada: Leitura do codigo: Acrescentar e Desfazer gravam no servidor antes de responder, entao parece ser so o texto do horario; falta provar com recarga da pagina. Comecar por esta."
     }
   ]
 }
