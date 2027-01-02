@@ -9,6 +9,7 @@
  */
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { segurarMiniaturas } from '../../lib/filaDeMiniaturas'
 import { carregarPilha2d, type InfoCalibracao2d } from '../../lib/estacao/pilha2d'
 import { montarVisor2d, type Visor2d, type NomeFerramenta2d, type Medida2d } from '../../lib/estacao/motor2d'
 import CamadaMarcacoesNativo from './CamadaMarcacoesNativo'
@@ -219,6 +220,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     const area = areaRef.current
     if (!area) return
     const imagem = [estudo, serie, imagemId].join('|')
+    const soltarMiniaturas = segurarMiniaturas() // esta imagem passa na frente das que faltam na pagina (RDX-380)
     void (async () => {
       try {
         let confirmada: boolean | null | undefined
@@ -261,10 +263,13 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           setErro(MOTIVOS[(e as Error)?.message] ?? 'erro')
           setCarregando(false)
         }
+      } finally {
+        soltarMiniaturas()
       }
     })()
     return () => {
       cancelado = true
+      soltarMiniaturas()
       saida.abort()
       cancelarCorte.current?.()
       cancelarCorte.current = null

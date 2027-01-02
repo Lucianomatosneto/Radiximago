@@ -305,6 +305,7 @@ export default function FilaCuradoriaHorizontal({
             style={{ left: emFoco.rect.left + emFoco.rect.width / 2, top: emFoco.rect.bottom + 8 }}
           >
             <MiniaturaFila
+              naHora
               orthancReferenceId={emFoco.imagem.orthanc_reference_id}
               alt={emFoco.imagem.orthanc_id}
               className="h-40 w-full overflow-hidden rounded-lg bg-base-surface2"

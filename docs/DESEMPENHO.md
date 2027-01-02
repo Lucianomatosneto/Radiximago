@@ -16,7 +16,7 @@ O que **já** seguia boas práticas de sistemas de imagem e foi mantido:
 
 - Estação de trabalho: volume em *streaming* (`cornerstoneStreamingImageVolume`), cortes
   decodificados em paralelo por *web workers* (até 4), sem reduzir a resolução.
-- Miniaturas e prévias com `ETag`/cache no navegador.
+- Miniaturas e prévias com `ETag`/cache no navegador. Só baixam as que estão à vista, ou quase; vão 4 por vez, e nenhuma nova é pedida enquanto uma imagem abre no visualizador, por até 30 s (RDX-380, 02/01/2027). Ficam fora da fila a que a pessoa pediu (lupa) e a imagem inteira, usada na coluna de estudos dos Detalhes e em Imagens selecionadas. Na bancada, com 64 imagens e um servidor que atende 4 pedidos por vez, a tomografia abriu em 1,7 a 3,0 s, contra 20 s antes. Não medido na produção.
 - OHIF para radiografias, lendo direto por DICOMweb.
 
 ## Como atualizar no computador do Luciano
