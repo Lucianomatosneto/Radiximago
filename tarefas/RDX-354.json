@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "processo",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "a regra aparece nos dois arquivos, curta",
@@ -15,7 +15,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 929,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -48,6 +48,11 @@
       "quando": "2027-01-02T03:05:55+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: testes locais passaram"
+    },
+    {
+      "quando": "2027-01-02T03:06:09+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: PR 929 aberto; aguarda revisao separada"
     }
   ]
 }
