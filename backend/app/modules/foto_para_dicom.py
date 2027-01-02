@@ -23,6 +23,7 @@ import io
 import logging
 from datetime import datetime
 
+import numpy as np
 from PIL import ExifTags, Image, UnidentifiedImageError
 from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.uid import UID, ExplicitVRLittleEndian, generate_uid
@@ -76,6 +77,16 @@ def endireitar(imagem: Image.Image) -> Image.Image:
     return imagem if giro is None else imagem.transpose(giro)
 
 
+def _em_8_bits(imagem: Image.Image) -> Image.Image:
+    """RDX-377: PNG de 16 bits. O convert("L") da Pillow corta em 255, e a foto saia quase toda branca.
+    Os tons sao divididos pela faixa que a imagem usa (12 bits vao ate 4095), sem esticar o contraste."""
+    if not imagem.mode.startswith("I"):
+        return imagem
+    tons = np.asarray(imagem, dtype=np.float64)
+    bits = max(8, int(tons.max()).bit_length())
+    return Image.fromarray((np.clip(tons, 0, None) * 255 / (2**bits - 1)).round().astype(np.uint8))
+
+
 def converter(conteudo: bytes, agora: datetime | None = None, negatoscopio: bool = False) -> bytes:
     """Devolve os bytes de um arquivo DICOM com os pixels da foto, em tons de cinza."""
     try:
@@ -85,10 +96,10 @@ def converter(conteudo: bytes, agora: datetime | None = None, negatoscopio: bool
             if original.width * original.height > MAX_PIXELS:
                 raise FotoInvalida("Imagem grande demais (mais de 40 megapixels).")
             # gira conforme o celular gravou (EXIF) e so DEPOIS descarta o EXIF
-            imagem = endireitar(original).convert("L")
+            imagem = _em_8_bits(endireitar(original)).convert("L")
     except FotoInvalida:
         raise
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as erro:
+    except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError) as erro:
         raise FotoInvalida("Arquivo de imagem corrompido ou nao reconhecido.") from erro
     imagem.thumbnail((MAX_LADO_GUARDADO, MAX_LADO_GUARDADO))
 
