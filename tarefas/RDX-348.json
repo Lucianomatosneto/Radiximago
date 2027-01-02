@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "com a tomografia ativa em 2 ou mais quadros, abre a Estacao com ela; se nao puder, a tela diz o motivo"
@@ -15,7 +15,9 @@
   "tentativas": 2,
   "autorizacao": null,
   "pr": 926,
-  "evidencias": [],
+  "evidencias": [
+    "PR 926 integrado (1f3d27976a8cb390987df629923107ee0a18ca16): 7 verificacoes verdes e revisao separada aprovada da versao exata 7267a206; bancada com motor real"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -52,6 +54,11 @@
       "quando": "2027-01-01T23:20:47+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: PR 926 aberto; aguarda revisao separada"
+    },
+    {
+      "quando": "2027-01-02T00:32:12+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: integrada, nao publicada. Sobra pequena da revisao: duas buscas de series no ar ao sair e voltar rapido; aceitar so a ultima (fazer junto com a proxima mudanca do visualizador)"
     }
   ]
 }
