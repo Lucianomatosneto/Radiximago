@@ -29,6 +29,7 @@ import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
 import MelhoresMomentos from './MelhoresMomentos'
 import EstruturasNo3d from './EstruturasNo3d'
+import { CortesNoPonto, type LugarNoExame } from '../segmentacao/CortesNoPonto'
 import PinturaNosQuadros from './PinturaNosQuadros'
 import MarcadorTomografia from '../curadoria/MarcadorTomografia'
 import type { PosicaoNoExame } from '../../lib/tomografia'
@@ -973,6 +974,9 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     setModoPintura(!modoPintura)
   }
 
+  /** RDX-362: o ponto lido no 3D da estrutura, nos tres planos */
+  const levarAoPonto = ({ paciente }: LugarNoExame) => { if (paciente) cena.current?.irPara(paciente) }
+
   // RDX-173: do aviso do STL para o painel Medidas, onde fica "Calibrar medidas"
   const irCalibrar = podeGerarSerie ? () => {
     if (modoPintura) alternarPintura()
@@ -1646,6 +1650,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   const numero = (v: number, casas = 2) => v.toFixed(casas).replace('.', locale === 'en' ? '.' : ',')
 
   return (
+    <CortesNoPonto.Provider value={levarAoPonto}>
     <div
       ref={raiz}
       data-estacao
@@ -2855,5 +2860,6 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       )}
       <BannerRecadoPlano recado={recadoPlano} aoFechar={limparRecadoPlano} />
     </div>
+    </CortesNoPonto.Provider>
   )
 }

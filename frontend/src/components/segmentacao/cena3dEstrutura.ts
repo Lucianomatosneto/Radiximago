@@ -22,11 +22,13 @@ import vtkImageMarchingCubes from '@kitware/vtk.js/Filters/General/ImageMarching
 import vtkWindowedSincPolyDataFilter from '@kitware/vtk.js/Filters/General/WindowedSincPolyDataFilter'
 import vtkPolyDataNormals from '@kitware/vtk.js/Filters/Core/PolyDataNormals'
 import vtkMapper from '@kitware/vtk.js/Rendering/Core/Mapper'
+import vtkSphereSource from '@kitware/vtk.js/Filters/Sources/SphereSource'
 import vtkActor from '@kitware/vtk.js/Rendering/Core/Actor'
 import vtkSTLWriter from '@kitware/vtk.js/IO/Geometry/STLWriter'
 import type { Estrutura3d } from '../../lib/segmentacao3d'
 import { desempacotarVoxels } from '../../lib/segmentacao3d'
 import { campoLiso, volumeDaMalha } from '../../lib/superficie3d'
+import { corDaDensidade, porcentagem, tomSobASuperficie, type MapaDeDensidade } from '../../lib/densidade3d'
 
 // FormatTypes.BINARY do vtkSTLWriter (IO/Geometry/STLWriter/Constants: e um texto)
 const STL_BINARIO = 'binary'
@@ -50,6 +52,15 @@ export interface Cena3dEstrutura {
   /** a cor do 3D e da foto (#rrggbb); a pintura nos cortes nao muda */
   cor(hex: string): void
   vista(v: Vista3d): void
+  /** RDX-362: cor pela densidade logo abaixo da superficie; null volta a cor de uma so */
+  densidade(mapa: MapaDeDensidade | null, comLaranja: boolean): void
+  /** o ponto da superficie sob o lugar da janela (0 a 1, do alto a esquerda) e o tom ali; marca o ponto.
+   *  null = nao ha estrutura ali */
+  ler(x: number, y: number): LeituraNo3d | null
+  /** tira a marca do ponto */
+  tirarMarca(): void
+  /** gira a estrutura, em graus (teclado) */
+  girar(horizontal: number, vertical: number): void
   redimensionar(): void
   /** PNG da tela (data URL) */
   foto(): Promise<string>
@@ -57,6 +68,57 @@ export interface Cena3dEstrutura {
   stl(): Blob | null
   destruir(): void
 }
+
+/** o sentido para fora em cada ponto: a soma dos triangulos em volta, virada pelo sinal do volume da malha */
+export function normaisParaFora(p: ArrayLike<number>, t: ArrayLike<number>): Float32Array {
+  const n = new Float32Array(p.length)
+  let volume = 0
+  for (let k = 0; k < t.length; k += 4) {
+    const [a, b, c] = [3 * t[k + 1], 3 * t[k + 2], 3 * t[k + 3]]
+    const u = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]]
+    const v = [p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]]
+    const x = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+    volume += p[a] * x[0] + p[a + 1] * x[1] + p[a + 2] * x[2]
+    for (const q of [a, b, c]) for (let e = 0; e < 3; e++) n[q + e] += x[e]
+  }
+  const sinal = volume < 0 ? -1 : 1
+  for (let i = 0; i < n.length; i += 3) {
+    const tam = (Math.hypot(n[i], n[i + 1], n[i + 2]) || 1) * sinal
+    for (let e = 0; e < 3; e++) n[i + e] /= tam
+  }
+  return n
+}
+
+/** o primeiro ponto da malha no caminho de `de` a `ate`, e o sentido para fora nele */
+export function primeiroNoRaio({ p, t, n }: { p: ArrayLike<number>; t: ArrayLike<number>; n: ArrayLike<number> }, de: Trio, ate: Trio): { ponto: Trio; fora: Trio } | null {
+  const d = [ate[0] - de[0], ate[1] - de[1], ate[2] - de[2]]
+  let melhor = Infinity
+  let achado: [number, number, number, number, number] | null = null
+  for (let k = 0; k < t.length; k += 4) {
+    const [a, b, c] = [3 * t[k + 1], 3 * t[k + 2], 3 * t[k + 3]]
+    const [ux, uy, uz] = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]]
+    const [vx, vy, vz] = [p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]]
+    const [hx, hy, hz] = [d[1] * vz - d[2] * vy, d[2] * vx - d[0] * vz, d[0] * vy - d[1] * vx]
+    const det = ux * hx + uy * hy + uz * hz
+    if (Math.abs(det) < 1e-12) continue
+    const [sx, sy, sz] = [de[0] - p[a], de[1] - p[a + 1], de[2] - p[a + 2]]
+    const u = (sx * hx + sy * hy + sz * hz) / det
+    if (u < 0 || u > 1) continue
+    const [qx, qy, qz] = [sy * uz - sz * uy, sz * ux - sx * uz, sx * uy - sy * ux]
+    const v = (d[0] * qx + d[1] * qy + d[2] * qz) / det
+    if (v < 0 || u + v > 1) continue
+    const quanto = (vx * qx + vy * qy + vz * qz) / det
+    if (quanto > 0 && quanto < melhor) { melhor = quanto; achado = [a, b, c, u, v] }
+  }
+  if (!achado) return null
+  const [a, b, c, u, v] = achado
+  const fora = [0, 1, 2].map((e) => (1 - u - v) * n[a + e] + u * n[b + e] + v * n[c + e])
+  const tam = Math.hypot(...fora) || 1
+  return { ponto: [0, 1, 2].map((e) => de[e] + melhor * d[e]) as Trio, fora: fora.map((f) => f / tam) as Trio }
+}
+
+/** um ponto da superficie, em mm no sistema de `origem_mm`, e o tom logo abaixo dele */
+export interface LeituraNo3d { ponto: Trio; tom: number | null }
 
 function corRgb(hex: string): [number, number, number] {
   const n = /^#[0-9a-f]{6}$/i.test(hex) ? Number.parseInt(hex.slice(1), 16) : 0x56b4e9
@@ -123,6 +185,15 @@ export function atorDaEstrutura(e: Estrutura3d, opcoes: { opacidade?: number } =
   return ator
 }
 
+function bolinha() {
+  const [ator, mapper, esfera] = [vtkActor.newInstance(), vtkMapper.newInstance(), vtkSphereSource.newInstance({ radius: 0.35, thetaResolution: 16, phiResolution: 16 })]
+  mapper.setInputConnection(esfera.getOutputPort())
+  ator.setMapper(mapper)
+  ator.getProperty().setColor(0.9, 0.05, 0.35)
+  ator.getProperty().setLighting(false)
+  return { ator, esfera }
+}
+
 export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
   const janela = vtkGenericRenderWindow.newInstance({ background: [0.07, 0.08, 0.1] })
   janela.setContainer(container)
@@ -139,6 +210,46 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let superficie: any = null
   let noPalco = false
+  let mapa: MapaDeDensidade | null = null
+  let laranja = true
+  /** a bolinha no ponto lido; nasce na primeira leitura */
+  let marca: { ator: ReturnType<typeof vtkActor.newInstance>; esfera: ReturnType<typeof vtkSphereSource.newInstance> } | null = null
+  let marcado = false
+  /** o sentido para fora em cada ponto da malha desenhada; calculado so quando e preciso */
+  let paraFora: Float32Array | null = null
+
+  function malhaDaTela() {
+    const pd = superficie?.getOutputData()
+    if (!pd?.getNumberOfPolys?.()) return null
+    const [p, t] = [pd.getPoints().getData() as Float32Array, pd.getPolys().getData() as ArrayLike<number>]
+    paraFora ??= normaisParaFora(p, t)
+    return { pd, p, t, n: paraFora }
+  }
+
+  function colorir() {
+    if (!mapa) {
+      mapper.setScalarVisibility(false)
+      return
+    }
+    const malha = malhaDaTela()
+    if (!malha) return
+    const { pd, p, n } = malha
+    const cores = new Uint8Array(p.length)
+    for (let i = 0; i < p.length; i += 3) {
+      const tom = tomSobASuperficie(mapa, [p[i], p[i + 1], p[i + 2]], [n[i], n[i + 1], n[i + 2]])
+      cores.set(corDaDensidade(tom === null ? 100 : porcentagem(mapa, tom), laranja), i)
+    }
+    pd.getPointData().setScalars(vtkDataArray.newInstance({ name: 'densidade', numberOfComponents: 3, values: cores }))
+    mapper.setColorModeToDirectScalars()
+    mapper.setScalarModeToUsePointData()
+    mapper.setScalarVisibility(true)
+    mapper.modified()
+  }
+
+  function tirarMarca() {
+    if (marcado && marca) renderer.removeActor(marca.ator)
+    marcado = false
+  }
 
   function vista(v: Vista3d) {
     const camera = renderer.getActiveCamera()
@@ -158,6 +269,9 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
         ? superficieSuave(e, e.origem_mm)
         : triangulosDe(imagemVtk(desempacotarVoxels(e.dados, e.dimensoes[0] * e.dimensoes[1] * e.dimensoes[2]), e.dimensoes, e.espacamento_mm, e.origem_mm), true)
       mapper.setInputConnection(superficie.getOutputPort())
+      paraFora = null
+      tirarMarca()
+      colorir()
       if (!noPalco) {
         renderer.addActor(ator)
         noPalco = true
@@ -180,6 +294,40 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
       renderWindow.render()
     },
     vista,
+    densidade(novo, comLaranja) {
+      mapa = novo
+      laranja = comLaranja
+      colorir()
+      renderWindow.render()
+    },
+    ler(x, y) {
+      const malha = malhaDaTela()
+      if (!malha) return null
+      const tela = janela.getApiSpecificRenderWindow()
+      const [largura, altura] = tela.getSize()
+      const em = (z: number) => tela.displayToWorld(x * largura, (1 - y) * altura, z, renderer) as Trio
+      const achado = primeiroNoRaio(malha, em(0), em(1))
+      if (!achado) return null
+      const { ponto, fora } = achado
+      marca ??= bolinha()
+      marca.esfera.setCenter(...ponto)
+      if (!marcado) renderer.addActor(marca.ator)
+      marcado = true
+      renderWindow.render()
+      return { ponto, tom: mapa && tomSobASuperficie(mapa, ponto, fora) }
+    },
+    tirarMarca() {
+      tirarMarca()
+      renderWindow.render()
+    },
+    girar(horizontal, vertical) {
+      const camera = renderer.getActiveCamera()
+      camera.azimuth(horizontal)
+      camera.elevation(vertical)
+      camera.orthogonalizeViewUp()
+      renderer.resetCameraClippingRange()
+      renderWindow.render()
+    },
     redimensionar() {
       janela.resize()
       renderWindow.render()

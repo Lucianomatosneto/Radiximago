@@ -12,6 +12,7 @@ import userEvent from '@testing-library/user-event'
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CortesNoPonto } from '../../../../frontend/src/components/segmentacao/CortesNoPonto'
 import Estrutura3d from '../../../../frontend/src/components/segmentacao/Estrutura3d'
 import { montarTela, servidorFalso } from './apoio/montar'
 
@@ -20,6 +21,10 @@ const cena = vi.hoisted(() => ({
   opacidade: vi.fn(),
   cor: vi.fn(),
   vista: vi.fn(),
+  densidade: vi.fn(),
+  ler: vi.fn((): unknown => null),
+  tirarMarca: vi.fn(),
+  girar: vi.fn(),
   redimensionar: vi.fn(),
   foto: vi.fn(async () => 'data:image/png;base64,AAAA'),
   stl: vi.fn(() => new Blob(['stl'])),
@@ -86,6 +91,108 @@ describe('estrutura em 3D', () => {
     expect(screen.getByText('Opacidade: 40%')).toBeTruthy()
     await usuario.click(screen.getByRole('checkbox', { name: /Preencher os cortes axiais/ }))
     await waitFor(() => expect(s.pedidos.at(-1)?.caminho).toBe('/segmentacoes/ficha/1/estrutura3d?nome=Dente+36&interpolar=false'))
+  })
+
+  // RDX-362
+  describe('densidade', () => {
+    const int16 = (v: number[]) => btoa(String.fromCharCode(...new Uint8Array(Int16Array.from(v).buffer)))
+    const GRADE = [-30, -40, 12]
+    const comTons = (tons: number[], extra = {}) => (p: { caminho: string }) => ({ corpo: { ...DADOS, grade_paciente_mm: GRADE, ...extra, ...(p.caminho.includes('tons=true') ? { tons: int16(tons), tons_em_hu: false } : {}) } })
+    const ligar = () => screen.getByRole('checkbox', { name: /Colorir pela densidade/ })
+    const area = () => screen.getByRole('group', { name: /Estrutura em 3D/ })
+    const tocar = (ate = 0) => {
+      vi.spyOn(screen.getByTestId('area-3d'), 'getBoundingClientRect').mockReturnValue({ left: 100, top: 50, width: 400, height: 200 } as DOMRect)
+      fireEvent.pointerDown(area(), { button: 0, isPrimary: true, clientX: 200, clientY: 100 })
+      fireEvent.pointerUp(area(), { clientX: 200 + ate, clientY: 100 })
+    }
+    async function comDensidade(rota: unknown, irAosCortes?: (l: unknown) => void) {
+      const usuario = userEvent.setup()
+      const s = servidorFalso({ 'GET /segmentacoes/ficha/1/estrutura3d?*': rota } as never)
+      const onFechar = vi.fn()
+      montarTela(<CortesNoPonto.Provider value={irAosCortes ?? null}><Estrutura3d curationId={1} nome="Dente 36" onFechar={onFechar} /></CortesNoPonto.Provider>)
+      await screen.findByText('Superfície com 1234 triângulos')
+      expect(s.pedidos.map((p) => p.caminho).join()).not.toContain('tons') // abre desligada, e nao pede
+      expect(cena.densidade).toHaveBeenLastCalledWith(null, true)
+      await usuario.click(ligar())
+      return { usuario, s, onFechar }
+    }
+
+    it('liga, explica, mostra a legenda, esconde o laranja e volta ao 3D comum', async () => {
+      const { usuario, s } = await comDensidade(comTons([1500, 1500, 1500]))
+      expect(await screen.findByRole('img', { name: /Legenda: azul, menos denso/ })).toBeTruthy()
+      expect(s.pedidos.at(-1)?.caminho).toBe('/segmentacoes/ficha/1/estrutura3d?nome=Dente+36&interpolar=true&tons=true')
+      await waitFor(() => expect(cena.densidade).toHaveBeenLastCalledWith(expect.objectContaining({ referencia: 1500 }), true))
+      expect(screen.getByText(/canal, polpa, parte menos densa ou tinta fora do dente.*Não é HU calibrado nem diagnóstico/)).toBeTruthy()
+      await usuario.click(screen.getByRole('checkbox', { name: 'Mostrar só o que é menos denso' }))
+      expect(cena.densidade).toHaveBeenLastCalledWith(expect.anything(), false)
+      const pedidos = s.pedidos.length
+      await usuario.click(ligar())
+      expect(cena.densidade).toHaveBeenLastCalledWith(null, false)
+      expect(screen.queryByRole('img', { name: /Legenda/ })).toBeNull()
+      await usuario.click(ligar())
+      expect(s.pedidos.length).toBe(pedidos) // os tons ja estao aqui
+    })
+
+    it('toque lê a porcentagem e o HU estimado; arrastar não lê; ao fechar, os cortes vão ao ponto', async () => {
+      const ir = vi.fn()
+      const { usuario, onFechar } = await comDensidade(comTons([1500, 1500, 1500]), ir)
+      await screen.findByRole('img', { name: /Legenda/ })
+      cena.ler.mockReturnValue({ ponto: [1.3, 2.3, 3.5], tom: 900 })
+      tocar(40)
+      expect(cena.ler).not.toHaveBeenCalled()
+      tocar()
+      expect(cena.ler).toHaveBeenCalledWith(0.25, 0.25)
+      expect(await screen.findByText('60% do miolo · ≈ 900 HU')).toBeTruthy()
+      expect(ir).not.toHaveBeenCalled() // a janela continua aberta
+      await usuario.click(screen.getByRole('button', { name: 'Ver nos cortes' }))
+      expect(onFechar).toHaveBeenCalledTimes(1)
+      const [{ paciente, voxel }] = ir.mock.calls[0]
+      paciente.forEach((v: number, i: number) => expect(v).toBeCloseTo([-28.7, -37.7, 15.5][i]))
+      expect(voxel).toEqual([4, 8, 7]) // 1,3/0,3; 2,3/0,3; 3,5/0,5
+    })
+
+    it('pelo teclado: setas giram e Enter lê o centro, só com o foco no 3D', async () => {
+      await comDensidade(comTons([1500, 1500, 1500]))
+      await screen.findByRole('img', { name: /Legenda/ })
+      fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
+      expect(cena.girar).not.toHaveBeenCalled()
+      area().focus()
+      fireEvent.keyDown(area(), { key: 'ArrowLeft' })
+      expect(cena.girar).toHaveBeenCalledWith(-10, 0)
+      cena.ler.mockReturnValue(null)
+      fireEvent.keyDown(area(), { key: 'Enter' })
+      expect(cena.ler).toHaveBeenCalledWith(0.5, 0.5)
+      expect(await screen.findByText('Não há o que ler neste ponto.')).toBeTruthy()
+    })
+
+    it('miolo pouco denso: não compara nem pinta, mas lê o tom; não calibrado avisa da profundidade', async () => {
+      await comDensidade(comTons([40, 40, 40], { calibrado: false }))
+      expect(await screen.findByText(/a comparação em porcentagem não vale/)).toBeTruthy()
+      expect(screen.getByText(/a profundidade em milímetros é aproximada/)).toBeTruthy()
+      expect(cena.densidade).toHaveBeenLastCalledWith(null, true)
+      cena.ler.mockReturnValue({ ponto: [1, 2, 3], tom: 38 })
+      tocar()
+      expect(await screen.findByText('≈ 38 HU')).toBeTruthy()
+    })
+
+    it('exame de cortes inclinados: diz que não dá para levar os cortes, e fecha sem levar', async () => {
+      const ir = vi.fn()
+      const { usuario, onFechar } = await comDensidade(comTons([1500, 1500, 1500], { grade_paciente_mm: null }), ir)
+      await screen.findByRole('img', { name: /Legenda/ })
+      cena.ler.mockReturnValue({ ponto: [1, 2, 3], tom: 1500 })
+      tocar()
+      expect(await screen.findByText(/Os cortes deste exame são inclinados/)).toBeTruthy()
+      await usuario.keyboard('{Escape}')
+      expect(onFechar).toHaveBeenCalledTimes(1)
+      expect(ir).not.toHaveBeenCalled()
+    })
+
+    it('a densidade não veio: diz por quê, e o 3D comum continua', async () => {
+      await comDensidade((p: { caminho: string }) => (p.caminho.includes('tons=true') ? { status: 422, corpo: { detail: 'Cortes com espaçamento irregular.' } } : { corpo: DADOS }))
+      expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível ler a densidade. Cortes com espaçamento irregular.')
+      expect((ligar() as HTMLInputElement).checked).toBe(false)
+      expect(screen.getByText('Superfície com 1234 triângulos')).toBeTruthy()
+    })
   })
 
   it('atualizar pede de novo (depois de refinar a pintura)', async () => {

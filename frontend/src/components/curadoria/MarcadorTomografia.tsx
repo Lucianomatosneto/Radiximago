@@ -34,6 +34,7 @@ import LocalizadorTomografia from './LocalizadorTomografia'
 import { digitando, devolverSetas, janelaPorCima, telaAVista } from '../../lib/digitando'
 import { useComumDaPintura } from '../../lib/pinturaNoQuadro'
 import PintorSegmentacao, { type PintorHandle, type SessaoVista } from '../segmentacao/PintorSegmentacao'
+import { CortesNoPonto } from '../segmentacao/CortesNoPonto'
 import TresPlanosTomografia from './TresPlanosTomografia'
 import MedidasTomografia, { type FerramentaMedida, type Medida } from './MedidasTomografia'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
@@ -583,6 +584,7 @@ export default function MarcadorTomografia({
           className="min-h-0 flex-1 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           {pintando ? (
+            <CortesNoPonto.Provider value={({ voxel: [c, l, k] }) => moverCursor({ coluna: c, linha: l, corte: k })}>
             <PintorSegmentacao
               key={chaveCorte}
               ref={pintorRef}
@@ -609,6 +611,7 @@ export default function MarcadorTomografia({
               sessaoVista={sessaoPinturaRef.current}
               aoMudarSessao={guardarSessaoPintura}
             />
+            </CortesNoPonto.Provider>
           ) : (
           <MarcadorAchado
             urlImagem={urlDoCorte}
