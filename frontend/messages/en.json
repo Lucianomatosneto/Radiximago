@@ -4586,6 +4586,8 @@
     "erroCarregar": "Could not load the images. Please try again.",
     "erroEstudo": "Address without the CT study.",
     "abrirNaEstacao": "Workstation",
+    "abrindoEstacao": "Opening the Workstation…",
+    "erroAbrir": "The Workstation could not be opened right now. Try again.",
     "abrirNaEstacaoDica": "Open the Workstation (the CT screen: full-resolution planes, rotating lines, 3D, measurements and personal folder)",
     "sair": "Sign out of account",
     "saindo": "Saving and signing out…",
