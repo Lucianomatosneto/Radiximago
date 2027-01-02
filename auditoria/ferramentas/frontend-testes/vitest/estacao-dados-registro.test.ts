@@ -46,7 +46,7 @@ describe('arquivo sem tamanho de pixel', () => {
     await carregarSerie('1.2.estudo', '1.2.serie', null, doArquivo, emVolume)
     vi.unstubAllGlobals()
     expect(registrados[0]['00280030']?.Value).toEqual(pixel)
-    expect(doArquivo).toHaveBeenCalledWith(null)
+    expect(doArquivo.mock.lastCall![0]).toBeNull()
   })
 })
 
