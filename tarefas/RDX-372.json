@@ -1,0 +1,27 @@
+{
+  "id": "RDX-372",
+  "titulo": "Tinta fora do dente: repetir a prova nos 14 dentes reais, com a conta que foi para a tela",
+  "descricao": "Separada da RDX-364. A conta da tela deu exatamente os mesmos pedacos da conta do ensaio em 24 exames artificiais sorteados, fora do repositorio. Falta rodar nos 14 dentes das tomografias publicas 006 a 008 (STS-3D-Tooth, CC BY 4.0). As regras das rodadas automaticas proibem imagens reais: precisa do sim do Luciano para usar as publicas, so no ambiente de teste, ou ser feito na conversa coordenadora.",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "18 sugestoes, 14 certas, como no ensaio (claude/dossie/ENSAIO_sugestao_tinta_fora_do_dente_2027-01-01.md)"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T08:12:57+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
