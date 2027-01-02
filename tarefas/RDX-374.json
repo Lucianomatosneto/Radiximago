@@ -1,0 +1,27 @@
+{
+  "id": "RDX-374",
+  "titulo": "Medidas guardadas: a versao devolvida pode ser a de outra janela, e o envio seguinte passaria por cima das medidas dela",
+  "descricao": "Achado da revisao do PR 935, visto por leitura: medidas_guardadas.py, rota gravar, faz commit e depois rele a linha para responder. Mesmo defeito e mesma correcao da RDX-373.",
+  "prioridade": "P1",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "teste em que outra janela grava logo depois do commit e o envio seguinte responde conflito, sem apagar; falha sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T09:52:33+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
