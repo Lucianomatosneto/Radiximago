@@ -3071,6 +3071,11 @@
       "stlDica": "O STL fica em milímetros, na mesma posição da tomografia original: abre em programas de 3D e de impressão 3D. O STL não guarda cor.",
       "tamanho": "Cabe numa caixa de {x} × {y} × {z} mm",
       "stlBaixado": "STL baixado: {arquivo}",
+      "avisoDaEscala": {
+        "comum": "Exame não calibrado. O tamanho, a superfície, a densidade e as sugestões de tinta podem sair errados.",
+        "estranha": "Exame não calibrado, e a escala dele não combina com um dente. O tamanho e a superfície do 3D, a densidade e as sugestões de tinta podem sair errados. Calibre antes de confiar neles.",
+        "calibrar": "Calibrar medidas"
+      },
       "semEscala": {
         "titulo": "Exame não calibrado: confira o tamanho",
         "texto": "A escala deste exame não foi confirmada (voxel de {voxel} mm). O STL sai com o tamanho acima, que pode não ser o real.",
@@ -3130,6 +3135,7 @@
         "completando": "Calculando…",
         "proposta": "Em rosa, a tinta proposta: {tamanho}. Olhe no 3D e nos três cortes antes de responder.",
         "semTamanho": "Este exame não informa o tamanho do pixel: a distância foi contada em pontos da imagem, e não em milímetros.",
+        "escalaEstranha": "A escala deste exame não combina com um dente: a distância foi contada em pontos da imagem, e não em milímetros.",
         "acrescentar": "Acrescentar",
         "deixar": "Deixar como está",
         "acrescentada": "Tinta acrescentada.",

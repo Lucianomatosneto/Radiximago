@@ -14,7 +14,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { buscarEstrutura3d, desempacotarVoxels, empacotarVoxels, type Estrutura3d } from '../../lib/segmentacao3d'
 import { desempacotarTons } from '../../lib/densidade3d'
 import { devolverPedacos, porPedaco, tirarPedaco, type CorteSemPedaco } from '../../lib/segmentacoes'
-import { PONTO_DO_AJUSTE } from '../../lib/completarTinta'
+import { escalaDaConta, type EscalaDaConta } from '../../lib/escalaDoDente'
 import { completarEmSegundoPlano, type Conta } from '../../lib/sementesEmSegundoPlano'
 import { meioDe, partes, sugerirTintaFora, type Pedaco } from '../../lib/tintaFora'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
@@ -60,6 +60,8 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
   const [fase, setFase] = useState<'livre' | 'procurando' | 'completando' | 'gravando'>('livre')
   const [achados, setAchados] = useState<Achados | null>(null)
   const [proposta, setProposta] = useState<Proposta | null>(null)
+  /** a conta usou pontos da imagem, e nao milimetros: por que */
+  const [emPontos, setEmPontos] = useState<EscalaDaConta['emPontos']>(null)
   const conta = useRef<Conta<Uint8Array> | null>(null)
   const [decisoes, setDecisoes] = useState<Record<number, Decisao>>({})
   const [escolhido, setEscolhido] = useState<number | null>(null)
@@ -97,6 +99,7 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
     setRecado(null)
     setAchados(null)
     setProposta(null)
+    setEmPontos(null)
     setDecisoes({})
     escolher(null)
   }
@@ -110,9 +113,11 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
       const tinta = desempacotarVoxels(dados.dados, total)
       const tons = desempacotarTons(dados.tons_da_caixa ?? '')
       if (faltaCorte(tinta, dados.dimensoes)) { setRecado({ texto: t('faltaCorte') }); return }
-      conta.current = completarEmSegundoPlano({ tinta, tons, ocupados: desempacotarVoxels(dados.ocupados ?? '', total), dimensoes: dados.dimensoes, espacamento: dados.pixel_provisorio ? PONTO_DO_AJUSTE : dados.espacamento_mm })
+      const escala = escalaDaConta(dados, tinta)
+      conta.current = completarEmSegundoPlano({ tinta, tons, ocupados: desempacotarVoxels(dados.ocupados ?? '', total), dimensoes: dados.dimensoes, espacamento: escala.espacamento })
       const novos = await conta.current.pronto
       if (!vivo.current) return
+      setEmPontos(escala.emPontos)
       const pedacos = novos && partes(novos, dados.dimensoes)
       if (!novos || !pedacos) { setRecado({ texto: t('naoServe') }); return }
       if (pedacos.length === 0) { setRecado({ texto: t('nadaFalta') }); return }
@@ -137,7 +142,9 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
       const tinta = desempacotarVoxels(dados.dados, dados.dimensoes.reduce((a, b) => a * b, 1))
       const tons = desempacotarTons(dados.tons_da_caixa ?? '')
       if (faltaCorte(tinta, dados.dimensoes)) { setRecado({ texto: t('faltaCorte') }); return }
-      const r = sugerirTintaFora(tinta, tons, dados.dimensoes, dados.espacamento_mm)
+      const escala = escalaDaConta(dados, tinta)
+      const r = sugerirTintaFora(tinta, tons, dados.dimensoes, escala.espacamento)
+      setEmPontos(escala.emPontos)
       const apontados = r?.pedacos.reduce((s, p) => s + p.voxels.length, 0) ?? 0
       if (!r || apontados > PARTE_MAXIMA * dados.voxels_pintados) { setRecado({ texto: t('naoServe') }); return }
       if (r.pedacos.length === 0) { setRecado({ texto: t('nada') }); return }
@@ -194,6 +201,7 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
 
   function largarProposta() {
     setProposta(null)
+    setEmPontos(null)
     aoEscolher(null)
   }
   const acrescentar = ({ dados, novos }: Proposta) => gravar(porPedaco, dados, novos, (mudou) => {
@@ -226,6 +234,7 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
   }
 
   const tamanho = (voxels: number, dados: Estrutura3d) => comEscala(t('tamanho', { mm3: formato.number(voxels * dados.espacamento_mm.reduce((a, b) => a * b, 1), { maximumFractionDigits: 1 }) }), dados.calibrado)
+  const avisoDaConta = emPontos && <p className="text-amber-200">{t(emPontos)}</p>
   const acabou = !!achados && achados.pedacos.every((_, i) => decisoes[i])
 
   return (
@@ -236,7 +245,7 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
       {proposta && (
         <div ref={respostas} className="space-y-1.5 rounded-lg border border-white/40 bg-white/[0.08] px-2 py-1.5">
           <p role="status" className="text-slate-200">{t('proposta', { tamanho: tamanho(proposta.quantos, proposta.dados) })}</p>
-          {proposta.dados.pixel_provisorio && <p className="text-amber-200">{t('semTamanho')}</p>}
+          {avisoDaConta}
           <div className="flex gap-1">
             <button type="button" onClick={() => void acrescentar(proposta)} disabled={ocupado} className={`flex-1 rounded-lg border border-white/20 px-2 py-1 font-semibold text-white hover:bg-white/10 disabled:opacity-50 ${FOCO}`}>{t('acrescentar')}</button>
             <button type="button" onClick={largarProposta} disabled={ocupado} className={`flex-1 rounded-lg px-2 py-1 ${ALTERNAR_DESLIGADO} disabled:opacity-50 ${FOCO}`}>{t('deixar')}</button>
@@ -248,9 +257,11 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
       <button type="button" onClick={() => void procurar()} disabled={ocupado} className={achados ? BOTAO_SECUNDARIO : BOTAO_PRINCIPAL}>{t(achados ? 'deNovo' : 'procurar')}</button>
       <p role="status" className="text-slate-200 empty:hidden">{fase === 'procurando' ? t('procurando') : fase === 'completando' ? t('completando') : fase === 'gravando' ? t('gravando') : ''}</p>
       {recado && <p role={recado.falha ? 'alert' : 'status'} className={recado.falha ? 'text-amber-200' : 'text-slate-200'}>{recado.texto}</p>}
+      {!proposta && !achados && avisoDaConta}
       {achados && (
         <div ref={respostas} className="space-y-1.5">
           <p role="status" className="text-slate-200">{t(acabou ? 'acabou' : 'achou', { total: achados.pedacos.length })}</p>
+          {avisoDaConta}
           <ul className="space-y-1">
             {achados.pedacos.map((p, i) => {
               const quem = t('pedaco', { n: i + 1 })

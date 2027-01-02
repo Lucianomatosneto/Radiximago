@@ -25,6 +25,7 @@ import { desempacotarTons, mapaDeDensidade, porcentagem, REFERENCIA_MINIMA } fro
 import type { Cena3dEstrutura, LeituraNo3d, Vista3d } from './cena3dEstrutura'
 import { CortesNoPonto } from './CortesNoPonto'
 import { CortesDoPedaco } from './CortesDoPedaco'
+import { escalaEstranha } from '../../lib/escalaDoDente'
 import ProcurarTintaFora, { type MudarTinta, type PedacoEscolhido } from './ProcurarTintaFora'
 import { fotoComLegenda, LegendaDaDensidade } from './LegendaDaDensidade'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, FOCO, FUNDO, VIDRO } from '../estacao/estilo'
@@ -334,6 +335,12 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
               <p className="text-slate-300">{comEscala(t('volume', { mm3: formato.number(dados.volume_mm3, { maximumFractionDigits: 1 }) }), dados.calibrado)}</p>
               {tamanho && <p className="text-slate-300">{comEscala(tamanho, dados.calibrado)}</p>}
               <p className="text-slate-400">{t('triangulos', { total: triangulos })}</p>
+              {calibrado === false && (
+                <div data-escala className="space-y-1.5 rounded-lg border border-amber-300/50 bg-amber-400/10 px-2 py-1.5 text-amber-100">
+                  <p>{t(ehDente(dados) && tamanhoMm && escalaEstranha(dados, tamanhoMm) ? 'avisoDaEscala.estranha' : 'avisoDaEscala.comum')}</p>
+                  {aoCalibrar ? <button type="button" onClick={() => { onFechar(); aoCalibrar() }} className={BOTAO_SECUNDARIO}>{t('avisoDaEscala.calibrar')}</button> : <p>{t('semEscala.comoCalibrar')}</p>}
+                </div>
+              )}
             </section>
           )}
           <section className="space-y-1.5">

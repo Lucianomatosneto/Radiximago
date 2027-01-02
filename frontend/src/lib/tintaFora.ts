@@ -2,8 +2,8 @@
  * TINTA QUE PARECE FORA DO DENTE (RDX-364, pedido do Luciano de 01/01/2027). Sem IA: so densidade e largura.
  *
  * Do que esta pintado, fica o que tem ao menos TOM_MINIMO do tom tipico do miolo E e mais largo que duas vezes
- * RAIO_MM. O que sobra, em pedacos de mais de PEDACO_MM3, vira sugestao. Isto so APONTA: o sulco entre as raizes,
- * o canal ou uma parte menos densa do dente tambem podem ser apontados, e por isso quem tira e a pessoa.
+ * RAIO_MM. O que sobra, em pedacos de mais de PEDACO_MM3, vira sugestao. O que o dente cerca no corte axial (canal,
+ * polpa) conta como dente. Isto so APONTA: o sulco entre as raizes ou uma parte menos densa do dente tambem podem ser apontados, e por isso quem tira e a pessoa.
  * A ideia da largura minima vem do efeito Local Threshold (SlicerSegmentEditorExtraEffects, BSD-3); o codigo e
  * nosso. Metodo, ajuste e prova no Projeto (ENSAIO_sugestao_tinta_fora_do_dente).
  */
@@ -93,18 +93,25 @@ export function partes(m: Uint8Array, n: Trio): Int32Array[] {
   return saida
 }
 
-/** fecha o que nao tem saida para fora da caixa */
-export function semBuracos(m: Uint8Array, n: Trio): Uint8Array {
+/** fecha o que nao tem saida para fora da caixa; `noCorte`: a caixa e um corte so, e a saida e so pelos lados */
+export function semBuracos(m: Uint8Array, n: Trio, noCorte = false): Uint8Array {
   const [nx, ny, nz] = n
   const fora = new Uint8Array(m.length)
   const fila = new Int32Array(m.length)
   let [ini, fim] = [0, 0]
   const entra = (i: number) => { if (!m[i] && !fora[i]) { fora[i] = 1; fila[fim++] = i } }
   for (let z = 0, i = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++, i++) {
-    if (x === 0 || y === 0 || z === 0 || x === nx - 1 || y === ny - 1 || z === nz - 1) entra(i)
+    if (x === 0 || y === 0 || x === nx - 1 || y === ny - 1 || (!noCorte && (z === 0 || z === nz - 1))) entra(i)
   }
   while (ini < fim) vizinhos(fila[ini++], n, entra)
   return fora.map((f) => (f ? 0 : 1))
+}
+
+/** fecha, em cada corte axial, o que esta cercado: o canal pintado que sai pela ponta da raiz e dente em volta (RDX-381) */
+function semBuracosNosCortes(m: Uint8Array, [nx, ny, nz]: Trio): Uint8Array {
+  const saida = new Uint8Array(m.length)
+  for (let z = 0, plano = nx * ny; z < nz; z++) saida.set(semBuracos(m.subarray(z * plano, (z + 1) * plano), [nx, ny, 1], true), z * plano)
+  return saida
 }
 
 /** tira o que tem so um voxel de espessura: encolhe e cresce um voxel, pelas faces */
@@ -161,7 +168,7 @@ export function sugerirTintaFora(tinta: Uint8Array, tons: Int16Array, dimensoes:
   const tipico = mediana(doMiolo.length > MIOLO_MINIMO ? doMiolo : todos)
   if (!(tipico > 0)) return null
 
-  const cheio = semBuracos(tinta.map((t, i) => (t && (li[i] / tipico) * 100 >= TOM_MINIMO ? 1 : 0)), dimensoes)
+  const cheio = semBuracosNosCortes(semBuracos(tinta.map((t, i) => (t && (li[i] / tipico) * 100 >= TOM_MINIMO ? 1 : 0)), dimensoes), dimensoes)
   const denso = cheio.map((c, i) => c & tinta[i])
   const ateBorda = distancia2((i) => !denso[i], dimensoes, lado)
   const largo = partes(denso.map((d, i) => (d && ateBorda[i] > emVoxels2(RAIO_MM) ? 1 : 0)), dimensoes)

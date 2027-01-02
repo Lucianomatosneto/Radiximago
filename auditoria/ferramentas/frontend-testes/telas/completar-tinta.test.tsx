@@ -167,6 +167,22 @@ describe('completar a tinta, na janela 3D', () => {
     expect(destacado()!.voxels).toEqual(completarTinta(e))
   })
 
+  it('RDX-383: exame nao calibrado em que o dente passaria de 70 mm: conta em pontos da imagem e avisa, com ou sem o que propor', async () => {
+    const usuario = userEvent.setup()
+    const e = cenario()
+    await abrir(e, {}, { espacamento_mm: [1, 1, 1] })
+    await usuario.click(botao('Completar a tinta que falta'))
+    expect(await screen.findByText(/não combina com um dente: a distância foi contada em pontos/)).toBeTruthy()
+    expect(destacado()!.voxels).toEqual(completarTinta(e))
+    await usuario.click(botao('Deixar como está'))
+    expect(screen.queryByText(/contada em pontos/)).toBeNull()
+    cleanup()
+    await abrir(cenario({ inteiro: true }), {}, { espacamento_mm: [1, 1, 1] })
+    await usuario.click(botao('Completar a tinta que falta'))
+    expect(await screen.findByText(/^Nenhuma tinta a propor/)).toBeTruthy()
+    expect(screen.getByText(/contada em pontos/)).toBeTruthy()
+  })
+
   it('falta um corte no meio da pintura: pede para completar antes', async () => {
     const usuario = userEvent.setup()
     const e = cenario()
