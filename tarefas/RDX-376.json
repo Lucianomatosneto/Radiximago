@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "JPEG, PNG e WebP regravados levam so os pontos da imagem, com teste que falha sem a correcao"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 941,
-  "evidencias": [],
+  "evidencias": [
+    "PR 941 integrado; revisao aprovada na versao exata; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2027-01-02T17:01:11+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_revisao: revisao aprovada; espera a bancada do GitHub"
+    },
+    {
+      "quando": "2027-01-02T17:10:59+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "concluida: Nao publicado. Anexo ja guardado nao foi alterado"
     }
   ]
 }
