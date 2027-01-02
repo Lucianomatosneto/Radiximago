@@ -132,7 +132,8 @@ export function corDaDensidade(pct: number, comLaranja = true): Trio {
   let k = ESCALA.findIndex(([v]) => p <= v)
   if (k < 0) k = ESCALA.length - 1
   const [[v1, c1], [v0, c0]] = [ESCALA[k], ESCALA[Math.max(0, k - 1)]]
-  const t = v1 === v0 ? 1 : (p - v0) / (v1 - v0)
+  // alem do fim da escala vale a ultima cor: continuar a conta dava azul negativo, e saia rosa (RDX-369)
+  const t = v1 === v0 ? 1 : Math.min(1, (p - v0) / (v1 - v0))
   return c1.map((c, i) => Math.round(255 * (c0[i] + (c - c0[i]) * t))) as Trio
 }
 /** faixa das cores, para a legenda: do menos ao mais denso */

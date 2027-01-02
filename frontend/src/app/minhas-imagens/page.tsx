@@ -27,6 +27,7 @@ import FiltroTipoRadiografia from '../../components/FiltroTipoRadiografia'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import { planoPeloMenos } from '../../lib/sessao'
 import { margemDaBarraDoTopo } from '../../lib/barraDoTopo'
+import { useLugarDaBarra } from '../../lib/useLugarDaBarra'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import CabecalhoTela from '../../components/layout/CabecalhoTela'
 import { Star } from 'lucide-react'
@@ -258,6 +259,7 @@ export default function MinhasImagensPage() {
   const algumaSelecionadaEhSerie = selecionados.some((id) => infoSeries[id] === true)
   const permiteEnviarLote = temSelecao && selecionados.every((id) => infoSeries[id] === false)
 
+  useLugarDaBarra(itens.length > 0) // antes da conta da grade
   // 5 quadrados por linha e 2 linhas inteiras na tela (mesma conta da Pesquisa)
   useEffect(() => {
     const area = areaPrincipalRef.current

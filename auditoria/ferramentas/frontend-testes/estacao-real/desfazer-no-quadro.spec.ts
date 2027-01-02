@@ -45,8 +45,8 @@ test('réguas em dois exames: Ctrl+Z, botão e Delete agem só no quadro em que 
   await abrir(page, [TOMOGRAFIA, SEM_ESCALA])
   await medir(page, 0, 160, 0)
   await expect.poll(() => reguas(page)).toEqual([1, 0])
+  await expect.poll(async () => (await lugares(page)).length).toBe(4) // Desfazer e Refazer surgem um instante depois da regua
   const comMedida = await lugares(page)
-  expect(comMedida).toHaveLength(4)
   await medir(page, 0, 110, 70)
   await medir(page, 1, 140, 0)
   await expect.poll(() => reguas(page)).toEqual([2, 1])

@@ -52,7 +52,7 @@ export default function VisorEnviosNativo({
   const estudo = item.study_instance_uid
 
   return (
-    <div role="dialog" aria-label={t('titulo')} aria-modal="true" className="fixed inset-0 z-250 flex flex-col bg-black/95">
+    <div role="dialog" data-cobre-a-tela aria-label={t('titulo')} aria-modal="true" className="fixed inset-0 z-250 flex flex-col bg-black/95">
       {/* cabeçalho: contador, navegação e fechar */}
       <div className="flex shrink-0 items-center gap-2 border-b border-base-border/60 bg-base/80 px-4 py-2 backdrop-blur-md">
         <span className="text-sm font-medium text-ink">{t('titulo')}</span>

@@ -76,6 +76,13 @@ describe('densidade na superficie do 3D', () => {
   })
 })
 
+// RDX-369, teste do Luciano na v228: 253% do miolo apareceu rosa, cor que a legenda nao tem
+it('acima do fim da legenda, a cor continua a do fim dela', () => {
+  const fim = corDaDensidade(190)
+  for (const pct of [191, 253, 400, 3000]) expect(corDaDensidade(pct), `${pct}%`).toEqual(fim)
+  for (let pct = -50; pct < 500; pct += 1) for (const c of corDaDensidade(pct)) expect(c >= 0 && c <= 255, `${pct}%`).toBe(true)
+})
+
 describe('modo Transparente (RDX-363)', () => {
   const em = (v: Uint8Array, x: number, y: number, z: number) => { const i = 4 * (x + N[0] * (y + N[1] * z)); return { cor: [...v.slice(i, i + 3)], a: v[i + 3] } }
 

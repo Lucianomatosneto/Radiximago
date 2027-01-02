@@ -46,6 +46,7 @@ import {
 import { NOMES_PT_ACHADOS_REGIOES } from '../../lib/nomesPtAchados'
 import { margemDaBarraDoTopo } from '../../lib/barraDoTopo'
 import { anotarSelecao, esquecerPesquisa, guardarPesquisa, haVoltaDaPesquisa, tomarPesquisa, type PesquisaGuardada } from '../../lib/ultimaPesquisa'
+import { useLugarDaBarra } from '../../lib/useLugarDaBarra'
 
 // `chave` referencia o namespace Pesquisa.opcoes das mensagens de traducao
 // (messages/pt.json e messages/en.json) - o rotulo (label) visivel vem de
@@ -394,6 +395,7 @@ function PesquisaConteudo() {
   // lateral abre/recolhe e quando a barra de cima muda de altura.
   // Telas estreitas (celular) usam a grade responsiva normal.
   const temSelecao = selecionados.length > 0
+  useLugarDaBarra(resultados.length > 0, true) // antes da conta da grade
   useEffect(() => {
     const area = areaPrincipalRef.current
     const grade = gradeRef.current

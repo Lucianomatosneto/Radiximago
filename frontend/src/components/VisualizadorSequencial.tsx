@@ -960,7 +960,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // quadro de informacoes ampliado, que ficaria por cima dela)
   if (estacaoAberta && estudoAtual) {
     return (
-      <div ref={containerRef} className="fixed inset-0 z-50 isolate bg-base">
+      <div ref={containerRef} data-cobre-a-tela className="fixed inset-0 z-50 isolate bg-base">
         {quadroConfirmacao}
         <EstacaoTrabalho
           key={atual.curation_id}
@@ -990,7 +990,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   }
 
   return (
-    <div ref={containerRef} className="fixed inset-0 z-50 isolate flex flex-col bg-base">
+    <div ref={containerRef} data-cobre-a-tela className="fixed inset-0 z-50 isolate flex flex-col bg-base">
       {/* Mesmo padrao visual das demais telas: mapa-mundi discreto (modo
           leitura) ao fundo. Fica DENTRO deste painel (que cobre a tela e
           tambem e o elemento que entra em tela cheia), atras de tudo. As
