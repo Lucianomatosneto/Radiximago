@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 929,
+    "sha": "3b465caff3e1ac545e59dbb7d9da731ca233decb",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "A regra está nos dois arquivos, curta, e nenhuma outra regra muda. Mas falta o reforço do Luciano de 01/01, registrado no histórico da própria tarefa: o texto deve dizer OBRIGATÓRIO em função nova ou método refeito, e pedir o registro no PR do que foi achado, da licença e da decisão. Nenhuma das duas coisas aparece em CLAUDE.md nem em desenvolvimento/README.md.",
+      "arquitetura": "A divisão é boa: uma linha em CLAUDE.md e os passos em desenvolvimento/README.md, numa seção própria. Não cria arquivo nem outra lista de pendências.",
+      "seguranca": "Só texto: não há senha, dado pessoal nem detalhe de falha de segurança. O diff não cita a IA pausada nem documento interno do Projeto. Pedir a licença do código, do modelo e dos dados ajuda a evitar uso indevido.",
+      "desempenho": "Não se aplica ao sistema: são 12 linhas de documentação, sem código executável.",
+      "qualidade": "Texto claro e em português simples, fiel aos quatro passos da decisão guardada no Projeto. O link usa a âncora #código-aberto-primeiro, que corresponde ao título da seção pela regra de âncoras do GitHub; conferi pela leitura, sem abrir a página. A pasta docs/sbom existe e contém a lista de componentes.",
+      "testes": "Não há teste a exigir, por ser só documento. Conferi o diff inteiro, a tarefa na fila e a decisão no Projeto. No GitHub, na última consulta, as 8 partes estacao da bancada, o pytest e o Vitest com build ainda rodavam; as demais verificações estavam verdes.",
+      "regressoes": "O diff só acrescenta linhas: 1 em CLAUDE.md e 11 no README, sem apagar nem mudar outra regra. Não contradiz a proibição de IA nesta etapa, que continua na linha seguinte, nem a autonomia das rodadas para correções, porque correção pequena fica de fora."
+    },
+    "achados": [
+      "MÉDIA: falta dizer que a pesquisa é obrigatória. O Luciano reforçou em 01/01: 'temos que pesquisar obrigatoriamente os codigos abertos', e a nota da fila pede essa palavra no texto. Sugestão para CLAUDE.md: 'Função nova, ou método que não deu certo e vai ser refeito: é obrigatório procurar antes código aberto...'; e o mesmo na abertura da seção do README.",
+      "MÉDIA: falta o registro no PR, pedido na mesma nota. Sem ele, quem revisa não tem como conferir se a pesquisa foi feita. Sugestão: um passo no README, 'Registrar no PR o que foi achado, a licença e a decisão do Luciano', também quando não se achar nada que sirva.",
+      "BAIXA: o passo 3 manda levar a escolha ao Luciano, mas não diz o que a rodada faz enquanto espera. Uma frase como 'enquanto ele não decide, seguir com outra tarefa' evita parada ou decisão sem ele."
+    ],
+    "quando": "2027-01-02T03:13:51+00:00"
+  }
+]
