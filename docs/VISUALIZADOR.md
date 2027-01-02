@@ -1090,7 +1090,7 @@ Limite: marcação desenhada antes desta correção, no visor nativo, em imagem 
 
 ## Image Studio: Estação de trabalho a partir do mosaico (01/01/2027, RDX-348)
 
-Com 2 ou mais quadros, o botão "Estação de trabalho" não fazia nada. Agora abre a tomografia do quadro ativo, e "Visualizador" traz o mosaico de volta. As setas da Estação vão à imagem vizinha, e não à outra página. Enquanto a lista de séries do exame não chega, o botão diz que está abrindo. Se ela não vier, a Estação não abre (poderia montar outro volume), a tela avisa, e um novo clique tenta de novo. Limite: na volta, cada quadro recomeça no primeiro corte.
+Com 2 ou mais quadros, o botão "Estação de trabalho" não fazia nada. Agora abre a tomografia do quadro ativo, e "Visualizador" traz o mosaico de volta. As setas da Estação vão à imagem vizinha, e não à outra página. Enquanto a lista de séries do exame não chega, o botão diz que está abrindo. Se ela não vier, a Estação não abre (poderia montar outro volume), a tela avisa, e um novo clique tenta de novo. Limite: na volta, cada quadro recomeça no corte de abertura (na tomografia, o do meio).
 
 ## Visor 2D: desfazer e apagar medidas, por quadro (01/01/2027, RDX-339)
 

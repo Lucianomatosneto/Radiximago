@@ -46,7 +46,19 @@ describe('arquivo sem tamanho de pixel', () => {
     await carregarSerie('1.2.estudo', '1.2.serie', null, doArquivo, emVolume)
     vi.unstubAllGlobals()
     expect(registrados[0]['00280030']?.Value).toEqual(pixel)
-    expect(doArquivo.mock.lastCall![0]).toBeNull()
+    expect(doArquivo).toHaveBeenCalledWith(null, '')
+  })
+
+  it('RDX-343: a modalidade vai junto; série vazia devolve nenhuma imagem, sem estourar', async () => {
+    let corpo: object[] = [{ ...instancia('a'), '00080060': { vr: 'CS', Value: ['CT'] } }]
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => corpo }) as Response))
+    const doArquivo = vi.fn()
+    await carregarSerie('1.2.estudo', '1.2.serie', null, doArquivo)
+    expect(doArquivo).toHaveBeenCalledWith(0.3, 'CT')
+    corpo = []
+    expect(await carregarSerie('1.2.estudo', '1.2.vazia', null, doArquivo)).toEqual([])
+    expect(doArquivo).toHaveBeenLastCalledWith(null, '')
+    vi.unstubAllGlobals()
   })
 })
 

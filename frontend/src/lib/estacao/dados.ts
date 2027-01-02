@@ -150,7 +150,7 @@ export async function carregarSerie(
   const ordenadas = ordenarInstancias((await lerJson(`${caminho}/metadata`)) as InstanciaDicom[])
   // o volume tem a contagem dele (cortesParaCima, em cena.ts); a pilha 2D conta pela ordem
   const lidas = emVolume ? ordenadas : naContagemDoServidor(ordenadas)
-  aoArquivo?.(pixelDoArquivo(lidas[0]), String(valor(lidas[0], '00080060') ?? ''))
+  aoArquivo?.(pixelDoArquivo(lidas[0]), String((lidas[0] && valor(lidas[0], '00080060')) ?? ''))
   const instancias = mmPorPixel ? lidas.map((inst) => aplicarCalibracao(inst, mmPorPixel)) : emVolume ? lidas.map(comPixelProvisorio) : lidas
   const NATURALIZADO = EnumsMetadata.MetadataModules.NATURALIZED
   const ids: string[] = []
