@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "motor real: a imagem cabe inteira ao abrir, nas orientacoes axial, coronal e inclinada, com ponto nao quadrado"
@@ -22,6 +22,11 @@
       "quando": "2027-01-01T21:49:19+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T12:35:17+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "planejada: clara e com criterio"
     }
   ]
 }
