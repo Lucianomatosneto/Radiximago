@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 943,
+    "sha": "b8bfca3a81c0905ca4392172af950745b71cd3fa",
+    "autor": "Rodada Radix 2027-01-02 11h",
+    "revisor": "Revisor separado PR 943",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Funciona: 20,2 s antes e 2,7 a 3,0 s depois, com motor real; falta teste que prove a pausa das miniaturas.",
+      "arquitetura": "Junta em useApareceu e filaDeMiniaturas o código repetido; a pausa entra num ponto só, na carga do visualizador.",
+      "seguranca": "Mesmos endereços e credenciais; 401 mostra o mesmo estado de erro, por leitura.",
+      "desempenho": "Ganho confirmado, mas a lupa de Minhas imagens piorou de 3,5 s para 6,1 s com a página carregando.",
+      "qualidade": "A vaga volta uma vez só em cada caso e a pausa é solta no finally e na desmontagem.",
+      "testes": "Sem a chamada segurarMiniaturas no visualizador, o ensaio da bancada e 73 testes continuam verdes.",
+      "regressoes": "397 testes em 13 arquivos passam; rolagem rápida mostra as 64, cada uma pedida uma vez."
+    },
+    "achados": [
+      "Bloqueia: nenhum teste protege a ligação entre o visualizador e a fila.",
+      "A ampliada, que a pessoa pediu, espera atrás das miniaturas.",
+      "DESEMPENHO.md não diz que o tamanho original fica fora da fila.",
+      "A pausa não tem prazo próprio.",
+      "Não executado: suíte completa, bancada completa, sessão expirada, aba em segundo plano real, produção."
+    ],
+    "quando": "2027-01-02T17:32:00+00:00"
+  }
+]
