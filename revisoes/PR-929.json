@@ -20,5 +20,23 @@
       "BAIXA: o passo 3 manda levar a escolha ao Luciano, mas não diz o que a rodada faz enquanto espera. Uma frase como 'enquanto ele não decide, seguir com outra tarefa' evita parada ou decisão sem ele."
     ],
     "quando": "2027-01-02T03:13:51+00:00"
+  },
+  {
+    "pr": 929,
+    "sha": "900de7af5a8b0d7f83194057206546301cbbf15c",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendido. A regra está nos dois arquivos, curta, e agora traz o que faltava do reforço do Luciano de 01/01, registrado na tarefa: diz OBRIGATÓRIO em função nova ou método refeito, e pede no PR o que foi achado, a licença e a decisão.",
+      "arquitetura": "Continua bem dividida: uma linha em CLAUDE.md e cinco passos em desenvolvimento/README.md, numa seção própria, sem arquivo novo nem outra lista de pendências.",
+      "seguranca": "Só texto: não há senha, dado pessoal nem detalhe de falha de segurança. Pedir a licença do código, do modelo e dos dados, e o crédito exigido, ajuda a evitar uso indevido.",
+      "desempenho": "Não se aplica ao sistema: são 13 linhas de documentação, sem código executável.",
+      "qualidade": "Texto claro, em português simples e fiel à decisão guardada no Projeto. O link usa a âncora #código-aberto-primeiro, que corresponde ao título da seção pela regra do GitHub; conferi pela leitura, sem abrir a página. A pasta docs/sbom, citada no texto, existe.",
+      "testes": "Não há teste a exigir, por ser só documento. Conferi o diff inteiro contra o histórico da tarefa e a decisão no Projeto. No GitHub, na última consulta, todas as verificações desta versão ainda estavam na fila ou rodando; a integração depende de ficarem verdes.",
+      "regressoes": "O diff só acrescenta linhas, 1 em CLAUDE.md e 12 no README, sem apagar nem mudar outra regra. Não contradiz a proibição de IA nesta etapa. A rodada não fica parada, porque o texto manda seguir com outra tarefa enquanto o Luciano decide, e correção pequena fica de fora."
+    },
+    "achados": [],
+    "quando": "2027-01-02T03:15:03+00:00"
   }
 ]
