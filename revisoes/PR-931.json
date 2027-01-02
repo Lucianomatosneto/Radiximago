@@ -1,0 +1,43 @@
+[
+  {
+    "pr": 931,
+    "sha": "0e929c9e93a94900ca89dc722af1c5a5df78ead9",
+    "autor": "Rodada Radix 2026-12-31 23h (Claude)",
+    "revisor": "Revisor separado (Claude Opus 5.6), sem participação na escrita",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "As duas causas estão certas e as duas correções resolvem o que foi pedido. RDX-368: em ajustarGrade, o lado do cartão sai da largura da caixa, a barra muda essa largura e isso a faz aparecer ou sumir; com o lugar reservado, a grade ficou parada no navegador real. RDX-369: acima de 190% a interpolação passava de 1 e o azul ficava negativo; Math.min(1, ...) prende na última cor. Porém a RDX-368 cria um defeito visível novo nas telas abertas por cima da Pesquisa (ver achados).",
+      "arquitetura": "Mudança pequena e no lugar certo: um efeito em pesquisa/page.tsx, declarado antes do que mede a grade e que se desfaz ao sair, e uma linha em densidade3d.ts. O ponto fraco é o alcance: a propriedade vai no <html> e continua valendo com o visualizador aberto e em tela cheia, não só na lista.",
+      "seguranca": "Diff lido inteiro: só CSS da página, conta de cor, testes e documentação. Não toca acesso, dado, segredo, anonimização nem LGPD. As imagens do teste são sintéticas.",
+      "desempenho": "O efeito só roda quando passa a haver, ou deixa de haver, resultados. Com ele acaba o vaivém contínuo de redesenho da grade. A cor ganha só um Math.min por ponto. Tempo não medido.",
+      "qualidade": "Código claro, comentado com o motivo e com limpeza ao desmontar. tsc --noEmit em frontend/ terminou sem erro. VISUALIZADOR.md foi atualizado para a cor acima de 190%.",
+      "testes": "Rodei na versão exata: vitest de densidade3d e pesquisa, 53 de 53; Playwright com telas compiladas, pesquisa-parada e tres-atritos, 10 de 10. Sem a correção os testes falham: com densidade3d.ts da base, 1 falha (191%); com scrollbar-gutter anulado por CSS injetado (simulação, sem recompilar a base), os 2 casos de pesquisa-parada falham, com tremor nas alturas 638, 639, 641 e 643 (menu aberto) e 675, 676, 677 e 679 (fechado). Falta teste das telas abertas por cima da Pesquisa e da tela cheia, onde está a regressão. Não rodei a suíte inteira nem testei em Windows real.",
+      "regressoes": "Medi com barra de rolagem visível, janela 1278 x 808, temas claro e escuro, listas de 5 e 24 imagens, com e sem a correção. REGRESSÃO: o visualizador em tela cheia e, com lista curta, Imagens selecionadas perdem 15 pontos à direita. Sem problema: a volta à Pesquisa com resultados guardados, a limpeza ao trocar de tela e 390 x 844 passaram nos testes do PR (o caso 390 roda com a barra escondida). O cabeçalho fixo para em 1263 e deixa uma faixa clara ao lado em lista curta, o mesmo lugar que a barra ocupa em lista longa. Barra que não ocupa lugar: pela especificação, não reserva nada; não medido à parte. Não achei outro ciclo em ajustarGrade por leitura: com a largura fixa, o topo da grade não depende do lado do cartão. A Estação em tela cheia não foi aberta; ela usa o mesmo contêiner fixo do visualizador, então o efeito esperado é o mesmo."
+    },
+    "achados": [
+      {
+        "gravidade": "média (motivo da reprovação)",
+        "arquivo": "frontend/src/app/pesquisa/page.tsx (efeito do scrollbar-gutter, linhas 399-405)",
+        "cenario": "Windows com barra que ocupa lugar: pesquisar, marcar 2 tomografias e clicar em 'Ver 2 selecionadas'. O visualizador (VisualizadorSequencial) entra sozinho em tela cheia e termina em 1263 de 1278 pontos: sobra uma faixa preta vazia de 15 pontos à direita, bem visível no tema claro. Sem a correção ele ocupa 1278 de 1278, mesmo com lista longa, porque o navegador esconde a barra em tela cheia; 'stable' continua reservando o lugar. Ocorreu nas 4 combinações (5 e 24 imagens, claro e escuro).",
+        "sugestao": "Não reservar o lugar em tela cheia. Testei por CSS injetado: html:has(:fullscreen){scrollbar-gutter:auto !important} devolve 1278 de 1278. Acrescentar teste que meça a borda direita em tela cheia."
+      },
+      {
+        "gravidade": "média",
+        "arquivo": "frontend/src/app/pesquisa/page.tsx (mesmo efeito), com VisualizacaoSelecionadas.tsx:418 (fixed inset-0)",
+        "cenario": "Tema claro, 5 resultados que cabem na janela, marcar 2 radiografias periapicais e clicar em 'Ver 2 selecionadas'. A tela escura termina em 1263 e sobra uma faixa branca de 15 pontos à direita, de cima a baixo. Sem a correção, ia até 1278. Com lista longa já era 1263 antes, por causa da própria barra.",
+        "sugestao": "Enquanto visualizacao ou indiceVisualizador não for null, não reservar o lugar e esconder a rolagem da página de trás (overflow hidden no <html>), para a grade por baixo não voltar a tremer. Isso cobriria também a tela cheia. Não testei esta opção; conferir se o lugar na lista se mantém ao fechar."
+      },
+      {
+        "gravidade": "baixa (já existia, fora do escopo; não impede)",
+        "arquivo": "frontend/src/app/minhas-imagens/page.tsx:267 e frontend/src/app/compartilhadas-comigo/page.tsx:212",
+        "cenario": "As duas telas têm a mesma conta de ajustarGrade, sem lugar reservado. Pela leitura, podem tremer e trocar o clique do mesmo modo, na altura de janela em que a barra fica no limite. Não reproduzido. Sugiro tarefa própria ou uma solução comum às três telas."
+      },
+      {
+        "gravidade": "baixa (não impede)",
+        "arquivo": "auditoria/ferramentas/frontend-testes/estacao-real/pesquisa-parada.spec.ts:30",
+        "cenario": "O teste acrescenta 18 pontos ao fim da página (padding-bottom com !important) para provocar o vaivém. Prova o mecanismo, mas não as medidas exatas do computador do Luciano. Conferir na tela dele em 1046 x 661 depois de publicar."
+      }
+    ],
+    "quando": "2027-01-02T05:42:25+00:00"
+  }
+]
