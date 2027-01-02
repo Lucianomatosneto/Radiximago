@@ -89,7 +89,7 @@ function gaussiana(v: Float32Array, n: Trio, sigmas: number[]): Float32Array {
 }
 
 /** quadrado da distancia, em lados do menor voxel, ate o voxel mais perto com `alvo` (Felzenszwalb e Huttenlocher, 2012) */
-function distancia2(alvo: (i: number) => boolean, n: Trio, lado: number[]): Float32Array {
+export function distancia2(alvo: (i: number) => boolean, n: Trio, lado: number[]): Float32Array {
   const total = n[0] * n[1] * n[2]
   const d = new Float32Array(total)
   for (let i = 0; i < total; i++) d[i] = alvo(i) ? 0 : 1e9
