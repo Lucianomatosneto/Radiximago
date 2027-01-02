@@ -1,6 +1,6 @@
 // RDX-362: porcentagem e cor da densidade na superficie, em peca artificial de densidade conhecida.
 import { describe, expect, it } from 'vitest'
-import { corDaDensidade, desempacotarTons, mapaDeDensidade, NEUTRO, porcentagem, tomSobASuperficie } from '../../../../frontend/src/lib/densidade3d'
+import { corDaDensidade, desempacotarTons, mapaDeDensidade, NEUTRO, porcentagem, porDentro, tomSobASuperficie, volumePorDentro } from '../../../../frontend/src/lib/densidade3d'
 
 type N3 = [number, number, number]
 const N: N3 = [40, 40, 50]
@@ -73,5 +73,38 @@ describe('densidade na superficie do 3D', () => {
   it('tons do servidor: int16, com negativo', () => {
     const b = Buffer.from(Int16Array.from([-1000, 0, 3071]).buffer).toString('base64')
     expect([...desempacotarTons(b)]).toEqual([-1000, 0, 3071])
+  })
+})
+
+describe('modo Transparente (RDX-363)', () => {
+  const em = (v: Uint8Array, x: number, y: number, z: number) => { const i = 4 * (x + N[0] * (y + N[1] * z)); return { cor: [...v.slice(i, i + 3)], a: v[i + 3] } }
+
+  it('canal pintado junto: azul e visivel no lugar dele; miolo quase invisivel; nada fora da tinta', () => {
+    const canal = (x: number, y: number) => Math.hypot(x - 1.5, y) < 0.9
+    const m = peca((x, y) => (canal(x, y) ? 400 : 1500))
+    const v = volumePorDentro(m)
+    const [noCanal, noMiolo] = [em(v, 25, 20, 25), em(v, 8, 20, 25)] // x = 1,65 e -3,45 mm
+    expect(noCanal.a).toBeGreaterThan(150)
+    expect(noCanal.cor[2] - noCanal.cor[0]).toBeGreaterThan(150)
+    expect(noMiolo.a).toBeGreaterThan(5)
+    expect(noMiolo.a).toBeLessThan(25)
+    for (let i = 0; i < m.tinta.length; i++) if (!m.tinta[i]) expect(v[4 * i + 3]).toBe(0)
+  })
+
+  it('a casca, que mistura o dente com o ar ao lado, nao sai azul', () => {
+    const m = peca((x, y) => (Math.hypot(x, y) > 4.75 ? 700 : 1500)) // so a camada de fora
+    const v = volumePorDentro(m)
+    let azuis = 0
+    for (let i = 0; i < m.tinta.length; i++) if (v[4 * i + 3] > 100) azuis++
+    expect(azuis).toBe(0)
+  })
+
+  it('peca fina, quase so casca: continua aparecendo', () => {
+    const v = volumePorDentro(peca(() => 1500, [0.3, 0.3, 0.3], 0.5))
+    expect(v.filter((_, i) => i % 4 === 3 && v[i] > 0).length).toBeGreaterThan(100)
+  })
+
+  it('opacidade muda sem salto', () => {
+    for (let p = 0; p < 250; p++) expect(Math.abs(porDentro(p + 1).opacidade - porDentro(p).opacidade)).toBeLessThan(0.0105)
   })
 })

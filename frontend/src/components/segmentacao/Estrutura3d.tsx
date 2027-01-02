@@ -31,6 +31,8 @@ const CLIQUE_DUPLO_MS = 500
 /** ate aqui, em pontos da tela, apertar e soltar e toque, e nao giro */
 const TOQUE_PX = 5
 const GIRO_DO_TECLADO: Record<string, [number, number]> = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, 10], ArrowDown: [0, -10] }
+const MODOS = ['superficie', 'densidade', 'transparente'] as const
+type ModoDo3d = (typeof MODOS)[number]
 const VISTAS: Vista3d[] = ['frente', 'tras', 'direita', 'esquerda', 'cima', 'baixo']
 
 function baixar(url: string, nome: string) {
@@ -71,7 +73,9 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
   const aoEsc = useRef(() => {})
   const [baixado, setBaixado] = useState('')
   // RDX-362: densidade na superficie. Abre desligada; os tons so sao pedidos quando a pessoa liga
-  const [densidade, setDensidade] = useState(false)
+  const [modo, setModo] = useState<ModoDo3d>('superficie')
+  const comMapa = modo !== 'superficie'
+  const estavaPorDentro = useRef(false)
   const [comTons, setComTons] = useState(false)
   const [laranja, setLaranja] = useState(true)
   const [erroDosTons, setErroDosTons] = useState('')
@@ -85,7 +89,8 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
   }, [dados])
   const calibrado = dados?.calibrado
   const comparavel = !!mapa && mapa.referencia >= REFERENCIA_MINIMA
-  const pintada = densidade && comparavel
+  const pintada = modo === 'densidade' && comparavel
+  const porDentro = modo === 'transparente' && comparavel
   const ponto = leitura && leitura !== 'vazio' ? leitura.ponto : null
   const podeIr = !!irAosCortes && !!dados?.grade_paciente_mm
   /** os cortes estao por baixo desta janela: vao ao ponto lido quando ela fecha */
@@ -107,7 +112,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
     if (document.activeElement !== areaRef.current?.parentElement || e.ctrlKey || e.metaKey || e.altKey) return
     const giro = GIRO_DO_TECLADO[e.key]
     if (giro) cenaRef.current?.girar(...giro)
-    else if ((e.key === 'Enter' || e.key === ' ') && densidade && mapa) ler(0.5, 0.5)
+    else if ((e.key === 'Enter' || e.key === ' ') && comMapa && mapa) ler(0.5, 0.5)
     else return
     e.preventDefault()
   }
@@ -118,7 +123,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
     void import('./cena3dEstrutura')
       .then(({ criarCena3dEstrutura }) => {
         if (!vivo || !areaRef.current) return
-        cenaRef.current = criarCena3dEstrutura(areaRef.current)
+        cenaRef.current = criarCena3dEstrutura(areaRef.current, () => { setModo('superficie'); setErro(t('densidade.placa')) })
         setPronta(true)
       })
       .catch(() => vivo && setErro(t('erroCena')))
@@ -143,15 +148,15 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
         if (!vivo) return
         if (!comTons) return setErro(e.message)
         // o 3D comum continua: so a densidade nao veio
-        setErroDosTons(e.message)
-        setDensidade(false)
+        setErroDosTons(t('densidade.erro', { motivo: e.message }))
+        setModo('superficie')
         setComTons(false)
       })
       .finally(() => vivo && setCarregando(false))
     return () => {
       vivo = false
     }
-  }, [curationId, nome, interpolar, versao, pessoal, comTons])
+  }, [curationId, nome, interpolar, versao, pessoal, comTons, t])
 
   const cor = corEscolhida ?? (dados && ehDente(dados) ? BRANCO_DO_DENTE : dados?.cor ?? BRANCO_DO_DENTE)
   // antes da superficie, e separado dela: trocar a cor nao remonta o 3D
@@ -168,6 +173,15 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
     setTamanhoMm(tamanho)
     setBaixado('') // o arquivo que saiu ja nao e o que esta na tela
   }, [pronta, dados, suavizar])
+
+  useEffect(() => {
+    if (!pronta || (!porDentro && !estavaPorDentro.current)) return
+    estavaPorDentro.current = porDentro
+    if (cenaRef.current?.porDentro(porDentro ? mapa : null) !== false) return
+    estavaPorDentro.current = false
+    setModo('superficie')
+    setErroDosTons(t('densidade.lento'))
+  }, [pronta, porDentro, mapa, t])
 
   useEffect(() => {
     cenaRef.current?.opacidade(opacidade)
@@ -215,9 +229,9 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
   const salvarFoto = useCallback(async () => {
     const png = await cenaRef.current?.foto()
     if (!png) return
-    const pronto = pintada ? await fotoComLegenda(png, laranja, { menos: t('densidade.menos'), mais: t('densidade.mais'), aviso: t('densidade.avisoDaFoto') }) : png
+    const pronto = pintada || porDentro ? await fotoComLegenda(png, porDentro ? 'transparente' : 'densidade', laranja, { menos: t('densidade.menos'), mais: t('densidade.mais'), aviso: t('densidade.avisoDaFoto') }) : png
     baixar(pronto, nomeArquivo3d(nome, curationId, 'png'))
-  }, [nome, curationId, pintada, laranja, t])
+  }, [nome, curationId, pintada, porDentro, laranja, t])
 
   const mm = (n: number) => formato.number(n, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   const tamanho = tamanhoMm && t('tamanho', { x: mm(tamanhoMm[0]), y: mm(tamanhoMm[1]), z: mm(tamanhoMm[2]) })
@@ -246,7 +260,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </header>
-      <div className="flex min-h-0 flex-1 gap-2 px-2 pb-2 max-sm:flex-col">
+      <div className="flex min-h-0 flex-1 gap-2 px-2 pb-2 max-[800px]:flex-col">
         <div
           tabIndex={0}
           role="group"
@@ -257,20 +271,20 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
           onPointerUpCapture={(e) => {
             const de = apertou.current
             apertou.current = null
-            if (!de || !densidade || !mapa || Math.hypot(e.clientX - de[0], e.clientY - de[1]) > TOQUE_PX) return
+            if (!de || !comMapa || !mapa || Math.hypot(e.clientX - de[0], e.clientY - de[1]) > TOQUE_PX) return
             const r = areaRef.current!.getBoundingClientRect()
             ler((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)
           }}
         >
           <div ref={areaRef} className="absolute inset-0" data-testid="area-3d" />
-          {densidade && <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 hidden h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white mix-blend-difference group-focus-visible:block" />}
+          {comMapa && <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 hidden h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white mix-blend-difference group-focus-visible:block" />}
           {(carregando || erro) && (
             <p role={erro ? 'alert' : 'status'} className="absolute inset-x-0 top-4 mx-auto w-fit max-w-[80%] rounded-full bg-black/70 px-4 py-1.5 text-center text-xs">
               {erro || t('carregando')}
             </p>
           )}
           {/* sobre o 3D, e nao no painel: la embaixo, a pessoa tocava e nao via o numero */}
-          {densidade && mapa && (
+          {comMapa && mapa && (
             <div data-faixa className="pointer-events-none absolute inset-x-2 top-3 flex flex-col items-center gap-1 text-center text-xs">
               <p role="status" data-leitura className="rounded-lg bg-black/80 px-3 py-1.5 text-sm font-semibold text-white empty:hidden">
                 {leitura && (leitura === 'vazio' || leitura.tom === null ? t('densidade.semTinta') : [
@@ -288,7 +302,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
           )}
           <p className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-black/60 px-3 py-1 text-[11px] text-slate-300">{t('mouse')}</p>
         </div>
-        <aside className={`flex w-72 shrink-0 max-sm:max-h-[45%] max-sm:w-full flex-col gap-3 overflow-y-auto rounded-xl p-3 text-xs ${VIDRO}`} aria-label={t('painel')}>
+        <aside className={`flex w-72 shrink-0 max-[800px]:max-h-[45%] max-[800px]:w-full flex-col gap-3 overflow-y-auto rounded-xl p-3 text-xs ${VIDRO}`} aria-label={t('painel')}>
           {dados && (
             <section className="space-y-1">
               <h3 className="font-semibold text-white">{t('sobre')}</h3>
@@ -314,20 +328,22 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
                 </button>
               ))}
             </div>
-            <div className="flex gap-1">
-              <button type="button" aria-pressed={suavizar} onClick={() => setSuavizar(true)} className={`flex-1 rounded-lg px-2 py-1 ${suavizar ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
-                {t('suave')}
-              </button>
-              <button type="button" aria-pressed={!suavizar} onClick={() => setSuavizar(false)} className={`flex-1 rounded-lg px-2 py-1 ${!suavizar ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
-                {t('voxel')}
-              </button>
-            </div>
-            {suavizar && <p className="text-slate-400">{t('suaveDica')}</p>}
-            <label className="block text-slate-300">
+            {!porDentro && (
+              <div className="flex gap-1">
+                <button type="button" aria-pressed={suavizar} onClick={() => setSuavizar(true)} className={`flex-1 rounded-lg px-2 py-1 ${suavizar ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
+                  {t('suave')}
+                </button>
+                <button type="button" aria-pressed={!suavizar} onClick={() => setSuavizar(false)} className={`flex-1 rounded-lg px-2 py-1 ${!suavizar ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
+                  {t('voxel')}
+                </button>
+              </div>
+            )}
+            {suavizar && !porDentro && <p className="text-slate-400">{t('suaveDica')}</p>}
+            {!porDentro && <label className="block text-slate-300">
               {t('opacidade', { pct: Math.round(opacidade * 100) })}
               <input type="range" min={10} max={100} value={Math.round(opacidade * 100)} onChange={(e) => setOpacidade(Number(e.target.value) / 100)} className="w-full accent-brand" />
-            </label>
-            {dados && !pintada && (
+            </label>}
+            {dados && !pintada && !porDentro && (
               <div role="group" aria-label={t('cor')} className="flex flex-wrap items-center gap-1.5">
                 <span className="flex flex-1 items-center gap-2 text-slate-300">
                   <span aria-hidden="true">{t('cor')}</span>
@@ -347,22 +363,28 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
           </section>
           <section className="space-y-1.5" data-densidade>
             <h3 className="font-semibold text-white">{t('densidade.titulo')}</h3>
-            <label className="flex items-start gap-2 text-slate-300">
-              <input type="checkbox" checked={densidade} disabled={!dados} onChange={(e) => { setErroDosTons(''); setLeitura(null); cenaRef.current?.tirarMarca(); setDensidade(e.target.checked); if (e.target.checked) setComTons(true) }} className="mt-0.5 accent-brand" />
-              <span>{t('densidade.ligar')}</span>
-            </label>
-            {erroDosTons && <p role="alert" className="text-amber-200">{t('densidade.erro', { motivo: erroDosTons })}</p>}
-            {densidade && !dados?.tons && <p role="status" className="text-slate-300">{t('densidade.carregando')}</p>}
-            {densidade && mapa && (
+            <div role="group" aria-label={t('densidade.modos')} className="flex gap-1">
+              {MODOS.map((m) => (
+                <button key={m} type="button" aria-pressed={modo === m} disabled={!dados} className={`flex-1 rounded-lg px-1.5 py-1 ${modo === m ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO} disabled:opacity-40`}
+                        onClick={() => { setErroDosTons(''); setLeitura(null); cenaRef.current?.tirarMarca(); setModo(m); if (m !== 'superficie') setComTons(true) }}>
+                  {t(`densidade.modo.${m}`)}
+                </button>
+              ))}
+            </div>
+            {erroDosTons && <p role="alert" className="text-amber-200">{erroDosTons}</p>}
+            {comMapa && !dados?.tons && <p role="status" className="text-slate-300">{t('densidade.carregando')}</p>}
+            {comMapa && mapa && (
               <>
                 {comparavel ? (
                   <>
-                    <LegendaDaDensidade laranja={laranja} />
-                    <label className="flex items-start gap-2 text-slate-300">
-                      <input type="checkbox" checked={!laranja} onChange={(e) => setLaranja(!e.target.checked)} className="mt-0.5 accent-brand" />
-                      <span>{t('densidade.soMenos')}</span>
-                    </label>
-                    <p className="text-slate-300">{t('densidade.explica')}</p>
+                    <LegendaDaDensidade modo={modo === 'transparente' ? 'transparente' : 'densidade'} laranja={laranja} />
+                    {modo === 'densidade' && (
+                      <label className="flex items-start gap-2 text-slate-300">
+                        <input type="checkbox" checked={!laranja} onChange={(e) => setLaranja(!e.target.checked)} className="mt-0.5 accent-brand" />
+                        <span>{t('densidade.soMenos')}</span>
+                      </label>
+                    )}
+                    <p className="text-slate-300">{t(modo === 'transparente' ? 'densidade.explicaDentro' : 'densidade.explica')}</p>
                   </>
                 ) : <p className="text-amber-200">{t('densidade.naoCompara')}</p>}
                 {calibrado === false && <p className="text-amber-200">{t('densidade.semEscala')}</p>}

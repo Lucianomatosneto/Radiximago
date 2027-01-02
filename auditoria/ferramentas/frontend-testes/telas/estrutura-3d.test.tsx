@@ -7,7 +7,7 @@
 // conferida num Chrome com um "dente" sintetico). Aqui: o pedido ao servidor
 // (nome e preenchimento), os dados na tela, vistas, suavizar, opacidade,
 // atualizar depois de refinar, baixar STL e foto, erro e fechar (Esc).
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -22,6 +22,7 @@ const cena = vi.hoisted(() => ({
   cor: vi.fn(),
   vista: vi.fn(),
   densidade: vi.fn(),
+  porDentro: vi.fn(() => true),
   ler: vi.fn((): unknown => null),
   tirarMarca: vi.fn(),
   girar: vi.fn(),
@@ -30,7 +31,8 @@ const cena = vi.hoisted(() => ({
   stl: vi.fn(() => new Blob(['stl'])),
   destruir: vi.fn(),
 }))
-vi.mock('../../../../frontend/src/components/segmentacao/cena3dEstrutura', () => ({ criarCena3dEstrutura: () => cena }))
+vi.mock('../../../../frontend/src/components/segmentacao/cena3dEstrutura', () => ({ criarCena3dEstrutura: (_area: unknown, aoPerder: () => void) => { perderAPlaca = aoPerder; return cena } }))
+let perderAPlaca: () => void
 
 const DADOS = {
   curation_id: 1,
@@ -98,7 +100,7 @@ describe('estrutura em 3D', () => {
     const int16 = (v: number[]) => btoa(String.fromCharCode(...new Uint8Array(Int16Array.from(v).buffer)))
     const GRADE = [-30, -40, 12]
     const comTons = (tons: number[], extra = {}) => (p: { caminho: string }) => ({ corpo: { ...DADOS, grade_paciente_mm: GRADE, ...extra, ...(p.caminho.includes('tons=true') ? { tons: int16(tons), tons_em_hu: false } : {}) } })
-    const ligar = () => screen.getByRole('checkbox', { name: /Colorir pela densidade/ })
+    const ligar = (modo = 'Densidade') => screen.getByRole('button', { name: modo })
     const area = () => screen.getByRole('group', { name: /Estrutura em 3D/ })
     const tocar = (ate = 0) => {
       vi.spyOn(screen.getByTestId('area-3d'), 'getBoundingClientRect').mockReturnValue({ left: 100, top: 50, width: 400, height: 200 } as DOMRect)
@@ -126,7 +128,7 @@ describe('estrutura em 3D', () => {
       await usuario.click(screen.getByRole('checkbox', { name: 'Mostrar só o que é menos denso' }))
       expect(cena.densidade).toHaveBeenLastCalledWith(expect.anything(), false)
       const pedidos = s.pedidos.length
-      await usuario.click(ligar())
+      await usuario.click(ligar('Superfície'))
       expect(cena.densidade).toHaveBeenLastCalledWith(null, false)
       expect(screen.queryByRole('img', { name: /Legenda/ })).toBeNull()
       await usuario.click(ligar())
@@ -187,10 +189,39 @@ describe('estrutura em 3D', () => {
       expect(ir).not.toHaveBeenCalled()
     })
 
+    // RDX-363
+    it('Transparente: pede os tons, explica, troca com a densidade e volta à superfície', async () => {
+      const { usuario } = await comDensidade(comTons([1500, 1500, 1500]))
+      await screen.findByRole('img', { name: /Legenda/ })
+      expect(cena.porDentro).not.toHaveBeenCalled()
+      await usuario.click(ligar('Transparente'))
+      expect(cena.porDentro).toHaveBeenLastCalledWith(expect.objectContaining({ referencia: 1500 }))
+      expect(cena.densidade).toHaveBeenLastCalledWith(null, true)
+      expect(screen.getByText(/polpa, canal, perda de estrutura ou tinta fora do dente.*Não é HU calibrado nem diagnóstico/)).toBeTruthy()
+      expect(screen.getByRole('img', { name: /Legenda: azul, bem menos denso/ })).toBeTruthy()
+      await usuario.click(ligar('Superfície'))
+      expect(cena.porDentro).toHaveBeenLastCalledWith(null)
+      expect(screen.queryByRole('img', { name: /Legenda/ })).toBeNull()
+    })
+
+    it('Transparente em aparelho lento, ou com a placa parada: diz, e volta à superfície', async () => {
+      const { usuario } = await comDensidade(comTons([1500, 1500, 1500]))
+      await screen.findByRole('img', { name: /Legenda/ })
+      cena.porDentro.mockReturnValueOnce(false)
+      await usuario.click(ligar('Transparente'))
+      expect((await screen.findByRole('alert')).textContent).toMatch(/demora demais no modo Transparente/)
+      expect(ligar('Superfície').getAttribute('aria-pressed')).toBe('true')
+      await usuario.click(ligar('Transparente'))
+      expect(screen.queryByRole('alert')).toBeNull()
+      act(() => perderAPlaca())
+      expect((await screen.findByRole('alert')).textContent).toMatch(/A placa de vídeo parou/)
+      expect(ligar('Superfície').getAttribute('aria-pressed')).toBe('true')
+    })
+
     it('a densidade não veio: diz por quê, e o 3D comum continua', async () => {
       await comDensidade((p: { caminho: string }) => (p.caminho.includes('tons=true') ? { status: 422, corpo: { detail: 'Cortes com espaçamento irregular.' } } : { corpo: DADOS }))
       expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível ler a densidade. Cortes com espaçamento irregular.')
-      expect((ligar() as HTMLInputElement).checked).toBe(false)
+      expect(ligar('Superfície').getAttribute('aria-pressed')).toBe('true')
       expect(screen.getByText('Superfície com 1234 triângulos')).toBeTruthy()
     })
   })

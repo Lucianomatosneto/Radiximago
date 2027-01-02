@@ -3033,7 +3033,16 @@
       "area": "Structure in 3D. Arrow keys rotate",
       "densidade": {
         "titulo": "Density",
-        "ligar": "Color by density, compared with the core of the structure itself",
+        "modos": "How to show the structure",
+        "modo": {
+          "superficie": "Surface",
+          "densidade": "Density",
+          "transparente": "Transparent"
+        },
+        "legendaDentro": "Legend: blue, much less dense than the core; see-through, similar to it; white, denser. Range from {de}% to {ate}% of the core.",
+        "explicaDentro": "To see inside, whatever has a density similar to the core is see-through. Blue is much less dense: it may be pulp, a canal, loss of structure, or paint outside the tooth. White is denser: enamel, restorations, metal. The outermost layer of the paint is left out. 100% is the core of the structure itself. Check the slices. Not calibrated HU and not a diagnosis.",
+        "lento": "This device is too slow for the Transparent mode. The surface stays.",
+        "placa": "The graphics card stopped drawing the 3D view. Close this window and open it again.",
         "carregando": "Reading density…",
         "erro": "Density could not be read. {motivo}",
         "menos": "less dense",

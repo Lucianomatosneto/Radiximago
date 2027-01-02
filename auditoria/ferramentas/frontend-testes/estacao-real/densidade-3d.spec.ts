@@ -18,14 +18,14 @@ const ESTRUTURA: Guardada = {
   id: 1, curation_id: 101, nome: 'Dente 11', dente: 11, cor: '#e69f00', plano: 'axial', corte: 3, pixels: 10, largura: 120, altura: 120, atualizado_em: '2026-12-28T00:00:00Z',
   mascara: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
 }
-function bola(comTons: boolean) {
+function bola(comTons: boolean, tom = (_x: number, y: number, _z: number) => (y < -3.5 ? 900 : 1500)) {
   const bits = Buffer.alloc(Math.ceil(N ** 3 / 8))
   const tons: number[] = []
   const meio = (N - 1) / 2
   for (let z = 0, i = 0; z < N; z += 1) for (let y = 0; y < N; y += 1) for (let x = 0; x < N; x += 1, i += 1) {
     if (Math.hypot(x - meio, y - meio, z - meio) * E > RAIO) continue
     bits[i >> 3] |= 1 << (i & 7)
-    tons.push((y - meio) * E < -3.5 ? 900 : 1500)
+    tons.push(tom((x - meio) * E, (y - meio) * E, (z - meio) * E))
   }
   return {
     curation_id: 101, nome: 'Dente 11', dente: 11, cor: '#e69f00', cortes_pintados: { axial: 28 }, interpolado: true, dimensoes: [N, N, N], espacamento_mm: [E, E, E], origem_mm: ORIGEM,
@@ -65,7 +65,7 @@ test('densidade: a frente menos densa fica azul, a leitura dá 60%, e os três c
   expect(Math.abs(comum.sobra)).toBeLessThan(2)
   expect(pedidos.join()).not.toContain('tons')
 
-  await janela.getByRole('checkbox', { name: /Colorir pela densidade/ }).check()
+  await janela.getByRole('button', { name: 'Densidade' }).click()
   await expect(janela.getByRole('img', { name: /Legenda/ })).toBeVisible()
   await expect(janela.getByText(/a profundidade em milímetros é aproximada/)).toBeVisible()
   await expect.poll(async () => { const { meio } = await daFoto(page); return meio[2] - meio[0] }).toBeGreaterThan(60) // azul
@@ -118,4 +118,83 @@ test('densidade: a frente menos densa fica azul, a leitura dá 60%, e os três c
     await expect.poll(async () => Math.abs(Number(await page.locator(`[data-barra-cortes="${plano}"]`).inputValue()) - n), { message: plano }).toBeLessThan(1.6)
   }
   await foto(page, 'rdx-362-cortes')
+})
+
+/** cor media em volta de um lugar da foto, em mm a partir do centro (a bola tem 7 mm de raio) */
+async function corEm(page: Page, lugares: [number, number][]) {
+  const [arquivo] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Foto do 3D (PNG)' }).click()])
+  const png = (await readFile((await arquivo.path())!)).toString('base64')
+  return page.evaluate(async ({ dados, pontos }) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${dados}`
+    await img.decode()
+    const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d')!
+    c.drawImage(img, 0, 0)
+    const area = document.querySelector('[data-testid="area-3d"]')!.getBoundingClientRect()
+    const escala = img.width / area.width
+    // a bola na tela: 205 pontos de raio a 808 de altura (rdx-362-frente)
+    const mm = (205 / 7) * (area.height / 730) * escala
+    return pontos.map(([x, y]) => {
+      const { data } = c.getImageData(Math.round(img.width / 2 + x * mm) - 3, Math.round((area.height * escala) / 2 - y * mm) - 3, 7, 7)
+      const soma = [0, 0, 0]
+      for (let i = 0; i < data.length; i += 4) for (let k = 0; k < 3; k++) soma[k] += data[i + k] / 49
+      return soma.map(Math.round)
+    })
+  }, { dados: png, pontos: lugares })
+}
+
+// RDX-363: um canal reto, de 1 mm de raio, 2,5 mm para o lado, e uma tampa densa no alto
+test('transparente: o canal aparece em azul no lugar dele, a parte densa clara, o miolo quase some; 10 trocas sem perder a placa', async ({ page }) => {
+  test.setTimeout(300_000)
+  const guardadas = await abrirEstacao(page)
+  guardadas.push(ESTRUTURA)
+  const tom = (x: number, y: number, z: number) => (Math.hypot(x - 2.5, y) < 1 && z < 3 ? 400 : z > 4.5 ? 2600 : 1500)
+  await page.route('**/ficha/101/estrutura3d**', (r) => responder(r, bola(r.request().url().includes('tons=true'), tom)))
+  await page.getByRole('button', { name: 'Segmentar' }).first().click()
+  const abrir = () => page.getByRole('button', { name: 'Ver Dente 11 em 3D' }).click()
+  await abrir()
+  const janela = page.getByRole('dialog', { name: 'Dente 11 em 3D' })
+  const modo = (nome: string) => janela.getByRole('button', { name: nome, exact: true })
+  await expect(janela.getByText(/Superfície com [1-9]/)).toBeVisible()
+  const antes = Date.now()
+  await modo('Transparente').click()
+  await expect(janela.getByRole('img', { name: /Legenda: azul, bem menos denso/ })).toBeVisible()
+  await expect(modo('Transparente')).toHaveAttribute('aria-pressed', 'true')
+  await page.waitForTimeout(1000)
+  console.log('ligar o Transparente:', Date.now() - antes - 1000, 'ms')
+  await foto(page, 'rdx-363-transparente')
+  // vista de frente: direita da tela = esquerda do paciente = x maior
+  const [canal, miolo, tampa, fora] = await corEm(page, [[2.5, 0], [-2.5, 0], [0, 5.5], [-9, 0]])
+  console.log('canal', canal, 'miolo', miolo, 'tampa', tampa, 'fora', fora)
+  expect(canal[2] - canal[0]).toBeGreaterThan(60)
+  expect(canal[2] - miolo[2]).toBeGreaterThan(40)
+  expect(Math.min(...tampa)).toBeGreaterThan(Math.max(...miolo) + 40)
+  expect(Math.max(...fora)).toBeLessThan(40)
+  expect(await ilegiveis(page, '[role=dialog]')).toEqual([])
+  // de tras, o canal troca de lado
+  await modo('Trás').click()
+  const [trocou] = await corEm(page, [[-2.5, 0]])
+  expect(trocou[2] - trocou[0]).toBeGreaterThan(60)
+
+  const cdp = await page.context().newCDPSession(page)
+  const usos: number[] = []
+  for (let vez = 0; vez < 10; vez += 1) {
+    await modo('Superfície').click()
+    await modo('Densidade').click()
+    await modo('Transparente').click()
+    await expect(modo('Transparente')).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Escape')
+    await expect(janela).toHaveCount(0)
+    await abrir()
+    await expect(janela.getByText(/Superfície com [1-9]/)).toBeVisible()
+    await cdp.send('HeapProfiler.collectGarbage')
+    usos.push(await page.evaluate(() => Math.round((performance as unknown as { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize / 1e6)))
+  }
+  console.log('memoria (MB):', usos.join(' '))
+  expect(usos[9] - usos[1]).toBeLessThan(60)
+  await modo('Transparente').click()
+  await page.waitForTimeout(500)
+  const [aindaCanal] = await corEm(page, [[2.5, 0]])
+  expect(aindaCanal[2] - aindaCanal[0]).toBeGreaterThan(60)
+  await expect(janela.getByRole('alert')).toHaveCount(0)
 })

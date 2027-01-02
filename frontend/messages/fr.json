@@ -3033,7 +3033,16 @@
       "area": "Structure en 3D. Les flèches font tourner",
       "densidade": {
         "titulo": "Densité",
-        "ligar": "Colorer selon la densité, comparée au cœur de la structure elle-même",
+        "modos": "Comment afficher la structure",
+        "modo": {
+          "superficie": "Surface",
+          "densidade": "Densité",
+          "transparente": "Transparent"
+        },
+        "legendaDentro": "Légende : bleu, bien moins dense que le cœur ; transparent, semblable à lui ; blanc, plus dense. Plage de {de} % à {ate} % du cœur.",
+        "explicaDentro": "Pour voir à l’intérieur, ce qui a une densité proche de celle du cœur est transparent. Le bleu est bien moins dense : il peut s’agir de la pulpe, d’un canal, d’une perte de structure ou de peinture hors de la dent. Le blanc est plus dense : émail, restauration, métal. La couche externe de la peinture n’est pas affichée. 100 % correspond au cœur de la structure elle-même. Vérifiez sur les coupes. Ce n’est ni une HU calibrée ni un diagnostic.",
+        "lento": "Cet appareil est trop lent pour le mode Transparent. La surface reste affichée.",
+        "placa": "La carte graphique a cessé de dessiner la vue 3D. Fermez cette fenêtre et ouvrez-la de nouveau.",
         "carregando": "Lecture de la densité…",
         "erro": "Impossible de lire la densité. {motivo}",
         "menos": "moins dense",
