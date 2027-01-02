@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 2,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-364"
   ],
@@ -17,7 +17,7 @@
     "tempo e memoria medidos; licenca no SBOM"
   ],
   "responsavel": "Rodada Radix 2027-01-02 11h",
-  "reservada_em": "2027-01-02T15:58:40+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 940,
@@ -63,6 +63,11 @@
       "quando": "2027-01-02T15:58:40+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_desenvolvimento: Reprovado: Desfazer podia apagar traco de outra aba, e a Auditoria nao tinha o nome da acao. Corrigidos, com teste"
+    },
+    {
+      "quando": "2027-01-02T15:59:47+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "em_testes: segunda versao, com a base atual"
     }
   ]
 }
