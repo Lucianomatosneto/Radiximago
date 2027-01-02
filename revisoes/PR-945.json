@@ -21,5 +21,28 @@
       "Nao executado pelo revisor: motor real."
     ],
     "quando": "2027-01-02T19:35:33+00:00"
+  },
+  {
+    "pr": 945,
+    "sha": "3195e0086ee5f13a133d66db2ee7d698248c96ad",
+    "autor": "Rodada Radix 2027-01-02 11h",
+    "revisor": "Agente revisor separado (PR 945)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "A tomografia enviada, recebida ou para analisar leva a Estacao, com o aviso de sem ficha; com 9 cortes, ultrassom ou sem resposta, o botao nao aparece.",
+      "arquitetura": "Reaproveita listarSeries e eVolume, a mesma regra da Estacao; sem biblioteca nova.",
+      "seguranca": "backend/app identico ao da base; o pedido novo passa pela portaria. Nenhum perfil ganha acesso.",
+      "desempenho": "Um pedido leve a mais por exame em cortes aberto no visor.",
+      "qualidade": "Efeito curto, com limpeza ao trocar de item; textos nos 4 idiomas.",
+      "testes": "Na base, 6 testes falham; no PR, 40 de 40; tres mutacoes derrubam os testes.",
+      "regressoes": "3718 testes de telas e 123 do servidor passaram; tsc sem erro."
+    },
+    "achados": [
+      "Menor: a protecao contra resposta atrasada esta certa, conferida com sonda, mas sem teste no PR.",
+      "Menor: em estudo com mais de um volume, a Estacao abre o primeiro pelo numero da serie.",
+      "Menor: o foco se perde se estava no link e a seta leva a uma radiografia.",
+      "Nao executado pelo revisor: motor real, Orthanc e exame reais."
+    ],
+    "quando": "2027-01-02T19:57:02+00:00"
   }
 ]
