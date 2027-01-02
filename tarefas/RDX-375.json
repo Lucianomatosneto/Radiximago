@@ -1,0 +1,27 @@
+{
+  "id": "RDX-375",
+  "titulo": "Mosaico de 10: os botoes de desfazer, ao surgir com a primeira medida, empurram a Regua",
+  "descricao": "Achado da revisao do PR 938, ja existia: no mosaico e na Curadoria o grupo Desfazer/Refazer/lixeira so surge com a primeira medida; em quadro de 243 px a Regua troca de linha",
+  "prioridade": "P4",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "motor real: a Regua fica no mesmo lugar antes e depois da primeira medida, no mosaico de 10"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T12:21:00+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
