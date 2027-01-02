@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-362"
   ],
@@ -15,7 +15,7 @@
     "aviso de uso educacional e legenda; 4 idiomas; tempo e memoria medidos"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": null,
+  "reservada_em": "2027-01-02T03:46:51+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 930,
@@ -46,6 +46,11 @@
       "quando": "2027-01-02T03:24:08+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: PR 930 aberto; aguarda revisao separada"
+    },
+    {
+      "quando": "2027-01-02T03:46:51+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_desenvolvimento: Revisao do PR 930 reprovou a 1a versao. Proxima acao, no ramo tarefa/rdx-363-transparente: (1) dar os tons a cena em todo modo e decidir a cor a parte, com teste WebGL da leitura no Transparente e em miolo pouco denso; (2) placa perdida: desligar os modos e proteger o desenho; (3) azul ate zero; (4) textos: canal fino pode nao aparecer, leitura e da superficie, camada de fora em corte grosso; (5) ver a falha do Vitest no GitHub"
     }
   ]
 }
