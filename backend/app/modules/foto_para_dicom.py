@@ -20,19 +20,32 @@ Cuidados com dados pessoais:
 from __future__ import annotations
 
 import io
+import logging
 from datetime import datetime
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import ExifTags, Image, UnidentifiedImageError
 from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.uid import UID, ExplicitVRLittleEndian, generate_uid
 
 from app.core.dia_no_brasil import agora_no_brasil
+
+logger = logging.getLogger(__name__)
 
 SECONDARY_CAPTURE = "1.2.840.10008.5.1.4.1.1.7"
 FORMATOS_ACEITOS = {"JPEG", "PNG", "WEBP"}
 # radiografia fotografada: mais que 40 megapixels e desnecessario e pesa
 MAX_PIXELS = 40_000_000
 MAX_LADO_GUARDADO = 4096
+# orientacao gravada na foto (EXIF) -> o que fazer para ela ficar em pe; 1 e a foto ja em pe
+GIROS = {
+    2: Image.Transpose.FLIP_LEFT_RIGHT,
+    3: Image.Transpose.ROTATE_180,
+    4: Image.Transpose.FLIP_TOP_BOTTOM,
+    5: Image.Transpose.TRANSPOSE,
+    6: Image.Transpose.ROTATE_270,
+    7: Image.Transpose.TRANSVERSE,
+    8: Image.Transpose.ROTATE_90,
+}
 
 
 class FotoInvalida(ValueError):
@@ -48,6 +61,21 @@ def e_foto(conteudo: bytes) -> bool:
     )
 
 
+def endireitar(imagem: Image.Image) -> Image.Image:
+    """Gira conforme o celular gravou (EXIF). Sem orientacao que se consiga ler, a imagem fica como esta.
+
+    RDX-371: le so a orientacao. O ImageOps.exif_transpose tambem regrava o EXIF, que aqui vai fora, e na Pillow 13.1
+    isso da erro quando outra etiqueta esta danificada. Os pixels sao lidos ANTES: imagem corrompida continua dando erro."""
+    imagem.load()
+    try:
+        orientacao = imagem.getexif().get(ExifTags.Base.Orientation)
+    except Exception:  # noqa: BLE001 - os erros possiveis do EXIF danificado variam com a versao da Pillow
+        logger.info("Foto com EXIF danificado: segue sem girar")
+        return imagem
+    giro = GIROS.get(orientacao) if isinstance(orientacao, int) else None
+    return imagem if giro is None else imagem.transpose(giro)
+
+
 def converter(conteudo: bytes, agora: datetime | None = None, negatoscopio: bool = False) -> bytes:
     """Devolve os bytes de um arquivo DICOM com os pixels da foto, em tons de cinza."""
     try:
@@ -57,7 +85,7 @@ def converter(conteudo: bytes, agora: datetime | None = None, negatoscopio: bool
             if original.width * original.height > MAX_PIXELS:
                 raise FotoInvalida("Imagem grande demais (mais de 40 megapixels).")
             # gira conforme o celular gravou (EXIF) e so DEPOIS descarta o EXIF
-            imagem = ImageOps.exif_transpose(original).convert("L")
+            imagem = endireitar(original).convert("L")
     except FotoInvalida:
         raise
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as erro:
