@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "pillow na versao corrigida, com os testes de imagem passando, e a excecao apagada; ou excecao renovada com justificativa antes de 21/01/2027"
@@ -67,6 +67,11 @@
       "quando": "2027-01-02T15:01:21+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_testes: 59 testes dos arquivos tocados passam; suite inteira da 1a versao: 2340 passaram, 64 pulados"
+    },
+    {
+      "quando": "2027-01-02T15:01:23+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "em_revisao: terceira versao"
     }
   ]
 }
