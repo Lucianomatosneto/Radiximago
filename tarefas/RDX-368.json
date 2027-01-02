@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Com barra de rolagem que ocupa lugar, a grade fica parada em varias alturas de janela, e o clique abre a imagem clicada; teste falha sem a correcao"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 931,
-  "evidencias": [],
+  "evidencias": [
+    "PR 931 integrado (e99c5629); 7 verificacoes verdes; revisao separada aprovada da versao ec24f0c9"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -97,6 +99,11 @@
       "quando": "2027-01-02T12:45:45+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: quarta versao, liberada pelo Luciano"
+    },
+    {
+      "quando": "2027-01-02T14:05:41+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: Nao publicado. Conferir em 1046 x 661 no computador do Luciano"
     }
   ]
 }
