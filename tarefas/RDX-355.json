@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "backlog",
   "depende_de": [],
   "criterios": [
     "motor real: a imagem cabe inteira ao abrir, nas orientacoes axial, coronal e inclinada, com ponto nao quadrado"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "medir largura e altura nesse caso e comparar com a conta de encaixe do Cornerstone (getCubeSizeInView); se o ensaio estiver certo, calcular o encaixe em motor2d.ts ao abrir, restaurar e redimensionar",
   "historico": [
     {
       "quando": "2027-01-01T21:49:19+00:00",
@@ -27,6 +27,11 @@
       "quando": "2027-01-02T12:35:17+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "planejada: clara e com criterio"
+    },
+    {
+      "quando": "2027-01-02T12:38:25+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "backlog: Nao iniciada na fila: outra rodada tem a RDX-368. Ramo tarefa/rdx-355-cabe-ao-abrir so com o ensaio (giro-na-curadoria.spec.ts, 12 casos). Os 10 casos axial, coronal, sagital, inclinado do exame sintetico e quase reto cabem ao abrir. Inclinado nos dois sentidos falha: a imagem nao encosta na borda ao abrir, e nao passa dela; o achado original (maior que o quadro) nao se repetiu"
     }
   ]
 }
