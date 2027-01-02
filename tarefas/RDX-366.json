@@ -1,0 +1,33 @@
+{
+  "id": "RDX-366",
+  "titulo": "Dente rapido: completar a tinta que falta na borda, com random walker (sem IA)",
+  "descricao": "Seguimento pedido pelo Luciano em 01/01/2027 ('seguir'). Codigo aberto pesquisado: random_walker do scikit-image (BSD-3), o melhor de 5 caminhos testados. Metodo, prova e fotos no Projeto: claude/dossie/ENSAIO_completar_tinta_2027-01-01.md. Roda depois do Dente rapido e antes dos avisos da RDX-364. Decidir entre usar o pacote no servidor (dependencia nova: scikit-image e SciPy, com licenca, tamanho da imagem e auditoria registrados) ou escrever a conta no navegador; comparar antes. Relacionada a RDX-307.",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-364"
+  ],
+  "criterios": [
+    "a mesma prova fora do repositorio da o mesmo resultado: 14 dentes, 82% do acrescentado certo, nenhum pior",
+    "a tinta nova aparece como previa; Desfazer devolve a de antes; nunca invade estrutura vizinha ja pintada",
+    "nao passa de 0,7 mm da tinta de antes; sem escala confiavel em mm, usa pontos da imagem e avisa",
+    "canais, cavidades e vao entre raizes nao sao fechados, em exame sintetico",
+    "tempo e memoria medidos; licenca no SBOM"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T00:07:00+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
