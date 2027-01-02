@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 944,
+    "sha": "a12a30c0d8963decd61165aa3c92d6db4ef7505d",
+    "autor": "Rodada Radix 2027-01-02 11h",
+    "revisor": "Agente revisor separado (PR 944)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-383 atendida e aviso da RDX-381 tambem; a parte do pedaco cercado cala tinta no osso que a base apontava.",
+      "arquitetura": "escalaDoDente.ts concentra a regra e reaproveita ALCANCE_MM, PONTO_DO_AJUSTE e semBuracos; sem dependencia nova.",
+      "seguranca": "So telas, textos, testes e documento; nada entra ou sai da pintura sem clique.",
+      "desempenho": "Mais uma passada linear na caixa; lido no codigo, nao cronometrado.",
+      "qualidade": "Aviso coerente nos quatro caminhos e nos 4 idiomas.",
+      "testes": "Falham sem a mudanca; falta teste do efeito contrario: osso pintado e cercado por lamina dura ou raizes.",
+      "regressoes": "Exames artificiais do revisor: tinta alem da raiz ate a lamina dura, de 4164 de 4376 voxels apontados para 0; septo entre raizes com corticais, de 1436 de 1924 para 0."
+    },
+    "achados": [
+      "Bloqueia: semBuracosNosCortes conta como dente tudo o que um anel denso cerca no axial.",
+      "Bloqueia junto: a perda nao estava nos limites nem na documentacao.",
+      "Menor: ponto verdadeiro de 0,7 mm nao calibrado vai em pontos e pode apontar 2 pedacos falsos; ha aviso.",
+      "Menor: real 0,27 declarado 0,5, ou 0,3 x 0,3 x 1, continua em mm, so com o aviso comum.",
+      "Menor: estrutura chamada 'Dentes' (arco inteiro) pode receber o texto de que a escala nao combina com um dente.",
+      "A parte da escala e do aviso pode seguir sozinha sem a mudanca de tintaFora.ts."
+    ],
+    "quando": "2027-01-02T18:48:57+00:00"
+  }
+]
