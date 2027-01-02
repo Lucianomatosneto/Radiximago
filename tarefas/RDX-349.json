@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "a tela deixa claro que a imagem aberta e de outra modalidade, ou abre a primeira da escolhida, sem perder trabalho nao salvo"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 933,
-  "evidencias": [],
+  "evidencias": [
+    "PR 933 integrado (1369977e): 163 testes da Curadoria; revisao aprovada na 3a versao; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -72,6 +74,11 @@
       "quando": "2027-01-02T07:42:28+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "em_revisao: terceira versao"
+    },
+    {
+      "quando": "2027-01-02T08:12:54+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "concluida: Nao publicado. Sobra pequena, ja existia: trocar a modalidade com o pedido de aprovar ainda no servidor pode pular a 1a da escolhida. Roteiro de teste no documento do Projeto"
     }
   ]
 }
