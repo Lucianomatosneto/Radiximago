@@ -22,5 +22,28 @@
       "Não executado: suíte completa, bancada completa, sessão expirada, aba em segundo plano real, produção."
     ],
     "quando": "2027-01-02T17:32:00+00:00"
+  },
+  {
+    "pr": 943,
+    "sha": "4c6da4841f82be3054b86b102a47be8ae987ae8c",
+    "autor": "Rodada Radix 2027-01-02 11h",
+    "revisor": "Revisor separado PR 943",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Motor real, 64 imagens e servidor de 4 vagas: a tomografia abriu em 1,4 s com 15 miniaturas pedidas, contra 20,2 s e 64 na base.",
+      "arquitetura": "Um módulo para fila, pausa e pedido direto, e um para saber se apareceu; naHora só na lupa da Curadoria e na ampliada da Triagem.",
+      "seguranca": "Mesmos endereços e credenciais; erros mostram o mesmo estado, por leitura.",
+      "desempenho": "Lupa em 2,1 s, contra 4,1 s na base; 12 lupas seguidas e a tomografia abre em 5,2 s, contra 21,9 s na base.",
+      "qualidade": "O prazo de 30 s conta uma vez só e a vaga tem devolução única; tsc sem erro.",
+      "testes": "Sem segurarMiniaturas, os três ensaios novos falham; com o código do PR, passam.",
+      "regressoes": "399 testes em 13 arquivos e 4 ensaios no navegador real passam."
+    },
+    "achados": [
+      "A ampliada não é cancelada quando o mouse sai, como antes.",
+      "Nenhum teste protege o uso de naHora nas duas telas.",
+      "Os ensaios supõem menos de 10 miniaturas até o visor abrir; máquina lenta pode oscilar.",
+      "Não executado: suíte e bancada completas, sessão expirada, produção."
+    ],
+    "quando": "2027-01-02T17:45:28+00:00"
   }
 ]
