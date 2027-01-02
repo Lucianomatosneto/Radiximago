@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "A dica so promete o que a tela faz; envio de tomografia: caminho para a Estacao ou pergunta ao Luciano"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 942,
-  "evidencias": [],
+  "evidencias": [
+    "PR 942, sha 3dc4dcfd, revisao aprovada, verificacoes verdes; motor real 13 de 13; a parte do envio na Estacao virou a RDX-382"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2027-01-02T18:48:47+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_revisao: revisao aprovada no sha 3dc4dcfd"
+    },
+    {
+      "quando": "2027-01-02T18:48:50+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "concluida: PR 942 integrado as 18:24 UTC pela conta do Luciano, fora desta rodada, na versao revisada; nao publicado"
     }
   ]
 }
