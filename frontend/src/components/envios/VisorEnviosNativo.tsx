@@ -59,7 +59,7 @@ export default function VisorEnviosNativo({
       {/* cabeçalho: contador, navegação e fechar */}
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-base-border/60 bg-base/80 px-4 py-2 backdrop-blur-md">
         <span className="text-sm font-medium text-ink">{t('titulo')}</span>
-        <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-medium text-brand">
+        <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-medium text-ink">
           {t('contador', { n: ativo + 1, total })}
         </span>
         {/* mesma permissao de sempre: a portaria das imagens confere cada pedido da Estacao */}
@@ -69,11 +69,11 @@ export default function VisorEnviosNativo({
               href={`/estacao?estudo=${encodeURIComponent(estudo)}`}
               aria-describedby="envio-sem-ficha"
               data-abrir-estacao
-              className="rounded-lg border border-base-border bg-base-surface/50 px-2.5 py-1 text-xs font-semibold text-ink transition hover:border-brand hover:text-brand"
+              className="shrink-0 rounded-lg border border-base-border bg-base-surface/50 px-2.5 py-1 text-xs font-semibold text-ink transition max-sm:order-1 hover:border-brand hover:text-brand"
             >
               {t('estacao')}
             </Link>
-            <p id="envio-sem-ficha" className="text-xs text-ink-2 max-sm:order-last max-sm:basis-full">{t('semFicha')}</p>
+            <p id="envio-sem-ficha" className="text-xs text-ink-2 max-sm:order-2 max-sm:basis-0 max-sm:grow">{t('semFicha')}</p>
           </>
         )}
         <div className="ml-auto flex items-center gap-1.5">
