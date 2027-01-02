@@ -5,18 +5,18 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "com marcacao, abre no corte da primeira; sem, no do meio; o numero do corte confere com as outras telas"
   ],
   "responsavel": "Rodada Radix 2027-01-02 03h",
-  "reservada_em": "2027-01-02T10:46:45+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "Teste que falha: tomografia abre no corte do meio do exame; series com poucos cortes e numero par; numero do corte igual nas outras telas",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2027-01-01T16:33:43+00:00",
@@ -32,6 +32,11 @@
       "quando": "2027-01-02T10:46:45+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T10:46:47+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "em_testes: testes de tela e bancada passam"
     }
   ]
 }
