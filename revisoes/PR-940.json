@@ -1,0 +1,31 @@
+[
+  {
+    "pr": 940,
+    "sha": "39e12a5316f015f735a87b714e0a7cbe22159a94",
+    "autor": "Rodada Radix 2027-01-02 11h",
+    "revisor": "Revisor separado PR 940",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Prévia, Acrescentar, Desfazer, limite de 0,7 mm, aviso e canal vazio feitos e testados; faltam a prova nos 14 dentes reais, aceitável em tarefa própria, e a medida de memória.",
+      "arquitetura": "Reaproveita as peças da RDX-364 e o trabalho em segundo plano; sem migração nem dependência nova.",
+      "seguranca": "Rota executada nos 7 perfis e nos dois planos: só administrador e curador gravam na ficha; a pintura pessoal de outro não aparece nem muda.",
+      "desempenho": "De 0,03 a 1,9 s em caixas de até 2,4 milhões de voxels; ocupados em 0,9 s com 1700 cortes; memória não medida.",
+      "qualidade": "Trata rede e cancelamento; mas o Desfazer único apaga em silêncio traço feito em outra aba entre duas mudanças, e a ação nova não tem nome na Auditoria.",
+      "testes": "45 + 161 do servidor e 198 de tela passam; de 7 proteções retiradas, 2 passaram sem ser notadas (fila e escudo no tamanho da máscara); a suíte do GitHub falhou em 1.",
+      "regressoes": "Igual ao scikit-image em mais de 100 exames artificiais; quatro gravações simultâneas criaram um corte só; corte vazio não muda o 3D."
+    },
+    "achados": [
+      "Bloqueia: ação sem nome na tela de Auditoria.",
+      "Bloqueia: Desfazer apaga traço de outra aba feito entre duas mudanças.",
+      "Sem marca de fora, em ponto pequeno, a conta pode propor tinta errada.",
+      "Auditoria do desfazer fala em pedaço tirado.",
+      "Com máscara menor que a tomografia, até 4% dos pontos novos podem cair no vizinho.",
+      "Faltam testes da fila e do escudo no tamanho da máscara.",
+      "Resposta perdida: corte novo não tem versão anterior.",
+      "Foco do teclado se perde após Acrescentar.",
+      "REGISTROS.md cita ações duas vezes.",
+      "Não executado: motor 3D real, suítes inteiras, tomografias reais, leitor de tela."
+    ],
+    "quando": "2027-01-02T15:55:10+00:00"
+  }
+]
