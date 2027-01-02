@@ -6,7 +6,7 @@ import struct
 import pydicom
 import pytest
 from fastapi.testclient import TestClient
-from PIL import Image
+from PIL import Image, ImageOps
 
 from app.core.config import settings
 from app.main import app
@@ -38,6 +38,25 @@ def test_exif_bom_gira_e_danificado_fica_como_esta():
         foto = pydicom.dcmread(io.BytesIO(foto_para_dicom.converter(_jpg(contagem))))
         assert tuple(anexo) == (foto.Columns, foto.Rows) == tamanho
         assert b"NOME-NO-EXIF" not in dados and b"Exif" not in dados
+
+
+def test_outra_etiqueta_danificada_nao_impede_o_giro():
+    largura_fora_do_arquivo = struct.pack(">HHII", 0x0100, 4, 500, 90000)
+    exif = b"Exif\0\0MM\0*\0\0\0\x08\0\x02" + largura_fora_do_arquivo + struct.pack(">HHII", ORIENTACAO, 3, 1, 0x00060000) + b"\0\0\0\0"
+    for formato in ("JPEG", "PNG", "WEBP"):
+        saida = io.BytesIO()
+        Image.new("RGB", (64, 48)).save(saida, formato, exif=exif)
+        assert _regravar(saida.getvalue())[3:] == (48, 64), formato
+
+
+@pytest.mark.parametrize("orientacao", range(10))
+def test_cada_orientacao_sai_como_a_pillow_faria(orientacao):
+    exif = Image.Exif()
+    exif[ORIENTACAO] = orientacao
+    saida = io.BytesIO()
+    Image.effect_noise((64, 48), 90).save(saida, "PNG", exif=exif)
+    with Image.open(saida) as a, Image.open(saida) as b:
+        assert foto_para_dicom.endireitar(a).tobytes() == ImageOps.exif_transpose(b).tobytes()
 
 
 def test_imagem_cortada_ao_meio_continua_recusada():

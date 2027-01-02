@@ -23,7 +23,7 @@ import io
 import logging
 from datetime import datetime
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import ExifTags, Image, UnidentifiedImageError
 from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.uid import UID, ExplicitVRLittleEndian, generate_uid
 
@@ -36,6 +36,16 @@ FORMATOS_ACEITOS = {"JPEG", "PNG", "WEBP"}
 # radiografia fotografada: mais que 40 megapixels e desnecessario e pesa
 MAX_PIXELS = 40_000_000
 MAX_LADO_GUARDADO = 4096
+# orientacao gravada na foto (EXIF) -> o que fazer para ela ficar em pe; 1 e a foto ja em pe
+GIROS = {
+    2: Image.Transpose.FLIP_LEFT_RIGHT,
+    3: Image.Transpose.ROTATE_180,
+    4: Image.Transpose.FLIP_TOP_BOTTOM,
+    5: Image.Transpose.TRANSPOSE,
+    6: Image.Transpose.ROTATE_270,
+    7: Image.Transpose.TRANSVERSE,
+    8: Image.Transpose.ROTATE_90,
+}
 
 
 class FotoInvalida(ValueError):
@@ -52,16 +62,18 @@ def e_foto(conteudo: bytes) -> bool:
 
 
 def endireitar(imagem: Image.Image) -> Image.Image:
-    """Gira conforme o celular gravou (EXIF). EXIF danificado e ignorado: a imagem fica como esta.
+    """Gira conforme o celular gravou (EXIF). Sem orientacao que se consiga ler, a imagem fica como esta.
 
-    RDX-371: a partir da Pillow 13.1, EXIF que aponta para fora do arquivo da IndexError, e outros danos ja davam
-    struct.error, TypeError e AttributeError. Os pixels sao lidos ANTES: arquivo com a imagem corrompida continua dando erro."""
+    RDX-371: le so a orientacao. O ImageOps.exif_transpose tambem regrava o EXIF, que aqui vai fora, e na Pillow 13.1
+    isso da erro quando outra etiqueta esta danificada. Os pixels sao lidos ANTES: imagem corrompida continua dando erro."""
     imagem.load()
     try:
-        return ImageOps.exif_transpose(imagem)
-    except Exception:  # noqa: BLE001 - so o EXIF e lido aqui; os danos possiveis variam com a versao da Pillow
+        orientacao = imagem.getexif().get(ExifTags.Base.Orientation)
+    except Exception:  # noqa: BLE001 - os erros possiveis do EXIF danificado variam com a versao da Pillow
         logger.info("Foto com EXIF danificado: segue sem girar")
         return imagem
+    giro = GIROS.get(orientacao) if isinstance(orientacao, int) else None
+    return imagem if giro is None else imagem.transpose(giro)
 
 
 def converter(conteudo: bytes, agora: datetime | None = None, negatoscopio: bool = False) -> bytes:
