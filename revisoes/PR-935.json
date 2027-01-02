@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 935,
+    "sha": "5399ef2ae6a63c04d1cd2e293d9f4fdd1efbae1e",
+    "autor": "Rodada Radix 2027-01-02 03h",
+    "revisor": "Agente revisor separado (PR 935)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Resposta montada depois do flush e antes do commit em criar e alterar das duas areas, no lote e na faixa; nenhuma outra rota de pintura devolve a versao depois do commit.",
+      "arquitetura": "Mesmo padrao do escudo; a ordem pintura antes da auditoria continua.",
+      "seguranca": "Permissoes, plano, dono e auditoria sem mudanca; nenhum dado novo na resposta.",
+      "desempenho": "Lote de 400 cortes: novos 0,08 a 0,10 s; somando, trava 0,07 s a mais.",
+      "qualidade": "Versao devolvida igual a gravada em todos os casos conferidos.",
+      "testes": "Desfeita a correcao trecho por trecho, falha so o teste da rota; estavel em 5 repeticoes.",
+      "regressoes": "262 testes de pintura e mais 1038 de outros 78 arquivos passam."
+    },
+    "achados": [
+      "Fora do escopo: medidas_guardadas.py tem o mesmo padrao (tarefa propria)",
+      "Menor: segundo flush em criar sem efeito",
+      "Menor: teste do lote so com cortes novos"
+    ],
+    "quando": "2027-01-02T09:52:29+00:00"
+  }
+]
