@@ -3029,6 +3029,7 @@
       },
       "suave": "Suavizada",
       "voxel": "Sem suavizar",
+      "suaveDica": "A suavizada pode encurtar pontas e esconder covas, trincas e caroços pequenos. Para conferir detalhes, use “Sem suavizar” e os cortes.",
       "opacidade": "Opacidade: {pct}%",
       "interpolar": "Preencher os cortes axiais não pintados entre dois cortes pintados próximos (só no 3D; a pintura não muda)",
       "refinar": "Refinar",

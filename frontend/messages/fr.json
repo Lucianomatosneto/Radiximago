@@ -3029,6 +3029,7 @@
       },
       "suave": "Lissée",
       "voxel": "Non lissée",
+      "suaveDica": "La vue lissée peut raccourcir les pointes et masquer de petits creux, fissures et bosses. Pour vérifier les détails, utilisez « Non lissée » et les coupes.",
       "opacidade": "Opacité : {pct} %",
       "interpolar": "Remplir les coupes axiales non peintes entre deux coupes peintes proches (seulement en 3D ; la peinture ne change pas)",
       "refinar": "Affiner",

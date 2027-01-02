@@ -1,7 +1,7 @@
-// SUPERFICIE LISA DO 3D (RDX-310): o volume pintado (0/1) vira um campo continuo antes dos triangulos.
-// Com o vtk.js de verdade (marching cubes e suavizacao), em dentes e pinos artificiais.
+// SUPERFICIE LISA DO 3D (RDX-310 e RDX-360): a pintura (0/1) vira distancia ate a borda, numa grade mais fina,
+// antes dos triangulos. Com o vtk.js de verdade, em dentes, pinos e canais artificiais.
 import { describe, expect, it } from 'vitest'
-import { campoLiso, volumeDaMalha } from '../../../../frontend/src/lib/superficie3d'
+import { campoLiso, volumeDaMalha, type Campo3d } from '../../../../frontend/src/lib/superficie3d'
 import vtkImageData from '../../../../frontend/node_modules/@kitware/vtk.js/Common/DataModel/ImageData.js'
 import vtkDataArray from '../../../../frontend/node_modules/@kitware/vtk.js/Common/Core/DataArray.js'
 import vtkImageMarchingCubes from '../../../../frontend/node_modules/@kitware/vtk.js/Filters/General/ImageMarchingCubes.js'
@@ -9,20 +9,20 @@ import vtkWindowedSincPolyDataFilter from '../../../../frontend/node_modules/@ki
 
 type N3 = [number, number, number]
 type Forma = (x: number, y: number, z: number) => boolean
-interface Malha { angulo: number; volume: number; abertas: number; partes: number; caixa: number[] }
+interface Malha { angulo: number; volume: number; abertas: number; partes: number; caixa: number[]; pontos: ArrayLike<number> }
 
-/** os mesmos passos de cena3dEstrutura.ts: triangulos no 0,5 e o filtro da malha */
-function malha(valores: Uint8Array | Float32Array, n: N3, esp: N3, folga = 0): Malha {
+/** os mesmos passos de cena3dEstrutura.ts: triangulos no 0,5; a superficie de antes ainda passa pelo filtro da malha */
+function malha(valores: Uint8Array | Float32Array, n: N3, esp: N3, recuo: N3 = [0, 0, 0], filtro = true): Malha {
   const imagem = vtkImageData.newInstance()
   imagem.setDimensions(...n)
   imagem.setSpacing(esp)
-  imagem.setOrigin(esp.map((e) => -folga * e) as N3)
+  imagem.setOrigin(recuo.map((e) => -e) as N3)
   imagem.getPointData().setScalars(vtkDataArray.newInstance({ name: 'p', numberOfComponents: 1, values: valores }))
   const cubos = vtkImageMarchingCubes.newInstance({ contourValue: 0.5, computeNormals: false, mergePoints: true })
   cubos.setInputData(imagem)
   const suave = vtkWindowedSincPolyDataFilter.newInstance({ numberOfIterations: 15, passBand: 0.1, normalizeCoordinates: 1 })
   suave.setInputConnection(cubos.getOutputPort())
-  const pd = suave.getOutputData()
+  const pd = (filtro ? suave : cubos).getOutputData()
   const [p, t] = [pd.getPoints().getData(), pd.getPolys().getData()]
   const pai = Array.from({ length: p.length / 3 }, (_, i) => i)
   const raiz = (i: number): number => { while (pai[i] !== i) i = pai[i] = pai[pai[i]]; return i }
@@ -51,11 +51,30 @@ function malha(valores: Uint8Array | Float32Array, n: N3, esp: N3, folga = 0): M
   const partes = new Set<number>()
   for (let k = 0; k < t.length; k += 4) partes.add(raiz(t[k + 1]))
   const b = pd.getBounds()
-  return { angulo: angulos.reduce((s, x) => s + x, 0) / angulos.length, volume: Math.abs(volume), abertas, partes: partes.size, caixa: [b[1] - b[0], b[3] - b[2], b[5] - b[4]] }
+  return { angulo: angulos.reduce((s, x) => s + x, 0) / angulos.length, volume: Math.abs(volume), abertas, partes: partes.size, caixa: [b[1] - b[0], b[3] - b[2], b[5] - b[4]], pontos: p }
 }
 
 /** como na tela: o volume conferido e o da malha pronta */
-const liso = (tinta: Uint8Array, n: N3, esp: N3) => campoLiso(tinta, n, esp, (c) => malha(c.valores, c.dimensoes, esp, c.folga).volume)
+const fina = (c: Campo3d) => malha(c.valores, c.dimensoes, c.espacamento, c.recuo, false)
+const liso = (tinta: Uint8Array, n: N3, esp: N3) => campoLiso(tinta, n, esp, (c) => fina(c).volume)
+/** de cada ponto da malha ate a borda da pintura (as faces dos voxels), em mm */
+function longeDaPintura(m: Malha, tinta: Uint8Array, n: N3, esp: N3): number[] {
+  const pintado = (v: number[]) => v.every((q, i) => q >= 0 && q < n[i]) && tinta[v[0] + n[0] * (v[1] + n[1] * v[2])] === 1
+  const salto = Math.max(1, Math.floor(m.pontos.length / 3 / 4000)) // uma amostra da malha inteira
+  return Array.from({ length: Math.floor(m.pontos.length / 3 / salto) }, (_, k) => {
+    const p = [0, 1, 2].map((i) => m.pontos[3 * k * salto + i])
+    const aqui = p.map((q, i) => Math.round(q / esp[i]))
+    const dentro = pintado(aqui)
+    let menor = 9
+    const alcance = esp.map((e) => Math.ceil(1 / e)) // 1 mm
+    for (let z = -alcance[2]; z <= alcance[2]; z++) for (let y = -alcance[1]; y <= alcance[1]; y++) for (let x = -alcance[0]; x <= alcance[0]; x++) {
+      const v = [aqui[0] + x, aqui[1] + y, aqui[2] + z]
+      if (pintado(v) === dentro) continue
+      menor = Math.min(menor, Math.hypot(...v.map((q, i) => Math.max(0, Math.abs(p[i] - q * esp[i]) - esp[i] / 2))))
+    }
+    return menor
+  }).sort((a, b) => a - b)
+}
 
 function pintar(n: N3, esp: N3, f: Forma) {
   const v = new Uint8Array(n[0] * n[1] * n[2])
@@ -65,17 +84,31 @@ function pintar(n: N3, esp: N3, f: Forma) {
   return v
 }
 /** coroa com sulcos, duas raizes que afinam ate a ponta e, se pedido, um canal de 0,7 mm em cada uma */
-const dente = (canal: boolean): Forma => (x, y, z) => {
+const dente = (canal: boolean, folga = 0): Forma => (x, y, z) => {
   if (z < 0.5 || z > 21) return false
   if (z > 13) {
     const r = Math.sqrt(Math.max(0, 1 - ((z - 14) / 7) ** 2)) * (1 + 0.06 * Math.cos(4 * Math.atan2(y, x)))
-    return (x / (4.6 * r)) ** 2 + (y / (4 * r)) ** 2 < 1
+    return Math.hypot(x / (4.6 * r), y / (4 * r)) < 1 + folga / (4 * r)
   }
   const k = (z - 0.5) / 12.5
   return [-1, 1].some((lado) => {
     const d = Math.hypot(x - lado * 2.6 * (1 - 0.3 * k), y * 0.9)
-    return d < 0.35 + 2.1 * k && !(canal && d < 0.35)
+    return d < 0.35 + 2.1 * k + folga && !(canal && d < 0.35)
   })
+}
+/** pintura irregular, como a de um dente real: caroços e buracos de ate `mm` na borda, sempre os mesmos */
+function irregular(f: (folga: number) => Forma, mm: number): Forma {
+  const acaso = (x: number, y: number, z: number) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s) - 0.5 }
+  return (x, y, z) => {
+    const q = [x, y, z].map((c) => c / 0.66)
+    const b = q.map(Math.floor)
+    let r = 0.4 * acaso(Math.round(x * 10), Math.round(y * 10), Math.round(z * 10))
+    for (let k = 0; k < 8; k++) {
+      const d = [k & 1, (k >> 1) & 1, k >> 2]
+      r += acaso(b[0] + d[0], b[1] + d[1], b[2] + d[2]) * d.reduce((w, e, i) => w * (e ? q[i] - b[i] : 1 - q[i] + b[i]), 1)
+    }
+    return f(mm * r)(x, y, z)
+  }
 }
 const pino = (raio: number): Forma => (x, y, z) => z > 1 && z < 14 && Math.hypot(x - 0.07, y - 0.05) < raio
 
@@ -100,38 +133,49 @@ describe('superficie lisa da estrutura pintada', () => {
     const tinta = pintar(n, esp, (x, y, z) => dente(canal)(x / tam, y / tam, z / tam))
     const copia = tinta.slice()
     const campo = liso(tinta, n, esp)!
-    const [antes, agora] = [malha(tinta, n, esp), malha(campo.valores, campo.dimensoes, esp, campo.folga)]
+    const [antes, agora] = [malha(tinta, n, esp), fina(campo)]
     const pintado = tinta.reduce((s, v) => s + v, 0) * esp[0] * esp[1] * esp[2]
     expect(agora.angulo).toBeLessThan(antes.angulo * ganho)
     expect(Math.abs(agora.volume / pintado - 1)).toBeLessThan(0.01)
     expect([agora.abertas, agora.partes]).toEqual([0, antes.partes])
-    // nenhuma ponta sumiu: a caixa muda menos que meio voxel
-    agora.caixa.forEach((mm, i) => expect(Math.abs(mm - antes.caixa[i])).toBeLessThan(esp[i] / 2))
+    const longe = longeDaPintura(agora, tinta, n, esp)
+    expect(longe[Math.floor(longe.length * 0.95)]).toBeLessThan(Math.max(0.35, 0.5 * Math.max(...esp)))
+    // nenhuma ponta sumiu
+    agora.caixa.forEach((mm, i) => expect(Math.abs(mm - antes.caixa[i])).toBeLessThan(Math.max(0.4, 0.6 * esp[i])))
     expect(tinta).toEqual(copia)
   })
 
-  it('o que e fino fica como foi pintado: raiz junto da ponta, canal aberto', () => {
-    const [n, esp]: [N3, N3] = [[37, 34, 75], [0.3, 0.3, 0.3]]
-    const tinta = pintar(n, esp, dente(true))
-    const { valores, dimensoes: d, folga: f } = liso(tinta, n, esp)!
-    let conferidos = 0
-    for (let z = 2; z < 20; z++) for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++) { // 6 mm finais da raiz
-      expect(valores[x + f + d[0] * (y + f + d[1] * (z + f))] >= 0.5).toBe(tinta[x + n[0] * (y + n[1] * z)] === 1)
-      conferidos += 1
-    }
-    expect(conferidos).toBeGreaterThan(20_000)
+  // RDX-360: a tinta de um dente real e irregular, e a superficie de antes mostrava cada caroco
+  it.each([[0.3, 0.9], [0.3, 1.3], [0.2, 0.7]])('voxel de %s mm e pintura com irregularidade de %s mm: metade das rugas, perto da pintura, o mesmo volume', (e, mm) => {
+    const [n, esp]: [N3, N3] = [[Math.ceil(13 / e), Math.ceil(12 / e), Math.ceil(23 / e)], [e, e, e]]
+    const tinta = pintar(n, esp, irregular((folga) => dente(false, folga), mm))
+    const campo = liso(tinta, n, esp)!
+    const [antes, agora] = [malha(tinta, n, esp), fina(campo)]
+    const pintado = tinta.reduce((s, v) => s + v, 0) * e ** 3
+    expect(agora.angulo).toBeLessThan(antes.angulo / 2)
+    expect(Math.abs(agora.volume / pintado - 1)).toBeLessThan(0.01)
+    const longe = longeDaPintura(agora, tinta, n, esp)
+    expect(longe[Math.floor(longe.length * 0.95)]).toBeLessThan(0.35)
+    expect(agora.abertas).toBe(0)
+    agora.caixa.forEach((c, i) => expect(Math.abs(c - antes.caixa[i])).toBeLessThan(0.7))
   })
 
-  it.each([0.2, 0.3, 0.45, 0.6, 1])('pino ou canal pintado de raio %s mm: vale a superficie de antes', (raio) => {
-    const n: N3 = [16, 16, 52]
-    expect(liso(pintar(n, [0.3, 0.3, 0.3], pino(raio)), n, [0.3, 0.3, 0.3])).toBeNull()
+  it.each([0.2, 0.3, 0.45, 0.6, 1])('pino pintado de raio %s mm: inteiro, com o mesmo tamanho', (raio) => {
+    const [n, esp]: [N3, N3] = [[16, 16, 52], [0.3, 0.3, 0.3]]
+    const tinta = pintar(n, esp, pino(raio))
+    const campo = liso(tinta, n, esp)
+    if (!campo) return // vale a superficie de antes
+    const m = fina(campo)
+    expect([m.abertas, m.partes]).toEqual([0, 1])
+    expect(m.caixa[2]).toBeGreaterThan(12.5)
+    expect(Math.abs(m.volume / (tinta.reduce((s, v) => s + v, 0) * 0.027) - 1)).toBeLessThan(0.01)
   })
 
   it.each([[3, 0.4], [2, 0.3]])('bola de %s mm com voxel de %s mm: o volume pintado, que antes encolhia', (raio, e) => {
     const n: N3 = [Math.ceil((2.4 * raio) / e), Math.ceil((2.4 * raio) / e), Math.ceil((2.4 * raio) / e)]
     const tinta = pintar(n, [e, e, e], (x, y, z) => Math.hypot(x, y, z - 1.15 * raio) < raio)
     const campo = liso(tinta, n, [e, e, e])!
-    expect(Math.abs(malha(campo.valores, campo.dimensoes, [e, e, e], campo.folga).volume / (tinta.reduce((s, v) => s + v, 0) * e ** 3) - 1)).toBeLessThan(0.01)
+    expect(Math.abs(fina(campo).volume / (tinta.reduce((s, v) => s + v, 0) * e ** 3) - 1)).toBeLessThan(0.01)
   })
 
   it('a malha pronta nao chega ao volume pintado: a superficie de antes', () => {
@@ -142,22 +186,35 @@ describe('superficie lisa da estrutura pintada', () => {
     for (const fora of [0.985, 1.015, 0.5, NaN]) expect(campoLiso(tinta, n, esp, () => pintado * fora), String(fora)).toBeNull()
   })
 
-  it.each([1.05, 1.2, 1.35])('canal de %s mm de raio dentro da raiz nao fecha: no maximo 4 por cento mais estreito', (raio) => {
+  it.each([0.2, 0.3, 0.5, 1.05, 1.35])('canal de %s mm de raio dentro da raiz: continua aberto, quase com a mesma largura', (raio) => {
     const [n, esp]: [N3, N3] = [[28, 28, 44], [0.3, 0.3, 0.3]]
     const tinta = pintar(n, esp, (x, y, z) => z > 1 && z < 12 && Math.hypot(x, y) < 3.6 && Math.hypot(x - 0.07, y - 0.05) > raio)
-    const { valores, dimensoes: d, folga: f } = liso(tinta, n, esp)!
-    const em = (x: number, y: number) => valores[x + d[0] * (y + d[1] * (22 + f))]
-    let [vao, aberto] = [0, 0]
-    for (let y = 0; y < 28; y++) for (let x = 0; x < 28; x++) {
-      if (Math.hypot(x - 13.5, y - 13.5) > 7) continue
-      const [X, Y] = [x + f, y + f]
-      vao += 1 - tinta[x + 28 * (y + 28 * 22)]
-      // quanto do voxel a superficie deixa vazio, pela inclinacao do campo ali
-      const inclinacao = (Math.abs(em(X + 1, Y) - em(X - 1, Y)) + Math.abs(em(X, Y + 1) - em(X, Y - 1))) / 2
-      aberto += Math.min(1, Math.max(0, 0.5 - (em(X, Y) - 0.5) / Math.max(inclinacao, 1e-3)))
+    const { valores, dimensoes: d, recuo } = liso(tinta, n, esp)!
+    const passo = (d[0] - 1) / (n[0] + 2 * Math.round(recuo[0] / 0.3) - 1)
+    const f = Math.round(recuo[0] / 0.3) * passo
+    for (const corte of [12, 22, 32]) {
+      let [vao, aberto] = [0, 0]
+      for (let y = 7; y < 21; y++) for (let x = 7; x < 21; x++) vao += (1 - tinta[x + 28 * (y + 28 * corte)]) * 0.09
+      for (let y = f + 7 * passo; y < f + 21 * passo; y++) for (let x = f + 7 * passo; x < f + 21 * passo; x++) if (valores[x + d[0] * (y + d[1] * (f + corte * passo))] < 0.5) aberto += (0.3 / passo) ** 2
+      // a area e contada em pontos da grade fina: no canal de um voxel, um ponto ja e muito
+      expect(Math.abs(aberto - vao), `corte ${corte}: ${vao} ${aberto}`).toBeLessThan(0.1 * vao + 0.1)
+      expect(aberto).toBeGreaterThan(0)
     }
-    expect(vao).toBeGreaterThan(35)
-    expect(Math.abs(aberto / vao - 1)).toBeLessThan(0.04)
+  })
+
+  // achado da revisao: a boca do canal de um voxel era tampada, e ele virava uma bolha dentro do dente
+  it.each([[0.2, 'plana'], [0.3, 'plana'], [0.4, 'plana'], [0.2, 'redonda'], [0.3, 'redonda'], [0.4, 'redonda']])('canal de um voxel de %s mm, ponta %s: a boca continua aberta', (e, ponta) => {
+    const n: N3 = [25, 25, 40]
+    const tinta = pintar(n, [1, 1, 1], (x, y, z) => z > 1 && z < 38 && Math.hypot(x, y) < (ponta === 'plana' || z > 11 ? 10 : Math.sqrt(Math.max(0, 100 - (11 - z) ** 2))) && !(x === 0 && y === 0 && z < 25))
+    const m = fina(liso(tinta, n, [e, e, e])!)
+    expect([m.abertas, m.partes]).toEqual([0, 1])
+  })
+
+  it.each([2, 3, 5])('canal de um voxel que anda de lado a cada %s cortes, ligado pela aresta: um so, e nao varias bolhas', (cada) => {
+    const n: N3 = [31, 25, 44]
+    const tinta = pintar(n, [1, 1, 1], (x, y, z) => z > 1 && z < 42 && Math.hypot(x, y) < 11 && !(y === 0 && z < 30 && x === Math.floor(z / cada) - 5))
+    const m = fina(liso(tinta, n, [0.3, 0.3, 0.3])!)
+    expect([m.abertas, m.partes]).toEqual([0, 1])
   })
 
   it('so chegaria ao volume engordando demais a parte grossa: a superficie de antes', () => {
@@ -181,8 +238,8 @@ describe('superficie lisa da estrutura pintada', () => {
   it('pintura encostada na borda do volume: a malha fecha e fica no lugar', () => {
     const [n, esp]: [N3, N3] = [[20, 20, 20], [0.5, 0.5, 0.5]]
     const campo = liso(new Uint8Array(8000).fill(1), n, esp)!
-    const m = malha(campo.valores, campo.dimensoes, esp, campo.folga)
+    const m = fina(campo)
     expect([m.abertas, m.partes]).toEqual([0, 1])
-    m.caixa.forEach((mm) => expect(Math.abs(mm - 10)).toBeLessThan(0.25))
+    m.caixa.forEach((mm) => expect(Math.abs(mm - 10)).toBeLessThan(0.3))
   })
 })

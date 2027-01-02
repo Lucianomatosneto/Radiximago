@@ -231,6 +231,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
                 {t('voxel')}
               </button>
             </div>
+            {suavizar && <p className="text-slate-400">{t('suaveDica')}</p>}
             <label className="block text-slate-300">
               {t('opacidade', { pct: Math.round(opacidade * 100) })}
               <input type="range" min={10} max={100} value={Math.round(opacidade * 100)} onChange={(e) => setOpacidade(Number(e.target.value) / 100)} className="w-full accent-brand" />
