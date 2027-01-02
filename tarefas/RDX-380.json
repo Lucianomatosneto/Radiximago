@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Medir na bancada com 64 imagens e servidor lento; a imagem aberta passa na frente das miniaturas, ou elas pausam; teste falha sem a correcao; sem erro na primeira tentativa por causa da fila"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2027-01-02 11h",
+  "reservada_em": "2027-01-02T17:11:17+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2027-01-02T17:11:15+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "planejada: P1 do teste da v229"
+    },
+    {
+      "quando": "2027-01-02T17:11:17+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
