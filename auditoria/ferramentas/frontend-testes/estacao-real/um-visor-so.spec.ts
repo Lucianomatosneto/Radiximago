@@ -61,17 +61,17 @@ test('exame com duas séries: abre a da imagem nos envios, em Imagens selecionad
   await page.route('**/envios/recebidas', (r) => responder(r, { itens: [{ ...ENVIO, cortes: 80 }] }))
   await page.goto('/compartilhadas-comigo')
   await page.getByRole('button', { name: 'Abrir no visualizador' }).click({ timeout: 60_000 })
-  await expect(page.getByTestId('visor-nativo-2d').getByText('1/80')).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByTestId('visor-nativo-2d').getByText('41/80')).toBeVisible({ timeout: 90_000 })
 
   await page.route('**/saved-images/', (r) => responder(r, { itens: [1, 2].map((n) => ({ curation_id: 100 + n, orthanc_reference_id: 200 + n, tipo_radiografia: 'tomografia', cortes: 80, descricao_didatica: 'Imagem sintética.', salvo_em: '2026-11-01T10:00:00Z', study_instance_uid: CALIBRADO, marcacoes: [], dentes: [36] })) }))
   await page.goto('/minhas-imagens')
   for (const n of [1, 2]) await page.getByRole('checkbox', { name: new RegExp(`(#|n°)${n}$`) }).press('Space')
   await page.getByRole('button', { name: /Ver 2( |$)/ }).click()
-  await expect(page.getByTestId('visor-nativo-2d').getByText('1/80')).toHaveCount(1, { timeout: 90_000 })
+  await expect(page.getByTestId('visor-nativo-2d').getByText('41/80')).toHaveCount(1, { timeout: 90_000 })
   await page.getByRole('button', { name: 'Image Studio', exact: true }).click()
   await page.getByTitle('Layout da tela: quantas imagens lado a lado').click()
   await page.getByRole('button', { name: '2 imagens', exact: true }).click()
-  await expect(page.getByTestId('visor-nativo-2d').getByText('1/80')).toHaveCount(2, { timeout: 90_000 })
+  await expect(page.getByTestId('visor-nativo-2d').getByText('41/80')).toHaveCount(2, { timeout: 90_000 })
 })
 
 test('tela da imagem aprovada: abre no visor; se o servidor falha, diz o motivo, e "Tentar de novo" abre', async ({ page }) => {
