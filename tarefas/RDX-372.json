@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "18 sugestoes, 14 certas, como no ensaio (claude/dossie/ENSAIO_sugestao_tinta_fora_do_dente_2027-01-01.md)"
@@ -67,6 +67,11 @@
       "quando": "2027-01-02T14:27:11+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: Prova feita"
+    },
+    {
+      "quando": "2027-01-02T14:27:13+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: Medicao sem codigo: nao ha PR para revisar"
     }
   ]
 }
