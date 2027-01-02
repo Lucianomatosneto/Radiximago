@@ -15,6 +15,7 @@
  * + espacamento do DICOM): o STL baixado encaixa na tomografia original.
  */
 import '@kitware/vtk.js/Rendering/Profiles/Geometry'
+import '@kitware/vtk.js/Rendering/Profiles/Volume'
 import vtkGenericRenderWindow from '@kitware/vtk.js/Rendering/Misc/GenericRenderWindow'
 import vtkImageData from '@kitware/vtk.js/Common/DataModel/ImageData'
 import vtkDataArray from '@kitware/vtk.js/Common/Core/DataArray'
@@ -22,13 +23,17 @@ import vtkImageMarchingCubes from '@kitware/vtk.js/Filters/General/ImageMarching
 import vtkWindowedSincPolyDataFilter from '@kitware/vtk.js/Filters/General/WindowedSincPolyDataFilter'
 import vtkPolyDataNormals from '@kitware/vtk.js/Filters/Core/PolyDataNormals'
 import vtkMapper from '@kitware/vtk.js/Rendering/Core/Mapper'
+import vtkVolume from '@kitware/vtk.js/Rendering/Core/Volume'
+import vtkVolumeMapper from '@kitware/vtk.js/Rendering/Core/VolumeMapper'
+import vtkColorTransferFunction from '@kitware/vtk.js/Rendering/Core/ColorTransferFunction'
+import vtkPiecewiseFunction from '@kitware/vtk.js/Common/DataModel/PiecewiseFunction'
 import vtkSphereSource from '@kitware/vtk.js/Filters/Sources/SphereSource'
 import vtkActor from '@kitware/vtk.js/Rendering/Core/Actor'
 import vtkSTLWriter from '@kitware/vtk.js/IO/Geometry/STLWriter'
 import type { Estrutura3d } from '../../lib/segmentacao3d'
 import { desempacotarVoxels } from '../../lib/segmentacao3d'
 import { campoLiso, volumeDaMalha } from '../../lib/superficie3d'
-import { corDaDensidade, porcentagem, tomSobASuperficie, type MapaDeDensidade } from '../../lib/densidade3d'
+import { corDaDensidade, OPACIDADE_MAXIMA, PASSO_DA_OPACIDADE_MM, porcentagem, tomSobASuperficie, volumePorDentro, type MapaDeDensidade } from '../../lib/densidade3d'
 
 // FormatTypes.BINARY do vtkSTLWriter (IO/Geometry/STLWriter/Constants: e um texto)
 const STL_BINARIO = 'binary'
@@ -52,8 +57,11 @@ export interface Cena3dEstrutura {
   /** a cor do 3D e da foto (#rrggbb); a pintura nos cortes nao muda */
   cor(hex: string): void
   vista(v: Vista3d): void
-  /** RDX-362: cor pela densidade logo abaixo da superficie; null volta a cor de uma so */
-  densidade(mapa: MapaDeDensidade | null, comLaranja: boolean): void
+  /** RDX-362: os tons, para `ler`; com `pintar`, a superficie ganha a cor pela densidade logo abaixo dela */
+  densidade(mapa: MapaDeDensidade | null, pintar: boolean, comLaranja: boolean): void
+  /** RDX-363: a estrutura por dentro, no lugar da superficie; null volta a superficie.
+   *  false = a placa de video nao aguenta (lenta demais, ou parou), e a superficie continua */
+  porDentro(mapa: MapaDeDensidade | null): boolean
   /** o ponto da superficie sob o lugar da janela (0 a 1, do alto a esquerda) e o tom ali; marca o ponto.
    *  null = nao ha estrutura ali */
   ler(x: number, y: number): LeituraNo3d | null
@@ -194,7 +202,10 @@ function bolinha() {
   return { ator, esfera }
 }
 
-export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
+/** um desenho que demora mais que isto deixaria a janela presa a cada giro */
+const DESENHO_LENTO_MS = 4000
+
+export function criarCena3dEstrutura(container: HTMLElement, aoPerderAPlaca?: () => void): Cena3dEstrutura {
   const janela = vtkGenericRenderWindow.newInstance({ background: [0.07, 0.08, 0.1] })
   janela.setContainer(container)
   janela.resize()
@@ -211,10 +222,40 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
   let superficie: any = null
   let noPalco = false
   let mapa: MapaDeDensidade | null = null
+  let pintar = false
   let laranja = true
   /** a bolinha no ponto lido; nasce na primeira leitura */
   let marca: { ator: ReturnType<typeof vtkActor.newInstance>; esfera: ReturnType<typeof vtkSphereSource.newInstance> } | null = null
   let marcado = false
+  let dentro: ReturnType<typeof vtkVolume.newInstance> | null = null
+  let semPlaca = false
+  const perdeu = () => {
+    semPlaca = true
+    aoPerderAPlaca?.()
+  }
+  /** sem a placa, o vtk.js estoura no meio do desenho e derrubava a tela inteira (RDX-363) */
+  const desenhar = () => { if (!semPlaca) renderWindow.render() }
+  container.querySelector('canvas')?.addEventListener('webglcontextlost', perdeu)
+
+  function tirarDeDentro() {
+    if (!dentro) return
+    renderer.removeVolume(dentro)
+    // solta a textura da placa de video
+    dentro.getMapper()?.delete()
+    dentro.delete()
+    dentro = null
+    ator.setVisibility(true)
+  }
+
+  /** desenha e espera a placa terminar; devolve quanto levou */
+  function desenharEMedir() {
+    const inicio = performance.now()
+    renderWindow.render()
+    const gl = janela.getApiSpecificRenderWindow().getContext() as WebGL2RenderingContext | null
+    gl?.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+    return performance.now() - inicio
+  }
+
   /** o sentido para fora em cada ponto da malha desenhada; calculado so quando e preciso */
   let paraFora: Float32Array | null = null
 
@@ -227,7 +268,7 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
   }
 
   function colorir() {
-    if (!mapa) {
+    if (!mapa || !pintar) {
       mapper.setScalarVisibility(false)
       return
     }
@@ -260,7 +301,7 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
     camera.setPosition(centro[0] + de[0] * 100, centro[1] + de[1] * 100, centro[2] + de[2] * 100)
     camera.setViewUp(...cima)
     renderer.resetCamera()
-    renderWindow.render()
+    desenhar()
   }
 
   return {
@@ -277,7 +318,7 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
         noPalco = true
         vista('frente')
       } else {
-        renderWindow.render()
+        desenhar()
       }
       const saida = superficie.getOutputData()
       const triangulos = saida?.getNumberOfPolys?.() ?? 0
@@ -287,18 +328,63 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
     },
     opacidade(valor) {
       ator.getProperty().setOpacity(Math.min(1, Math.max(0.1, valor)))
-      renderWindow.render()
+      desenhar()
     },
     cor(hex) {
       ator.getProperty().setColor(...corRgb(hex))
-      renderWindow.render()
+      desenhar()
     },
     vista,
-    densidade(novo, comLaranja) {
+    densidade(novo, comCor, comLaranja) {
       mapa = novo
+      pintar = comCor
       laranja = comLaranja
       colorir()
-      renderWindow.render()
+      desenhar()
+    },
+    porDentro(novo) {
+      tirarDeDentro()
+      if (novo && semPlaca) return false
+      if (!novo) {
+        desenhar()
+        return true
+      }
+      const imagem = vtkImageData.newInstance()
+      imagem.setDimensions(...novo.dimensoes)
+      imagem.setSpacing(novo.espacamento)
+      imagem.setOrigin(novo.origem)
+      imagem.getPointData().setScalars(vtkDataArray.newInstance({ name: 'cor', numberOfComponents: 4, values: volumePorDentro(novo) }))
+      const mapperDoVolume = vtkVolumeMapper.newInstance()
+      mapperDoVolume.setInputData(imagem)
+      mapperDoVolume.setSampleDistance(Math.max(0.1, Math.min(...novo.espacamento) / 2))
+      mapperDoVolume.setMaximumSamplesPerRay(2000)
+      const opacidade = vtkPiecewiseFunction.newInstance()
+      opacidade.addPoint(0, 0)
+      opacidade.addPoint(255, OPACIDADE_MAXIMA)
+      dentro = vtkVolume.newInstance()
+      dentro.setMapper(mapperDoVolume)
+      const p = dentro.getProperty()
+      p.setIndependentComponents(false) // a cor ja vem pronta em cada voxel
+      const semTabela = vtkColorTransferFunction.newInstance()
+      semTabela.addRGBPoint(0, 0, 0, 0)
+      semTabela.addRGBPoint(255, 1, 1, 1) // vermelho, verde e azul passam como estao
+      p.setRGBTransferFunction(0, semTabela)
+      p.setScalarOpacity(0, opacidade)
+      p.setScalarOpacityUnitDistance(0, PASSO_DA_OPACIDADE_MM)
+      p.setInterpolationTypeToLinear()
+      p.setShade(false)
+      // superficie e volume juntos: o motor nao desenha o volume que fica atras de superficie transparente
+      ator.setVisibility(false)
+      renderer.addVolume(dentro)
+      renderer.resetCameraClippingRange()
+      try {
+        if (desenharEMedir() <= DESENHO_LENTO_MS) return true
+      } catch {
+        // a placa parou no meio do desenho: o aviso vem por aoPerderAPlaca
+      }
+      tirarDeDentro()
+      try { desenhar() } catch { /* idem */ }
+      return false
     },
     ler(x, y) {
       const malha = malhaDaTela()
@@ -313,12 +399,12 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
       marca.esfera.setCenter(...ponto)
       if (!marcado) renderer.addActor(marca.ator)
       marcado = true
-      renderWindow.render()
+      desenhar()
       return { ponto, tom: mapa && tomSobASuperficie(mapa, ponto, fora) }
     },
     tirarMarca() {
       tirarMarca()
-      renderWindow.render()
+      desenhar()
     },
     girar(horizontal, vertical) {
       const camera = renderer.getActiveCamera()
@@ -326,13 +412,14 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
       camera.elevation(vertical)
       camera.orthogonalizeViewUp()
       renderer.resetCameraClippingRange()
-      renderWindow.render()
+      desenhar()
     },
     redimensionar() {
       janela.resize()
-      renderWindow.render()
+      desenhar()
     },
     async foto() {
+      if (semPlaca) return ''
       const [img] = await renderWindow.captureImages()
       return img
     },
@@ -343,6 +430,8 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
       return new Blob([dados.buffer as ArrayBuffer], { type: 'model/stl' })
     },
     destruir() {
+      container.querySelector('canvas')?.removeEventListener('webglcontextlost', perdeu)
+      tirarDeDentro()
       janela.delete()
       container.replaceChildren()
     },

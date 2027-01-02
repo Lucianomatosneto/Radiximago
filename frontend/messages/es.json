@@ -3033,7 +3033,16 @@
       "area": "Estructura en 3D. Las flechas giran",
       "densidade": {
         "titulo": "Densidad",
-        "ligar": "Colorear por densidad, comparada con el núcleo de la propia estructura",
+        "modos": "Cómo mostrar la estructura",
+        "modo": {
+          "superficie": "Superficie",
+          "densidade": "Densidad",
+          "transparente": "Transparente"
+        },
+        "legendaDentro": "Leyenda: azul, mucho menos denso que el núcleo; transparente, parecido a él; blanco, más denso. Rango de {de}% a {ate}% del núcleo.",
+        "explicaDentro": "Para ver por dentro, lo que tiene una densidad parecida a la del núcleo queda transparente. El azul es mucho menos denso: puede ser pulpa, conducto, pérdida de estructura o pintura fuera del diente. El blanco es más denso: esmalte, restauración, metal. La capa externa de la pintura no entra; en cortes gruesos, eso oculta bastante. Que no aparezca azul no quiere decir que no haya conducto: uno fino puede no aparecer. 100% es el núcleo de la propia estructura. Compruebe en los cortes. El clic lee la superficie, no lo que hay dentro. No es HU calibrado ni diagnóstico.",
+        "lento": "Este dispositivo tarda demasiado en el modo Transparente. La superficie continúa.",
+        "placa": "La tarjeta de video dejó de dibujar el 3D. Cierre esta ventana y ábrala de nuevo.",
         "carregando": "Leyendo la densidad…",
         "erro": "No se pudo leer la densidad. {motivo}",
         "menos": "menos denso",

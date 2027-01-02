@@ -158,7 +158,7 @@ describe('superficie lisa da estrutura pintada', () => {
     expect(longe[Math.floor(longe.length * 0.95)]).toBeLessThan(0.35)
     expect(agora.abertas).toBe(0)
     agora.caixa.forEach((c, i) => expect(Math.abs(c - antes.caixa[i])).toBeLessThan(0.7))
-  })
+  }, 90_000) // conta pesada: no servidor do GitHub passou de 20 s
 
   it.each([0.2, 0.3, 0.45, 0.6, 1])('pino pintado de raio %s mm: inteiro, com o mesmo tamanho', (raio) => {
     const [n, esp]: [N3, N3] = [[16, 16, 52], [0.3, 0.3, 0.3]]

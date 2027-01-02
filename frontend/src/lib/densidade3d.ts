@@ -24,6 +24,8 @@ export interface MapaDeDensidade {
   referencia: number
   /** tom alisado em cada voxel; 0 fora da tinta */
   tom: Float32Array
+  /** o mesmo tom, continuado um pouco para fora da tinta (so para a cor nao mudar na borda) */
+  emVolta: Float32Array
   dimensoes: Trio
   espacamento: Trio
   origem: Trio
@@ -75,6 +77,7 @@ export function mapaDeDensidade(tinta: Uint8Array, tons: Int16Array, dimensoes: 
   const sigmas = espacamento.map((e) => SIGMA_MM / e)
   const [soma, peso] = [gaussiana(valor, dimensoes, sigmas), gaussiana(dentro, dimensoes, sigmas)]
   const tom = soma.map((s, i) => (tinta[i] ? s / peso[i] : 0))
+  const emVolta = soma.map((s, i) => (peso[i] > 1e-4 ? s / peso[i] : 0))
   // miolo: todos os vizinhos ate MIOLO_MM tambem pintados, nos tres sentidos e nas diagonais
   const passos = [1, dimensoes[0], dimensoes[0] * dimensoes[1]]
   const alcance = espacamento.map((e) => Math.max(1, Math.round(MIOLO_MM / e)))
@@ -89,7 +92,7 @@ export function mapaDeDensidade(tinta: Uint8Array, tons: Int16Array, dimensoes: 
   }
   // estrutura fina, sem miolo: vale ela inteira
   const referencia = mediana(miolo.length >= 20 ? miolo : Array.from(tom).filter((_, i) => tinta[i]))
-  return { referencia, tom, dimensoes, espacamento, origem, tinta }
+  return { referencia, tom, emVolta, dimensoes, espacamento, origem, tinta }
 }
 
 /** tom no ponto (mm), entre os voxels pintados em volta; null fora da tinta */
@@ -134,3 +137,46 @@ export function corDaDensidade(pct: number, comLaranja = true): Trio {
 }
 /** faixa das cores, para a legenda: do menos ao mais denso */
 export const LEGENDA: [number, number] = [35, 190]
+
+/**
+ * MODO TRANSPARENTE (RDX-363): cor e opacidade de cada voxel, para desenhar a estrutura por dentro. O miolo
+ * fica quase invisivel; o que e bem menos denso (polpa, canal, falha), ate o ar, aparece em azul, e o mais denso
+ * (esmalte, restauracao), claro. Em % do miolo; opacidade a cada 0,15 mm de caminho.
+ */
+const VER_POR_DENTRO: [number, number, number[]][] = [
+  [25, 0.1, [0.1, 0.35, 1]], [55, 0.1, [0.15, 0.6, 1]], [70, 0.006, [0.85, 0.75, 0.55]],
+  [105, 0.008, [0.97, 0.9, 0.7]], [127, 0.03, [0.98, 0.94, 0.82]], [160, 0.12, [1, 1, 1]],
+]
+export const OPACIDADE_MAXIMA = 0.12
+export const PASSO_DA_OPACIDADE_MM = 0.15
+export function porDentro(pct: number): { opacidade: number; cor: Trio } {
+  let k = VER_POR_DENTRO.findIndex(([v]) => pct <= v)
+  if (k < 0) k = VER_POR_DENTRO.length - 1
+  const [[v1, o1, c1], [v0, o0, c0]] = [VER_POR_DENTRO[k], VER_POR_DENTRO[Math.max(0, k - 1)]]
+  const t = v1 === v0 ? 1 : Math.min(1, (pct - v0) / (v1 - v0))
+  return { opacidade: o0 + (o1 - o0) * t, cor: c1.map((c, i) => Math.round(255 * (c0[i] + (c - c0[i]) * t))) as Trio }
+}
+
+/** vermelho, verde, azul e opacidade (0 a 255 = 0 a OPACIDADE_MAXIMA) de cada voxel */
+export function volumePorDentro(m: MapaDeDensidade): Uint8Array {
+  const [nx, ny, nz] = m.dimensoes
+  const passos = [1, nx, nx * ny]
+  const saida = new Uint8Array(4 * m.tinta.length)
+  // a casca da tinta mistura o dente com o ar ou o osso ao lado, e sairia azul sem ser: fica de fora
+  const naCasca = (i: number, v: number[]) => v.some((c, e) => c === 0 || c === m.dimensoes[e] - 1 || !m.tinta[i - passos[e]] || !m.tinta[i + passos[e]])
+  let [dentro, casca] = [0, 0]
+  const daCasca = new Uint8Array(m.tinta.length)
+  for (let z = 0, i = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++, i++) {
+    if (!m.tinta[i]) continue
+    dentro++
+    if (naCasca(i, [x, y, z])) { daCasca[i] = 1; casca++ }
+  }
+  const fina = casca > 0.8 * dentro // quase so casca: sem ela nao sobraria nada
+  for (let i = 0; i < m.tinta.length; i++) {
+    if (!m.emVolta[i] && !m.tinta[i]) continue
+    const { opacidade, cor } = porDentro(porcentagem(m, m.emVolta[i]))
+    saida.set(cor, 4 * i)
+    if (m.tinta[i] && (fina || !daCasca[i])) saida[4 * i + 3] = Math.round((255 * opacidade) / OPACIDADE_MAXIMA)
+  }
+  return saida
+}
