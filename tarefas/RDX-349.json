@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "a tela deixa claro que a imagem aberta e de outra modalidade, ou abre a primeira da escolhida, sem perder trabalho nao salvo"
@@ -52,6 +52,11 @@
       "quando": "2027-01-02T07:33:11+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "em_testes: 161 testes da Curadoria passam"
+    },
+    {
+      "quando": "2027-01-02T07:33:13+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "em_revisao: segunda versao"
     }
   ]
 }
