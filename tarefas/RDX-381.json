@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Pedaco sem saida para fora da pintura nao vira sugestao de tirar, ou vem separado e avisado; a prova dos 14 dentes nao piora; exame nao calibrado avisa que a conta pode errar; exame sintetico com canal"
@@ -22,6 +22,11 @@
       "quando": "2027-01-02T16:23:18+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T17:17:37+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "planejada: Teste de 02/01/2027, 14h: com o voxel certo (0,27 mm), o mesmo dente nao recebeu sugestao nenhuma. A causa era a escala de 1,00 mm. Muda o foco: em exame com escala nao calibrada, a janela 3D avisa antes que as contas em mm (tinta fora, completar, superficie, densidade) podem errar e leva a Calibrar medidas; juntar com a RDX-383. Manter a protecao do pedaco cercado so se o exame sintetico mostrar que ainda falta"
     }
   ]
 }
