@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "18 sugestoes, 14 certas, como no ensaio (claude/dossie/ENSAIO_sugestao_tinta_fora_do_dente_2027-01-01.md)"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": "2027-01-02T14:26:55+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -52,6 +52,11 @@
       "quando": "2027-01-02T14:26:55+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_desenvolvimento: Prova pronta; encerrar sem PR"
+    },
+    {
+      "quando": "2027-01-02T14:26:57+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "planejada: Prova pronta; encerrar sem PR"
     }
   ]
 }
