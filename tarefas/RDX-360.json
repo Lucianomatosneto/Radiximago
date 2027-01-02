@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "superficie a no maximo 0,35 mm da borda da pintura em 95% dos pontos, e volume da malha a 1% do pintado",
@@ -18,7 +18,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 927,
-  "evidencias": [],
+  "evidencias": [
+    "PR 927 integrado (1ba6c0c6): 7 verificacoes verdes e revisao separada aprovada da versao exata 7b9b8df1. Dentes artificiais, voxel 0,2 a 0,5 mm: 95% da superficie a ate 0,25 mm da pintura, volume a 0,5%, memoria estavel em 11 aberturas"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -55,6 +57,11 @@
       "quando": "2027-01-02T00:43:10+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: PR 927 aberto; aguarda revisao separada"
+    },
+    {
+      "quando": "2027-01-02T01:51:15+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: integrada, nao publicada. Dente real dentro do sistema nao medido. Ajustar na doc, junto com a RDX-362: tempo ate 1,0 s e 2,5 s; furo de 1 voxel curto na parede pode ficar tampado; farelo de 3 voxels pode sumir"
     }
   ]
 }
