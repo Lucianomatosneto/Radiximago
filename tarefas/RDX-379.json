@@ -1,0 +1,27 @@
+{
+  "id": "RDX-379",
+  "titulo": "Completar a tinta: sobras da revisao do PR 940",
+  "descricao": "1) dente grande em voxel de 0,1 mm passa do limite de 3 milhoes e a mensagem diz que nao e um dente; 2) atualizado_em vazio daria erro 500; 3) depois do aviso de pintura no meio, a lista desmarca os dois pedacos tirados, e so um voltou; 4) resposta perdida da propria pessoa aparece como 'alguem pintou'; 5) mascara menor que a tomografia ainda invade 0,15% numa proporcao (24x20 em 36x30).",
+  "prioridade": "P4",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Cada item corrigido com teste, ou o limite escrito em docs/VISUALIZADOR.md"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T16:09:27+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
