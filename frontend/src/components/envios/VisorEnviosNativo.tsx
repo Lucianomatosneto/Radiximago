@@ -10,13 +10,17 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import Link from 'next/link'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { eVolume, listarSeries } from '../../lib/estacao/dados'
 import VisualizadorNativo2D from '../visualizador/VisualizadorNativo2D'
 
 export type ItemEnvioVisor = {
   id: number
   numero: number
   study_instance_uid: string | null
+  /** exame em cortes: se a Estacao souber montar o volume, ganha o caminho para ela (RDX-382) */
+  em_volume?: boolean
 }
 
 export default function VisorEnviosNativo({
@@ -47,6 +51,16 @@ export default function VisorEnviosNativo({
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [ir, onFechar])
 
+  // o servidor chama de volume mais do que a Estacao monta (poucos cortes, ultrassom): quem decide e a regra dela
+  const emCortes = itens[ativo]?.em_volume ? itens[ativo].study_instance_uid : null
+  const [naEstacao, setNaEstacao] = useState<string | null>(null)
+  useEffect(() => {
+    if (!emCortes) return
+    let vivo = true
+    listarSeries(emCortes).then((series) => { if (vivo && series.some(eVolume)) setNaEstacao(emCortes) }, () => {}) // sem resposta, sem botao: a imagem ja diz o erro
+    return () => { vivo = false }
+  }, [emCortes])
+
   if (!total) return null
   const item = itens[ativo]
   const estudo = item.study_instance_uid
@@ -54,11 +68,25 @@ export default function VisorEnviosNativo({
   return (
     <div role="dialog" data-cobre-a-tela aria-label={t('titulo')} aria-modal="true" className="fixed inset-0 z-250 flex flex-col bg-black/95">
       {/* cabeçalho: contador, navegação e fechar */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-base-border/60 bg-base/80 px-4 py-2 backdrop-blur-md">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-base-border/60 bg-base/80 px-4 py-2 backdrop-blur-md">
         <span className="text-sm font-medium text-ink">{t('titulo')}</span>
-        <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-medium text-brand">
+        <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-medium text-ink">
           {t('contador', { n: ativo + 1, total })}
         </span>
+        {/* mesma permissao de sempre: a portaria das imagens confere cada pedido da Estacao */}
+        {emCortes && naEstacao === emCortes && (
+          <>
+            <Link
+              href={`/estacao?estudo=${encodeURIComponent(emCortes)}`}
+              aria-describedby="envio-sem-ficha"
+              data-abrir-estacao
+              className="shrink-0 rounded-lg border border-base-border bg-base-surface/50 px-2.5 py-1 text-xs font-semibold text-ink transition max-sm:order-1 hover:border-brand hover:text-brand"
+            >
+              {t('estacao')}
+            </Link>
+            <p id="envio-sem-ficha" className="text-xs text-ink-2 max-sm:order-2 max-sm:basis-0 max-sm:grow">{t('semFicha')}</p>
+          </>
+        )}
         <div className="ml-auto flex items-center gap-1.5">
           {total > 1 && (
             <>

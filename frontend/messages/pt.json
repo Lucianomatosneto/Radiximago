@@ -5917,6 +5917,8 @@
     "anterior": "Anterior",
     "proxima": "Próxima",
     "fechar": "Fechar",
+    "estacao": "Estação de trabalho",
+    "semFicha": "A Estação abre sem a ficha: dá para ver e medir, mas não pintar.",
     "semEstudo": "Esta imagem não tem o número do estudo e não pode ser aberta."
   },
   "Assinatura": {

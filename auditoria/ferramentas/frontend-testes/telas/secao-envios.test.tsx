@@ -25,6 +25,8 @@ vi.mock('../../../../frontend/src/components/envios/SeletorPessoasGrupos', () =>
   ),
 }))
 
+vi.mock('../../../../frontend/src/lib/estacao/dados', async (original) => ({ ...(await original<object>()), listarSeries: async () => [{ modalidade: 'CT', cortes: 120 }] }))
+
 const item = (id: number, situacao: string, extra: object = {}) => ({
   id,
   situacao,
@@ -243,5 +245,19 @@ describe('tomografia (18/11/2026)', () => {
     abrir('meus', meus({ 'GET /envios/meus': { corpo: { itens: [item(9, 'so_para_mim', { em_volume: true, cortes: 120 }), item(10, 'so_para_mim')] } } }))
     expect(await screen.findByText('TC · 120 cortes')).toBeTruthy()
     expect(screen.getAllByText(/^TC ·/)).toHaveLength(1)
+  })
+
+  it('RDX-382: aberta, a tomografia leva a Estacao; a radiografia nao', async () => {
+    const usuario = userEvent.setup()
+    const exame = (id: number, extra: object = {}) => item(id, 'so_para_mim', { study_instance_uid: `1.2.${id}`, ...extra })
+    abrir('meus', meus({ 'GET /envios/meus': { corpo: { itens: [exame(9, { em_volume: true, cortes: 120 }), exame(10)] } } }))
+    await screen.findByText('TC · 120 cortes')
+    for (const [i, destino] of ['/estacao?estudo=1.2.9', undefined].entries()) {
+      await usuario.click(screen.getAllByRole('button', { name: 'Abrir no visualizador' })[i])
+      const visor = screen.getByRole('dialog', { name: 'Imagens enviadas' })
+      await new Promise((ok) => setTimeout(ok, 20))
+      expect(within(visor).queryByRole('link', { name: 'Estação de trabalho' })?.getAttribute('href')).toBe(destino)
+      await usuario.click(within(visor).getByRole('button', { name: 'Fechar' }))
+    }
   })
 })

@@ -255,7 +255,7 @@ export default function SecaoEnvios({ modo, equipe = false }: { modo: 'meus' | '
       )}
       {quadroConfirmacao}
       {vendo && (
-        <VisorEnviosNativo itens={[{ id: vendo.id, numero: 1, study_instance_uid: vendo.study_instance_uid }]} onFechar={() => setVendo(null)} />
+        <VisorEnviosNativo itens={[{ id: vendo.id, numero: 1, study_instance_uid: vendo.study_instance_uid, em_volume: vendo.em_volume }]} onFechar={() => setVendo(null)} />
       )}
     </section>
   )
