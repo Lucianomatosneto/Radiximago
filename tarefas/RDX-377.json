@@ -5,14 +5,14 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "PNG de 16 bits enviado entra com os tons proporcionais, com teste que falha sem a correcao; 8 bits sai identico"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2027-01-02 11h",
+  "reservada_em": "2027-01-02T17:11:04+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2027-01-02T17:11:02+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "planejada: feita junto com a RDX-376"
+    },
+    {
+      "quando": "2027-01-02T17:11:04+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
