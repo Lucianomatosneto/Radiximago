@@ -13,7 +13,7 @@
   "responsavel": null,
   "reservada_em": null,
   "tentativas": 0,
-  "autorizacao": null,
+  "autorizacao": "'autorizo', 02/01/2027, na conversa, a pergunta sobre usar as tomografias publicas so no ambiente de teste",
   "pr": null,
   "evidencias": [],
   "proxima_acao": "",
@@ -22,6 +22,11 @@
       "quando": "2027-01-02T15:58:42+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T17:23:18+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "registrou a autorizacao: 'autorizo', 02/01/2027, na conversa, a pergunta sobre usar as tomografias publicas so no ambiente de teste"
     }
   ]
 }
