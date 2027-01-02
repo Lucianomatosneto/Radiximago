@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "teste em que outra janela grava logo depois do commit e o envio seguinte responde conflito, sem apagar; falha sem a correcao"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 936,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2027-01-02T10:04:55+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "em_testes: 2 casos novos falham sem a correcao; 22 passam"
+    },
+    {
+      "quando": "2027-01-02T10:04:57+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "em_revisao: aguarda revisao separada"
     }
   ]
 }
