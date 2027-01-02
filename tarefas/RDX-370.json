@@ -5,14 +5,14 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "A dica so promete o que a tela faz; envio de tomografia: caminho para a Estacao ou pergunta ao Luciano"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2027-01-02 11h",
+  "reservada_em": "2027-01-02T18:48:43+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2027-01-02T18:48:31+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "planejada: ja feita no PR 942"
+    },
+    {
+      "quando": "2027-01-02T18:48:43+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
