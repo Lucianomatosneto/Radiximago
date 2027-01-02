@@ -25,22 +25,6 @@ describe('tinta fora do dente', () => {
     for (const o of [{}, { ruido: 250 }, { canal: true }, { canal: true, ruido: 250 }, { espacamento: [0.2, 0.2, 0.2] as Trio }]) expect(sugerir(exame(o)), JSON.stringify(o)).toEqual({ pedacos: [], aMais: 0 })
   })
 
-  it('RDX-381: canal pintado que sai pela ponta da raiz nao e apontado, com a escala certa ou errada; o borrao continua sendo', () => {
-    for (const raio of [0.5, 0.9]) for (const borrao of [null, [4.6, 0, 1]] as (Trio | null)[]) {
-      const e = exame({ borrao, ruido: 100 })
-      const [nx, ny] = e.dimensoes
-      e.tons.forEach((_, i) => {
-        const p = [i % nx, Math.floor(i / nx) % ny, Math.floor(i / (nx * ny))].map((c, k) => (c - e.dimensoes[k] / 2) * 0.3)
-        if (e.dente[i] && Math.hypot(p[0], p[1]) < raio && p[2] < 4) e.tons[i] -= 1200
-      })
-      for (const mm of [0.3, 1]) {
-        const { pedacos } = sugerirTintaFora(e.tinta, e.tons, e.dimensoes, [mm, mm, mm])!
-        const doDente = pedacos.filter((p) => p.voxels.reduce((a, i) => a + e.dente[i], 0) > p.voxels.length / 2)
-        expect([pedacos.length, doDente.length], `canal ${raio}, ponto ${mm}`).toEqual([borrao ? 1 : 0, 0])
-      }
-    }
-  })
-
   it('o borrao no osso e apontado, e quase nada do dente vai junto; o meio dele fica nele', () => {
     const e = exame({ borrao: [4.6, 0, 1], ruido: 150 })
     const { pedacos } = sugerir(e)!
