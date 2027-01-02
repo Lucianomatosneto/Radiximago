@@ -22,5 +22,29 @@
       "Não executado: suíte completa, Docker, Orthanc real, exame real, telas."
     ],
     "quando": "2027-01-02T14:54:00+00:00"
+  },
+  {
+    "pr": 939,
+    "sha": "6e7ad9bce880d9c199a0d836237f188845d852c1",
+    "autor": "Rodada Radix 2027-01-02 11h",
+    "revisor": "Revisor separado PR 939",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Versão, exceção apagada e 529 testes de imagem passando em 52 arquivos; o erro 500 foi resolvido; resta a perda do giro.",
+      "arquitetura": "endireitar fica em foto_para_dicom.py e é reutilizada no anexo, sem duplicar nem importar em círculo.",
+      "seguranca": "Nenhum metadado novo fica no arquivo, com marcas sintéticas em JPEG, PNG e WebP; a mensagem do registro não leva dado da foto.",
+      "desempenho": "Só antecipa a leitura dos pontos, que já era feita; tempo não medido.",
+      "qualidade": "O except cobre a exif_transpose inteira, que também regrava o EXIF; se a regravação falha, o giro é jogado fora.",
+      "testes": "2 dos 3 testes novos falham sem a correção; falta o caso de orientação boa com outra etiqueta danificada.",
+      "regressoes": "10000 arquivos com EXIF estragado: 1873 erros 500 sem a correção e zero com ela, mas 1350 que giravam entram deitados; 3000 com pontos corrompidos, resultado idêntico."
+    },
+    "achados": [
+      "Bloqueia: orientação boa com outra etiqueta danificada entra deitada.",
+      "Bloqueia: texto de docs/SEGURANCA.md inexato sobre o EXIF.",
+      "Não bloqueia: 702 de 6000 JPEG estragados passam a 422, pela própria Pillow.",
+      "Não bloqueia, já existia: PNG com pontos corrompidos pode dar SyntaxError não tratado.",
+      "Não executado: suíte completa, Docker, Orthanc real, exame real, telas."
+    ],
+    "quando": "2027-01-02T15:01:08+00:00"
   }
 ]
