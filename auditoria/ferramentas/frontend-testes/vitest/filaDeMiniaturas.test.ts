@@ -1,6 +1,6 @@
 // RDX-380: as miniaturas vao poucas por vez, e esperam a imagem que esta abrindo.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { baixarMiniatura, MINIATURAS_POR_VEZ, segurarMiniaturas } from '../../../../frontend/src/lib/filaDeMiniaturas'
+import { baixarMiniatura, MINIATURAS_POR_VEZ, segurarMiniaturas, VAGA_PRESA_MS } from '../../../../frontend/src/lib/filaDeMiniaturas'
 
 let pedidos: { endereco: string; responder: (ok?: boolean) => void; falhar: () => void }[] = []
 beforeEach(() => {
@@ -61,4 +61,24 @@ it('desistir tira da fila, ou para o download, e a vez passa adiante', async () 
   pedidos[4].responder()
   expect(await fica).not.toBeNull()
   await expect(baixarMiniatura('/x', some.signal)).rejects.toThrow()
+})
+
+it('quatro pedidos sem resposta nao param a fila; se respondem depois, a vaga nao e devolvida duas vezes', async () => {
+  vi.useFakeTimers()
+  try {
+    const todas = pedir(MINIATURAS_POR_VEZ * 2 + 1)
+    await vi.advanceTimersByTimeAsync(VAGA_PRESA_MS - 1)
+    expect(pedidos).toHaveLength(4)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(pedidos).toHaveLength(8)
+    pedidos[0].responder() // atrasada: ja tinha devolvido a vaga
+    await vi.advanceTimersByTimeAsync(1)
+    expect(pedidos).toHaveLength(8)
+    pedidos.slice(1).forEach((p) => p.responder())
+    await vi.advanceTimersByTimeAsync(1)
+    pedidos[8].responder()
+    expect(await Promise.all(todas)).not.toContain(null)
+  } finally {
+    vi.useRealTimers()
+  }
 })
