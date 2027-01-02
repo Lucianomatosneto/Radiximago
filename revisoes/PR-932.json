@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 932,
+    "sha": "290b383f3fba5f3d398150c80113e52558c364b7",
+    "autor": "Rodada Radix 2027-01-02 03h",
+    "revisor": "Agente revisor separado (PR 932)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "So a parte do eslint: na base o npm ci avisa que o 9.39.5 nao tem suporte; no PR instala 10.17.0 sem aviso. Pillow segue aberto: 13.0.0 e a mais nova no PyPI.",
+      "arquitetura": "Mantem o ESLint isolado, mesmo eslint.config.mjs e mesmo override; react-hooks 7.1.1 e necessario, pois a 5.2.0 so aceita ate o eslint 9.",
+      "seguranca": "npm audit 0 na base e no PR; 159 pacotes do lock vindos do npm com integrity sha512, nenhum com script de instalacao, licencas permissivas.",
+      "desempenho": "Sem efeito no sistema publicado; 30 pacotes a mais na ferramenta.",
+      "qualidade": "INVENTARIO confere com o medido; package.json e lock coerentes.",
+      "testes": "Comparacao reproduzida: 344 arquivos, 30 avisos identicos; 4 erros novos da regra no-useless-assignment. Nao rodou pytest, Vitest nem tsc, pois o diff nao toca esse codigo.",
+      "regressoes": "So o qualidade.yml usa este ESLint, em etapa informativa; Node 22.24 da CI atende ao eslint 10."
+    },
+    "achados": [
+      "4 erros novos sem efeito pratico (valor inicial nao usado): limpar em tarefa propria",
+      "RDX-275 nao encerra o pillow: excecao vence em 21/01/2027"
+    ],
+    "quando": "2027-01-02T06:43:43+00:00"
+  }
+]
