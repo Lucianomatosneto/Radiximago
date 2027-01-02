@@ -57,6 +57,9 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
   const vivo = useRef(true)
   useEffect(() => { vivo.current = true; return () => { vivo.current = false } }, [])
   const ocupado = fase !== 'livre'
+  const respostas = useRef<HTMLDivElement>(null)
+  // a lista nasce abaixo do que se ve do painel, e a pessoa nao saberia que ha o que responder
+  useEffect(() => { if (achados) respostas.current?.scrollIntoView?.({ block: 'nearest' }) }, [achados])
 
   function escolher(i: number | null, de = achados) {
     setEscolhido(i)
@@ -158,7 +161,7 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
       <p role="status" className="text-slate-200 empty:hidden">{fase === 'procurando' ? t('procurando') : fase === 'gravando' ? t('gravando') : ''}</p>
       {recado && <p role={recado.falha ? 'alert' : 'status'} className={recado.falha ? 'text-amber-200' : 'text-slate-200'}>{recado.texto}</p>}
       {achados && (
-        <>
+        <div ref={respostas} className="space-y-1.5">
           <p role="status" className="text-slate-200">{t(acabou ? 'acabou' : 'achou', { total: achados.pedacos.length })}</p>
           <ul className="space-y-1">
             {achados.pedacos.map((p, i) => {
@@ -181,7 +184,7 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
             })}
           </ul>
           {achados.aMais > 0 && <p className="text-slate-300">{t('aMais', { total: achados.aMais })}</p>}
-        </>
+        </div>
       )}
       {daParaDesfazer && <button type="button" onClick={() => void desfazer()} disabled={ocupado} className={BOTAO_SECUNDARIO}>{t('desfazer')}</button>}
     </section>

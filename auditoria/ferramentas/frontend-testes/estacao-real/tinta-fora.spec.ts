@@ -63,6 +63,7 @@ test('tinta fora do dente: aponta, mostra, tira só com o clique e devolve', asy
   expect(tirados).toEqual([])
   for (const plano of ['axial', 'sagital', 'coronal']) await expect(janela.getByRole('img', { name: `Corte ${plano} no meio do pedaço` })).toBeVisible()
   expect(await ilegiveis(page, '[role=dialog]')).toEqual([])
+  await expect(janela.getByRole('button', { name: 'Tirar: Pedaço 1' })).toBeInViewport({ ratio: 1 }) // sem rolar
   await foto(page, 'rdx-364-apontado')
   await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined))
   await page.setViewportSize({ width: 390, height: 844 })
