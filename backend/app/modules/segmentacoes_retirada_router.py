@@ -138,8 +138,10 @@ def tirar(curation_id: int, pedido: PedacoATirar, usuario: User = Depends(obter_
             db, usuario.id, f"segmentacao_{'pessoal_' if pedido.pessoal else ''}pedaco_tirado", ficha.id, "sucesso",
             f"Estrutura '{linhas[0].nome}': a pessoa aceitou tirar um pedaço apontado como fora do dente, em {len(mudaram)} corte(s) ({pixels} pixels).",
         )
+    # antes do commit: depois dele, a versao ja podia ser a de um traco que esperava a vez, e o desfazer o apagaria
+    itens = [{"id": s.id, "versao": s.atualizado_em.isoformat(), "anterior": antes} for s, antes in mudaram]
     db.commit()
-    return {"itens": [{"id": s.id, "versao": s.atualizado_em.isoformat(), "anterior": antes} for s, antes in mudaram], "pixels": pixels}
+    return {"itens": itens, "pixels": pixels}
 
 
 class CorteADevolver(BaseModel):
@@ -161,16 +163,20 @@ class PedidoDeDevolver(PedidoDaEstrutura):
 
 @router.post("/desfazer")
 def devolver(curation_id: int, pedido: PedidoDeDevolver, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
-    """Se um dos cortes mudou depois, nada volta: apagaria o traco novo."""
+    """Se um dos cortes mudou depois, nada volta: apagaria o traco novo. Repetido, porque a resposta se
+    perdeu, diz que deu certo."""
     ficha, area = _abrir(db, usuario, curation_id, pedido.pessoal, mudar=True)
     esperar_a_vez(db, area)
     pedidos = {i.id: i for i in pedido.itens}
     linhas = [s for s in _linhas_pintura(db, ficha, pedido.nome.strip().lower(), usuario, pedido.pessoal, travar=True) if s.id in pedidos]
+    novas = {i: _sanitizar(p.anterior) for i, p in pedidos.items()}
+    if len(linhas) == len(pedidos) and all(s.mascara == novas[s.id][0] for s in linhas):
+        return {"desfeitos": 0}
     if len(linhas) != len(pedidos) or any(s.atualizado_em != pedidos[s.id].versao for s in linhas):
         raise HTTPException(status_code=409, detail="A pintura mudou depois. Nada foi desfeito.")
     escudo = escudo_da_estrutura(db, area, pedido.nome)
     for s in linhas:
-        png, largura, altura = _sanitizar(pedidos[s.id].anterior)
+        png, largura, altura = novas[s.id]
         if (largura, altura) != (s.largura, s.altura):
             raise HTTPException(status_code=422, detail="A pintura deste corte tem outro tamanho.")
         conferir_escudo(escudo, s.plano, s.corte, s.mascara, png)

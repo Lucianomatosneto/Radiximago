@@ -16,11 +16,12 @@ import io
 import numpy as np
 import pytest
 from PIL import Image
+from sqlalchemy.orm import Session
 
 from app.modules import segmentacao3d as s3
 from app.modules.audit_logs import AuditLog
 from app.modules.curations import StatusCuradoria
-from app.modules.segmentacoes import SegmentacaoCuradoria
+from app.modules.segmentacoes import SegmentacaoCuradoria, mascara_de_pontos, pixels_pintados
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
 from app.modules.segmentacoes_retirada_router import no_tamanho_da_mascara, secao_do_pedaco
 from app.modules.segmentacoes_versoes import SegmentacaoVersao
@@ -120,6 +121,74 @@ def test_desfazer_nao_passa_por_cima_de_um_traco_novo(client, db, cena):
     r = client.post(f"/segmentacoes/ficha/{ficha_id}/estrutura-tirar/desfazer", json={"nome": "Dente 36", "itens": itens}, headers=h)
     assert r.status_code == 409
     assert (_volume(client, h, ficha_id) == antes).all()
+
+
+def test_traco_que_esperava_a_vez_nao_e_apagado_pelo_desfazer(client, db, cena):
+    """Outra aba grava um traco assim que a retirada termina, antes de a resposta sair: a versao devolvida
+    tem de ser a da retirada, e nao a do traco."""
+    from sqlalchemy import event, text
+
+    ficha_id, h = cena
+    _gravar(client, h, ficha_id, CHEIO, [("axial", 2), ("axial", 3)])
+    traco = mascara_de_pontos(np.eye(8, 12, dtype=bool))
+    alvo = db.query(SegmentacaoCuradoria.id).filter_by(curation_id=ficha_id, corte=3).scalar()
+    motor = db.get_bind()
+    db.rollback()
+    gravou = []
+
+    def outra_aba(sessao):
+        with motor.begin() as c:
+            # so depois da retirada: a mascara ja perdeu o pedaco
+            if gravou or pixels_pintados(c.execute(text("SELECT mascara FROM segmentacoes_curadoria WHERE id = :i"), {"i": alvo}).scalar()) == 96:
+                return
+            gravou.append(c.execute(text("UPDATE segmentacoes_curadoria SET mascara = :m, atualizado_em = clock_timestamp() WHERE id = :i"), {"m": traco, "i": alvo}).rowcount)
+
+    event.listen(Session, "after_commit", outra_aba)
+    try:
+        itens = client.post(f"/segmentacoes/ficha/{ficha_id}/estrutura-tirar", json=_pedido(PEDACO, (3, 2, 2)), headers=h).json()["itens"]
+    finally:
+        event.remove(Session, "after_commit", outra_aba)
+    assert gravou == [1]
+    r = client.post(f"/segmentacoes/ficha/{ficha_id}/estrutura-tirar/desfazer", json={"nome": "Dente 36", "itens": itens}, headers=h)
+    assert r.status_code == 409
+    db.expire_all()
+    assert db.query(SegmentacaoCuradoria.mascara).filter_by(id=alvo).scalar() == traco
+
+
+def test_desfazer_repetido_porque_a_resposta_se_perdeu(client, cena):
+    ficha_id, h = cena
+    _gravar(client, h, ficha_id, CHEIO, [("axial", 2), ("axial", 3)])
+    itens = client.post(f"/segmentacoes/ficha/{ficha_id}/estrutura-tirar", json=_pedido(PEDACO, (3, 2, 2)), headers=h).json()["itens"]
+    feitos = [client.post(f"/segmentacoes/ficha/{ficha_id}/estrutura-tirar/desfazer", json={"nome": "Dente 36", "itens": itens}, headers=h) for _ in range(2)]
+    assert [(r.status_code, r.json()) for r in feitos] == [(200, {"desfeitos": 2}), (200, {"desfeitos": 0})]
+    assert _volume(client, h, ficha_id)[2:4].all()
+
+
+def test_desfazer_respeita_a_linha_escudo_desenhada_depois(client, cena):
+    ficha_id, h = cena
+    _gravar(client, h, ficha_id, CHEIO, [("axial", 2)])
+    itens = client.post(f"/segmentacoes/ficha/{ficha_id}/estrutura-tirar", json=_pedido(PEDACO, (3, 2, 2)), headers=h).json()["itens"]
+    canto = {"nome": "Dente 36", "pontos": [[0.7, 0.7], [1, 0.7], [1, 1], [0.7, 1]], "ligada": True}
+    assert client.put(f"/segmentacoes/ficha/{ficha_id}/escudo", json=canto, headers=h).status_code == 200
+    antes = _volume(client, h, ficha_id)
+    r = client.post(f"/segmentacoes/ficha/{ficha_id}/estrutura-tirar/desfazer", json={"nome": "Dente 36", "itens": itens}, headers=h)
+    assert r.status_code == 422 and "linha escudo" in r.json()["detail"]
+    assert (_volume(client, h, ficha_id) == antes).all()
+
+
+@pytest.mark.parametrize("pessoal", [False, True])
+def test_a_retirada_espera_a_vez_da_mesma_fila_da_pintura(client, db, cena, monkeypatch, pessoal):
+    from app.modules import segmentacoes_retirada_router as rota
+
+    ficha_id, h = cena
+    _gravar(client, h, ficha_id, CHEIO, [("axial", 2)], pessoal=pessoal)
+    ordem = []
+    vez, linhas = rota.esperar_a_vez, rota._linhas_pintura
+    monkeypatch.setattr(rota, "esperar_a_vez", lambda *a: (ordem.append("vez"), vez(*a))[1])
+    monkeypatch.setattr(rota, "_linhas_pintura", lambda *a, **k: (ordem.append(k.get("travar")), linhas(*a, **k))[1])
+    itens = client.post(f"/segmentacoes/ficha/{ficha_id}/estrutura-tirar", json=_pedido(PEDACO, (3, 2, 2), pessoal=pessoal), headers=h).json()["itens"]
+    client.post(f"/segmentacoes/ficha/{ficha_id}/estrutura-tirar/desfazer", json={"nome": "Dente 36", "pessoal": pessoal, "itens": itens}, headers=h)
+    assert ordem == ["vez", True, "vez", True]
 
 
 def test_area_pessoal_so_a_de_quem_pede(client, db, criar_usuario, cena):

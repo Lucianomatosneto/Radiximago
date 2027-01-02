@@ -15,14 +15,21 @@ import { useDenteRapido } from '../../../../frontend/src/components/estacao/useD
 import { useSementes3d } from '../../../../frontend/src/components/estacao/useSementes3d'
 import type { Cena, Plano2d } from '../../../../frontend/src/lib/estacao/cena'
 import type { Voxel } from '../../../../frontend/src/lib/denteRapido'
-import { avisarGravadaPorFora, esquecerPendentesDaMemoria, gravadaPorFora } from '../../../../frontend/src/lib/pinturaPendente'
+import { avisarGravadaPorFora, esquecerPendentesDaMemoria, gravadaPorFora, ouvirMudouNoServidor, segurarSaida } from '../../../../frontend/src/lib/pinturaPendente'
 import { useComumDaPintura, type Comum, type DenteRapido } from '../../../../frontend/src/lib/pinturaNoQuadro'
 import { lugarNoPlano, type Caixa3d } from '../../../../frontend/src/lib/sementes3d'
 import { boca, type Boca } from '../vitest/apoio-dentes-rapidos'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
+/** o que a janela 3D manda fazer com a pintura parada (RDX-364), e como terminou */
+const noServidor = vi.hoisted(() => ({ tirar: vi.fn(async () => undefined), fim: vi.fn() }))
 vi.mock('../../../../frontend/src/components/segmentacao/Estrutura3d', () => ({
-  default: ({ nome, onFechar }: { nome: string; onFechar: () => void }) => <div role="dialog" aria-label={`3D de ${nome}`}><button type="button" onClick={onFechar}>fechar 3D</button></div>,
+  default: ({ nome, onFechar, mudarTinta }: { nome: string; onFechar: () => void; mudarTinta?: <T>(pedir: () => Promise<T>) => Promise<T> }) => (
+    <div role="dialog" aria-label={`3D de ${nome}`}>
+      <button type="button" onClick={onFechar}>fechar 3D</button>
+      <button type="button" onClick={() => { mudarTinta!(noServidor.tirar).then(() => noServidor.fim('certo'), (e: Error) => noServidor.fim(e.message)) }}>tirar pelo 3D</button>
+    </div>
+  ),
 }))
 vi.mock('../../../../frontend/src/lib/mascaraPng', () => ({
   codificar: (m: Uint8Array) => `m${Array.from(m.keys()).filter((i) => m[i]).join(',')}`,
@@ -253,6 +260,36 @@ describe('Dente rápido nas telas', () => {
     expect(janela()).toBeNull()
     fireEvent.click(await screen.findByRole('button', { name: 'Ver em 3D' }))
     expect(janela()).toBeTruthy()
+  })
+
+  it('o 3D do dente tira um pedaço: com a pintura parada, e os quadros releem, também quando falha (RDX-364)', async () => {
+    abrir()
+    await denteProntoEFechado()
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver em 3D' }))
+    const reler = vi.fn()
+    const parar = ouvirMudouNoServidor(reler)
+    noServidor.fim.mockClear()
+    const parado: unknown[] = []
+    noServidor.tirar.mockImplementation(async () => { parado.push(comum.valores.mudandoInteira); return undefined })
+    const soltar = segurarSaida() // um traço a caminho
+    fireEvent.click(botao('tirar pelo 3D'))
+    await new Promise((ok) => setTimeout(ok, 400))
+    expect(parado).toEqual([])
+    soltar()
+    await waitFor(() => expect(noServidor.fim).toHaveBeenLastCalledWith('certo'))
+    expect(parado).toEqual([true])
+    expect(reler).toHaveBeenCalledTimes(1)
+    expect([comum.valores.mudandoInteira, comum.valores.apagada]).toEqual([false, { chave: 'dente 11' }])
+    noServidor.tirar.mockRejectedValueOnce(new Error('Sem conexão.'))
+    fireEvent.click(botao('tirar pelo 3D'))
+    await waitFor(() => expect(noServidor.fim).toHaveBeenLastCalledWith('Sem conexão.'))
+    expect(reler).toHaveBeenCalledTimes(2)
+    // no meio de outra mudança, recusa sem mandar nada
+    act(() => comum.mudar('mudandoInteira', true, false))
+    fireEvent.click(botao('tirar pelo 3D'))
+    await waitFor(() => expect(noServidor.fim).toHaveBeenCalledTimes(3))
+    expect(parado).toHaveLength(1)
+    parar()
   })
 
   it('clicar num ponto sem arrastar, ou arrastar e o aparelho interromper, não refaz nada', async () => {

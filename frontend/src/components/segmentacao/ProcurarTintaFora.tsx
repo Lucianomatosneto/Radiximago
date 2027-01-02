@@ -27,6 +27,9 @@ type Decisao = 'tirado' | 'mantido'
 /** mais que isto da pintura apontada: a conta nao serve para este exame */
 const PARTE_MAXIMA = 0.4
 
+/** sem resposta, ou falha do servidor: o pedido pode ter valido assim mesmo */
+const semCerteza = (e: unknown) => { const { status } = e as { status?: number }; return status === undefined || status >= 500 }
+
 /** entre o primeiro e o ultimo corte axial pintados, ha algum sem tinta? */
 function faltaCorte(tinta: Uint8Array, [nx, ny, nz]: [number, number, number]): boolean {
   const plano = nx * ny
@@ -121,7 +124,9 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
       seguir({ ...decisoes, [i]: 'tirado' }, i)
       aoMudar()
     } catch (e) {
-      if (vivo.current) setRecado({ texto: (e as Error).message, falha: true })
+      if (!vivo.current) return
+      setRecado({ texto: (e as Error).message, falha: true })
+      if (semCerteza(e)) aoMudar() // pode ter saido: o 3D mostra como ficou
     } finally {
       if (vivo.current) setFase('livre')
     }
@@ -145,6 +150,7 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
         setDaParaDesfazer(false)
         setRecado({ texto: t('pintouDepois'), falha: true })
       } else setRecado({ texto: (e as Error).message, falha: true })
+      if (semCerteza(e)) aoMudar()
     } finally {
       if (vivo.current) setFase('livre')
     }

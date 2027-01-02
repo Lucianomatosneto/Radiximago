@@ -130,6 +130,27 @@ describe('tinta fora do dente, na janela 3D', () => {
     expect(screen.queryByRole('button', { name: /^Desfazer/ })).toBeNull()
   })
 
+  it('a resposta se perdeu, ao tirar ou ao desfazer: o 3D e refeito, para mostrar como ficou', async () => {
+    const usuario = userEvent.setup()
+    let [tiros, voltas] = [0, 0]
+    const s = await abrir(comDois(), {
+      [TIRAR]: () => (tiros++ === 0 ? 'SEM_CONEXAO' : { corpo: { itens: [corte(7, 'v1', 'x')], pixels: 9 } }),
+      [DESFAZER]: () => (voltas++ === 0 ? 'SEM_CONEXAO' : { corpo: { desfeitos: 0 } }), // a primeira tinha valido
+    })
+    const montagens = () => s.pedidos.filter((p) => p.caminho.includes('interpolar=true')).length
+    await procurar(usuario)
+    await usuario.click(await screen.findByRole('button', { name: 'Tirar: Pedaço 1' }))
+    await screen.findByRole('alert')
+    await waitFor(() => expect(montagens()).toBe(2))
+    await usuario.click(screen.getByRole('button', { name: 'Tirar: Pedaço 1' }))
+    await usuario.click(await screen.findByRole('button', { name: /^Desfazer/ }))
+    await screen.findByRole('alert')
+    await waitFor(() => expect(montagens()).toBe(4))
+    await usuario.click(screen.getByRole('button', { name: /^Desfazer/ }))
+    expect(await screen.findByText('A tinta voltou.')).toBeTruthy()
+    expect(screen.queryByText('tirado')).toBeNull()
+  })
+
   it('alguem pintou depois: desfazer recusa, diz como voltar e nao insiste', async () => {
     const usuario = userEvent.setup()
     await abrir(comDois(), { [TIRAR]: { corpo: { itens: [corte(7, 'v1', 'x')], pixels: 9 } }, [DESFAZER]: { status: 409, corpo: { detail: 'A pintura mudou depois. Nada foi desfeito.' } } })
@@ -187,6 +208,14 @@ describe('os tres cortes do pedaco', () => {
     const claro = (v: number) => { const k = 4 * (((coronal.altura - 1) / 2 + v) * coronal.largura + (coronal.largura - 1) / 2 - 16); return coronal.pontos[k] }
     expect(claro(-12)).toBeGreaterThan(claro(12)) // o esmalte, mais claro, esta acima
     expect(rosa(coronal, -16, 0)).toBe(false)
+  })
+  it('sagital: a frente do paciente (linha 0) a esquerda, e o alto do exame em cima', () => {
+    // uma ponta so, na frente e no alto do meio
+    const so = new Uint8Array(e.tinta.length)
+    so[centro[0] + e.dimensoes[0] * (centro[1] - 5 + e.dimensoes[1] * (centro[2] + 9))] = 1
+    const c = corteDoPedaco({ ...p, no3d: { ...p.no3d, voxels: so }, tinta: new Uint8Array(e.tinta.length) }, 'sagital')
+    const onde = Array.from({ length: c.altura * c.largura }, (_, k) => k).filter((k) => c.pontos[4 * k] > c.pontos[4 * k + 1] + 60)
+    expect(onde.map((k) => [k % c.largura - (c.largura - 1) / 2, Math.floor(k / c.largura) - (c.altura - 1) / 2])).toEqual([[-5, -9]])
   })
   it('fora da caixa fica preto, sem dar a volta', () => {
     const axial = corteDoPedaco(p, 'axial')
