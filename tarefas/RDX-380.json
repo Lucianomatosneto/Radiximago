@@ -1,0 +1,27 @@
+{
+  "id": "RDX-380",
+  "titulo": "Minhas imagens: tomografia leva uns 35 s para abrir, e as vezes da erro do servidor",
+  "descricao": "Teste do Luciano na v229 (02/01/2027): 2813 deu 'O servidor nao conseguiu entregar esta imagem' depois de 40 s e abriu em 1,4 s no 'Tentar de novo'; 2411 em 35 s. Hipotese, nao confirmada: as miniaturas das 64 imagens ocupam a fila do servidor. Na Triagem, o RDX-303 (PR 890) resolveu caso parecido",
+  "prioridade": "P1",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Medir na bancada com 64 imagens e servidor lento; a imagem aberta passa na frente das miniaturas, ou elas pausam; teste falha sem a correcao; sem erro na primeira tentativa por causa da fila"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T16:23:15+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
