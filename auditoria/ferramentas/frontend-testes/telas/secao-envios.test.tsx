@@ -25,6 +25,8 @@ vi.mock('../../../../frontend/src/components/envios/SeletorPessoasGrupos', () =>
   ),
 }))
 
+vi.mock('../../../../frontend/src/lib/estacao/dados', async (original) => ({ ...(await original<object>()), listarSeries: async () => [{ modalidade: 'CT', cortes: 120 }] }))
+
 const item = (id: number, situacao: string, extra: object = {}) => ({
   id,
   situacao,
@@ -253,6 +255,7 @@ describe('tomografia (18/11/2026)', () => {
     for (const [i, destino] of ['/estacao?estudo=1.2.9', undefined].entries()) {
       await usuario.click(screen.getAllByRole('button', { name: 'Abrir no visualizador' })[i])
       const visor = screen.getByRole('dialog', { name: 'Imagens enviadas' })
+      await new Promise((ok) => setTimeout(ok, 20))
       expect(within(visor).queryByRole('link', { name: 'Estação de trabalho' })?.getAttribute('href')).toBe(destino)
       await usuario.click(within(visor).getByRole('button', { name: 'Fechar' }))
     }

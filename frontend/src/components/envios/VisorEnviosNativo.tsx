@@ -12,13 +12,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { eVolume, listarSeries } from '../../lib/estacao/dados'
 import VisualizadorNativo2D from '../visualizador/VisualizadorNativo2D'
 
 export type ItemEnvioVisor = {
   id: number
   numero: number
   study_instance_uid: string | null
-  /** tomografia, ressonancia ou PET: ganha o caminho para a Estacao (RDX-382) */
+  /** exame em cortes: se a Estacao souber montar o volume, ganha o caminho para ela (RDX-382) */
   em_volume?: boolean
 }
 
@@ -50,6 +51,16 @@ export default function VisorEnviosNativo({
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [ir, onFechar])
 
+  // o servidor chama de volume mais do que a Estacao monta (poucos cortes, ultrassom): quem decide e a regra dela
+  const emCortes = itens[ativo]?.em_volume ? itens[ativo].study_instance_uid : null
+  const [naEstacao, setNaEstacao] = useState<string | null>(null)
+  useEffect(() => {
+    if (!emCortes) return
+    let vivo = true
+    listarSeries(emCortes).then((series) => { if (vivo && series.some(eVolume)) setNaEstacao(emCortes) }, () => {}) // sem resposta, sem botao: a imagem ja diz o erro
+    return () => { vivo = false }
+  }, [emCortes])
+
   if (!total) return null
   const item = itens[ativo]
   const estudo = item.study_instance_uid
@@ -63,10 +74,10 @@ export default function VisorEnviosNativo({
           {t('contador', { n: ativo + 1, total })}
         </span>
         {/* mesma permissao de sempre: a portaria das imagens confere cada pedido da Estacao */}
-        {estudo && item.em_volume && (
+        {emCortes && naEstacao === emCortes && (
           <>
             <Link
-              href={`/estacao?estudo=${encodeURIComponent(estudo)}`}
+              href={`/estacao?estudo=${encodeURIComponent(emCortes)}`}
               aria-describedby="envio-sem-ficha"
               data-abrir-estacao
               className="shrink-0 rounded-lg border border-base-border bg-base-surface/50 px-2.5 py-1 text-xs font-semibold text-ink transition max-sm:order-1 hover:border-brand hover:text-brand"

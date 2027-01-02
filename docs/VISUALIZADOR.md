@@ -8,7 +8,7 @@
 | Tomografia na Curadoria | A **Estação de trabalho**, embutida na tela |
 | Tomografia no visualizador em sequência (Pesquisa, Minhas imagens, Compartilhadas comigo) | O visualizador nativo, que passa os cortes; o botão "Estação de trabalho" abre a Estação |
 | Tomografia na tela da imagem aprovada e na segunda opinião | O visualizador nativo, sem botão da Estação |
-| Imagens enviadas, recebidas ou para analisar | O nativo, também na tomografia com qualquer número de cortes (RDX-312). A tomografia tem o botão **Estação de trabalho**, que abre sem a ficha: dá para ver e medir, mas não pintar. Quem pode abrir é o mesmo de antes; a portaria das imagens confere cada pedido (RDX-382) |
+| Imagens enviadas, recebidas ou para analisar | O nativo, também na tomografia com qualquer número de cortes (RDX-312). A tomografia que a Estação sabe montar (CT, MR ou PT, com 10 cortes ou mais) tem o botão **Estação de trabalho**, que abre sem a ficha: dá para ver e medir, mas não pintar. Quem pode abrir é o mesmo de antes; a portaria das imagens confere cada pedido (RDX-382) |
 | Várias imagens lado a lado, no visualizador em sequência | O nativo, em todos os tamanhos do seletor (até 20 quadros, RDX-311), com o exame DICOM disponível. Se alguma imagem da página não tem exame DICOM, a página aparece em figuras paradas |
 | Tela "Imagens selecionadas" | O nativo na imagem em foco; as outras aparecem como figura parada |
 
@@ -271,7 +271,7 @@ Estação de trabalho**; o OHIF continua sendo o visualizador das radiografias.
 | Barra de ações | **Imprimir** (prancha), **⬇ Imagens (ZIP)**, **⬇ DICOM (ZIP)**, **★ Minhas imagens** e **Enviar** (para o meu e-mail ou para outra pessoa do Rádix). São as mesmas ações, com as mesmas regras, da barra do visualizador; o resultado (salva, erro) aparece na própria barra |
 | Ficha | Primeira seção do painel da direita: **Ficha da curadoria e anotações** — a mesma descrição do "i" do visualizador (exame, achados, marcações, descrição didática), as **Minhas anotações** e o número da imagem |
 
-A página `/estacao?estudo=...` continua existindo (sem ficha, sem barra de ações
+A página `/estacao?estudo=...` continua existindo, e as imagens enviadas também a usam (sem ficha, sem barra de ações
 e sem navegação), para abrir uma série da pasta pessoal.
 
 ### Panorâmica a partir do volume (04/12/2026)
