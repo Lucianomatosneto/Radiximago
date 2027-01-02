@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-360"
   ],
@@ -21,7 +21,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 928,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -44,6 +44,11 @@
       "quando": "2027-01-02T02:13:34+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: testes locais passaram"
+    },
+    {
+      "quando": "2027-01-02T02:13:36+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: PR 928 aberto; aguarda revisao separada"
     }
   ]
 }
