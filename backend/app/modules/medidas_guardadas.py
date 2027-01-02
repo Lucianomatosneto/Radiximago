@@ -187,8 +187,9 @@ def gravar(pedido: PedidoMedidas, serie_uid: str = UID, usuario: User = Depends(
         raise mudou from erro
     db.add(AuditLog(usuario_id=usuario.id, acao="medidas_guardadas", entidade="serie", resultado="sucesso",
                     detalhes=f"Série {serie_uid}: medidas pessoais, de {antes} para {len(novos)}."))
+    saida = _saida(m, usuario)  # antes do commit: depois dele, ja podiam ser as medidas de outra janela (RDX-374)
     db.commit()
-    return _saida(m, usuario)
+    return saida
 
 
 @router.get("/serie/{serie_uid}/versoes")

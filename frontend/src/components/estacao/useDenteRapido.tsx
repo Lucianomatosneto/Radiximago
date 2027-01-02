@@ -20,6 +20,7 @@ import { lugarNoPlano, voxelDoPlano, type Tamanho3d } from '../../lib/sementes3d
 import { calcularDenteEmSegundoPlano } from '../../lib/sementesEmSegundoPlano'
 import Estrutura3d from '../segmentacao/Estrutura3d'
 import { listarDentesRapidos, type PontosDoDente } from '../../lib/segmentacoes'
+import { avisarLoteGravado, temPinturaACaminho } from '../../lib/pinturaPendente'
 import { useGravarNoVolume, type Modo, type ParaGravar } from './useGravarNoVolume'
 
 /** um ponto marcado a ate tantos cortes daqui aparece apagado, e da para arrastar */
@@ -27,6 +28,7 @@ const CORTES_PERTO = 3
 /** distancia, em pontos da tela, para pegar um ponto ja marcado */
 const PERTO_PX = 10
 const MAX_RAIZES = 3
+const ESPERA_DO_TRACO_MS = 20_000
 /** o segundo clique de um duplo nao e um clique recusado */
 const CLIQUE_DUPLO_MS = 500
 /** por quanto tempo o aviso do clique recusado fica no quadro */
@@ -60,7 +62,9 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar, ao
   const [nomeTrocado] = useComum(comum, 'nomeTrocado', null)
   const [recuperada] = useComum(comum, 'recuperada', null)
   const [ferramenta] = useComum(comum, 'ferramenta', 'pincel')
-  const [mudandoInteira] = useComum(comum, 'mudandoInteira', false)
+  const [mudandoInteira, setMudandoInteira] = useComum(comum, 'mudandoInteira', false)
+  const [conflitos] = useComum(comum, 'conflitos', [])
+  const [, setApagada] = useComum(comum, 'apagada', null)
   /** RDX-242: com que pontos foi feito o dente que esta pintado, e os de antes de cada ajuste. Ctrl+Z volta um ajuste por vez,
    *  e so depois tira o dente. So mudam quando a gravacao da certo */
   const pintadoCom = useRef<PontosDoDente | null>(null)
@@ -356,11 +360,28 @@ export function useDenteRapido({ cena, curationId, comum, mostra, aoCalibrar, ao
     )
   }
 
+  /** RDX-364: o 3D tira (ou devolve) um pedaco da pintura, com os quadros parados, e eles releem o exame */
+  async function mudarPelo3d<T>(nome: string, pedir: () => Promise<T>): Promise<T> {
+    if (conflitos.length > 0 || mudandoInteira || parado) throw new Error(t(conflitos.length > 0 ? 'pendente.escolha' : 'inteira.aguarde'))
+    const onde = { ficha: curationId, camada: 'pessoal' } as const
+    setMudandoInteira(true)
+    try {
+      for (const ate = Date.now() + ESPERA_DO_TRACO_MS; temPinturaACaminho(onde); await new Promise((ok) => setTimeout(ok, 200))) {
+        if (Date.now() > ate) throw new Error(t('sementes3d.tracoACaminho'))
+      }
+      return await pedir()
+    } finally {
+      setApagada({ chave: chaveDaEstrutura(nome) })
+      avisarLoteGravado(onde, null) // na falha tambem: a resposta pode ter se perdido depois de valer
+      setMudandoInteira(false)
+    }
+  }
+
   return {
     gravando: fase === 'gravando',
     controles: <div className="space-y-1.5" data-dente-rapido>{passos()}</div>,
     resultado: resultado(!(recado?.dica && ferramenta !== 'dente')),
-    janela: ver3d && <Estrutura3d curationId={curationId} nome={ver3d} pessoal onFechar={() => setVer3d(null)} aoCalibrar={aoCalibrar} />,
+    janela: ver3d && <Estrutura3d curationId={curationId} nome={ver3d} pessoal onFechar={() => setVer3d(null)} aoCalibrar={aoCalibrar} mudarTinta={(pedir) => mudarPelo3d(ver3d, pedir)} />,
     pressionar(plano, corte, x, y, porPonto) {
       const lido = cena()?.tamanhoDoExame()?.exame
       // RDX-233: todo clique que nao vale diz por que

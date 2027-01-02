@@ -75,6 +75,8 @@ from app.modules.segmentacao3d import (
 from app.modules.users import User, perfil_texto
 
 _log = logging.getLogger(__name__)
+MARGEM_DOS_TONS = 6  # voxels em volta da estrutura, para ver onde ela encosta (RDX-364)
+MAX_VOXELS_COM_TONS = 3_000_000  # uns 6 MB de densidades: cabe um dente, e nao uma arcada
 MAX_VIZINHOS = 8  # cortes de cada lado que a secao pode trazer de uma vez (RDX-180)
 router = APIRouter(prefix="/segmentacoes", tags=["Segmentacao (pintura de estruturas)"])
 
@@ -362,6 +364,20 @@ def _tons_da_estrutura(g, mascara) -> dict:
     return {"tons": base64.b64encode(hu.tobytes()).decode("ascii"), "tons_em_hu": bool(em_hu)}
 
 
+def _tons_da_caixa(g, pacote: dict) -> dict:
+    """RDX-364: a densidade de TODOS os voxels da caixa de `empacotar`, na mesma ordem e
+    escala de `_tons_da_estrutura`. Com ela a tela acha a tinta fora do dente e mostra os
+    cortes em volta; quem pede já vê o exame inteiro (_pode_ver)."""
+    from app.modules.reconstrucao import fonte
+
+    nx, ny, nz = pacote["dimensoes"]
+    x0, y0, z0 = (round(o / e) for o, e in zip(pacote["origem_mm"], pacote["espacamento_mm"], strict=True))
+    dados = fonte.carregar_volume(g, (y0, y0 + ny, x0, x0 + nx)).dados[z0:z0 + nz].astype(np.float32)
+    a, b, em_hu = fonte.escala_do_exame(g)
+    hu = np.clip(np.rint((dados - b) / a), -32768, 32767).astype("<i2")
+    return {"tons_da_caixa": base64.b64encode(hu.tobytes()).decode("ascii"), "tons_em_hu": bool(em_hu)}
+
+
 def _aplicar_limiar_hu(g, mascara, limiar_min: float | None, limiar_max: float | None):
     """OPÇÃO A (21/12/2026): refina a MÁSCARA volumétrica mantendo só os voxels
     com HU na faixa. Carrega o HU real APENAS na caixa da estrutura (econômico) e
@@ -430,6 +446,7 @@ def estrutura_3d(
     interpolar: bool = True,
     pessoal: bool = False,
     tons: bool = False,
+    tons_da_caixa: bool = False,
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
@@ -441,7 +458,7 @@ def estrutura_3d(
     So leitura: nada e gravado e a tomografia original nao muda. Quem ve:
     as mesmas pessoas que veem a pintura (_pode_ver). Com `tons`, vai junto a
     densidade dos voxels pintados, no mesmo pedido: a tinta e os tons nunca sao
-    de momentos diferentes.
+    de momentos diferentes. Com `tons_da_caixa`, vai a densidade da caixa inteira (RDX-364).
     """
     # 21/12/2026: a volumetria/3D faz parte da Estação profissional (plano Workstation).
     exigir_plano_minimo(usuario, PLANO_WORKSTATION, "volumetria")
@@ -459,14 +476,16 @@ def estrutura_3d(
         fatias = [FatiaPintada(plano=s.plano or "", corte=int(s.corte or 0), mascara=ler_mascara_png(s.mascara)) for s in linhas]
         volume = montar_volume(fatias, grade, interpolar=interpolar)
         volume = _aplicar_limiar_hu(g, volume, *_limiar_efetivo(linhas))
-        pacote = empacotar(volume, grade)
-    except (EstruturaVazia, EstruturaGrandeDemais) as erro:
+        pacote = empacotar(volume, grade, MARGEM_DOS_TONS, MAX_VOXELS_COM_TONS) if tons_da_caixa else empacotar(volume, grade)
+    except EstruturaGrandeDemais as erro:
+        raise HTTPException(status_code=422, detail="A estrutura é grande demais: esta procura serve para um dente." if tons_da_caixa else str(erro)) from erro
+    except EstruturaVazia as erro:
         raise HTTPException(status_code=422, detail=str(erro)) from erro
     except ValueError as erro:  # corte fora da tomografia (pintura antiga) ou HU não carregável
         raise HTTPException(status_code=422, detail=f"Pintura incompatível com esta tomografia: {erro}") from erro
-    if tons:
+    if tons or tons_da_caixa:
         try:
-            pacote |= _tons_da_estrutura(g, volume)
+            pacote |= _tons_da_caixa(g, pacote) if tons_da_caixa else _tons_da_estrutura(g, volume)
         except ValueError as erro:  # a pintura esta certa: e o exame que nao da para ler
             raise HTTPException(status_code=422, detail=str(erro)) from erro
     planos: dict[str, int] = {}
@@ -584,12 +603,14 @@ def faixa_da_estrutura(
             f"Estrutura '{linhas[0].nome}': faixa de densidade "
             f"{'removida' if pedido.sem_limiar else f'de {faixa[0]} a {faixa[1]}'} em {len(mudaram)} corte(s).",
         )
-    db.commit()  # tambem sem mudanca: solta os cortes antes da conta do volume, que demora
     modelo = SegmentacaoPessoal if pedido.pessoal else SegmentacaoCuradoria
+    db.flush()
+    # antes do commit: depois dele, a versao ja podia ser a de um traco de outra aba (RDX-373)
     itens = [
         {"id": ident, "atualizado_em": quando.isoformat() if quando else None}
         for ident, quando in db.query(modelo.id, modelo.atualizado_em).filter(modelo.id.in_(ids)).order_by(modelo.id)
     ]
+    db.commit()  # tambem sem mudanca: solta os cortes antes da conta do volume, que demora
     try:
         volume = volume_da_estrutura(curation_id, pedido.nome, True, pedido.pessoal, usuario, db)
     except Exception:  # a faixa ja esta gravada: responder erro diria o contrario (ex.: servidor de imagens fora)
@@ -874,9 +895,11 @@ def criar(
         f"{pixels_pintados(png)} pixels pintados em {largura}x{altura}"
         + (f" no corte {nova.corte} do plano {nova.plano}." if na_tc else "."),
     )
+    # a resposta antes do commit: depois dele, a versao ja podia ser a de um traco de outra aba (RDX-373)
+    db.flush()
+    saida = _saida(nova)
     db.commit()
-    db.refresh(nova)
-    return _saida(nova)
+    return saida
 
 
 def conferir_versao(db: Session, s, esperada: Optional[datetime]) -> None:
@@ -949,9 +972,10 @@ def alterar(
             db, usuario.id, "segmentacao_alterada", ficha.id, "sucesso",
             f"Estrutura '{s.nome}' (id {s.id}) alterada: {', '.join(mudou)}.",
         )
-        db.commit()
-        db.refresh(s)
-    return _saida(s)
+        db.flush()
+    saida = _saida(s)  # antes do commit, como em criar (RDX-373)
+    db.commit()
+    return saida
 
 
 @router.delete("/ficha/{curation_id}/estrutura")

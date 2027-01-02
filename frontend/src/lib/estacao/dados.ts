@@ -126,29 +126,31 @@ export async function listarSeries(estudo: string): Promise<SerieResumo[]> {
 
 /** uma serie e reconstruivel em volume: varios cortes, mesma orientacao */
 export function eVolume(serie: SerieResumo): boolean {
-  return serie.cortes >= 10 && ['CT', 'MR', 'PT'].includes(serie.modalidade)
+  return serie.cortes >= 10 && ehDeCortes(serie.modalidade)
 }
+/** modalidade em que cada imagem da serie e um corte do mesmo exame (e nao outra radiografia) */
+export const ehDeCortes = (modalidade: string) => ['CT', 'MR', 'PT'].includes(modalidade)
 
 /**
  * Busca os metadados da serie, guarda no motor e devolve os enderecos dos
  * cortes ("imageIds"), na ordem da posicao (ImagePositionPatient).
  * Com `mmPorPixel` (calibracao do curador, 06/12/2026 - BUG-02), a escala
  * dos metadados e corrigida antes de o motor ler (ver calibracao.ts);
- * `aoArquivo` recebe o tamanho do pixel que o ARQUIVO informa. `emVolume`: o motor
+ * `aoArquivo` recebe o tamanho do pixel que o ARQUIVO informa, e a modalidade. `emVolume`: o motor
  * precisa de um tamanho de pixel, mesmo provisorio, para montar o volume.
  */
 export async function carregarSerie(
   estudo: string,
   serie: string,
   mmPorPixel?: number | null,
-  aoArquivo?: (pixelArquivoMm: number | null) => void,
+  aoArquivo?: (pixelArquivoMm: number | null, modalidade: string) => void,
   emVolume = false,
 ): Promise<string[]> {
   const caminho = `${RAIZ_DICOMWEB}/studies/${encodeURIComponent(estudo)}/series/${encodeURIComponent(serie)}`
   const ordenadas = ordenarInstancias((await lerJson(`${caminho}/metadata`)) as InstanciaDicom[])
   // o volume tem a contagem dele (cortesParaCima, em cena.ts); a pilha 2D conta pela ordem
   const lidas = emVolume ? ordenadas : naContagemDoServidor(ordenadas)
-  aoArquivo?.(pixelDoArquivo(lidas[0]))
+  aoArquivo?.(pixelDoArquivo(lidas[0]), String((lidas[0] && valor(lidas[0], '00080060')) ?? ''))
   const instancias = mmPorPixel ? lidas.map((inst) => aplicarCalibracao(inst, mmPorPixel)) : emVolume ? lidas.map(comPixelProvisorio) : lidas
   const NATURALIZADO = EnumsMetadata.MetadataModules.NATURALIZED
   const ids: string[] = []

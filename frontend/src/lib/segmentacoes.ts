@@ -195,6 +195,16 @@ export async function recuperarApagada(curationId: number, lote: string, pessoal
   return feito
 }
 
+/** RDX-364: um pedaco da pintura, em voxels da tomografia. `dados`: 1 bit por voxel, x mais rapido */
+export interface PedacoATirar { dimensoes: [number, number, number]; inicio: [number, number, number]; dados: string }
+/** um corte que perdeu o pedaco, e como ele estava */
+export interface CorteSemPedaco { id: number; versao: string; anterior: string }
+/** Tira o pedaco de todos os cortes da estrutura, nos tres planos, ou de nenhum. Repetir nao tira mais nada. */
+export const tirarPedaco = async (curationId: number, nome: string, pessoal: boolean, pedaco: PedacoATirar) =>
+  (await pedirDaEstrutura<{ itens: CorteSemPedaco[] }>(false, `${curationId}/estrutura-tirar`, 'POST', 'Não foi possível tirar a tinta.', { nome, pessoal, ...pedaco })).itens
+export const devolverPedacos = (curationId: number, nome: string, pessoal: boolean, itens: CorteSemPedaco[]) =>
+  pedirDaEstrutura<{ desfeitos: number }>(false, `${curationId}/estrutura-tirar/desfazer`, 'POST', 'Não foi possível desfazer.', { nome, pessoal, itens })
+
 // ------------------------------------------------------------------ a LINHA ESCUDO (RDX-157)
 /** O limite de uma estrutura: nenhuma ferramenta pinta fora dele. Vale nas duas areas. */
 /** `dente`: o numero, guardado para quando a estrutura ainda nao tem tinta (RDX-232) */

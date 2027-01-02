@@ -103,6 +103,9 @@ test('em 20 quadros, o aviso do quadro escolhido não cobre nenhum botão dele',
   await page.getByRole('button', { name: '4 linhas por 5 colunas' }).click()
   await expect(page.getByTestId('visor-nativo-2d').getByRole('slider')).toHaveCount(20, { timeout: 120_000 })
   const q = page.locator('[data-ativa]')
+  // abre no corte do meio, o 41, que e o da outra marcacao (RDX-343)
+  await expect(q.getByRole('slider')).toHaveValue('40')
+  await q.getByRole('slider').fill('0')
   const aviso = q.getByRole('button', { name: '2 marcações em outros cortes · ir ao corte 5' })
   await expect(aviso).toBeVisible()
   // RDX-331: a forma curta a vista, e nao so no texto; a marcacao de outro plano tambem e avisada

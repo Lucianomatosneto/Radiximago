@@ -7,12 +7,13 @@ prende a pintura primeiro e a auditoria depois, sempre nessa ordem.
 import threading
 
 import pytest
-from sqlalchemy import event
+from sqlalchemy import event, func, update
+from sqlalchemy.orm import Session
 
 from app.core.database import engine
 from app.modules import segmentacoes_router
 from app.modules.curations import StatusCuradoria
-from app.modules.segmentacoes import SegmentacaoCuradoria
+from app.modules.segmentacoes import SegmentacaoCuradoria, sanitizar_mascara
 from app.modules.segmentacoes_apagadas import SegmentacaoApagada
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
 from app.modules.users import UserRole
@@ -170,3 +171,79 @@ def test_tudo_ao_mesmo_tempo_sem_erro(exame, client):
         f.join()
     assert falhas == []
     assert len([s for s in client.get(f"/{area}/ficha/{ficha_id}", headers=h).json()["itens"] if s["nome"] == "Dente 45"]) == 6
+
+
+@pytest.fixture
+def traco_de_outra_aba():
+    """Chame com o que grava: assim que ele solta a pintura, e antes de a resposta sair, outra aba grava um
+    traco no ultimo corte que mudou. Devolve a resposta do que gravou e o traco."""
+    ligados = []
+
+    def gravar(modelo, ficha_id, pedir):
+        traco = sanitizar_mascara(_png(caixa=(0, 0, 3, 3)))[0]
+        feito, prontos = [], []
+
+        # so o commit do proprio pedido, e nao os do login
+        def vai_gravar(sessao, *_):
+            if any(isinstance(o, modelo) for o in {*sessao.new, *sessao.dirty}):
+                prontos.append(True)
+
+        def outra_aba(_sessao):
+            if not prontos or feito:
+                return
+            with engine.begin() as c:
+                ultimo = c.execute(modelo.__table__.select().where(modelo.curation_id == ficha_id).order_by(modelo.atualizado_em.desc(), modelo.id.desc()).limit(1)).one()
+                feito.append(c.execute(update(modelo).where(modelo.id == ultimo.id).values(mascara=traco, atualizado_em=func.clock_timestamp())).rowcount)
+
+        for nome, f in (("after_flush", vai_gravar), ("after_commit", outra_aba)):
+            event.listen(Session, nome, f)
+            ligados.append((nome, f))
+        r = pedir()
+        desligar()
+        assert feito == [1], "a outra aba nao gravou"
+        return r, traco
+
+    def desligar():
+        while ligados:
+            nome, f = ligados.pop()
+            event.remove(Session, nome, f)
+
+    yield gravar
+    desligar()
+
+
+@pytest.mark.parametrize("o_que", ["criar", "alterar", "faixa"])
+def test_a_versao_devolvida_e_a_de_quem_gravou(exame, client, db, traco_de_outra_aba, monkeypatch, o_que):
+    """RDX-373: com a versao do traco da outra aba, o envio seguinte desta passaria por cima dele, sem aviso."""
+    area, ficha_id, h = exame
+    monkeypatch.setattr(segmentacoes_router, "volume_da_estrutura", lambda *_: None)
+    modelo = SegmentacaoCuradoria if area == "segmentacoes" else SegmentacaoPessoal
+    if o_que == "criar":
+        r, traco = traco_de_outra_aba(modelo, ficha_id, lambda: client.post(
+            f"/{area}/ficha/{ficha_id}", headers=h, json={"nome": "Dente 45", "dente": 45, "cor": "#56b4e9", "mascara": _png(), "plano": "axial", "corte": 1}))
+        s = r.json()
+    elif o_que == "alterar":
+        antiga = _pintar(client, area, ficha_id, h, 1)
+        r, traco = traco_de_outra_aba(modelo, ficha_id, lambda: client.patch(f"/{area}/{antiga['id']}", json={"mascara": _png(caixa=(0, 0, 20, 10))}, headers=h))
+        s = r.json()
+    else:
+        _pintar(client, area, ficha_id, h, 1)
+        r, traco = traco_de_outra_aba(modelo, ficha_id, lambda: _faixa(client, area, ficha_id, h, 300))
+        s = r.json()["itens"][0]
+    assert r.status_code in (200, 201), r.text
+    seguinte = client.patch(f"/{area}/{s['id']}", json={"mascara": _png(caixa=(0, 0, 9, 9)), "versao_esperada": s["atualizado_em"]}, headers=h)
+    assert seguinte.status_code == 409
+    db.expire_all()
+    assert db.query(modelo.mascara).filter(modelo.id == s["id"]).scalar() == traco
+
+
+def test_desfazer_o_lote_nao_apaga_o_traco_de_outra_aba(client, db, criar_usuario, criar_ficha, traco_de_outra_aba):
+    ficha_id = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia").id
+    _, h = _user(client, criar_usuario, UserRole.curador)
+    url = f"/segmentacoes-pessoais/ficha/{ficha_id}/lote"
+    corpo = {"nome": "Dente 45", "dente": 45, "cor": "#56b4e9", "cortes": [{"plano": "axial", "corte": c, "mascara": _png()} for c in (1, 2)]}
+    r, traco = traco_de_outra_aba(SegmentacaoPessoal, ficha_id, lambda: client.post(url, json=corpo, headers=h))
+    assert client.post(f"{url}/desfazer", json={"itens": r.json()["itens"]}, headers=h).status_code == 409
+    db.expire_all()
+    guardadas = [m for (m,) in db.query(SegmentacaoPessoal.mascara).filter(SegmentacaoPessoal.curation_id == ficha_id)]
+    assert len(guardadas) == 2 and traco in guardadas

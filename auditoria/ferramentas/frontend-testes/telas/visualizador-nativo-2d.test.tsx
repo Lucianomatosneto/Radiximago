@@ -69,6 +69,35 @@ describe('VisualizadorNativo2D', () => {
     await waitFor(() => expect(mMontar).toHaveBeenCalledWith(expect.anything(), ['a'], 0, marca, expect.anything()))
   })
 
+  describe('corte em que abre (RDX-343)', () => {
+    const pilha = (n: number, emCortes?: boolean) => mPilha.mockImplementation(async (_e: string, _s: string | null, aoInfo?: (i: object) => void) => { aoInfo?.({ serie: 's', calibracao: null, pixelArquivoMm: 1, confirmada: true, emCortes }); return Array.from({ length: n }, (_, i) => `c${i}`) })
+    const abriuEm = () => mMontar.mock.calls.map((c) => c[2])
+    it.each([[80, 40], [81, 40], [4, 2], [2, 1], [1, 0]])('tomografia de %s cortes abre no do meio, mesmo com marcação em outro', async (n, meio) => {
+      pilha(n, true)
+      montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} marcacoes={[{ id: 'm', tipo: 'oval', x: 0.1, y: 0.1, largura: 0.2, altura: 0.2, corte: 3 } as never]} />)
+      await waitFor(() => expect(abriuEm()).toEqual([meio]))
+    })
+    it('radiografias na mesma série: abre na primeira, como sempre', async () => {
+      pilha(3, false)
+      montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} />)
+      await waitFor(() => expect(abriuEm()).toEqual([0]))
+    })
+    it('recarregar a mesma tomografia (depois de calibrar) continua no corte em que a pessoa estava; outra abre no meio', async () => {
+      pilha(80, true)
+      let mudou: (i: number) => void = () => {}
+      mMontar.mockImplementation(async (_a: unknown, _ids: unknown, corte: number) => ({ ...visorFake, totalCortes: () => 80, corteAtual: () => corte, assinarCorte: (f: (i: number) => void) => { mudou = f; return () => {} } }))
+      const ref = createRef<VisorNativoHandle>()
+      const tela = montarTela(<VisualizadorNativo2D ref={ref} estudo="1.2.est" serie={null} imagemId={7} />)
+      expect(await screen.findByText('41/80')).toBeTruthy()
+      act(() => mudou(11))
+      act(() => ref.current!.recarregar())
+      await waitFor(() => expect(abriuEm()).toEqual([40, 11]))
+      expect(await screen.findByText('12/80')).toBeTruthy()
+      tela.rerender(comIdioma(<VisualizadorNativo2D ref={ref} estudo="1.2.outro" serie={null} imagemId={8} />))
+      await waitFor(() => expect(abriuEm()).toEqual([40, 11, 40]))
+    })
+  })
+
   it('RDX-103: a placa de vídeo para com a imagem aberta: mostra o erro, e "Tentar de novo" monta outra vez', async () => {
     mPilha.mockResolvedValue(['a', 'b'])
     montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} />)
@@ -192,8 +221,14 @@ describe('VisualizadorNativo2D', () => {
       montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} historicoEdicao />)
       await waitFor(() => expect(mMontar).toHaveBeenCalled())
       await screen.findByRole('button', { name: 'Zoom' })
-      expect(screen.queryByRole('button', { name: /^Apagar a medida/ })).toBeNull()
+      // RDX-350: a lixeira ja esta la, apagada: se surgisse com a medida, empurraria os vizinhos
+      const grupo = () => Array.from(screen.getByRole('button', { name: 'Desfazer' }).parentElement!.querySelectorAll('button')).map((b) => b.getAttribute('aria-label'))
+      const semMedida = grupo()
+      expect(semMedida).toHaveLength(3)
+      expect((screen.getByRole('button', { name: /^Apagar a medida/ }) as HTMLButtonElement).disabled).toBe(true)
       medir('r')
+      expect(grupo()).toEqual(semMedida)
+      expect((screen.getByRole('button', { name: /^Apagar a medida/ }) as HTMLButtonElement).disabled).toBe(false)
       fireEvent.pointerDown(visor())
       fireEvent.keyDown(document.body, { key: 'Delete' })
       await waitFor(() => expect(edicao.aplicar).toHaveBeenCalledWith({ uid: 'r', antes: 'a', depois: null }, false))

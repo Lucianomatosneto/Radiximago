@@ -231,6 +231,7 @@ PERMITIDOS = {
     ("Indicar", "usuario_id"),                  # administrador da instituicao indica um 2o administrador; so vale apos o Radix aprovar e o servidor confere a instituicao (30/11/2026)
     ("EnvioDados", "curation_id"),              # dono do grupo escolhe a imagem; o servidor exige ficha aprovada e ativa (17/11/2026)
     ("CorteADesfazer", "id"),                   # pintura pessoal a voltar atras; o servidor so mexe nas da propria pessoa, neste exame, e recusa as demais (24/12/2026)
+    ("CorteADevolver", "id"),                   # devolver um pedaco tirado da pintura; o servidor so mexe nos cortes daquela estrutura, naquela area e ficha, e recusa os demais (02/01/2027)
 }
 
 

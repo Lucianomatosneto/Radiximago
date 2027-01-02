@@ -204,6 +204,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   const [corteAtual, setCorteAtual] = useState(0)
   // o corte que esta DESENHADO: a barra anda na hora, e a imagem so muda quando o arquivo chega
   const [corteNaTela, setCorteNaTela] = useState(0)
+  /** em que corte a pessoa estava, para recarregar a mesma imagem sem sair do lugar */
+  const ondeEstava = useRef<{ imagem: string; corte: number } | null>(null)
   const prontoRef = useRef(false)
   const cargaRef = useRef(0)
   prontoRef.current = !carregando && !erro
@@ -216,17 +218,24 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     setErro(false)
     const area = areaRef.current
     if (!area) return
+    const imagem = [estudo, serie, imagemId].join('|')
     void (async () => {
       try {
         let confirmada: boolean | null | undefined
+        let emCortes = false
         const ids = await carregarPilha2d(estudo, serie, (info) => {
           confirmada = info.confirmada
+          emCortes = !!info.emCortes
           if (cancelado) return
           setGiroNaCarga(giroGravadoRef.current)
           aoInfoRef.current?.(info)
         }, imagemId)
         if (cancelado) return
-        const visor = await montarVisor2d(area, ids, 0, confirmada === false ? naoCalibradoRef.current : '', {
+        // RDX-343 (decisao do Luciano, 01/01/2027): tomografia abre no corte do MEIO, tambem quando ha marcacao em
+        // outro (o aviso leva ate ela). O corte 1 costuma ser todo preto, e parecia erro
+        const meio = emCortes ? Math.floor(ids.length / 2) : 0
+        const corte = ondeEstava.current?.imagem === imagem ? ondeEstava.current.corte : meio
+        const visor = await montarVisor2d(area, ids, corte, confirmada === false ? naoCalibradoRef.current : '', {
           sinal: saida.signal,
           aoPerderImagem: () => { if (!cancelado) setErro('erroPlaca') },
         })
@@ -243,8 +252,9 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
         setTotalCortes(visor.totalCortes())
         setCorteAtual(visor.corteAtual())
         setCorteNaTela(visor.corteAtual())
+        ondeEstava.current = { imagem, corte: visor.corteAtual() }
         cancelarCorte.current?.()
-        cancelarCorte.current = visor.assinarCorte((i) => { setCorteAtual(i); setCorteNaTela(i) })
+        cancelarCorte.current = visor.assinarCorte((i) => { setCorteAtual(i); setCorteNaTela(i); ondeEstava.current = { imagem, corte: i } })
         setCarregando(false)
       } catch (e) {
         if (!cancelado) {
@@ -506,14 +516,13 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
                   <Redo2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">{t('refazer')}</span>
                 </button>
-                {(medidas.ha || medidas.emDesenho) && (
+                {/* sempre presente: se surgisse só com a medida, empurraria o Desfazer e o Refazer (RDX-350) */}
                 <button type="button" onClick={comFoco(apagarMedida)} disabled={!medidas.escolhida && !medidas.emDesenho}
                         title={t('apagarMedida')} aria-label={t('apagarMedida')}
                         className="group relative flex items-center rounded bg-white/10 p-1 text-white/80 hover:bg-white/20 disabled:opacity-40">
                   <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">{t('apagarMedida')}</span>
                 </button>
-                )}
                 <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/15" />
               </div>
             )}

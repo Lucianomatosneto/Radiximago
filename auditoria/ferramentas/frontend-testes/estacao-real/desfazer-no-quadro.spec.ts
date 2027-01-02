@@ -13,6 +13,8 @@ const visores = (page: Page) => page.getByTestId('visor-nativo-2d')
 /** quantas reguas cada quadro mostra */
 const reguas = (page: Page) => visores(page).evaluateAll((vs) => vs.map((v) => [...v.querySelectorAll('svg text')].filter((t) => / (mm|px)/.test(t.textContent ?? '')).length))
 const comprimentos = (page: Page, k: number) => visores(page).nth(k).evaluate((v) => [...v.querySelectorAll('svg line')].map((l) => Math.round(Math.abs(Number(l.getAttribute('x2')) - Number(l.getAttribute('x1'))))).filter((x) => x > 30).sort((a, b) => b - a))
+/** RDX-350: onde estao os botoes do primeiro quadro, que nao podem mudar de lugar com a lixeira */
+const lugares = (page: Page) => visores(page).first().getByRole('button').evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return `${b.getAttribute('aria-label')} ${Math.round(r.x)},${Math.round(r.y)}` }).filter((l) => /^(Desfazer|Refazer|Zoom|Régua) /.test(l)))
 
 async function abrir(page: Page, estudos: string[], studio = true) {
   await page.setViewportSize({ width: 1366, height: 768 })
@@ -42,6 +44,9 @@ async function medir(page: Page, k: number, dx: number, dy: number) {
 test('réguas em dois exames: Ctrl+Z, botão e Delete agem só no quadro em que a pessoa está', async ({ page }) => {
   await abrir(page, [TOMOGRAFIA, SEM_ESCALA])
   await medir(page, 0, 160, 0)
+  await expect.poll(() => reguas(page)).toEqual([1, 0])
+  const comMedida = await lugares(page)
+  expect(comMedida).toHaveLength(4)
   await medir(page, 0, 110, 70)
   await medir(page, 1, 140, 0)
   await expect.poll(() => reguas(page)).toEqual([2, 1])
@@ -53,6 +58,7 @@ test('réguas em dois exames: Ctrl+Z, botão e Delete agem só no quadro em que 
   await expect.poll(() => comprimentos(page, 0)).toEqual([160])
   await page.keyboard.press('Control+z')
   await expect.poll(() => reguas(page)).toEqual([0, 1])
+  expect(await lugares(page)).toEqual(comMedida) // sem nenhuma medida
   await page.keyboard.press('Control+z') // nada mais aqui: o outro quadro nao perde a dele
   await page.waitForTimeout(400)
   expect(await reguas(page)).toEqual([0, 1])
@@ -70,6 +76,7 @@ test('réguas em dois exames: Ctrl+Z, botão e Delete agem só no quadro em que 
   await page.keyboard.press('Delete')
   await expect.poll(() => comprimentos(page, 0)).toEqual([110])
   await expect(botao(0, /^Apagar a medida/)).toBeDisabled()
+  expect(await lugares(page)).toEqual(comMedida)
   expect(await reguas(page)).toEqual([1, 1])
   await page.keyboard.press('Control+z')
   await expect.poll(() => comprimentos(page, 0)).toEqual([160, 110])
@@ -155,8 +162,11 @@ test('Imagens selecionadas: o botão Desfazer acende com a régua e faz o mesmo 
   await abrir(page, [TOMOGRAFIA], false)
   const desfazer = visores(page).getByRole('button', { name: 'Desfazer' })
   await expect(desfazer).toBeDisabled()
+  const semMedida = await lugares(page)
+  expect(semMedida).toHaveLength(4)
   await medir(page, 0, 150, 0)
   await expect(desfazer).toBeEnabled()
+  expect(await lugares(page)).toEqual(semMedida)
   // arrasta a ponta direita mais 60
   const q = (await visores(page).boundingBox())!
   const [x, y] = [q.x + q.width / 2 + 50, q.y + q.height / 2]
@@ -171,7 +181,7 @@ test('Imagens selecionadas: o botão Desfazer acende com a régua e faz o mesmo 
   await visores(page).getByRole('slider').fill('20')
   await expect.poll(() => reguas(page)).toEqual([0])
   await desfazer.click()
-  await expect(visores(page).getByText('1/80', { exact: true })).toBeVisible()
+  await expect(visores(page).getByText('41/80', { exact: true })).toBeVisible()
   expect(await reguas(page)).toEqual([0])
   await expect(desfazer).toBeDisabled()
   await visores(page).getByRole('button', { name: 'Refazer' }).click()
