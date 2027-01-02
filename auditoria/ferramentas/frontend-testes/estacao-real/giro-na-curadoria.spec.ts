@@ -1,7 +1,7 @@
 // RDX-323: na Curadoria, depois de gravar um giro, a marcacao continua sobre o mesmo objeto, com
 // o motor de verdade. Ela girava duas vezes: na tela, junto com a imagem, e de novo nos numeros.
 import { expect, test, type Page } from '@playwright/test'
-import { CALIBRADO, CORONAL, foto } from './apoio'
+import { CALIBRADO, CORONAL, foto, INCLINADO } from './apoio'
 import { responder } from './simular'
 
 // o oval em volta da esfera do exame sintetico (centro 20, 20 e raio 8, num corte de 60 x 60 mm)
@@ -238,3 +238,50 @@ test('imagem que não é quadrada: depois do giro ela cabe inteira, sem reabrir,
     await expect.poll(async () => { const l = (await lugar())!; return { encosta: l.encosta, passa: l.passa <= 3 } }, { message: `${width}` }).toEqual({ encosta: true, passa: true })
   }
 })
+
+// RDX-355: exame inclinado e ponto que nao e quadrado: a imagem abria maior, ou menor, que o quadro. Ali o motor diz que ela
+// esta girada 359,9999 graus, e a conta a tratava como deitada. O coronal ja cabia, e fica para comparar
+for (const [nome, estudo] of [['coronal', CORONAL], ['inclinado', INCLINADO], ['inclinado nos dois sentidos', 'DUPLO']] as const) {
+  for (const eixo of [0, 1]) {
+    test(`exame ${nome}, com ${eixo ? 'colunas' : 'linhas'} à metade da distância: abre inteiro no quadro, e continua inteiro ao girar e ao mudar a janela`, async ({ page }) => {
+      await page.setViewportSize({ width: 1278, height: 808 })
+      await prepararCuradoria(page)
+      await page.route('**/curation/501', (r) => responder(r, { ...FICHA, marcacoes: [{ id: 't', tipo: 'retangulo', x: 0, y: 0, largura: 1, altura: 1, achado: 'carie' }] }))
+      await page.route('**/curation/*/viewer-url', (r) => responder(r, { abrivel: true, study_instance_uid: estudo.startsWith('1') ? estudo : CALIBRADO, giro_graus: 0 }))
+      await page.route(/\/dicom-web\/.*\/metadata$/, async (r) => {
+        const cortes = await (await r.fetch()).json()
+        for (const c of cortes) {
+          c['00280030'].Value[eixo] /= 2
+          if (estudo === 'DUPLO') {
+            const [a, b] = [0.5, 0.35]
+            const gira = ([x, y, z]: number[]) => { const [y1, z1] = [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)]; return [x * Math.cos(b) + z1 * Math.sin(b), y1, -x * Math.sin(b) + z1 * Math.cos(b)] }
+            c['00200032'].Value = gira(c['00200032'].Value)
+            c['00200037'].Value = [...gira(c['00200037'].Value.slice(0, 3)), ...gira(c['00200037'].Value.slice(3))]
+          }
+        }
+        await r.fulfill({ json: cortes, contentType: 'application/dicom+json' })
+      })
+      await page.goto('/curadoria')
+      const visor = page.getByTestId('visor-nativo-2d')
+      await expect(visor.locator('canvas')).toBeVisible({ timeout: 90_000 })
+      const lugar = () => visor.evaluate((v) => {
+        const q = v.querySelector('[data-area-visor]')!.getBoundingClientRect()
+        const r = [...v.querySelectorAll(':scope svg > g *')].map((e) => e.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]
+        if (!r) return null
+        return { passa: Math.round(Math.max(q.left - r.left, q.top - r.top, r.right - q.right, r.bottom - q.bottom)) > 4, encosta: Math.max(r.width / q.width, r.height / q.height) > 0.97, medida: [r.width, r.height, q.width, q.height].map(Math.round) }
+      })
+      const inteira = (quando: string) => expect.poll(lugar, { message: quando }).toMatchObject({ passa: false, encosta: true })
+      await inteira('ao abrir')
+      await visor.locator('canvas').hover()
+      await page.mouse.wheel(0, 100)
+      await page.mouse.wheel(0, 100)
+      await inteira('noutro corte')
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+      await page.keyboard.press('r')
+      await expect(page.getByLabel('Posição salva')).toBeVisible()
+      await inteira('girada')
+      await page.setViewportSize({ width: 1046, height: 661 })
+      await inteira('janela menor')
+    })
+  }
+}

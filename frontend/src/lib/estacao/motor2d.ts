@@ -369,7 +369,8 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     const escala = vp.getCamera?.()?.parallelScale
     if (!d || !L || !A || !escala) return
     const [largura, altura] = [d[0] * (e?.[0] ?? 1), d[1] * (e?.[1] ?? 1)]
-    const altoParaCaber = (giro: number) => (giro % 180 === 0 ? Math.max(altura, largura * A / L) : Math.max(largura, altura * A / L))
+    // em exame inclinado, o motor devolve 359,9999 no lugar de 0, e a imagem em pe passava por deitada (RDX-355)
+    const altoParaCaber = (giro: number) => (Math.round(giro) % 180 === 0 ? Math.max(altura, largura * A / L) : Math.max(largura, altura * A / L))
     vp.setCamera?.({ parallelScale: escala * altoParaCaber(agora) / altoParaCaber(antes) })
   }
 
