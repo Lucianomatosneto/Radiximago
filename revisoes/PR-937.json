@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 937,
+    "sha": "1ebdd269c6e1724213df48d2e557234b7dc6344a",
+    "autor": "Rodada Radix 2027-01-02 03h",
+    "revisor": "Agente revisor separado (PR 937)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Atende a decisao de 01/01: CT, MR e PT abrem no meio, tambem com marcacao em outro corte; radiografias continuam na primeira.",
+      "arquitetura": "Reaproveita o indice inicial do motor e a conta da previa; mesmo corte da Estacao.",
+      "seguranca": "So telas, testes e documento.",
+      "desempenho": "Nenhum pedido novo; setStack recebe direto o corte do meio.",
+      "qualidade": "Serie vazia passou a lancar TypeError e perdeu a mensagem propria.",
+      "testes": "6 de 7 mutacoes pegas; faltou ajustar botoes-amarelos.spec.ts.",
+      "regressoes": "3 testes da bancada quebrados e a mensagem de serie vazia; o resto dos usos do visor passa."
+    },
+    "achados": [
+      "BLOQUEANTE: 3 testes de botoes-amarelos.spec.ts falham (a marcacao do curador esta no corte 40)",
+      "Serie vazia: TypeError em vez de 'Nao ha imagem neste exame'",
+      "Doc: linha 1093 ainda fala em primeiro corte",
+      "Falta teste da modalidade entregue por carregarSerie"
+    ],
+    "quando": "2027-01-02T11:30:21+00:00"
+  }
+]
