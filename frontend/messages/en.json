@@ -3029,6 +3029,7 @@
       },
       "suave": "Smoothed",
       "voxel": "Unsmoothed",
+      "suaveDica": "The smoothed view may shorten tips and hide small pits, cracks and bumps. To check details, use “Unsmoothed” and the slices.",
       "opacidade": "Opacity: {pct}%",
       "interpolar": "Fill the unpainted axial slices between two nearby painted slices (3D only; the painting does not change)",
       "refinar": "Refine",

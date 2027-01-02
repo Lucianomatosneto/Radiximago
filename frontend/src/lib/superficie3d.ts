@@ -36,6 +36,13 @@ const SUMIU = [1.2, 2]
 /** vao onde uma bola deste raio nao passa, e longe de onde ela passa: canal, que nao pode estreitar */
 const RAIO_CANAL = 3.5
 const FUNDO = 2
+const CANAL_DE_UM = 0.8
+/** tubo: ate este raio, com tinta a no maximo estes voxels, menos nas saidas */
+const TUBO_RAIO = 3
+const TUBO_ALCANCE = 8
+const TUBO_SAIDAS = 3
+const TUBO_COMPRIDO = 7
+const BOCA = 8
 /** em volta do que sumiu a media menor vale inteira, e dali passa aos poucos para a forte */
 const PERTO = 2
 const PASSAGEM = 3
@@ -130,6 +137,13 @@ export function volumeDaMalha(p: ArrayLike<number>, t: ArrayLike<number>): numbe
   return Math.abs(soma) / 6
 }
 
+/** entre dois pontos do mesmo lado da borda (0,5), a curva nao passa para o outro: tamparia a boca de um canal */
+function ladoCerto(p1: number, p2: number, v: number): number {
+  const perto = Math.min(Math.abs(p1 - 0.5), Math.abs(p2 - 0.5)) / 2
+  if (p1 > 0.5 && p2 > 0.5) return Math.max(v, 0.5 + perto)
+  return p1 < 0.5 && p2 < 0.5 ? Math.min(v, 0.5 - perto) : v
+}
+
 /** interpolacao cubica entre pontos da grade (Catmull-Rom), `vezes` pontos novos por intervalo de um eixo */
 function refinarEixo(de: Float32Array, n: Trio, eixo: 0 | 1 | 2, vezes: number): [Float32Array, Trio] {
   if (vezes === 1) return [de, n]
@@ -148,7 +162,7 @@ function refinarEixo(de: Float32Array, n: Trio, eixo: 0 | 1 | 2, vezes: number):
     const em = (q: number) => de[bn + Math.min(ultimo, Math.max(0, q)) * pn[eixo]]
     for (let q = 0; q < ultimo; q++) {
       const [p0, p1, p2, p3] = [em(q - 1), em(q), em(q + 1), em(q + 2)]
-      for (let k = 0; k < vezes; k++) { const w = pesos[k]; para[bm + (q * vezes + k) * pm[eixo]] = w[0] * p0 + w[1] * p1 + w[2] * p2 + w[3] * p3 }
+      for (let k = 0; k < vezes; k++) { const w = pesos[k]; para[bm + (q * vezes + k) * pm[eixo]] = ladoCerto(p1, p2, w[0] * p0 + w[1] * p1 + w[2] * p2 + w[3] * p3) }
     }
     para[bm + ultimo * vezes * pm[eixo]] = em(ultimo)
   }
@@ -183,15 +197,38 @@ export function campoLiso(voxels: Uint8Array, dimensoes: Trio, espacamento: Trio
   }
   const livre = distancia2((i) => tinta[i] === 0 && pintada[i] > RAIO_CANAL - 0.5, n, lado)
   const canal = (i: number, fundo: number) => tinta[i] === 0 && livre[i] > (RAIO_CANAL + fundo) ** 2
-  // o canal inteiro, ate a boca: o vao estreito ligado a um canal fundo de verdade
-  const aberto = new Uint8Array(total)
-  const fila: number[] = []
-  for (let i = 0; i < total; i++) if (canal(i, 2 * FUNDO)) { aberto[i] = 1; fila.push(i) }
-  while (fila.length) {
-    const i = fila.pop()!
-    // a folga em volta nao e vao estreito: nao ha vizinho fora da grade
-    for (const v of [i - 1, i + 1, i - n[0], i + n[0], i - n[0] * n[1], i + n[0] * n[1]]) if (!aberto[v] && canal(v, 0.5)) { aberto[v] = 1; fila.push(v) }
+  // tubo: vao cercado de tinta em quase todas as 26 direcoes. O vao entre duas raizes, aberto dos lados, nao e
+  const tubo = new Uint8Array(total)
+  const direcoes = Array.from({ length: 27 }, (_, k) => [(k % 3) - 1, (Math.floor(k / 3) % 3) - 1, Math.floor(k / 9) - 1]).filter((d) => d.some(Boolean))
+  for (let z = 0, i = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++, i++) {
+    if (pintada[i] > TUBO_RAIO || !canal(i, 1)) continue
+    let saidas = 0
+    for (const [dx, dy, dz] of direcoes) {
+      let bateu = false
+      for (let k = 1; k <= TUBO_ALCANCE && !bateu; k++) {
+        const [a, b, c] = [x + k * dx, y + k * dy, z + k * dz]
+        if (a < 0 || b < 0 || c < 0 || a >= n[0] || b >= n[1] || c >= n[2]) break
+        bateu = tinta[a + n[0] * (b + n[1] * c)] === 1
+      }
+      if (!bateu && ++saidas > TUBO_SAIDAS) break
+    }
+    if (saidas <= TUBO_SAIDAS) tubo[i] = 1
   }
+  // canal = tubo comprido (o curto e buraco da pintura irregular), mais o resto do vao dele ate a boca, onde a parede ja acaba
+  const aberto = new Uint8Array(total)
+  const vizinhos = direcoes.map(([x, y, z]) => x + n[0] * (y + n[1] * z))
+  const juntar = (de: number[], entra: (i: number) => boolean) => { for (let k = 0; k < de.length; k++) for (const v of vizinhos) if (entra(de[k] + v)) de.push(de[k] + v) }
+  for (let i = 0; i < total; i++) {
+    if (tubo[i] !== 1) continue
+    const pedaco = [i]
+    tubo[i] = 2
+    juntar(pedaco, (v) => tubo[v] === 1 && (tubo[v] = 2) === 2)
+    const tamanho = [1, n[0], n[0] * n[1]].map((p, e) => { let [a, b] = [Infinity, 0]; for (const v of pedaco) { const c = Math.floor(v / p) % n[e]; a = Math.min(a, c); b = Math.max(b, c) } return b - a + 1 })
+    if (Math.max(...tamanho) >= TUBO_COMPRIDO) for (const v of pedaco) aberto[v] = 1
+  }
+  const temCanal = aberto.includes(1)
+  const ateTubo = temCanal ? distancia2((i) => aberto[i] === 1, n, lado) : aberto
+  juntar(Array.from(aberto.keys()).filter((i) => aberto[i]), (v) => !aberto[v] && canal(v, 0.5) && ateTubo[v] <= BOCA * BOCA && (aberto[v] = 1) === 1)
   const passar = (v: Float32Array, sigma: number) => gaussiana(v, n, lado.map((l) => sigma / l))
   // 2 x media - media da media: alisa sem encolher o que e curvo nem estreitar o canal
   const alisar = (v: Float32Array, sigma: number, solto: number) => {
@@ -217,6 +254,14 @@ export function campoLiso(voxels: Uint8Array, dimensoes: Trio, espacamento: Trio
       const p = Math.min(1, Math.max(0, (Math.sqrt(ate[i]) - PERTO) / PASSAGEM))
       return p * v + (1 - p) * leve[i]
     })
+  }
+  // canal de um voxel: um pouco mais largo, para nao se partir onde anda na diagonal. E a boca fica aberta
+  const ateCanal = temCanal ? distancia2((i) => aberto[i] === 1, n, lado) : null
+  const passos = [1, n[0], n[0] * n[1]]
+  if (ateCanal) for (let i = 0; i < total; i++) {
+    if (tinta[i] || ateCanal[i] > PERTO * PERTO) continue
+    const estreito = aberto[i] && passos.reduce((c, q) => c + (1 - tinta[i - q]) + (1 - tinta[i + q]), 0) <= 2
+    borda[i] = Math.max(borda[i], estreito ? CANAL_DE_UM : 0.3)
   }
   let vezes = lado.map((l) => Math.min(4, Math.round(2 * l))) as Trio
   if (total * vezes[0] * vezes[1] * vezes[2] > MAXIMO_FINO) vezes = [1, 1, 1]

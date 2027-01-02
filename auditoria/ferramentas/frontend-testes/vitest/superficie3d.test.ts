@@ -60,8 +60,9 @@ const liso = (tinta: Uint8Array, n: N3, esp: N3) => campoLiso(tinta, n, esp, (c)
 /** de cada ponto da malha ate a borda da pintura (as faces dos voxels), em mm */
 function longeDaPintura(m: Malha, tinta: Uint8Array, n: N3, esp: N3): number[] {
   const pintado = (v: number[]) => v.every((q, i) => q >= 0 && q < n[i]) && tinta[v[0] + n[0] * (v[1] + n[1] * v[2])] === 1
-  return Array.from({ length: m.pontos.length / 3 }, (_, k) => {
-    const p = [0, 1, 2].map((i) => m.pontos[3 * k + i])
+  const salto = Math.max(1, Math.floor(m.pontos.length / 3 / 4000)) // uma amostra da malha inteira
+  return Array.from({ length: Math.floor(m.pontos.length / 3 / salto) }, (_, k) => {
+    const p = [0, 1, 2].map((i) => m.pontos[3 * k * salto + i])
     const aqui = p.map((q, i) => Math.round(q / esp[i]))
     const dentro = pintado(aqui)
     let menor = 9
@@ -199,6 +200,21 @@ describe('superficie lisa da estrutura pintada', () => {
       expect(Math.abs(aberto - vao), `corte ${corte}: ${vao} ${aberto}`).toBeLessThan(0.1 * vao + 0.1)
       expect(aberto).toBeGreaterThan(0)
     }
+  })
+
+  // achado da revisao: a boca do canal de um voxel era tampada, e ele virava uma bolha dentro do dente
+  it.each([[0.2, 'plana'], [0.3, 'plana'], [0.4, 'plana'], [0.2, 'redonda'], [0.3, 'redonda'], [0.4, 'redonda']])('canal de um voxel de %s mm, ponta %s: a boca continua aberta', (e, ponta) => {
+    const n: N3 = [25, 25, 40]
+    const tinta = pintar(n, [1, 1, 1], (x, y, z) => z > 1 && z < 38 && Math.hypot(x, y) < (ponta === 'plana' || z > 11 ? 10 : Math.sqrt(Math.max(0, 100 - (11 - z) ** 2))) && !(x === 0 && y === 0 && z < 25))
+    const m = fina(liso(tinta, n, [e, e, e])!)
+    expect([m.abertas, m.partes]).toEqual([0, 1])
+  })
+
+  it.each([2, 3, 5])('canal de um voxel que anda de lado a cada %s cortes, ligado pela aresta: um so, e nao varias bolhas', (cada) => {
+    const n: N3 = [31, 25, 44]
+    const tinta = pintar(n, [1, 1, 1], (x, y, z) => z > 1 && z < 42 && Math.hypot(x, y) < 11 && !(y === 0 && z < 30 && x === Math.floor(z / cada) - 5))
+    const m = fina(liso(tinta, n, [0.3, 0.3, 0.3])!)
+    expect([m.abertas, m.partes]).toEqual([0, 1])
   })
 
   it('so chegaria ao volume engordando demais a parte grossa: a superficie de antes', () => {

@@ -3029,6 +3029,7 @@
       },
       "suave": "Suavizada",
       "voxel": "Sin suavizar",
+      "suaveDica": "La suavizada puede acortar puntas y ocultar fosas, fisuras y bultos pequeños. Para comprobar detalles, use “Sin suavizar” y los cortes.",
       "opacidade": "Opacidad: {pct}%",
       "interpolar": "Rellenar los cortes axiales no pintados entre dos cortes pintados cercanos (solo en el 3D; la pintura no cambia)",
       "refinar": "Refinar",
