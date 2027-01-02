@@ -79,5 +79,40 @@
       }
     ],
     "quando": "2027-01-02T06:25:45+00:00"
+  },
+  {
+    "pr": 931,
+    "sha": "fd83a030a7a4cf2da8e793ddc738e72465c2c8c9",
+    "autor": "Rodada Radix 2026-12-31 23h (Claude)",
+    "revisor": "Revisor separado (Claude Opus 5.6), sem participação na escrita",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "As duas tarefas estão atendidas: a grade fica parada nas três telas (RDX-368) e a cor acima de 190% fica no fim da legenda (RDX-369). O achado que reprovou a segunda versão está resolvido: cada caso da grade agora falha sem o hook. A reprovação é por um salto novo, criado pela linha overflow-anchor: none em Minhas imagens e Compartilhadas comigo (ver achados).",
+      "arquitetura": "Um hook pequeno (useLugarDaBarra.ts), a regra num só lugar do globals.css e a marca data-cobre-a-tela nos três visualizadores. Falta só separar o overflow-anchor: ele serve à Pesquisa, mas atinge também as duas telas que têm conteúdo chegando acima da grade.",
+      "seguranca": "Diff lido contra a base: CSS, um atributo no HTML, conta de cor, testes e documentação. Não toca acesso, dado, segredo, anonimização nem LGPD. Imagens dos testes sintéticas.",
+      "desempenho": "Só um atributo posto e tirado; acaba o redesenho contínuo da grade. Tempo não medido.",
+      "qualidade": "Código claro e comentado, com limpeza ao sair da tela. tsc --noEmit em frontend/ sem erro. VISUALIZADOR.md está de acordo com a cor nova. O texto do PR confere com o que medi, com duas ressalvas pequenas nos achados, e não cita o efeito do overflow-anchor.",
+      "testes": "Rodei na versão exata: Playwright pesquisa-parada e tres-atritos com telas compiladas, 14 de 14; vitest de densidade3d e de seis telas afetadas, 177 de 177. Sem o hook (atributo bloqueado no navegador, sem recompilar) falham os quatro casos da grade: Pesquisa 638 a 643 e 675 a 679, Minhas imagens 832 a 836, Compartilhadas 786 a 791; falha também a borda direita (1263 em vez de 1278). Com a âncora religada, o caso da lista em 200 falha (157). O teste da cor falha com densidade3d.ts da base. Não rodei a suíte inteira nem testei em Windows real. Na minha última consulta, parte das verificações do GitHub ainda estava em andamento.",
+      "regressoes": "Overflow-anchor, com e sem ele, nas três telas em 1278, 1046 e 1366 de largura, com a lista rolada: marcar e desmarcar a 1ª e a 13ª imagem e a barra de ações que aparece dão o mesmo resultado; não há salto novo. Recolher o menu na Pesquisa muda até 42 pontos, e é mais estável sem a âncora. Ao fechar o visualizador, a Pesquisa voltou ao mesmo ponto em 12 combinações (60, 200, 300 e 400, nas três larguras). Salto novo: imagens enviadas que chegam depois, acima da grade (ver achados). Não repeti nesta versão as medidas da Estação por cima e das duas tomografias; o código dessas telas não mudou desde 1cc3859a, em que iam até a borda."
+    },
+    "achados": [
+      {
+        "gravidade": "média (motivo da reprovação)",
+        "arquivo": "frontend/src/app/globals.css (overflow-anchor: none em html[data-lugar-da-barra]), com GradeEnvios em minhas-imagens/page.tsx:367 e compartilhadas-comigo/page.tsx:340",
+        "cenario": "Minhas imagens, 1278 x 808, 30 salvas e 8 enviadas. As salvas chegam primeiro, a pessoa rola até 400 e as enviadas (GET /envios/meus, atrasado 2,5 s no ensaio) entram acima da grade. A 13ª imagem desce de 321 para 727: 406 pontos sob o mouse, e o clique cai em outra imagem, que é o defeito que a tarefa corrige. Com a âncora do navegador ligada, como antes, ela vai de 321 para 271. Em Compartilhadas comigo: de 378 para 784, contra 421 para 305. Só acontece se a pessoa rolar antes de as enviadas chegarem, portanto é raro em rede rápida, mas é maior que o salto de 43 pontos que a linha corrige.",
+        "sugestao": "Deixar overflow-anchor: none só na Pesquisa, que não tem bloco carregado depois acima da grade (por exemplo, um valor do atributo passado pelo hook). Nas outras duas fica o deslocamento pequeno ao fechar o visualizador, já aceito como baixo. Não adianta ligar a regra só enquanto o visualizador cobre a tela: testei, e a lista em 200 volta em 243 (1278) ou 157 (1366). Acrescentar um teste com as enviadas chegando depois."
+      },
+      {
+        "gravidade": "baixa (não impede)",
+        "arquivo": "Texto do PR 931",
+        "cenario": "(1) 'A lista volta ao mesmo ponto ao fechar' foi testado só na Pesquisa; convém dizer isso. (2) 'O teste usa a página 6 pontos mais alta que na bancada': o teste põe padding-bottom de 18 pontos em main; a conta de 6 só vale onde o espaço original é 12 (pb-3), o que confere pela classe em Minhas imagens e Compartilhadas; não medi na Pesquisa."
+      },
+      {
+        "gravidade": "baixa (não impede; já declarado no PR)",
+        "arquivo": "frontend/src/components/impressao/MenuPrancha.tsx:532 e demais janelas pequenas com fixed inset-0",
+        "cenario": "Tema claro, lista curta, abrir Imprimir: faixa clara de 15 pontos à direita, no lugar da barra. Medido em 1cc3859a; só visual."
+      }
+    ],
+    "quando": "2027-01-02T06:36:53+00:00"
   }
 ]
