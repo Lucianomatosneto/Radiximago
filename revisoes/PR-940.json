@@ -27,5 +27,31 @@
       "Não executado: motor 3D real, suítes inteiras, tomografias reais, leitor de tela."
     ],
     "quando": "2027-01-02T15:55:10+00:00"
+  },
+  {
+    "pr": 940,
+    "sha": "7f4784e8e5cad68c23d6fde8adf6cd09aef02bdc",
+    "autor": "Rodada Radix 2027-01-02 11h",
+    "revisor": "Revisor separado PR 940",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Critérios de tela e servidor atendidos, com tempo e memória no PR; a prova nos 14 dentes reais segue não verificada e virou a RDX-378.",
+      "arquitetura": "versao_antes nas duas rotas, decisão de juntar na tela e folga em mm só no pedido com ocupados; sem migração nem dependência.",
+      "seguranca": "Permissões iguais às testadas nos 7 perfis na 1a versão; testes de área pessoal e auditoria passam; ações com nome nos 4 idiomas.",
+      "desempenho": "De 0,03 a 1,2 s em caixas de até 1 milhão de voxels com a folga nova; memória não medida pelo revisor.",
+      "qualidade": "A sequência que apagava o traço da outra aba agora o preserva; 12 sorteios de 16 passos sem perda de traço.",
+      "testes": "214 do servidor e 188 de tela passam; 7 proteções desfeitas uma a uma, e todas fizeram teste falhar.",
+      "regressoes": "RDX-364 com a mesma caixa e testes passando; conta igual ao scikit-image em 35 exames artificiais novos; testes do Dente rápido passam."
+    },
+    "achados": [
+      "Dente grande em voxel de 0,1 mm ou menos passa do limite, e a mensagem confunde.",
+      "Erro 500 se atualizado_em estiver vazio; sem caminho conhecido no sistema.",
+      "Depois de pintar no meio, a lista desmarca os dois tirados.",
+      "Resposta perdida da própria pessoa aparece como alguém pintou.",
+      "Máscara menor ainda invade 0,15% em uma proporção.",
+      "Com osso a 90% do tom do dente, propõe muita tinta errada; o scikit-image também.",
+      "Não executado: motor 3D real, suítes inteiras, tomografias reais, leitor de tela."
+    ],
+    "quando": "2027-01-02T16:09:25+00:00"
   }
 ]
