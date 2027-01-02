@@ -37,10 +37,13 @@ export interface Estrutura3d {
   /** onde o grid da tomografia comeca no sistema do paciente (mm); null se
    * os cortes forem inclinados (a Estacao nao sobrepoe) */
   grade_paciente_mm?: [number, number, number] | null
+  /** RDX-362: densidade (HU ou estimativa) so dos voxels pintados, na ordem da caixa; int16 em base64 */
+  tons?: string
+  tons_em_hu?: boolean
 }
 
-export async function buscarEstrutura3d(curationId: number, nome: string, interpolar = true, pessoal = false): Promise<Estrutura3d> {
-  const params = new URLSearchParams({ nome, interpolar: interpolar ? 'true' : 'false', ...(pessoal ? { pessoal: 'true' } : {}) })
+export async function buscarEstrutura3d(curationId: number, nome: string, interpolar = true, pessoal = false, tons = false): Promise<Estrutura3d> {
+  const params = new URLSearchParams({ nome, interpolar: interpolar ? 'true' : 'false', ...(pessoal ? { pessoal: 'true' } : {}), ...(tons ? { tons: 'true' } : {}) })
   const r = await fetchOuNulo(`${API}/segmentacoes/ficha/${curationId}/estrutura3d?${params}`, { credentials: 'include', cache: 'no-store' })
   if (!r) throw new Error('Sem conexão com o servidor. Tente de novo.')
   if (!r.ok) {

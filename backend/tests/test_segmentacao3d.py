@@ -16,6 +16,7 @@ Conferido:
 Dados inventados (grid pequeno, Orthanc simulado).
 """
 
+import base64
 import threading
 import time
 
@@ -772,3 +773,72 @@ def test_aviso_lacunas_so_quando_interpola_e_ha_vao():
     assert _aviso_lacunas(longe, grade, interpolar=False) is None
     # sem vão grande: sem aviso
     assert _aviso_lacunas(perto, grade, interpolar=True) is None
+
+
+def test_tons_da_estrutura_so_dentro_da_tinta_e_no_voxel_certo(client, db, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch):
+    # RDX-362: cada voxel do exame simulado tem um valor so dele; o que sai e so o dos pintados, no lugar
+    from app.modules.reconstrucao import fonte
+
+    exame = (np.arange(10 * 8 * 12).reshape(10, 8, 12) * 2 + 1000).astype(np.int16)
+    lidas = []
+
+    def _cv(g, recorte):
+        lidas.append(recorte)
+        l0, l1, c0, c1 = recorte
+        return type("V", (), {"dados": exame[:, l0:l1, c0:c1]})()
+
+    monkeypatch.setattr(fonte, "carregar_volume", _cv)
+    # escala do aparelho: valor = 1000 + 2 x HU
+    monkeypatch.setattr(fonte, "escala_do_exame", lambda g: (2.0, 1000.0, False))
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 3, (5, 3, 7, 5))
+    url = f"/segmentacoes/ficha/{ficha.id}/estrutura3d"
+
+    sem = client.get(url, params={"nome": "Dente 36"}, headers=h).json()
+    assert "tons" not in sem and not lidas  # so quem pede le o exame
+    j = client.get(url, params={"nome": "Dente 36", "tons": "true"}, headers=h).json()
+    assert {k: v for k, v in j.items() if k not in ("tons", "tons_em_hu")} == sem
+    assert j["tons_em_hu"] is False
+    tons = np.frombuffer(base64.b64decode(j["tons"]), dtype="<i2")
+    assert len(tons) == j["voxels_pintados"]
+    tinta = s3.desempacotar(j["dados"], j["dimensoes"])
+    dx, dy, dz = j["espacamento_mm"]
+    x0, y0, z0 = (round(o / e) for o, e in zip(j["origem_mm"], (dx, dy, dz)))
+    nx, ny, nz = j["dimensoes"]
+    esperado = ((exame[z0:z0 + nz, y0:y0 + ny, x0:x0 + nx].astype(int) - 1000) // 2)[tinta]
+    assert tons.tolist() == esperado.tolist()
+    assert len(set(tons.tolist())) == len(tons)
+    assert lidas == [(2, 6, 4, 8)]  # so a caixa da tinta
+
+
+def test_tons_so_para_quem_ve_a_pintura(client, db, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch):
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
+    _mock_hu(monkeypatch, 1000)
+    url, pedido = f"/segmentacoes/ficha/{ficha.id}/estrutura3d", {"nome": "Dente 36", "tons": "true"}
+    assert "tons" in client.get(url, params=pedido, headers=h).json()
+    # ficha ainda em analise: nao e de quem estuda. Sem o plano, nem o 3D. Sem entrar, nada
+    estudante = _auth_plano(client, db, criar_usuario, UserRole.estudante, "workstation")
+    sem_plano = _auth_plano(client, db, criar_usuario, UserRole.estudante, "pago")
+    for cabecalho, codigo in ((estudante, 404), (sem_plano, 403), ({}, 401)):
+        client.cookies.clear()
+        r = client.get(url, params=pedido, headers=cabecalho)
+        assert r.status_code == codigo and "tons" not in r.json()
+
+
+def test_tons_que_nao_dao_para_ler_dizem_por_que(client, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch):
+    from app.modules.reconstrucao import fonte
+
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
+
+    def _falha(g, recorte):
+        raise ValueError("Os cortes têm espaçamento irregular.")
+
+    monkeypatch.setattr(fonte, "carregar_volume", _falha)
+    r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36", "tons": "true"}, headers=h)
+    assert (r.status_code, r.json()["detail"]) == (422, "Os cortes têm espaçamento irregular.")  # sem culpar a pintura

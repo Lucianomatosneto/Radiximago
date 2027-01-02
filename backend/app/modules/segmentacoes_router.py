@@ -331,6 +331,37 @@ def _limiar_efetivo(linhas) -> tuple[float | None, float | None]:
     return None, None
 
 
+def _janela_xy(mascara) -> tuple[int, int, int, int] | None:
+    """(linha0, linha1, coluna0, coluna1) em volta da estrutura, somando todos os
+    cortes; None se não há tinta."""
+    ys, xs = np.nonzero(mascara.any(axis=0))
+    if ys.size == 0:
+        return None
+    _, linhas_n, colunas_n = mascara.shape
+    y0, y1 = int(ys.min()), int(ys.max()) + 1
+    x0, x1 = int(xs.min()), int(xs.max()) + 1
+    # carregar_volume exige janela de pelo menos 2 px em cada eixo
+    if y1 - y0 < 2:
+        y0, y1 = max(0, min(y0, linhas_n - 2)), max(2, min(y1, linhas_n))
+    if x1 - x0 < 2:
+        x0, x1 = max(0, min(x0, colunas_n - 2)), max(2, min(x1, colunas_n))
+    return y0, y1, x0, x1
+
+
+def _tons_da_estrutura(g, mascara) -> dict:
+    """RDX-362: a densidade de cada voxel PINTADO (int16, base64), na ordem de
+    `empacotar` (x mais rápido). Só dentro da tinta: o resto do exame não sai.
+    Em HU ou, se o exame vem na escala do aparelho, na estimativa em HU que a
+    Estação já mostra com "≈" (`tons_em_hu` diz qual)."""
+    from app.modules.reconstrucao import fonte
+
+    y0, y1, x0, x1 = _janela_xy(mascara)  # quem chama já recusou a máscara vazia
+    dados = fonte.carregar_volume(g, (y0, y1, x0, x1)).dados[mascara[:, y0:y1, x0:x1]].astype(np.float32)
+    a, b, em_hu = fonte.escala_do_exame(g)
+    hu = np.clip(np.rint((dados - b) / a), -32768, 32767).astype("<i2")
+    return {"tons": base64.b64encode(hu.tobytes()).decode("ascii"), "tons_em_hu": bool(em_hu)}
+
+
 def _aplicar_limiar_hu(g, mascara, limiar_min: float | None, limiar_max: float | None):
     """OPÇÃO A (21/12/2026): refina a MÁSCARA volumétrica mantendo só os voxels
     com HU na faixa. Carrega o HU real APENAS na caixa da estrutura (econômico) e
@@ -342,18 +373,10 @@ def _aplicar_limiar_hu(g, mascara, limiar_min: float | None, limiar_max: float |
         return mascara
     from app.modules.reconstrucao import fonte
 
-    plano_xy = mascara.any(axis=0)  # extensão (linha, coluna) somando todos os cortes
-    ys, xs = np.nonzero(plano_xy)
-    if ys.size == 0:
+    janela_xy = _janela_xy(mascara)
+    if janela_xy is None:
         return mascara  # máscara vazia: nada a filtrar
-    _, linhas_n, colunas_n = mascara.shape
-    y0, y1 = int(ys.min()), int(ys.max()) + 1
-    x0, x1 = int(xs.min()), int(xs.max()) + 1
-    # carregar_volume exige janela de pelo menos 2 px em cada eixo
-    if y1 - y0 < 2:
-        y0, y1 = max(0, min(y0, linhas_n - 2)), max(2, min(y1, linhas_n))
-    if x1 - x0 < 2:
-        x0, x1 = max(0, min(x0, colunas_n - 2)), max(2, min(x1, colunas_n))
+    y0, y1, x0, x1 = janela_xy
     volume = fonte.carregar_volume(g, (y0, y1, x0, x1)).dados  # [cortes, y1-y0, x1-x0], escala do exame
     janela = mascara[:, y0:y1, x0:x1]
     # P1-02 (22/12/2026): o volume vem na ESCALA DO EXAME (TCFC muitas vezes não
@@ -406,6 +429,7 @@ def estrutura_3d(
     nome: Annotated[str, Query(min_length=1, max_length=60)],
     interpolar: bool = True,
     pessoal: bool = False,
+    tons: bool = False,
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
@@ -415,7 +439,9 @@ def estrutura_3d(
     coronal) num volume no grid da propria tomografia e devolve a caixa em
     volta dela, compactada. O navegador desenha a superficie (vtk.js).
     So leitura: nada e gravado e a tomografia original nao muda. Quem ve:
-    as mesmas pessoas que veem a pintura (_pode_ver).
+    as mesmas pessoas que veem a pintura (_pode_ver). Com `tons`, vai junto a
+    densidade dos voxels pintados, no mesmo pedido: a tinta e os tons nunca sao
+    de momentos diferentes.
     """
     # 21/12/2026: a volumetria/3D faz parte da Estação profissional (plano Workstation).
     exigir_plano_minimo(usuario, PLANO_WORKSTATION, "volumetria")
@@ -438,6 +464,11 @@ def estrutura_3d(
         raise HTTPException(status_code=422, detail=str(erro)) from erro
     except ValueError as erro:  # corte fora da tomografia (pintura antiga) ou HU não carregável
         raise HTTPException(status_code=422, detail=f"Pintura incompatível com esta tomografia: {erro}") from erro
+    if tons:
+        try:
+            pacote |= _tons_da_estrutura(g, volume)
+        except ValueError as erro:  # a pintura esta certa: e o exame que nao da para ler
+            raise HTTPException(status_code=422, detail=str(erro)) from erro
     planos: dict[str, int] = {}
     for f in fatias:
         if f.mascara.any():  # o corte que ficou sem tinta nao conta, como na lista de estruturas (RDX-181)
