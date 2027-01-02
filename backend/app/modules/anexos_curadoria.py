@@ -101,12 +101,15 @@ def _regravar(conteudo: bytes) -> tuple[bytes, str, str, int, int]:
                 im = im.convert("RGB")
             saida = io.BytesIO()
             opcoes = {"quality": 90} if formato in ("JPEG", "WEBP") else {}
-            im.save(saida, format=formato, **opcoes)  # sem exif=, sem info: metadados ficam para tras
+            # RDX-376: o que fica em `info` a Pillow pode gravar sozinha, mesmo sem ser pedido; so a transparencia faz parte da imagem
+            im = im.copy()  # solta do arquivo de origem
+            im.info = {k: v for k, v in im.info.items() if k == "transparency"}
+            im.save(saida, format=formato, **opcoes)
             mime, ext = FORMATOS[formato]
             return saida.getvalue(), mime, ext, im.size[0], im.size[1]
     except HTTPException:
         raise
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as causa:
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError) as causa:
         raise HTTPException(status_code=422, detail="O arquivo não é uma imagem válida.") from causa
 
 
