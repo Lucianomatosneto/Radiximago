@@ -1090,7 +1090,7 @@ Limite: marcação desenhada antes desta correção, no visor nativo, em imagem 
 
 ## Image Studio: Estação de trabalho a partir do mosaico (01/01/2027, RDX-348)
 
-Com 2 ou mais quadros, o botão "Estação de trabalho" não fazia nada. Agora abre a tomografia do quadro ativo, e "Visualizador" traz o mosaico de volta. As setas da Estação vão à imagem vizinha, e não à outra página. Enquanto a lista de séries do exame não chega, o botão diz que está abrindo. Se ela não vier, a Estação não abre (poderia montar outro volume), a tela avisa, e um novo clique tenta de novo. Limite: na volta, cada quadro recomeça no primeiro corte.
+Com 2 ou mais quadros, o botão "Estação de trabalho" não fazia nada. Agora abre a tomografia do quadro ativo, e "Visualizador" traz o mosaico de volta. As setas da Estação vão à imagem vizinha, e não à outra página. Enquanto a lista de séries do exame não chega, o botão diz que está abrindo. Se ela não vier, a Estação não abre (poderia montar outro volume), a tela avisa, e um novo clique tenta de novo. Limite: na volta, cada quadro recomeça no corte de abertura (na tomografia, o do meio).
 
 ## Visor 2D: desfazer e apagar medidas, por quadro (01/01/2027, RDX-339)
 
@@ -1120,3 +1120,7 @@ Limites: a marcação guarda o número do corte, não a série. Em estudo com ma
 ## Uma tomografia na tela: setas ao lado da imagem (31/12/2026, RDX-319)
 
 No visualizador em sequência, com uma imagem só, a seta de próxima ficava sobre a barra de cortes, e o puxador não arrastava no meio do curso. Com tomografia, as setas de imagem e de série ficam agora fora da imagem, uma em cima da outra, como no mosaico. Na radiografia, que não tem barra, continuam sobre a imagem. As setas têm fundo escuro, para aparecerem também no tema claro. Teste com o motor de verdade: `estacao-real/seta-e-barra.spec.ts`.
+
+## Tomografia abre no corte do meio (02/01/2027, RDX-343)
+
+O visualizador 2D abria a tomografia no corte 1, que costuma ser todo preto e parecia erro. Decisão do Luciano (01/01/2027): abrir sempre no corte do **meio**, também quando há marcação em outro; o aviso "ir ao corte N" leva até ela. Vale para tomografia e ressonância (modalidades CT, MR e PT) em todo lugar que usa este visor; radiografias na mesma série continuam abrindo na primeira. O número do corte é o mesmo de antes e das outras telas: só muda onde começa. Recarregar a mesma imagem, como depois de calibrar, continua no corte em que a pessoa estava. Testes: `telas/visualizador-nativo-2d.test.tsx` e, no motor de verdade, `estacao-real/um-visor-so.spec.ts`.

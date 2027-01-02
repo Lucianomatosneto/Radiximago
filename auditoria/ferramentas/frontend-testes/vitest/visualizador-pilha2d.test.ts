@@ -8,6 +8,7 @@ import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
   listarSeries: vi.fn(),
   carregarSerie: vi.fn(),
+  ehDeCortes: (m: string) => m === 'CT',
 }))
 const ordem = vi.hoisted(() => [] as string[])
 vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({ iniciarMotor: vi.fn(async () => { ordem.push('motor') }) }))
@@ -114,15 +115,15 @@ describe('carregarPilha2d', () => {
     expect(mCarregar).toHaveBeenCalledWith('1.2.est', '1.2.serie', null, expect.any(Function))
   })
 
-  it('aoInfo recebe serie, calibracao e o pixel do arquivo', async () => {
+  it.each([['CT', true], ['PX', false]])('aoInfo recebe serie, calibracao, o pixel do arquivo e se a serie e de cortes (%s)', async (modalidade, emCortes) => {
     mCalibrar.mockResolvedValue({ calibracao: { mm_por_pixel: 0.2 }, confirmada: true })
-    mCarregar.mockImplementation(async (_e: string, _s: string, _mm: number | null, aoArquivo?: (px: number | null) => void) => {
-      aoArquivo?.(0.35)
+    mCarregar.mockImplementation(async (_e: string, _s: string, _mm: number | null, aoArquivo?: (px: number | null, modalidade: string) => void) => {
+      aoArquivo?.(0.35, modalidade)
       return ['a']
     })
     const info: unknown[] = []
     await carregarPilha2d('1.2.est', '1.2.serie', (i) => info.push(i))
-    expect(info).toEqual([{ serie: '1.2.serie', calibracao: { mm_por_pixel: 0.2 }, pixelArquivoMm: 0.35, confirmada: true }])
+    expect(info).toEqual([{ serie: '1.2.serie', calibracao: { mm_por_pixel: 0.2 }, pixelArquivoMm: 0.35, confirmada: true, emCortes }])
   })
 
   it('serie sem cortes: lanca sem-imagens', async () => {

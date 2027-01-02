@@ -171,7 +171,7 @@ test('Imagens selecionadas: o botão Desfazer acende com a régua e faz o mesmo 
   await visores(page).getByRole('slider').fill('20')
   await expect.poll(() => reguas(page)).toEqual([0])
   await desfazer.click()
-  await expect(visores(page).getByText('1/80', { exact: true })).toBeVisible()
+  await expect(visores(page).getByText('41/80', { exact: true })).toBeVisible()
   expect(await reguas(page)).toEqual([0])
   await expect(desfazer).toBeDisabled()
   await visores(page).getByRole('button', { name: 'Refazer' }).click()

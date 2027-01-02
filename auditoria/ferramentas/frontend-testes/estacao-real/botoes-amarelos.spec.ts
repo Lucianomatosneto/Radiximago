@@ -19,6 +19,7 @@ for (const [width, height] of [[1366, 768], [1046, 661]]) for (const quantas of 
     await page.getByRole('button', { name: new RegExp(`Ver ${quantas}( |$)`) }).click()
     const visor = page.getByTestId('visor-nativo-2d')
     await expect(visor.getByRole('slider')).toBeVisible({ timeout: 90_000 })
+    await visor.getByRole('slider').fill('0') // abre no corte da marcacao do curador (RDX-343); noutro, o aviso dela tambem ocupa lugar
     const quadro = page.locator('[data-celula]').filter({ has: visor })
     const conferir = async (momento: string) => {
       await foto(page, `rdx-320-${quantas}-${width}-${momento.replaceAll(' ', '-')}`)
@@ -60,6 +61,7 @@ for (const quantas of [1, 2, 4]) {
     await page.getByRole('button', { name: new RegExp(`Ver ${quantas}( |$)`) }).click()
     const visor = page.getByTestId('visor-nativo-2d')
     await expect(visor.getByRole('slider')).toBeVisible({ timeout: 90_000 })
+    await visor.getByRole('slider').fill('0') // abre no corte da marcacao do curador (RDX-343); noutro, o aviso dela tambem ocupa lugar
     const quadro = page.locator('[data-celula]').filter({ has: visor })
     const problemas = (so?: string) => quadro.evaluate((c, grupo) => {
       const q = c.getBoundingClientRect()

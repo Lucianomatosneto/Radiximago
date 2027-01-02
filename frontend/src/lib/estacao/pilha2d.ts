@@ -13,7 +13,7 @@
  * (listarSeries) e abrimos a primeira serie que tem cortes - igual ao OHIF.
  */
 import { iniciarMotor } from './motor'
-import { listarSeries, carregarSerie } from './dados'
+import { ehDeCortes, listarSeries, carregarSerie } from './dados'
 import { buscarEscala, type Calibracao } from './calibracao'
 
 /** dados de calibracao da serie 2D aberta (para o painel de calibrar medidas) */
@@ -24,6 +24,8 @@ export interface InfoCalibracao2d {
   confirmada?: boolean | null
   /** tamanho do pixel (mm) que o ARQUIVO informa, ou null se nao informa */
   pixelArquivoMm: number | null
+  /** tomografia ou ressonancia: as imagens da serie sao cortes do mesmo exame */
+  emCortes?: boolean
 }
 
 /**
@@ -78,8 +80,9 @@ export async function carregarPilha2d(
   const uid = await resolverSerie(estudo, serie, imagem)
   const { calibracao, confirmada } = await buscarEscala(uid)
   let pixelArquivoMm: number | null = null
-  const ids = await carregarSerie(estudo, uid, calibracao?.mm_por_pixel ?? null, (px) => { pixelArquivoMm = px })
-  aoInfo?.({ serie: uid, calibracao, pixelArquivoMm, confirmada })
+  let emCortes = false
+  const ids = await carregarSerie(estudo, uid, calibracao?.mm_por_pixel ?? null, (px, modalidade) => { pixelArquivoMm = px; emCortes = ehDeCortes(modalidade) })
+  aoInfo?.({ serie: uid, calibracao, pixelArquivoMm, confirmada, emCortes })
   if (!ids.length) throw new Error('sem-imagens')
   return ids
 }
