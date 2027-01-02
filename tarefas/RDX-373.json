@@ -1,0 +1,27 @@
+{
+  "id": "RDX-373",
+  "titulo": "Pintura: a versao devolvida depois de gravar pode ser a de um traco de outra aba, e o Desfazer o apagaria",
+  "descricao": "Achado da revisao do PR 934. Em pintar_varios_cortes (lote da semente em 3D e do dente rapido), a versao de cada corte e lida depois do db.commit(): se outra aba ou outro curador grava nesse instante, a tela recebe a versao do traco dele, e o Desfazer o apaga sem aviso. Nao foi reproduzido ali, so na rota nova (ja corrigida no 934). Conferir tambem criar e alterar (db.refresh depois do commit). Correcao: montar a resposta depois do flush e antes do commit.",
+  "prioridade": "P1",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "teste que grava um traco logo depois do commit e prova que o Desfazer responde 409, no lote, em criar e em alterar; falha sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T09:11:38+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
