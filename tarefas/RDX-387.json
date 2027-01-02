@@ -1,0 +1,27 @@
+{
+  "id": "RDX-387",
+  "titulo": "Completar a tinta: ver toda a proposta antes de aceitar, sem cobrir o dente",
+  "descricao": "Teste do Luciano na v230 (02/01/2027). Os quadrinhos dos tres cortes ficam sobre a coroa no 3D, justamente onde estava o defeito, e mostram um unico ponto: girar o 3D nao muda. Quem aceita nao consegue conferir a raiz, onde a proposta mais erra.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Da para percorrer todos os cortes que tem tinta proposta; os quadrinhos nao cobrem o dente em notebook nem em celular; textos nos 4 idiomas; ensaio com o motor de imagem real"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T20:03:14+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
