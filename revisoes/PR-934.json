@@ -22,5 +22,27 @@
       "O mesmo padrao existe no lote da pintura: tarefa propria"
     ],
     "quando": "2027-01-02T09:11:27+00:00"
+  },
+  {
+    "pr": 934,
+    "sha": "aff1e1e092e1dd83e3aeb1181870062b070a3b4a",
+    "autor": "Rodada Radix 2027-01-02 03h",
+    "revisor": "Agente revisor separado (PR 934)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende a RDX-364, fora a prova nos dentes reais (RDX-372). Nada sai sem clique; Tirar e Manter por pedaco, no 3D e nos tres cortes; aviso de que pode errar em 4 idiomas; auditoria de quem aceitou.",
+      "arquitetura": "Lista de cortes montada antes do commit, como a linha escudo ja faz; sem dependencia nem migracao.",
+      "seguranca": "IDOR em /desfazer repetido: 409 e nada muda; a excecao do campo id e justificada, como CorteADesfazer.",
+      "desempenho": "Trava um pouco mais longa; sem erro nem espera longa com 30 cortes.",
+      "qualidade": "Desfazer repetido da 200 so quando todos os cortes ja estao como pedido.",
+      "testes": "O teste do traco que esperava a vez falha sem a correcao; as 4 mutacoes de antes agora sao pegas; 1 nova sobreviveu (menor).",
+      "regressoes": "219 testes do servidor e 357 de tela passam, e a bancada real da tinta fora."
+    },
+    "achados": [
+      "Menor: falta teste do desfazer repetido com devolucao parcial (o codigo esta certo)",
+      "Fora deste PR: o lote ainda le a versao depois do commit (RDX-373)",
+      "Observacao: cortes sem letras de orientacao"
+    ],
+    "quando": "2027-01-02T09:30:33+00:00"
   }
 ]
