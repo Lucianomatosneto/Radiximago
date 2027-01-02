@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "pillow na versao corrigida, com os testes de imagem passando, e a excecao apagada; ou excecao renovada com justificativa antes de 21/01/2027"
   ],
   "responsavel": "Rodada Radix 2027-01-02 11h",
-  "reservada_em": "2027-01-02T15:01:19+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 939,
@@ -62,6 +62,11 @@
       "quando": "2027-01-02T15:01:19+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_desenvolvimento: Reprovado: foto com orientacao boa e outro dado do EXIF danificado entrava deitada. Corrigido, com teste"
+    },
+    {
+      "quando": "2027-01-02T15:01:21+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "em_testes: 59 testes dos arquivos tocados passam; suite inteira da 1a versao: 2340 passaram, 64 pulados"
     }
   ]
 }
