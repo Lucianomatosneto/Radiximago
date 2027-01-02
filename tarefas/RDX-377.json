@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "PNG de 16 bits enviado entra com os tons proporcionais, com teste que falha sem a correcao; 8 bits sai identico"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 941,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2027-01-02T17:11:07+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_testes: PR 941, junto com a RDX-376"
+    },
+    {
+      "quando": "2027-01-02T17:11:10+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "em_revisao: PR 941, junto com a RDX-376"
     }
   ]
 }
