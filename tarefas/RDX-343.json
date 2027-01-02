@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "com marcacao, abre no corte da primeira; sem, no do meio; o numero do corte confere com as outras telas"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 937,
-  "evidencias": [],
+  "evidencias": [
+    "7 verificacoes verdes e revisao separada aprovada em e458803d; bancada botoes-amarelos e um-visor-so 10/10"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -57,6 +59,11 @@
       "quando": "2027-01-02T11:32:50+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "em_revisao: segunda versao"
+    },
+    {
+      "quando": "2027-01-02T12:02:32+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "concluida: Integrado em redesign-ui (98b97776)"
     }
   ]
 }
