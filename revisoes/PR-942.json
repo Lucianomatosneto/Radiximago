@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 942,
+    "sha": "4b414948cd0acf29cd912a3c7edbd1b1ee17079d",
+    "autor": "Rodada Radix 2027-01-02 11h",
+    "revisor": "Revisor separado PR 942",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Motor real com ponto 2:1: inteira ao abrir no axial, coronal e inclinado; a dica usa a mesma condição do duplo clique; a parte dos envios ficou registrada.",
+      "arquitetura": "Uma linha em caberGirada, que atende abrir, girar e redimensionar; chave nova ao lado da antiga nos 4 idiomas.",
+      "seguranca": "Só tela, textos e testes; nenhum pixel nem DICOM muda.",
+      "desempenho": "Um arredondamento por giro ou redimensionamento; sem medição de tempo.",
+      "qualidade": "0,4, 179,9999 e 359,9999 valem em pé; 89,9999 e 270 seguem deitados; o giro gravado na Curadoria não lê o valor do motor.",
+      "testes": "13 de 13 no motor real e 66 de 66 de tela; sem a linha, os 4 casos inclinados falham; sem o rótulo, o teste novo falha.",
+      "regressoes": "4 giros voltam ao mesmo tamanho, 20 redimensionamentos não acumulam desvio e o zoom da pessoa fica igual."
+    },
+    "achados": [
+      "A frase do PR sobre a Estação é imprecisa: abrir envio nela não muda o que cada perfil vê; é decisão de produto.",
+      "Falta o caso axial no ensaio; conferido à parte.",
+      "Não executado: servidor, bancada completa, exame inclinado real, leitor de tela."
+    ],
+    "quando": "2027-01-02T17:00:59+00:00"
+  }
+]
