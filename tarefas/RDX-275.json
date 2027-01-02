@@ -5,14 +5,14 @@
   "prioridade": "P3",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "pillow na versao corrigida quando existir, com os testes de imagem passando; eslint em versao com suporte"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2027-01-02 03h",
+  "reservada_em": "2027-01-02T06:41:21+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2027-01-01T02:23:14+00:00",
       "quem": "Rodada Radix 2026-12-31 17h",
       "o_que": "planejada: Tem prazo: a excecao de seguranca do pillow vence em 21/01/2027 (auditoria/config/excecoes_seguranca.json). Em 31/12 ainda nao havia versao corrigida."
+    },
+    {
+      "quando": "2027-01-02T06:41:21+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
