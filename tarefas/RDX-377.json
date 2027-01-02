@@ -1,0 +1,27 @@
+{
+  "id": "RDX-377",
+  "titulo": "PNG de 16 bits enviado como foto ou anexo sai quase todo branco",
+  "descricao": "Achado na RDX-371, em imagem artificial, igual na Pillow 13.0.0 e 13.1.0: a conversao para 8 bits corta os valores acima de 255 em foto_para_dicom.converter; no anexo, a tela e a miniatura mostram branco. O preview do Orthanc e de 8 bits e nao e afetado.",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "PNG de 16 bits enviado entra com os tons proporcionais, com teste que falha sem a correcao; 8 bits sai identico"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T14:54:15+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
