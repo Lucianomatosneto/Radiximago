@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Medir na bancada com 64 imagens e servidor lento; a imagem aberta passa na frente das miniaturas, ou elas pausam; teste falha sem a correcao; sem erro na primeira tentativa por causa da fila"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 943,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2027-01-02T17:11:19+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_testes: PR 943: causa reproduzida na bancada, de 20,1 s para 1,7 s"
+    },
+    {
+      "quando": "2027-01-02T17:11:22+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "em_revisao: aguarda revisao separada"
     }
   ]
 }
