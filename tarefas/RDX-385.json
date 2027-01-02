@@ -1,0 +1,27 @@
+{
+  "id": "RDX-385",
+  "titulo": "Estacao no celular: a tela de sempre abre sem lugar para os quadros",
+  "descricao": "Visto na bancada, na RDX-382: em 390 x 740, com a tela de sempre (nao a Nova tela), o painel ocupa a largura toda e os quadros ficam com tamanho zero. A Nova tela resolve, mas vem desligada.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Em 390 x 740 a pessoa ve ao menos um quadro ao abrir, ou a Estacao abre na Nova tela em tela estreita; ensaio no motor real"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T19:04:35+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
