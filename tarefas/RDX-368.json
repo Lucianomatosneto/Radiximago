@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "Com barra de rolagem que ocupa lugar, a grade fica parada em varias alturas de janela, e o clique abre a imagem clicada; teste falha sem a correcao"
@@ -72,6 +72,11 @@
       "quando": "2027-01-02T06:25:57+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: terceira versao"
+    },
+    {
+      "quando": "2027-01-02T06:36:56+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "bloqueada: Limite de 3 tentativas. PR 931 aberto, sha fd83a030. Falta uma linha: tirar overflow-anchor: none do globals.css de Minhas imagens e Compartilhadas (deixar so na Pesquisa, por valor do atributo em useLugarDaBarra) e um teste com as imagens enviadas chegando depois de rolar. O resto foi aceito pela revisao. Espera o Luciano liberar a 4a tentativa. Leva junto a RDX-369 (cor)"
     }
   ]
 }
