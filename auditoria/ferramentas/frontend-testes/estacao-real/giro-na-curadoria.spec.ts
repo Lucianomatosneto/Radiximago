@@ -280,6 +280,7 @@ for (const [nome, estudo] of [['coronal', CORONAL], ['inclinado', INCLINADO], ['
       await page.keyboard.press('r')
       await expect(page.getByLabel('Posição salva')).toBeVisible()
       await inteira('girada')
+      await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined))
       await page.setViewportSize({ width: 1046, height: 661 })
       await inteira('janela menor')
     })
