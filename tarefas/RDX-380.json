@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Medir na bancada com 64 imagens e servidor lento; a imagem aberta passa na frente das miniaturas, ou elas pausam; teste falha sem a correcao; sem erro na primeira tentativa por causa da fila"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 943,
-  "evidencias": [],
+  "evidencias": [
+    "PR 943, sha 4c6da484, revisao aprovada, verificacoes verdes; bancada: 20,1 s antes, 1,7 a 3,0 s depois; nao medido na producao"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -57,6 +59,11 @@
       "quando": "2027-01-02T17:36:28+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_revisao: segunda versao"
+    },
+    {
+      "quando": "2027-01-02T18:48:29+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "concluida: PR 943 integrado as 18:24 UTC pela conta do Luciano, fora desta rodada, na versao revisada; nao publicado"
     }
   ]
 }
