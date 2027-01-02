@@ -1,0 +1,27 @@
+{
+  "id": "RDX-376",
+  "titulo": "Imagens regravadas pelo servidor: conferir o que fica no arquivo alem dos pontos",
+  "descricao": "Achado na RDX-371, em imagem artificial. Conferir anexo, foto e outras copias regravadas, com teste por formato. Detalhe na conversa da rodada e, depois de corrigido, no PR.",
+  "prioridade": "P2",
+  "categoria": "seguranca",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "JPEG, PNG e WebP regravados levam so os pontos da imagem, com teste que falha sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T14:54:12+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
