@@ -1,0 +1,27 @@
+{
+  "id": "RDX-383",
+  "titulo": "Completar a tinta: exame nao calibrado com ponto de 1 mm nao recebe proposta",
+  "descricao": "Sequencia da RDX-366 (PR 940, nao publicado). O exame 2411 declara ponto de 1,00 mm, nao calibrado; o alcance de 0,7 mm e menor que um ponto, e a tela diria 'Nenhuma tinta a propor'. A regra de contar em pontos so vale hoje para exame sem tamanho nenhum. Mesmo problema de escala da RDX-381 na tinta fora do dente: fazer juntas. Publicar so depois desta.",
+  "prioridade": "P2",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Exame nao calibrado com ponto grande demais para um dente: a conta usa pontos da imagem e a tela avisa; calibrado, ou com ponto plausivel, fica igual; teste que falha antes"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T17:01:38+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
