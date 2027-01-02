@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { baixarMiniatura } from '../lib/filaDeMiniaturas'
+import { useApareceu } from '../lib/useApareceu'
 
 // <img src> nao manda o cookie de sessao em todos os navegadores/contextos
 // do mesmo jeito que fetch com credentials:'include', e o preview e uma
@@ -16,7 +18,8 @@ import { useTranslations } from 'next-intl'
 // mesmo tempo - buscar todos de uma vez satura as conexoes do navegador e
 // atrasa qualquer outra chamada (ex.: abrir os detalhes de uma imagem).
 // Por isso o fetch so dispara quando a miniatura entra na area visivel
-// (mesmo padrao de lazy load ja usado em MiniaturaFila).
+// (mesmo padrao de lazy load ja usado em MiniaturaFila). As versoes reduzidas
+// ainda entram na fila das miniaturas, atras da imagem que esta abrindo (RDX-380).
 //
 // `tamanho`: 'miniatura' (ate 240 px) e 'ampliada' (ate 400 px) sao versoes
 // REDUZIDAS e leves (TAMANHOS_REDUZIDOS em backend/app/modules/search_router.py)
@@ -44,63 +47,35 @@ export default function MiniaturaImagem({
   const t = useTranslations('MiniaturaImagem')
   const [src, setSrc] = useState('')
   const [erro, setErro] = useState(false)
-  const [visivel, setVisivel] = useState(false)
   const placeholderRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    const elemento = placeholderRef.current
-    if (!elemento || visivel) return
-
-    const observer = new IntersectionObserver(
-      (entradas) => {
-        if (entradas[0]?.isIntersecting) {
-          setVisivel(true)
-          observer.disconnect()
-        }
-      },
-      { rootMargin: '200px' }
-    )
-    observer.observe(elemento)
-
-    // Rede de seguranca: em abas em segundo plano (ou navegadores sem
-    // suporte a IntersectionObserver) o callback pode nunca disparar -
-    // depois de alguns segundos carrega mesmo assim, pra nao deixar a
-    // miniatura presa no "carregando" pra sempre.
-    const timeoutSeguranca = setTimeout(() => setVisivel(true), 4000)
-
-    return () => {
-      observer.disconnect()
-      clearTimeout(timeoutSeguranca)
-    }
-  }, [visivel])
+  const visivel = useApareceu(placeholderRef)
 
   useEffect(() => {
     if (!visivel) return
 
     let urlObjeto = ''
-    let cancelado = false
+    const download = new AbortController()
+    const endereco = `${process.env.NEXT_PUBLIC_API_URL}/search/${curationId}/preview${tamanho === 'original' ? '' : `?tamanho=${tamanho}`}`
 
     async function carregar() {
       try {
-        const sufixo = tamanho === 'original' ? '' : `?tamanho=${tamanho}`
-        const resposta = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/search/${curationId}/preview${sufixo}`, {
-          credentials: 'include',
-        })
-        if (!resposta.ok) {
-          if (!cancelado) setErro(true)
-          return
-        }
-        const blob = await resposta.blob()
+        const blob = tamanho === 'original' ? await inteira() : await baixarMiniatura(endereco, download.signal)
+        if (download.signal.aborted) return
+        if (!blob) { setErro(true); return }
         urlObjeto = URL.createObjectURL(blob)
-        if (!cancelado) setSrc(urlObjeto)
+        setSrc(urlObjeto)
       } catch {
-        if (!cancelado) setErro(true)
+        if (!download.signal.aborted) setErro(true)
       }
+    }
+    async function inteira() {
+      const resposta = await fetch(endereco, { credentials: 'include', signal: download.signal })
+      return resposta.ok ? resposta.blob() : null
     }
 
     void carregar()
     return () => {
-      cancelado = true
+      download.abort() // saiu da tela: o servidor fica livre para a proxima
       if (urlObjeto) URL.revokeObjectURL(urlObjeto)
     }
   }, [visivel, curationId, tamanho])

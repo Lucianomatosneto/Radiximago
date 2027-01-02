@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { baixarMiniatura } from '../lib/filaDeMiniaturas'
+import { useApareceu } from '../lib/useApareceu'
 import type { MiniaturasGuardadas } from '../lib/miniaturasGuardadas'
 
 // Mesma logica da MiniaturaImagem (fetch com token + blob URL, pois a rota
@@ -24,9 +26,8 @@ import type { MiniaturasGuardadas } from '../lib/miniaturasGuardadas'
 // varios MB) exatamente na janela em que as chamadas CRITICAS (criar a
 // ficha, buscar viewer-url, buscar a ficha completa) tambem estao
 // disputando as mesmas poucas conexoes simultaneas do navegador, atrasando
-// a imagem principal. `priority: 'low'` no fetch (linha abaixo) reforça
-// isso pro navegador que suporta a Fetch Priority API (Chrome/Edge) -
-// nos que nao suportam, o gate por `habilitado` sozinho ja resolve.
+// a imagem principal. A fila das miniaturas (lib/filaDeMiniaturas.ts) reforça
+// isso: poucas por vez, e nenhuma nova enquanto uma imagem abre (RDX-380).
 export default function MiniaturaFila({
   orthancReferenceId,
   alt,
@@ -50,35 +51,8 @@ export default function MiniaturaFila({
   const endereco = `${caminho ?? `/curation/${orthancReferenceId}/preview`}${tamanho === 'original' ? '' : `?tamanho=${tamanho}`}`
   const [src, setSrc] = useState(() => guardadas?.get(endereco) ?? '')
   const [erro, setErro] = useState(false)
-  const [visivel, setVisivel] = useState(false)
   const containerRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    const elemento = containerRef.current
-    if (!elemento) return
-
-    const observer = new IntersectionObserver(
-      (entradas) => {
-        if (entradas[0]?.isIntersecting) {
-          setVisivel(true)
-          observer.disconnect()
-        }
-      },
-      { rootMargin: '200px' }
-    )
-    observer.observe(elemento)
-
-    // Rede de seguranca: em abas em segundo plano (ou navegadores sem
-    // suporte a IntersectionObserver) o callback pode nunca disparar -
-    // depois de alguns segundos carrega mesmo assim, pra nao deixar a
-    // miniatura presa no "carregando" pra sempre.
-    const timeoutSeguranca = setTimeout(() => setVisivel(true), 4000)
-
-    return () => {
-      observer.disconnect()
-      clearTimeout(timeoutSeguranca)
-    }
-  }, [])
+  const visivel = useApareceu(containerRef)
 
   useEffect(() => {
     const jaBaixada = guardadas?.get(endereco)
@@ -95,17 +69,11 @@ export default function MiniaturaFila({
 
     async function carregar() {
       try {
-        const resposta = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}${endereco}`,
-          // "priority" (Fetch Priority API) e ignorado silenciosamente em
-          // navegadores sem suporte - nao precisa de feature-detection.
-          { credentials: 'include', priority: 'low', signal: download.signal } as RequestInit
-        )
-        if (!resposta.ok) {
+        const blob = await baixarMiniatura(`${process.env.NEXT_PUBLIC_API_URL}${endereco}`, download.signal)
+        if (!blob) {
           if (!cancelado) setErro(true)
           return
         }
-        const blob = await resposta.blob()
         if (cancelado) return
         const url = URL.createObjectURL(blob)
         if (guardadas) guardadas.set(endereco, url) // quem solta e a pagina, ao fechar

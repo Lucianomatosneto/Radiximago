@@ -2,7 +2,7 @@
 //
 // MINIATURA DAS IMAGENS SEM FICHA (frontend/src/components/MiniaturaFila.tsx), RDX-303:
 // a que saiu da tela para de baixar, senao a lista do grupo novo espera por ela.
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import MiniaturaFila from '../../../../frontend/src/components/MiniaturaFila'
 import { useMiniaturasGuardadas } from '../../../../frontend/src/lib/miniaturasGuardadas'
@@ -35,6 +35,22 @@ describe('miniatura da fila', () => {
     render(<><MiniaturaFila orthancReferenceId={11} alt="" tamanho="ampliada" /><MiniaturaFila orthancReferenceId={12} alt="" /></>)
     await waitFor(() => expect(pedidos).toHaveLength(2))
     expect(pedidos.map((p) => p.url.replace(/^.*\/curation/, ''))).toEqual(['/11/preview?tamanho=ampliada', '/12/preview'])
+  })
+})
+
+// RDX-380: a rede de seguranca de 4 s baixava todas, tambem as que estavam longe da tela
+describe('miniatura longe da area visivel', () => {
+  afterEach(() => vi.useRealTimers())
+  it.each([['avisou que esta longe', [false], 0], ['nunca avisou: aba em segundo plano', [], 1]])('o navegador %s: pedidos depois de 5 s', async (_caso, avisos, pedidosDepois) => {
+    vi.useFakeTimers()
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(private avisar: (e: { isIntersecting: boolean }[]) => void) {}
+      observe() { avisos.forEach((isIntersecting) => this.avisar([{ isIntersecting }])) }
+      disconnect() {}
+    })
+    render(<MiniaturaFila orthancReferenceId={11} alt="" />)
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+    expect(pedidos).toHaveLength(pedidosDepois)
   })
 })
 
