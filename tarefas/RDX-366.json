@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 2,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-364"
   ],
@@ -20,7 +20,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 940,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -53,6 +53,11 @@
       "quando": "2027-01-02T15:55:05+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_testes: PR 940; 3690 testes de tela e 144 do servidor passam"
+    },
+    {
+      "quando": "2027-01-02T15:55:08+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "em_revisao: aguarda revisao"
     }
   ]
 }
