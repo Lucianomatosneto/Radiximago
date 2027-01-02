@@ -17,6 +17,7 @@ Publicar, criar ramo `producaoNNN`, mexer em dados, senhas ou serviços de produ
 - Servidor: FastAPI, SQLAlchemy e Alembic em `backend/`. Migrações só acrescentam.
 - Telas: Next.js e TypeScript em `frontend/`. Textos nos 4 idiomas, em `frontend/messages/`.
 - Todo defeito corrigido ganha um teste que falha sem a correção.
+- Função nova, ou método que não deu certo e vai ser refeito: é OBRIGATÓRIO procurar antes código aberto que resolva e levar a comparação ao Luciano, que decide entre usar pronto, adaptar ou fazer o nosso. O PR registra o que foi achado, a licença e a decisão. Não vale para correção pequena. Passos em [`desenvolvimento/README.md`](desenvolvimento/README.md#código-aberto-primeiro).
 - Não usar IA dentro do sistema nesta etapa. Não criar dependência nova do OHIF: o visualizador nativo o está substituindo.
 
 ## Testes
