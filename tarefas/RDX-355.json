@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "motor real: a imagem cabe inteira ao abrir, nas orientacoes axial, coronal e inclinada, com ponto nao quadrado"
@@ -32,6 +32,11 @@
       "quando": "2027-01-02T12:38:25+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "backlog: Nao iniciada na fila: outra rodada tem a RDX-368. Ramo tarefa/rdx-355-cabe-ao-abrir so com o ensaio (giro-na-curadoria.spec.ts, 12 casos). Os 10 casos axial, coronal, sagital, inclinado do exame sintetico e quase reto cabem ao abrir. Inclinado nos dois sentidos falha: a imagem nao encosta na borda ao abrir, e nao passa dela; o achado original (maior que o quadro) nao se repetiu"
+    },
+    {
+      "quando": "2027-01-02T12:38:27+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "planejada: clara, com criterio e ensaio pronto"
     }
   ]
 }
