@@ -24,5 +24,29 @@
       "BAIXA, já era assim: no celular em pé, o 3D fica com 57 pontos de largura ao lado do painel, estreito demais para tocar num ponto com precisão."
     ],
     "quando": "2027-01-02T02:39:37+00:00"
+  },
+  {
+    "pr": 928,
+    "sha": "7ee8e67b5f577268bb1dea1b3a8ad1d919577bd7",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os critérios da RDX-362 estão atendidos com dados sintéticos e o motor real. O achado ALTA foi resolvido: o valor lido e 'Ver nos cortes' aparecem sobre o 3D, inteiros e à vista, em 320x568, 390x844, 600x900, 639x800, 640x800, 1046x807, 1366x768 e 844x390. Levar os cortes ao ponto só ao fechar atende ao critério, na minha avaliação, porque a janela cobre os cortes e agora o botão e o aviso estão à vista.",
+      "arquitetura": "Mudança pequena e no lugar certo: a leitura saiu do painel e virou uma faixa sobre o 3D, e o painel vai para baixo em telas de até 639 pontos de largura. No servidor, a leitura dos tons foi separada da montagem da pintura, e cada erro diz a sua causa.",
+      "seguranca": "Conferi no servidor, em banco meu de teste, todos os perfis, 4 planos e os 7 estados da ficha. Com os tons, a resposta é sempre a mesma que sem eles: quem não vê a pintura não recebe a densidade. Estudante, professor, pesquisador e administrador de instituição só recebem com o plano Workstation e a ficha aprovada; nos outros estados, 404; sem esse plano, 403. Curador, administrador e suporte recebem, como já acontece com a pintura. Camada pessoal de outra pessoa: 404 para estudante, professor, curador e administrador. Sem entrar, 401, pelo teste do PR, que passou.",
+      "desempenho": "A mudança só mexe em posição e texto na tela, e não repeti a medição. Vale a da versão anterior: cerca de 1 s de tela parada ao ligar e ler numa bola de 100x100x100 voxels, e memória de 27 para 32 MB em 10 aberturas.",
+      "qualidade": "Código curto e comentado, tsc sem erros, nenhum texto ilegível nos tamanhos conferidos. A faixa e os textos novos aparecem certos em português, inglês, espanhol e francês. Dizem que tinta que passou da borda pode deixar a peça toda azul-clara e que esmalte, restauração e metal costumam ficar laranja. Nada parece diagnóstico. A documentação acompanha.",
+      "testes": "Passam: servidor, 49 de 49 em test_segmentacao3d; unidade e telas, 44 de 44; densidade-3d, stl-tamanho e cor-do-3d, 5 de 5. O teste com WebGL agora confere que o valor e o botão estão à vista e descobertos em 4 tamanhos, o que faltava. No GitHub, na última consulta, as partes 1, 3, 4, 5 e 6 da bancada e o Vitest com build ainda rodavam; as demais verificações estavam verdes. Não testei exame real, tablet de verdade, leitor de tela nem a janela aberta pelo Dente rápido.",
+      "regressoes": "Clicar em 'Ver nos cortes' com mouse, toque ou Enter não lê outro ponto: a janela fecha e os cortes vão ao último ponto lido. Arrastar começando em cima do valor ou do texto gira a estrutura como antes, sem mudar a leitura. Repeti o resto: lugar certo com a estrutura girada, com zoom e deslocada; toque, pinça e botão direito; STL idêntico; foto com legenda; fechar por X, Esc e botão; 'Calibrar antes'; tela antiga, Pintura separada e exame calibrado com fator 2. Tudo igual à versão anterior. No exame inclinado 20 graus, a mensagem não culpa mais a pintura."
+    },
+    "achados": [
+      "BAIXA: em tela pequena, a faixa cobre o alto da estrutura (cerca de 100 pontos de altura em 320 e 390). Tocar por cima do texto ainda lê o que está atrás, mas em cima do botão a janela fecha. Girar ou afastar resolve. Se incomodar no uso, a faixa pode ir para baixo do 3D.",
+      "BAIXA: em 640 pontos de largura, logo acima do limite, o 3D fica com 307 pontos, mais estreito que no celular de 390 (371). Funciona e a leitura cabe, mas a estrutura aparece cortada dos lados. Um limite um pouco maior para o painel descer melhoraria.",
+      "BAIXA: pelo teclado, depois da área do 3D há uma parada a mais do Tab, sem nome, antes de 'Ver nos cortes'. Não comparei com a base; vale conferir com leitor de tela.",
+      "Registro: reabrir o 3D logo depois de 'Ver nos cortes' continua fechando a janela. Está na fila como RDX-367 e não impede a integração.",
+      "Registro: o PostgreSQL desta máquina já respondia quando comecei, e não parei nem mudei o serviço. Na revisão anterior ele apareceu parado depois de um encerramento que também interrompeu o meu comando; eu não o parei. Usei um banco meu, radix_rev928_test, e o removi no fim."
+    ],
+    "quando": "2027-01-02T02:57:12+00:00"
   }
 ]
