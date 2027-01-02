@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 927,
+    "sha": "c8918b7f95c4510ba99ade532cb48b268e3b7b39",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O ganho pedido existe: nas fotos que olhei, antes e depois, os degraus somem e o dente fica bem mais natural. O ajuste à borda da imagem ficou de fora, como mandava a fila. Em dentes meus (lisos e irregulares, voxel de 0,2 a 0,5 mm), 95% da superfície fica a até 0,25 mm da pintura e o volume a menos de 0,5%. Mas o critério 'canal não some' não é atendido: a boca de um canal de 1 voxel fecha.",
+      "arquitetura": "A conta fica em superficie3d.ts e a janela, a foto, o STL e o 3D da tomografia usam a mesma função. Distância até a borda, média com limite e acerto pelo volume da malha pronta é uma boa solução, sem IA nem dependência nova. Falha a regra que protege canais: ela só reage a voxel vazio que virou dente, e a boca de 1 voxel é tampada entre dois voxels vazios, na superfície.",
+      "seguranca": "Não mexe em permissão, servidor nem pintura guardada; em todas as minhas formas a pintura de entrada saiu sem mudança. Usei só dados sintéticos. O diff não traz senha nem dado real.",
+      "desempenho": "No vtk.js real, com 11 aberturas por caso, a memória depois de fechar ficou entre 26 e 27 MB. A tela para 0,5 a 0,8 s em um molar comum (antes, 0,25 a 0,4 s), cerca de 1,7 s em caixa perto de 1 milhão de voxels (antes, 0,6 s) e cerca de 1,9 s perto de 2 milhões (antes, 1,1 s). É aceitável, mas a documentação só conta 0,4 s.",
+      "qualidade": "Código claro e comentado, tsc sem erros. A documentação é honesta sobre tinta que falta, caroço no osso e dente real não medido, mas não conta que covas e trincas rasas somem da tela, e perdeu o aviso anterior de que um farelo pode não aparecer.",
+      "testes": "No meu computador, superficie3d e segmentacao3d passam, 43 de 43, e superficie-fina, stl-tamanho, cor-do-3d e dente-rapido passam, 10 de 10. No GitHub, a verificação 'Testes do projeto, Vitest e build' falhou: dois testes novos, com voxel de 0,2 mm, passaram do limite de 20 s (31 s e 34 s). As partes 1, 3, 4, 5 e 6 da bancada ainda rodavam na última consulta. O teste de canal do PR olha só três cortes do meio, e por isso não vê a boca fechada.",
+      "regressoes": "Raízes com vão de 1 a 4 voxels não se juntam, soltas, irregulares ou com coroa. Canais de 2 a 5 voxels, pinos e lâminas continuam inteiros, em malha fechada. Pedaço solto ou buraco interno de 1 a 5 voxels de lado, isolado, continua. Peça na borda do volume, vazia ou de 1 voxel não quebra; 1 ou 2 voxels usam a superfície de antes. No STL, a peça fica no mesmo lugar da base, com diferença de até 0,2 mm, e de 0,36 mm na ponta de um dente grande. 'Sem suavizar' deu os mesmos números da base. A posição dentro do 3D da tomografia foi conferida só pelo teste de unidade e pela leitura, não na tela. Regressão: o canal de 1 voxel."
+    },
+    "achados": [
+      "ALTA: a boca do canal de 1 voxel some da superfície. Com voxel de 0,2, 0,3 e 0,4 mm e ponta plana ou redonda, a malha passa de 1 para 2 partes: o canal vira uma bolha fechada dentro do dente, com qualquer fundo que testei de 4 a 30 voxels. Na tela real, vista de baixo, a base mostra o furo e o PR mostra a superfície tampada, sem aviso; o STL sai igual. Com a ponta em cone fino, a boca continua aberta. Sugestão: proteger também os pontos de fora encostados na boca, e testar pelo número de partes da malha.",
+      "ALTA: o Vitest falha no GitHub nesta versão, por tempo, nos dois testes com voxel de 0,2 mm. Sem essa verificação verde, não pode integrar. Sugestão: usar formas menores ou conferir uma amostra dos pontos, em vez de só aumentar o limite.",
+      "MÉDIA: um canal de 1 voxel que anda de lado, com os voxels ligados só pela aresta, vira várias bolhas: de 1 parte para 6 a 21, conforme a inclinação. Na base ele aparece contínuo. Ligado pelas faces, ou com 2 voxels ou mais, continua inteiro.",
+      "MÉDIA: informação pintada some da tela sem aviso e a documentação não conta tudo. Com voxel de 0,3 mm, uma cova de 2x2 voxels e 0,6 mm de fundo aparece com 0,18 mm; um caroço de 2x2 e 0,9 mm de altura aparece com 0,23 mm; e uma trinca de 1 a 3 voxels de largura e 0,6 mm de fundo perde a metade de dentro ou mais. O caroço está dentro do 'até 0,7 mm' que o texto admite para pontas; cova e trinca não estão escritas. Dizer isso na documentação e, de preferência, na tela, apontando 'Sem suavizar' para conferir detalhes.",
+      "BAIXA: a ponta da raiz encurta de 0,1 a 0,55 mm nas minhas formas. O texto fala em 'ponta de pintura solta'; vale dizer que atinge também a ponta da raiz, porque o comprimento importa no ensino.",
+      "BAIXA: com voxel de 0,2 x 0,2 x 2 mm, 95% da superfície fica a até 0,36 mm, um pouco acima do critério de 0,35 mm; com voxel de 1 mm, 0,44 mm. Com 2 x 0,2 x 0,2 mm, a conta desiste e vale a superfície de antes, o que a documentação não diz mais.",
+      "BAIXA: um pedaço de 1 voxel encostado ou perto de outra parte pode sumir em pintura irregular, e a documentação perdeu o aviso do farelo. O texto fala em cerca de 3 vezes mais triângulos; nos meus dentes foram quase 4 vezes (18 mil para 72 mil)."
+    ],
+    "quando": "2027-01-02T01:05:39+00:00"
+  }
+]
