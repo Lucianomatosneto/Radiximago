@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "De 190% para cima, o laranja do fim da legenda"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": "2027-01-02T14:05:43+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2027-01-02T14:05:43+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T14:05:45+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_testes: No PR 931"
     }
   ]
 }
