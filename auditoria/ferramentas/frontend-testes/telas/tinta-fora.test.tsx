@@ -49,13 +49,15 @@ async function abrir(e: ReturnType<typeof exame>, rotas: Record<string, Rota> = 
 }
 const procurar = (usuario: ReturnType<typeof userEvent.setup>) => usuario.click(screen.getByRole('button', { name: 'Procurar tinta fora do dente' }))
 const corte = (id: number, versao: string, anterior: string) => ({ id, versao, anterior })
+/** como o servidor responde: com a versao que o corte tinha */
+const mudou = (id: number, versao: string, anterior: string, versao_antes: string | null = 'v0') => ({ ...corte(id, versao, anterior), versao_antes })
 
 describe('tinta fora do dente, na janela 3D', () => {
   it('aponta sem tirar nada; o pedaco escolhido aparece no 3D e nos tres cortes', async () => {
     const usuario = userEvent.setup()
     const e = comDois()
     const s = await abrir(e)
-    expect(screen.getByText(/É só uma sugestão, e pode errar/)).toBeTruthy()
+    expect(screen.getByText(/É só uma sugestão, e pode errar: canal/)).toBeTruthy()
     await procurar(usuario)
     expect(await screen.findByText(/^2 pedaços para conferir/)).toBeTruthy()
     expect(s.alteracoes()).toEqual([])
@@ -80,7 +82,7 @@ describe('tinta fora do dente, na janela 3D', () => {
     let vez = 0
     const s = await abrir(e, {
       // o corte 7 perde tinta nas duas vezes: vale o que ele era antes da primeira, e a versao da segunda
-      [TIRAR]: () => ({ corpo: { itens: vez++ === 0 ? [corte(7, 'v1', 'antes-7'), corte(8, 'v1', 'antes-8')] : [corte(7, 'v2', 'meio-7')], pixels: 9 } }),
+      [TIRAR]: () => ({ corpo: { itens: vez++ === 0 ? [mudou(7, 'v1', 'antes-7'), mudou(8, 'v1', 'antes-8')] : [mudou(7, 'v2', 'meio-7', 'v1')], pixels: 9 } }),
       [DESFAZER]: { corpo: { desfeitos: 2 } },
     })
     await procurar(usuario)
@@ -101,8 +103,8 @@ describe('tinta fora do dente, na janela 3D', () => {
     // mudou de ideia: o mantido tambem sai
     await usuario.click(screen.getByRole('button', { name: 'Tirar: Pedaço 1' }))
     await waitFor(() => expect(screen.getAllByText('tirado')).toHaveLength(2))
-    await usuario.click(screen.getByRole('button', { name: 'Desfazer: devolver tudo o que saiu' }))
-    expect(await screen.findByText('A tinta voltou.')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Desfazer: voltar a pintura a como estava' }))
+    expect(await screen.findByText('A pintura voltou a ser a de antes.')).toBeTruthy()
     expect(s.alteracoes().at(-1)).toMatchObject({ caminho: '/segmentacoes/ficha/1/estrutura-tirar/desfazer', corpo: { nome: 'Dente 11', pessoal: true, itens: [corte(7, 'v2', 'antes-7'), corte(8, 'v1', 'antes-8')] } })
     expect(screen.queryByText('tirado')).toBeNull()
     expect(screen.queryByRole('button', { name: /^Desfazer/ })).toBeNull()
@@ -147,7 +149,7 @@ describe('tinta fora do dente, na janela 3D', () => {
     await screen.findByRole('alert')
     await waitFor(() => expect(montagens()).toBe(4))
     await usuario.click(screen.getByRole('button', { name: /^Desfazer/ }))
-    expect(await screen.findByText('A tinta voltou.')).toBeTruthy()
+    expect(await screen.findByText('A pintura voltou a ser a de antes.')).toBeTruthy()
     expect(screen.queryByText('tirado')).toBeNull()
   })
 

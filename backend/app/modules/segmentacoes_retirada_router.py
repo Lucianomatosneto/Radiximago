@@ -42,7 +42,7 @@ Lado = Annotated[int, Field(ge=1, le=4096)]
 Inicio = Annotated[int, Field(ge=0, le=100000)]
 
 
-class PedacoATirar(PedidoDaEstrutura):
+class PacoteDeVoxels(PedidoDaEstrutura):
     """`dados`: 1 bit por voxel da caixa (o 1o voxel e o bit 0), x mais rapido, como em `empacotar`."""
     dimensoes: tuple[Lado, Lado, Lado]  # x, y, z
     inicio: tuple[Inicio, Inicio, Inicio]  # x, y, z do 1o voxel da caixa na tomografia
@@ -64,6 +64,10 @@ class PedacoATirar(PedidoDaEstrutura):
         if len(bruto) != (nx * ny * nz + 7) // 8:
             raise HTTPException(status_code=422, detail="O pedaço não tem o tamanho informado.")
         return np.unpackbits(np.frombuffer(bruto, dtype=np.uint8), bitorder="little")[: nx * ny * nz].astype(bool).reshape(nz, ny, nx)
+
+    def conferir_lugar(self, grade: GradeVolume) -> None:
+        if any(i + n > lado for i, n, lado in zip(self.inicio, self.dimensoes, (grade.colunas, grade.linhas, grade.cortes), strict=True)):
+            raise HTTPException(status_code=422, detail="O pedaço passa do tamanho da tomografia.")
 
 
 def secao_do_pedaco(pedaco: np.ndarray, inicio: tuple[int, int, int], grade: GradeVolume, plano: str, corte: int) -> np.ndarray | None:
@@ -88,9 +92,9 @@ def secao_do_pedaco(pedaco: np.ndarray, inicio: tuple[int, int, int], grade: Gra
     return s if s.any() else None
 
 
-def no_tamanho_da_mascara(secao: np.ndarray, forma: tuple[int, int]) -> np.ndarray:
+def no_tamanho_da_mascara(secao: np.ndarray, forma: tuple[int, ...], inteiro: bool = True) -> np.ndarray:
     """A secao, em voxels, no tamanho da mascara guardada. O ponto da mascara que vale por varios voxels
-    sai quando metade deles ou mais e do pedaco."""
+    sai quando metade deles ou mais e do pedaco; com `inteiro` falso, basta um."""
     parte = secao.astype(np.float32)
     for eixo, lado in enumerate(forma):
         voxels = parte.shape[eixo]
@@ -101,18 +105,18 @@ def no_tamanho_da_mascara(secao: np.ndarray, forma: tuple[int, int]) -> np.ndarr
         comeca = np.searchsorted(ponto, np.arange(lado))
         quantos = np.bincount(ponto, minlength=lado).astype(np.float32)
         parte = np.add.reduceat(parte, comeca, axis=eixo) / (quantos[:, None] if eixo == 0 else quantos)
-    return parte >= 0.5
+    return parte >= 0.5 if inteiro else parte > 0
 
 
 @router.post("")
-def tirar(curation_id: int, pedido: PedacoATirar, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
-    """Em todos os cortes, ou em nenhum. Devolve os que mudaram, com o que havia neles, para desfazer.
+def tirar(curation_id: int, pedido: PacoteDeVoxels, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """Em todos os cortes, ou em nenhum. Devolve os que mudaram, com o que havia neles, para desfazer, e a versao que
+    tinham (`versao_antes`): a tela so junta duas mudancas num desfazer se ninguem pintou entre elas.
     Repetir o pedido, porque a resposta se perdeu, nao tira mais nada."""
     ficha, area = _abrir(db, usuario, curation_id, pedido.pessoal, mudar=True)
     pedaco = pedido.voxels()
     _g, grade, _origem = _grade_da_tomografia(db, ficha)  # antes da vez: pode demorar
-    if any(i + n > lado for i, n, lado in zip(pedido.inicio, pedido.dimensoes, (grade.colunas, grade.linhas, grade.cortes), strict=True)):
-        raise HTTPException(status_code=422, detail="O pedaço passa do tamanho da tomografia.")
+    pedido.conferir_lugar(grade)
     esperar_a_vez(db, area)
     linhas = _linhas_pintura(db, ficha, pedido.nome.strip().lower(), usuario, pedido.pessoal, travar=True)
     if not linhas:
@@ -128,7 +132,7 @@ def tirar(curation_id: int, pedido: PedacoATirar, usuario: User = Depends(obter_
         if not sai.any():
             continue
         pixels += int(np.count_nonzero(sai))
-        mudaram.append((s, mascara_para_exibir(s.mascara)))
+        mudaram.append((s, mascara_para_exibir(s.mascara), s.atualizado_em.isoformat()))
         png = mascara_de_pontos(mascara & ~sai)
         guardar_versao(db, s, png, sempre=True)
         s.mascara = png
@@ -139,7 +143,7 @@ def tirar(curation_id: int, pedido: PedacoATirar, usuario: User = Depends(obter_
             f"Estrutura '{linhas[0].nome}': a pessoa aceitou tirar um pedaço apontado como fora do dente, em {len(mudaram)} corte(s) ({pixels} pixels).",
         )
     # antes do commit: depois dele, a versao ja podia ser a de um traco que esperava a vez, e o desfazer o apagaria
-    itens = [{"id": s.id, "versao": s.atualizado_em.isoformat(), "anterior": antes} for s, antes in mudaram]
+    itens = [{"id": s.id, "versao": s.atualizado_em.isoformat(), "versao_antes": era, "anterior": antes} for s, antes, era in mudaram]
     db.commit()
     return {"itens": itens, "pixels": pixels}
 
@@ -185,7 +189,7 @@ def devolver(curation_id: int, pedido: PedidoDeDevolver, usuario: User = Depends
     db.flush()
     _registrar_auditoria(
         db, usuario.id, f"segmentacao_{'pessoal_' if pedido.pessoal else ''}pedaco_devolvido", ficha.id, "sucesso",
-        f"Estrutura '{linhas[0].nome}': {len(linhas)} corte(s) voltaram ao que eram antes de tirar os pedaços apontados.",
+        f"Estrutura '{linhas[0].nome}': {len(linhas)} corte(s) voltaram ao que eram antes das mudanças pela janela 3D (tirar ou completar a tinta).",
     )
     db.commit()
     return {"desfeitos": len(linhas)}

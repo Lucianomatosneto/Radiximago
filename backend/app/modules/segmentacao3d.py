@@ -268,6 +268,11 @@ def caixa_da_estrutura(vol: np.ndarray, margem: int = 1) -> tuple[slice, slice, 
     return faixa(zs, vol.shape[0]), faixa(ys, vol.shape[1]), faixa(xs, vol.shape[2])
 
 
+def empacotar_bits(vol: np.ndarray) -> str:
+    """1 bit por voxel, x mais rapido, em base64."""
+    return base64.b64encode(np.packbits(vol.reshape(-1), bitorder="little").tobytes()).decode("ascii")
+
+
 def empacotar(vol: np.ndarray, grade: GradeVolume, margem: int = 1, maximo: int | None = None) -> dict:
     """
     Recorta a caixa da estrutura e compacta (1 bit por voxel, base64).
@@ -286,7 +291,7 @@ def empacotar(vol: np.ndarray, grade: GradeVolume, margem: int = 1, maximo: int 
         "origem_mm": [cx.start * dx, cy.start * dy, cz.start * dz],
         "voxels_pintados": int(sub.sum()),
         "volume_mm3": round(float(sub.sum()) * dx * dy * dz, 1),
-        "dados": base64.b64encode(np.packbits(sub.reshape(-1), bitorder="little").tobytes()).decode("ascii"),
+        "dados": empacotar_bits(sub),
     }
 
 

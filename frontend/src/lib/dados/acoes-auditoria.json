@@ -1022,8 +1022,13 @@
         },
         {
           "valor": "segmentacao_pedaco_devolvido",
-          "pt": "Pedaço da pintura devolvido",
-          "en": "Painting piece put back"
+          "pt": "Pintura devolvida a como estava (janela 3D)",
+          "en": "Painting returned to how it was (3D window)"
+        },
+        {
+          "valor": "segmentacao_tinta_completada",
+          "pt": "Tinta que faltava na borda, acrescentada",
+          "en": "Paint missing at the edge, added"
         },
         {
           "valor": "segmentacao_pessoal_pedaco_tirado",
@@ -1032,8 +1037,13 @@
         },
         {
           "valor": "segmentacao_pessoal_pedaco_devolvido",
-          "pt": "Pintura pessoal: pedaço devolvido",
-          "en": "Personal painting: piece put back"
+          "pt": "Pintura pessoal: devolvida a como estava (janela 3D)",
+          "en": "Personal painting: returned to how it was (3D window)"
+        },
+        {
+          "valor": "segmentacao_pessoal_tinta_completada",
+          "pt": "Pintura pessoal: tinta que faltava na borda, acrescentada",
+          "en": "Personal painting: paint missing at the edge, added"
         },
         {
           "valor": "segmentacao_pessoal_publicada",
@@ -1454,9 +1464,11 @@
       "segmentacao_pessoal_escudo_apagada": "Pintura personal: línea escudo borrada",
       "segmentacao_pessoal_escudo_limpou_fora": "Pintura personal: borrado lo que estaba fuera de la línea escudo",
       "segmentacao_pedaco_tirado": "Parte de la pintura señalada como fuera del diente, quitada",
-      "segmentacao_pedaco_devolvido": "Parte de la pintura devuelta",
+      "segmentacao_pedaco_devolvido": "Pintura devuelta a como estaba (ventana 3D)",
+      "segmentacao_tinta_completada": "Pintura que faltaba en el borde, añadida",
       "segmentacao_pessoal_pedaco_tirado": "Pintura personal: parte señalada como fuera del diente, quitada",
-      "segmentacao_pessoal_pedaco_devolvido": "Pintura personal: parte devuelta",
+      "segmentacao_pessoal_pedaco_devolvido": "Pintura personal: devuelta a como estaba (ventana 3D)",
+      "segmentacao_pessoal_tinta_completada": "Pintura personal: pintura que faltaba en el borde, añadida",
       "segmentacao_pessoal_publicada": "Pintura personal publicada en el acervo (curador)",
       "transcricao_voz": "Habla transcrita (voz)",
       "voz_frase_aprendida": "Frase de voz aprendida",
@@ -1720,9 +1732,11 @@
       "segmentacao_pessoal_escudo_apagada": "Peinture personnelle : ligne bouclier supprimée",
       "segmentacao_pessoal_escudo_limpou_fora": "Peinture personnelle : effacé hors de la ligne bouclier",
       "segmentacao_pedaco_tirado": "Partie de la peinture signalée hors de la dent, retirée",
-      "segmentacao_pedaco_devolvido": "Partie de la peinture remise",
+      "segmentacao_pedaco_devolvido": "Peinture remise comme avant (fenêtre 3D)",
+      "segmentacao_tinta_completada": "Peinture manquante au bord, ajoutée",
       "segmentacao_pessoal_pedaco_tirado": "Peinture personnelle : partie signalée hors de la dent, retirée",
-      "segmentacao_pessoal_pedaco_devolvido": "Peinture personnelle : partie remise",
+      "segmentacao_pessoal_pedaco_devolvido": "Peinture personnelle : remise comme avant (fenêtre 3D)",
+      "segmentacao_pessoal_tinta_completada": "Peinture personnelle : peinture manquante au bord, ajoutée",
       "segmentacao_pessoal_publicada": "Peinture personnelle publiée dans le fonds (curateur)",
       "transcricao_voz": "Parole transcrite (voix)",
       "voz_frase_aprendida": "Phrase vocale apprise",

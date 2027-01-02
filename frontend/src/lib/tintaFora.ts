@@ -9,7 +9,7 @@
  */
 import { distancia2 } from './superficie3d'
 
-type Trio = [number, number, number]
+export type Trio = [number, number, number]
 
 const TOM_MINIMO = 60
 const RAIO_MM = 0.85
@@ -17,12 +17,12 @@ const RAIO_MM = 0.85
 const FOLGA_MM = 0.15
 const PEDACO_MM3 = 1.5
 /** o miolo, de onde sai o 100%, comeca a esta profundidade */
-const MIOLO_MM = 0.9
-const MIOLO_MINIMO = 50
+export const MIOLO_MM = 0.9
+export const MIOLO_MINIMO = 50
 /** parte larga menor que isto da maior nao conta como dente */
 const PARTE_DO_MAIOR = 0.1
 /** metal e ar nao podem puxar a conta: a faixa do ajuste, em HU */
-const FAIXA_HU = [-500, 3000]
+export const FAIXA_HU = [-500, 3000]
 /** suaviza o ruido, em voxels: pesos da gaussiana de 0,5 */
 const PESOS = [0, 1, 2].map((d) => Math.exp(-2 * d * d))
 /** a conta nao cabe na tela: estrutura muito maior que um dente */
@@ -42,7 +42,7 @@ export interface Sugestoes {
   aMais: number
 }
 
-function suave(v: Float32Array, n: Trio): Float32Array {
+export function suave(v: Float32Array, n: Trio): Float32Array {
   const soma = PESOS[0] + 2 * (PESOS[1] + PESOS[2])
   const [p0, p1, p2] = PESOS.map((p) => p / soma)
   let de = v
@@ -64,7 +64,7 @@ function suave(v: Float32Array, n: Trio): Float32Array {
 }
 
 /** para cada voxel com `pode`, chama `visita` nos vizinhos de face */
-function vizinhos(i: number, n: Trio, visita: (j: number) => void) {
+export function vizinhos(i: number, n: Trio, visita: (j: number) => void) {
   const [nx, ny, nz] = n
   const x = i % nx
   const y = Math.floor(i / nx) % ny
@@ -78,7 +78,7 @@ function vizinhos(i: number, n: Trio, visita: (j: number) => void) {
 }
 
 /** os pedacos ligados por face, na ordem em que aparecem */
-function partes(m: Uint8Array, n: Trio): Int32Array[] {
+export function partes(m: Uint8Array, n: Trio): Int32Array[] {
   const visto = new Uint8Array(m.length)
   const fila = new Int32Array(m.length)
   const saida: Int32Array[] = []
@@ -94,7 +94,7 @@ function partes(m: Uint8Array, n: Trio): Int32Array[] {
 }
 
 /** fecha o que nao tem saida para fora da caixa */
-function semBuracos(m: Uint8Array, n: Trio): Uint8Array {
+export function semBuracos(m: Uint8Array, n: Trio): Uint8Array {
   const [nx, ny, nz] = n
   const fora = new Uint8Array(m.length)
   const fila = new Int32Array(m.length)
@@ -121,14 +121,14 @@ function abrir(m: Uint8Array, n: Trio): Uint8Array {
   return saida
 }
 
-function mediana(v: number[]): number {
+export function mediana(v: number[]): number {
   v.sort((a, b) => a - b)
   const k = v.length >> 1
   return v.length % 2 ? v[k] : (v[k - 1] + v[k]) / 2
 }
 
 /** o voxel do pedaco mais perto do meio dele: num pedaco curvo, o meio pode cair fora */
-function meioDe(voxels: Int32Array, n: Trio): Trio {
+export function meioDe(voxels: Int32Array, n: Trio): Trio {
   const lugar = (i: number): Trio => [i % n[0], Math.floor(i / n[0]) % n[1], Math.floor(i / (n[0] * n[1]))]
   const meio = [0, 0, 0]
   voxels.forEach((i) => lugar(i).forEach((c, e) => { meio[e] += c / voxels.length }))

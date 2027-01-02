@@ -42,10 +42,12 @@ export interface Estrutura3d {
   tons_em_hu?: boolean
   /** RDX-364: o mesmo, de todos os voxels da caixa */
   tons_da_caixa?: string
+  /** RDX-366: onde a tinta nova nao pode entrar (outras estruturas, fora da linha escudo); como `dados` */
+  ocupados?: string
 }
 
-export async function buscarEstrutura3d(curationId: number, nome: string, interpolar = true, pessoal = false, tons = false, tonsDaCaixa = false): Promise<Estrutura3d> {
-  const params = new URLSearchParams({ nome, interpolar: interpolar ? 'true' : 'false', ...(pessoal ? { pessoal: 'true' } : {}), ...(tons ? { tons: 'true' } : {}), ...(tonsDaCaixa ? { tons_da_caixa: 'true' } : {}) })
+export async function buscarEstrutura3d(curationId: number, nome: string, interpolar = true, pessoal = false, tons = false, tonsDaCaixa = false, ocupados = false): Promise<Estrutura3d> {
+  const params = new URLSearchParams({ nome, interpolar: interpolar ? 'true' : 'false', ...(pessoal ? { pessoal: 'true' } : {}), ...(tons ? { tons: 'true' } : {}), ...(tonsDaCaixa ? { tons_da_caixa: 'true' } : {}), ...(ocupados ? { ocupados: 'true' } : {}) })
   const r = await fetchOuNulo(`${API}/segmentacoes/ficha/${curationId}/estrutura3d?${params}`, { credentials: 'include', cache: 'no-store' })
   if (!r) throw new Error('Sem conexão com o servidor. Tente de novo.')
   if (!r.ok) {
