@@ -17,7 +17,7 @@ const imagens = (quantas: number) => Array.from({ length: quantas }, (_, i) => (
   study_instance_uid: '1.2.3', marcacoes: [], dentes: [36], alteracoes_observadas: [],
 }))
 
-const SALVAS = imagens(10).map((i) => ({ ...i, id: i.curation_id, salvo_em: '2026-11-01T10:00:00Z', compartilhado_em: '2026-11-01T10:00:00Z', recebido_em: '2026-11-01T10:00:00Z', novo: false }))
+const salvas = (quantas: number) => imagens(quantas).map((i) => ({ ...i, id: i.curation_id, salvo_em: '2026-11-01T10:00:00Z', compartilhado_em: '2026-11-01T10:00:00Z', recebido_em: '2026-11-01T10:00:00Z', novo: false }))
 async function pesquisar(page: Page, quantas = 10) {
   const itens = imagens(quantas)
   await page.route(/\/search\/?(\?.*)?$/, (r) => responder(r, { total: quantas, itens }))
@@ -71,11 +71,37 @@ for (const menu of ['aberto', 'fechado']) test(`com o menu ${menu}, a grade fica
 for (const [tela, rota, de, ate] of [['/minhas-imagens', '**/saved-images/', 815, 850], ['/compartilhadas-comigo', '**/shares/recebidas', 770, 805]] as const) test(`${tela}: a mesma grade também fica parada`, async ({ page }) => {
   test.setTimeout(240_000)
   await page.setViewportSize({ width: 1046, height: 661 })
-  await page.route(rota, (r) => responder(r, { itens: SALVAS }))
+  await page.route(rota, (r) => responder(r, { itens: salvas(10) }))
   await page.goto(tela)
   await expect(page.locator('[data-cartao-imagem]')).toHaveCount(10, { timeout: 60_000 })
   if (tela === '/minhas-imagens') await page.getByRole('checkbox', { name: /(#|n°)1$/ }).press('Space')
   expect(await alturasQueTremem(page, de, ate)).toEqual([])
+})
+
+// revisao do PR 931: sem a ancora do navegador, a lista descia 406 pontos sob o mouse
+for (const [tela, rota, envios] of [['/minhas-imagens', '**/saved-images/', '**/envios/meus'], ['/compartilhadas-comigo', '**/shares/recebidas', '**/envios/recebidas']] as const) test(`${tela}: as enviadas que chegam depois, acima, não empurram a lista sob o mouse`, async ({ page }) => {
+  await page.setViewportSize({ width: 1278, height: 808 })
+  await page.route(rota, (r) => responder(r, { itens: salvas(30) }))
+  let chegar = () => {}
+  const espera = new Promise<void>((ok) => { chegar = ok })
+  await page.route(envios, async (r) => {
+    await espera
+    await responder(r, { itens: Array.from({ length: 8 }, (_, i) => ({ id: 500 + i, situacao: 'so_para_mim', analista: null, analise_nota: null, devolucao_nota: null, study_instance_uid: null, tipo_radiografia: 'periapical' })) })
+  })
+  await page.goto(tela)
+  await expect(page.locator('[data-cartao-imagem]')).toHaveCount(30, { timeout: 60_000 })
+  await page.waitForTimeout(500)
+  // rola como a pessoa rola: com a roda do mouse
+  await page.mouse.move(640, 500)
+  await page.mouse.wheel(0, 400)
+  await page.waitForTimeout(500)
+  const decima = page.locator('[data-cartao-imagem]').nth(12)
+  const [antes, altura] = [(await decima.boundingBox())!.y, await page.evaluate(() => document.documentElement.scrollHeight)]
+  chegar()
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(altura + 150)
+  await page.waitForTimeout(500)
+  // o navegador segura a lista; a folga e a da propria ancora, menor que meio cartao
+  expect(Math.abs((await decima.boundingBox())!.y - antes)).toBeLessThan(140)
 })
 
 test('ao fechar o visualizador, a lista longa volta ao mesmo ponto', async ({ page }) => {

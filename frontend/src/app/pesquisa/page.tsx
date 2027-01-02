@@ -395,7 +395,7 @@ function PesquisaConteudo() {
   // lateral abre/recolhe e quando a barra de cima muda de altura.
   // Telas estreitas (celular) usam a grade responsiva normal.
   const temSelecao = selecionados.length > 0
-  useLugarDaBarra(resultados.length > 0) // antes da conta da grade
+  useLugarDaBarra(resultados.length > 0, true) // antes da conta da grade
   useEffect(() => {
     const area = areaPrincipalRef.current
     const grade = gradeRef.current

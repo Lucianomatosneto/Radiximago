@@ -647,7 +647,10 @@ html:not(.light) .coluna-nav {
 @media (min-width: 768px) { /* abaixo disto o lado do cartao nao e calculado */
   html[data-lugar-da-barra] {
     scrollbar-gutter: stable;
-    overflow-anchor: none; /* ao abrir e fechar um visualizador, a lista volta ao mesmo ponto */
+  }
+  /* so onde nada chega depois acima da grade: ao fechar um visualizador, a lista volta ao mesmo ponto */
+  html[data-lugar-da-barra='sem-ancora'] {
+    overflow-anchor: none;
   }
   html[data-lugar-da-barra]:has([data-cobre-a-tela], :fullscreen) {
     scrollbar-gutter: auto;
