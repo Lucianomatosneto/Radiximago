@@ -1,0 +1,27 @@
+{
+  "id": "RDX-371",
+  "titulo": "Pillow: atualizar quando sair a versao corrigida (CVE-2026-137940)",
+  "descricao": "Separada da RDX-275. Em 02/01/2027 a mais nova no PyPI ainda e a 13.0.0; a correcao esta prometida para a 13.1.0. A excecao em auditoria/config/excecoes_seguranca.json vence em 21/01/2027: depois disso a verificacao de seguranca fica vermelha e nada integra. Gravidade media, so derruba o processo, em parte do Pillow que o Radix nao usa.",
+  "prioridade": "P2",
+  "categoria": "seguranca",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "pillow na versao corrigida, com os testes de imagem passando, e a excecao apagada; ou excecao renovada com justificativa antes de 21/01/2027"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T07:22:04+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
