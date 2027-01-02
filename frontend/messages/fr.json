@@ -3133,8 +3133,9 @@
         "acrescentar": "Ajouter",
         "deixar": "Laisser tel quel",
         "acrescentada": "Peinture ajoutée.",
-        "jaTinhaEntrado": "Rien n’a changé : cette peinture était déjà là, ou sa place a été prise. Pour revenir en arrière, utilisez « Versions précédentes » dans chaque coupe.",
-        "nadaFalta": "Aucune peinture à proposer : le bord de la peinture suit déjà l’image."
+        "jaTinhaEntrado": "Rien n’a changé : cette peinture était déjà là, ou sa place a été prise. Pour revenir en arrière, utilisez « Versions précédentes » dans chaque coupe. Dans les coupes sans peinture auparavant, effacez la peinture.",
+        "nadaFalta": "Aucune peinture à proposer : le bord de la peinture suit déjà l’image.",
+        "pintouNoMeio": "Quelqu’un a peint sur une de ces coupes entre les deux modifications. « Annuler » ne défait que la dernière ; pour le reste, utilisez « Versions précédentes » dans chaque coupe."
       }
     },
     "limiar": {

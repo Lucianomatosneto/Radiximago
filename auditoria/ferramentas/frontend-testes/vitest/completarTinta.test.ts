@@ -99,5 +99,9 @@ describe('completar a tinta que falta', () => {
     expect(completarTinta({ ...e, tons: e.tons.map(() => -800) })).toBeNull()
     expect(completarTinta({ ...e, tons: e.tons.slice(1) })).toBeNull()
     expect(completarTinta({ ...e, ocupados: new Uint8Array(3) })).toBeNull()
+    // caixa justa demais: nada nela e fora com certeza, e tudo viraria dente
+    const n = [9, 9, 9] as [number, number, number]
+    const miolo = Uint8Array.from({ length: 729 }, (_, i) => ([i % 9, Math.floor(i / 9) % 9, Math.floor(i / 81)].every((c) => c > 1 && c < 7) ? 1 : 0))
+    expect(completarTinta({ tinta: miolo, tons: new Int16Array(729).fill(1500), ocupados: null, dimensoes: n, espacamento: [0.3, 0.3, 0.3] })).toBeNull()
   })
 })

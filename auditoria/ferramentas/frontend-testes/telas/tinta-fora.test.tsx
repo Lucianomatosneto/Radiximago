@@ -49,6 +49,8 @@ async function abrir(e: ReturnType<typeof exame>, rotas: Record<string, Rota> = 
 }
 const procurar = (usuario: ReturnType<typeof userEvent.setup>) => usuario.click(screen.getByRole('button', { name: 'Procurar tinta fora do dente' }))
 const corte = (id: number, versao: string, anterior: string) => ({ id, versao, anterior })
+/** como o servidor responde: com a versao que o corte tinha */
+const mudou = (id: number, versao: string, anterior: string, versao_antes: string | null = 'v0') => ({ ...corte(id, versao, anterior), versao_antes })
 
 describe('tinta fora do dente, na janela 3D', () => {
   it('aponta sem tirar nada; o pedaco escolhido aparece no 3D e nos tres cortes', async () => {
@@ -80,7 +82,7 @@ describe('tinta fora do dente, na janela 3D', () => {
     let vez = 0
     const s = await abrir(e, {
       // o corte 7 perde tinta nas duas vezes: vale o que ele era antes da primeira, e a versao da segunda
-      [TIRAR]: () => ({ corpo: { itens: vez++ === 0 ? [corte(7, 'v1', 'antes-7'), corte(8, 'v1', 'antes-8')] : [corte(7, 'v2', 'meio-7')], pixels: 9 } }),
+      [TIRAR]: () => ({ corpo: { itens: vez++ === 0 ? [mudou(7, 'v1', 'antes-7'), mudou(8, 'v1', 'antes-8')] : [mudou(7, 'v2', 'meio-7', 'v1')], pixels: 9 } }),
       [DESFAZER]: { corpo: { desfeitos: 2 } },
     })
     await procurar(usuario)

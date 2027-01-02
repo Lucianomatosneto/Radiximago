@@ -198,7 +198,9 @@ export async function recuperarApagada(curationId: number, lote: string, pessoal
 /** RDX-364: um pedaco da pintura, em voxels da tomografia. `dados`: 1 bit por voxel, x mais rapido */
 export interface PedacoATirar { dimensoes: [number, number, number]; inicio: [number, number, number]; dados: string }
 /** um corte que perdeu o pedaco, e como ele estava */
-export interface CorteSemPedaco { id: number; versao: string; anterior: string }
+export interface CorteSemPedaco { id: number; versao: string; anterior: string
+  /** a versao que o corte tinha; nulo = nasceu agora */
+  versao_antes?: string | null }
 /** Tira o pedaco de todos os cortes da estrutura, nos tres planos, ou de nenhum. Repetir nao tira mais nada. */
 export const tirarPedaco = async (curationId: number, nome: string, pessoal: boolean, pedaco: PedacoATirar) =>
   (await pedirDaEstrutura<{ itens: CorteSemPedaco[] }>(false, `${curationId}/estrutura-tirar`, 'POST', 'Não foi possível tirar a tinta.', { nome, pessoal, ...pedaco })).itens

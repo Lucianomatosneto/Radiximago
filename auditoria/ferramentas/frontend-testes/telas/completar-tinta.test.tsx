@@ -53,6 +53,8 @@ async function abrir(e: Cenario, rotas: Record<string, Rota> = {}, extra = {}) {
 }
 const botao = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement
 const corte = (id: number, versao: string, anterior: string) => ({ id, versao, anterior })
+/** como o servidor responde: com a versao que o corte tinha */
+const mudou = (id: number, versao: string, anterior: string, versao_antes: string | null = 'v0') => ({ ...corte(id, versao, anterior), versao_antes })
 const destacado = () => cena.destacar.mock.lastCall![0] as { voxels: Uint8Array } | null
 
 describe('completar a tinta, na janela 3D', () => {
@@ -76,8 +78,8 @@ describe('completar a tinta, na janela 3D', () => {
     const e = cenario()
     const s = await abrir(e, {
       [DO_3D]: { corpo: dados(cenario({ borrao: true })) },
-      [POR]: { corpo: { itens: [corte(7, 'v1', 'antes-7'), corte(9, 'v1', 'vazio')], pixels: 9 } },
-      [TIRAR]: { corpo: { itens: [corte(7, 'v2', 'meio-7')], pixels: 9 } },
+      [POR]: { corpo: { itens: [mudou(7, 'v1', 'antes-7'), mudou(9, 'v1', 'vazio', null)], pixels: 9 } },
+      [TIRAR]: { corpo: { itens: [mudou(7, 'v2', 'meio-7', 'v1')], pixels: 9 } },
       [DESFAZER]: { corpo: { desfeitos: 2 } },
     })
     await usuario.click(botao('Completar a tinta que falta'))
@@ -95,6 +97,37 @@ describe('completar a tinta, na janela 3D', () => {
     await usuario.click(botao('Desfazer: voltar a pintura a como estava'))
     expect(await screen.findByText('A pintura voltou a ser a de antes.')).toBeTruthy()
     expect(s.alteracoes().at(-1)!.corpo).toEqual({ nome: 'Dente 11', pessoal: true, itens: [corte(7, 'v2', 'antes-7'), corte(9, 'v1', 'vazio')] })
+  })
+
+  it('alguem pinta entre as duas mudancas: o desfazer volta so a ultima, e a tela avisa', async () => {
+    const usuario = userEvent.setup()
+    const s = await abrir(cenario(), {
+      [DO_3D]: { corpo: dados(cenario({ borrao: true })) },
+      [TIRAR]: { corpo: { itens: [mudou(7, 'v1', 'antes-7'), mudou(8, 'v1', 'antes-8')], pixels: 9 } },
+      [POR]: { corpo: { itens: [mudou(7, 'v3', 'com-o-traco-da-outra-aba', 'v2')], pixels: 9 } },
+      [DESFAZER]: { corpo: { desfeitos: 1 } },
+    })
+    await usuario.click(botao('Procurar tinta fora do dente'))
+    await usuario.click(await screen.findByRole('button', { name: 'Tirar: Pedaço 1' }))
+    await screen.findByText('tirado')
+    await usuario.click(botao('Completar a tinta que falta'))
+    await usuario.click(await screen.findByRole('button', { name: 'Acrescentar' }))
+    expect(await screen.findByText(/^Alguém pintou num destes cortes entre as duas mudanças/)).toBeTruthy()
+    await usuario.click(botao(/^Desfazer/))
+    await screen.findByText('A pintura voltou a ser a de antes.')
+    expect((s.alteracoes().at(-1)!.corpo as { itens: unknown }).itens).toEqual([corte(7, 'v3', 'com-o-traco-da-outra-aba')])
+  })
+
+  it('pelo teclado, o foco volta ao botao que abriu a proposta', async () => {
+    const usuario = userEvent.setup()
+    await abrir(cenario(), { [POR]: { corpo: { itens: [mudou(7, 'v1', 'x')], pixels: 9 } } })
+    for (const resposta of ['Deixar como está', 'Acrescentar']) {
+      await usuario.click(botao('Completar a tinta que falta'))
+      await screen.findByText(/^Em rosa/)
+      botao(resposta).focus()
+      await usuario.keyboard('{Enter}')
+      await waitFor(() => expect(document.activeElement).toBe(botao('Completar a tinta que falta')))
+    }
   })
 
   it('a resposta se perde: diz que falhou, refaz o 3D e deixa tentar de novo; se ja tinha entrado, diz', async () => {

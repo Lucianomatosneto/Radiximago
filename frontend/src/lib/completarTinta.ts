@@ -101,12 +101,12 @@ export function completarTinta({ tinta, tons, ocupados, dimensoes, espacamento }
   if (!(tipico > 0)) return null
 
   const marca = new Uint8Array(total)
-  let temFundo = false
+  let [temFundo, temFora] = [false, false]
   for (let i = 0; i < total; i++) {
     if (tinta[i]) { if (fundo[i] > emVoxels2(FUNDO_MM)) { marca[i] = 1; temFundo = true } }
-    else if (ocupados?.[i] || longe[i] > emVoxels2(LONGE_MM) || (li[i] / tipico) * 100 < TOM_DE_FORA) marca[i] = 2
+    else if (ocupados?.[i] || longe[i] > emVoxels2(LONGE_MM) || (li[i] / tipico) * 100 < TOM_DE_FORA) { marca[i] = 2; temFora = true }
   }
-  if (!temFundo) return null
+  if (!temFundo || !temFora) return null // sem um dos lados, tudo iria para o outro
   const chance = caminhar(li.map((v) => Math.min(TOM_MAXIMO, Math.max(0, (v / tipico) * 100)) / 100), marca, dimensoes)
 
   // canal e cavidade ja cercados de tinta: quem os deixou vazios foi a pessoa

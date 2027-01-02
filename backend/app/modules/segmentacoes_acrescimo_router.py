@@ -54,7 +54,8 @@ def acrescentar(curation_id: int, pedido: PacoteDeVoxels, usuario: User = Depend
         raise HTTPException(status_code=404, detail="Esta estrutura não tem mais pintura no axial.")
     escudo = escudo_da_estrutura(db, area, pedido.nome)
     outras = [s for s in todas if s.nome.strip().lower() != alvo]
-    pedaco = pedaco & ~ocupados_na_caixa(outras, escudo, grade, (*pedido.inicio, *pedido.dimensoes))
+    ocupado = ocupados_na_caixa(outras, escudo, grade, (*pedido.inicio, *pedido.dimensoes))
+    pedaco = pedaco & ~ocupado
 
     mudaram: list[tuple] = []
     pixels = novos = 0
@@ -68,6 +69,9 @@ def acrescentar(curation_id: int, pedido: PacoteDeVoxels, usuario: User = Depend
         s = axiais.get(corte)
         perto = s or axiais[min(axiais, key=lambda c: abs(c - corte))]  # o corte novo tem o tamanho do vizinho
         entra = no_tamanho_da_mascara(secao, (perto.altura, perto.largura))
+        proibido = secao_do_pedaco(ocupado, pedido.inicio, grade, "axial", corte)
+        if proibido is not None:  # o ponto da mascara que vale por varios voxels nao entra se um deles e de outra estrutura
+            entra &= ~no_tamanho_da_mascara(proibido, entra.shape, inteiro=False)
         if escudo is not None and escudo.ligada:  # de novo, no tamanho da mascara: em exame maior que ela, a borda e outra
             entra &= tubo_no_corte(escudo, "axial", corte, perto.largura, perto.altura)
         if s is not None:
@@ -77,7 +81,7 @@ def acrescentar(curation_id: int, pedido: PacoteDeVoxels, usuario: User = Depend
             continue
         pixels += int(entra.sum())
         if s is not None:
-            mudaram.append((s, mascara_para_exibir(s.mascara)))
+            mudaram.append((s, mascara_para_exibir(s.mascara), s.atualizado_em.isoformat()))
             png = mascara_de_pontos(mascara | entra)
             guardar_versao(db, s, png, sempre=True)
             s.mascara = png
@@ -89,7 +93,7 @@ def acrescentar(curation_id: int, pedido: PacoteDeVoxels, usuario: User = Depend
             mascara=mascara_de_pontos(entra), largura=perto.largura, altura=perto.altura, plano="axial", corte=corte, limiar_min=faixa[0], limiar_max=faixa[1],
         )
         db.add(s)
-        mudaram.append((s, mascara_para_exibir(mascara_de_pontos(entra & False))))
+        mudaram.append((s, mascara_para_exibir(mascara_de_pontos(entra & False)), None))
     limite = MAX_CORTES_PESSOAIS_POR_FICHA if pedido.pessoal else MAX_CORTES_PINTADOS_POR_FICHA
     if novos and len(todas) + novos > limite:
         raise HTTPException(status_code=422, detail=f"Não coube: o limite é de {limite} cortes pintados por tomografia.")
@@ -100,6 +104,6 @@ def acrescentar(curation_id: int, pedido: PacoteDeVoxels, usuario: User = Depend
             f"Estrutura '{modelo_do_corte.nome}': a pessoa aceitou a tinta proposta na borda, em {len(mudaram)} corte(s), {novos} novo(s) ({pixels} pixels).",
         )
     # antes do commit: depois dele, a versao ja podia ser a de um traco que esperava a vez (RDX-373)
-    itens = [{"id": s.id, "versao": s.atualizado_em.isoformat(), "anterior": antes} for s, antes in mudaram]
+    itens = [{"id": s.id, "versao": s.atualizado_em.isoformat(), "versao_antes": era, "anterior": antes} for s, antes, era in mudaram]
     db.commit()
     return {"itens": itens, "pixels": pixels}

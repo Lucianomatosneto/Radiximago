@@ -3133,8 +3133,9 @@
         "acrescentar": "Añadir",
         "deixar": "Dejar como está",
         "acrescentada": "Pintura añadida.",
-        "jaTinhaEntrado": "Nada cambió: esta pintura ya había entrado, o su lugar fue ocupado. Para volver atrás, use “Versiones anteriores” en cada corte.",
-        "nadaFalta": "No hay pintura que proponer: el borde de la pintura ya sigue la imagen."
+        "jaTinhaEntrado": "Nada cambió: esta pintura ya había entrado, o su lugar fue ocupado. Para volver atrás, use “Versiones anteriores” en cada corte. En los cortes que no tenían pintura, borre la pintura.",
+        "nadaFalta": "No hay pintura que proponer: el borde de la pintura ya sigue la imagen.",
+        "pintouNoMeio": "Alguien pintó en uno de estos cortes entre los dos cambios. “Deshacer” solo revierte el último; para el resto, use “Versiones anteriores” en cada corte."
       }
     },
     "limiar": {

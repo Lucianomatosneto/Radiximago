@@ -71,6 +71,15 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
   useEffect(() => { vivo.current = true; return () => { vivo.current = false; conta.current?.cancelar() } }, [])
   const ocupado = fase !== 'livre'
   const respostas = useRef<HTMLDivElement>(null)
+  const botaoCompletar = useRef<HTMLButtonElement>(null)
+  /** a proposta saiu da tela com o botao que tinha o foco: o foco volta ao que a abriu */
+  const tinhaProposta = useRef(false)
+  useEffect(() => {
+    if (proposta) { tinhaProposta.current = true; return }
+    if (!tinhaProposta.current || ocupado) return
+    tinhaProposta.current = false
+    if (!document.activeElement || document.activeElement === document.body) botaoCompletar.current?.focus()
+  }, [proposta, ocupado])
   // a lista nasce abaixo do que se ve do painel, e a pessoa nao saberia que ha o que responder
   useEffect(() => { if (achados || proposta) respostas.current?.scrollIntoView?.({ block: 'nearest' }) }, [achados, proposta])
 
@@ -155,10 +164,14 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
     try {
       const inicio = dados.origem_mm.map((o, e) => Math.round(o / dados.espacamento_mm[e])) as [number, number, number]
       const itens = await mudarTinta(() => pedir(curationId, nome, pessoal, { dimensoes: dados.dimensoes, inicio, dados: empacotarVoxels(voxels) }))
-      for (const c of itens) mudados.current.set(c.id, { ...c, anterior: mudados.current.get(c.id)?.anterior ?? c.anterior })
+      // alguem pintou num destes cortes desde a mudanca anterior: juntar as duas apagaria esse traco ao desfazer
+      const noMeio = itens.some((c) => { const antes = mudados.current.get(c.id); return !!antes && c.versao_antes !== antes.versao })
+      if (noMeio) mudados.current.clear()
+      for (const { versao_antes: _, ...c } of itens) mudados.current.set(c.id, { ...c, anterior: mudados.current.get(c.id)?.anterior ?? c.anterior })
       if (!vivo.current) return
       setDaParaDesfazer(mudados.current.size > 0)
       depois(itens.length > 0)
+      if (noMeio) setRecado({ texto: t('pintouNoMeio') })
       aoMudar()
     } catch (e) {
       if (!vivo.current) return
@@ -219,7 +232,7 @@ export default function ProcurarTintaFora({ curationId, nome, pessoal, mudarTint
     <section className="space-y-1.5" data-tinta-fora aria-busy={ocupado}>
       <h3 className="font-semibold text-white">{t('tituloFalta')}</h3>
       <p className="text-slate-300">{t('explicaFalta')}</p>
-      <button type="button" onClick={() => void completar()} disabled={ocupado} className={BOTAO_SECUNDARIO}>{t('completar')}</button>
+      <button ref={botaoCompletar} type="button" onClick={() => void completar()} disabled={ocupado} className={BOTAO_SECUNDARIO}>{t('completar')}</button>
       {proposta && (
         <div ref={respostas} className="space-y-1.5 rounded-lg border border-white/40 bg-white/[0.08] px-2 py-1.5">
           <p role="status" className="text-slate-200">{t('proposta', { tamanho: tamanho(proposta.quantos, proposta.dados) })}</p>

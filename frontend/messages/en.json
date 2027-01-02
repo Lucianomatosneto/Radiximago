@@ -3133,8 +3133,9 @@
         "acrescentar": "Add",
         "deixar": "Leave as it is",
         "acrescentada": "Paint added.",
-        "jaTinhaEntrado": "Nothing changed: this paint was already there, or its place was taken. To go back, use “Previous versions” in each slice.",
-        "nadaFalta": "No paint to propose: the edge of the painting already follows the image."
+        "jaTinhaEntrado": "Nothing changed: this paint was already there, or its place was taken. To go back, use “Previous versions” in each slice. On slices that had no painting, erase the paint.",
+        "nadaFalta": "No paint to propose: the edge of the painting already follows the image.",
+        "pintouNoMeio": "Someone painted on one of these slices between the two changes. “Undo” only reverts the last one; for the rest, use “Previous versions” in each slice."
       }
     },
     "limiar": {

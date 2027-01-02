@@ -24,6 +24,7 @@ auditoria (acoes segmentacao_criada / _alterada / _apagada).
 
 import base64
 import logging
+import math
 import re
 from datetime import datetime
 from typing import Annotated, Literal, Optional
@@ -78,6 +79,7 @@ from app.modules.users import User, perfil_texto
 
 _log = logging.getLogger(__name__)
 MARGEM_DOS_TONS = 6  # voxels em volta da estrutura, para ver onde ela encosta (RDX-364)
+FOLGA_PARA_COMPLETAR_MM = 1.8  # a conta da tinta que falta precisa ver o que esta longe dela (RDX-366)
 MAX_VOXELS_COM_TONS = 3_000_000  # uns 6 MB de densidades: cabe um dente, e nao uma arcada
 MAX_VIZINHOS = 8  # cortes de cada lado que a secao pode trazer de uma vez (RDX-180)
 router = APIRouter(prefix="/segmentacoes", tags=["Segmentacao (pintura de estruturas)"])
@@ -487,7 +489,8 @@ def estrutura_3d(
         fatias = [FatiaPintada(plano=s.plano or "", corte=int(s.corte or 0), mascara=ler_mascara_png(s.mascara)) for s in linhas]
         volume = montar_volume(fatias, grade, interpolar=interpolar)
         volume = _aplicar_limiar_hu(g, volume, *_limiar_efetivo(linhas))
-        pacote = empacotar(volume, grade, MARGEM_DOS_TONS, MAX_VOXELS_COM_TONS) if tons_da_caixa else empacotar(volume, grade)
+        margem = max(MARGEM_DOS_TONS, math.ceil(FOLGA_PARA_COMPLETAR_MM / min(grade.espacamento) - 1e-6)) if ocupados else MARGEM_DOS_TONS
+        pacote = empacotar(volume, grade, margem, MAX_VOXELS_COM_TONS) if tons_da_caixa else empacotar(volume, grade)
     except EstruturaGrandeDemais as erro:
         raise HTTPException(status_code=422, detail="A estrutura é grande demais: esta procura serve para um dente." if tons_da_caixa else str(erro)) from erro
     except EstruturaVazia as erro:

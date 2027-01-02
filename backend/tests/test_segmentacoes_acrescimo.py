@@ -128,6 +128,77 @@ def test_a_previa_diz_o_mesmo_que_a_gravacao(client, cena, monkeypatch):  # noqa
     assert (_volume(client, h, ficha_id)[z:z + nz, y:y + ny, x:x + nx] == (DENTE | (_no_exame()))[z:z + nz, y:y + ny, x:x + nx] & (livre | DENTE[z:z + nz, y:y + ny, x:x + nx])).all()
 
 
+def test_a_resposta_diz_a_versao_que_cada_corte_tinha(client, cena):  # noqa: F811
+    """Com ela a tela sabe se alguem pintou entre duas mudancas, e nao junta as duas num desfazer."""
+    ficha_id, h = cena
+    _gravar(client, h, ficha_id, DENTE, CORTES)
+    versoes = {i["corte"]: i["atualizado_em"] for i in client.get(f"/segmentacoes/ficha/{ficha_id}", headers=h).json()["itens"]}
+    primeira = _por(client, h, ficha_id).json()["itens"]
+    assert [i["versao_antes"] for i in primeira] == [versoes[3], versoes[4], versoes[5], None]
+    # outra aba pinta no corte 4; o 3 fica como estava
+    client.patch(f"/segmentacoes/{primeira[1]['id']}", json={"mascara": _data_url(np.ones((8, 12), dtype=bool))}, headers=h)
+    tirou = client.post(f"/segmentacoes/ficha/{ficha_id}/estrutura-tirar", json=_pedido(PEDACO, INICIO), headers=h).json()["itens"]
+    assert [a["versao_antes"] == b["versao"] for a, b in zip(tirou, primeira, strict=True)] == [True, False, True, True]
+
+
+@pytest.mark.parametrize("pessoal", [False, True])
+def test_espera_a_vez_da_mesma_fila_da_pintura_antes_de_ler(client, cena, monkeypatch, pessoal):  # noqa: F811
+    from app.modules import segmentacoes_acrescimo_router as rota
+
+    ficha_id, h = cena
+    _gravar(client, h, ficha_id, DENTE, CORTES, pessoal=pessoal)
+    ordem = []
+    vez, linhas = rota.esperar_a_vez, rota._linhas_da_area
+    monkeypatch.setattr(rota, "esperar_a_vez", lambda *a: (ordem.append("vez"), vez(*a))[1])
+    monkeypatch.setattr(rota, "_linhas_da_area", lambda *a: (ordem.append("le"), linhas(*a))[1])
+    assert _por(client, h, ficha_id, pessoal=pessoal).status_code == 200
+    assert ordem == ["vez", "le"]
+
+
+def test_mascara_menor_que_a_tomografia_nao_invade_por_fracao_de_ponto(client, cena):  # noqa: F811
+    """Mascara de 8 colunas numa tomografia de 12: cada ponto vale por um ou dois voxels. O ponto 5 vale pelas colunas 7 e 8."""
+    ficha_id, h = cena
+    m = np.zeros((8, 8), dtype=bool)
+    m[2:6, 3] = True
+    r = client.post(f"/segmentacoes/ficha/{ficha_id}", json={"nome": "Dente 36", "cor": "#56b4e9", "mascara": _data_url(m), "plano": "axial", "corte": 4}, headers=h)
+    assert r.status_code == 201, r.text
+    vizinho = np.zeros_like(DENTE)
+    vizinho[4, :, 7] = True
+    _gravar(client, h, ficha_id, vizinho, [("axial", 4)], nome="Dente 37")
+    assert _por(client, h, ficha_id, pedaco=np.ones((1, 4, 6), dtype=bool), inicio=(6, 2, 4)).json()["pixels"] == 4 * 3
+    ficou = _volume(client, h, ficha_id)
+    assert not (ficou & vizinho).any()
+    assert ficou[4, 2:6][:, [6, 9, 10, 11]].all()
+
+
+def test_linha_escudo_no_tamanho_da_mascara(client, db, cena):  # noqa: F811
+    from app.modules.segmentacao3d import ler_mascara_png
+    from app.modules.segmentacoes_escudo import EscudoDaEstrutura, tubo_no_corte
+
+    ficha_id, h = cena
+    _gravar(client, h, ficha_id, DENTE, CORTES, vezes=3)
+    linha = {"nome": "Dente 36", "pontos": [[0, 0], [0.56, 0], [0.56, 1], [0, 1]], "corte_inicial": 0, "corte_final": 9, "ligada": True}  # corta um voxel no meio
+    assert client.put(f"/segmentacoes/ficha/{ficha_id}/escudo", json=linha, headers=h).status_code == 200
+    assert _por(client, h, ficha_id).json()["pixels"] > 0
+    escudo = db.query(EscudoDaEstrutura).filter_by(ficha_id=ficha_id).one()
+    s = db.query(SegmentacaoCuradoria).filter_by(curation_id=ficha_id, corte=6).one()
+    assert not (ler_mascara_png(s.mascara) & ~tubo_no_corte(escudo, "axial", 6, s.largura, s.altura)).any()
+
+
+def test_folga_da_caixa_em_mm(client, cena, monkeypatch):  # noqa: F811
+    from app.modules import segmentacoes_router as rota
+
+    monkeypatch.setattr(rota, "_tons_da_caixa", lambda g, p: {})
+    monkeypatch.setattr(rota, "MARGEM_DOS_TONS", 1)
+    ficha_id, h = cena
+    _gravar(client, h, ficha_id, DENTE, [("axial", 4)])
+    pedido = {"nome": "Dente 36", "interpolar": "false", "tons_da_caixa": "true"}
+    menor = min(client.get(f"/segmentacoes/ficha/{ficha_id}/estrutura3d", params=pedido, headers=h).json()["espacamento_mm"])
+    monkeypatch.setattr(rota, "FOLGA_PARA_COMPLETAR_MM", 2 * menor)
+    largura = [client.get(f"/segmentacoes/ficha/{ficha_id}/estrutura3d", params=pedido | mais, headers=h).json()["dimensoes"][0] for mais in ({}, {"ocupados": "true"})]
+    assert largura == [3 + 2, 3 + 4]
+
+
 def test_desfazer_nao_passa_por_cima_de_um_traco_novo(client, cena):  # noqa: F811
     ficha_id, h = cena
     _gravar(client, h, ficha_id, DENTE, CORTES)
