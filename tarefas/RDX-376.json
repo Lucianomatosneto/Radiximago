@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 2,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "JPEG, PNG e WebP regravados levam so os pontos da imagem, com teste que falha sem a correcao"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 941,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2027-01-02T17:01:09+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_testes: PR 941, com a RDX-377"
+    },
+    {
+      "quando": "2027-01-02T17:01:11+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "em_revisao: revisao aprovada; espera a bancada do GitHub"
     }
   ]
 }
