@@ -52,5 +52,39 @@
       "BAIXA: o texto do PR diz que o painel desce 'em telas de até 800 pontos', mas em 800 ele ainda fica ao lado; desce até 799."
     ],
     "quando": "2027-01-02T04:46:01+00:00"
+  },
+  {
+    "pr": 930,
+    "sha": "5aebf77f85325ea44e2d80b891f67a2e55d2701d",
+    "autor": "Rodada Radix 2026-12-31 23h (Claude)",
+    "revisor": "Agente revisor separado (Claude Opus 5.6), que não escreveu o código",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os 5 motivos da reprovação foram conferidos. (1) Leitura: com WebGL real, o Transparente dá cerca de 100% do miolo, e uma estrutura artificial de 120 HU dá '≈ 120 HU' em Densidade e em Transparente. (2) Placa parada: 8 combinações de modo e botão clicado antes do aviso do navegador (mais redimensionar e arrastar depois); a janela ficou aberta, com o aviso, sem 'Erro técnico' e sem erro de página. (3) A opacidade e o azul vão até zero e abaixo; testado com -900, 0, 30 e 150. (4) Canal fino, leitura só da superfície e camada de fora em corte grosso estão nos 4 idiomas e em docs/VISUALIZADOR.md; o texto do PR traz os três pontos, mas sem citar os cortes grossos. O painel desce em 799 e não em 800, medido, como diz o PR. (5) O prazo do teste foi ampliado e o Vitest passou no GitHub. Os critérios da tarefa RDX-363 estão atendidos com dados sintéticos: só entra o que está na pintura, canal no lugar, 10 trocas e reaberturas, aviso e volta à superfície, tempo e memória medidos.",
+      "arquitetura": "Usa o vtk.js já existente, sem dependência nova. Cor e opacidade ficam em lib/densidade3d.ts, o desenho em cena3dEstrutura.ts e a tela em Estrutura3d.tsx, como na RDX-362. A legenda da janela e a da foto usam a mesma função de cor.",
+      "seguranca": "O PR não muda servidor, permissão nem rota: usa o mesmo pedido tons=true da RDX-362, só com voxels pintados. Não há segredo nem dado pessoal no diff, nem alteração do DICOM, da pintura ou do STL. Os textos dizem que não é HU calibrado nem diagnóstico.",
+      "desempenho": "Ligar o Transparente levou 0,66 a 0,72 s com desenho por software. A memória JS ficou em 47 MB nas 10 reaberturas (o documento diz 42). Contei as texturas vivas na placa: a do volume é liberada a cada troca; sobra só uma textura de 32x32 (cerca de 1 KB) do próprio vtk.js por troca, sem efeito prático. Não medido em placa de vídeo real nem em estrutura grande.",
+      "qualidade": "Lido o código inteiro dos 4 arquivos principais. Os erros são tratados: desenho lento, placa parada, falha ao ler os tons e miolo pouco denso. npx tsc --noEmit passou sem erro. Há só a mensagem imprecisa descrita nos achados.",
+      "testes": "Rodei: Vitest de estrutura-3d, densidade3d e superficie3d, 79 de 79; bancada densidade-3d com WebGL real, 3 de 3. Com o código anterior (07c18b58) e os testes novos, falham 9 dos 39 testes de Vitest e 2 dos 3 da bancada, com os sintomas esperados ('Não há o que ler neste ponto' e modo ainda ligado com a placa parada): os testes provam a correção. O prazo de 90 s em superficie3d.test.ts é aceitável: vale só para um teste de conta pesada, e nenhuma medida ou limite foi afrouxado. Meus testes extras foram temporários e não estão no PR.",
+      "regressoes": "O modo Densidade e os três cortes no ponto continuam passando na bancada. O 3D abre na Superfície e não pede os tons até a pessoa ligar. atorDaEstrutura (3D da tomografia) não foi alterado pelo PR. No GitHub, para este sha, todas as verificações listadas estavam verdes, menos 'Bancada, parte estacao-5', ainda em andamento na última consulta: a integração depende de ela terminar verde."
+    },
+    "achados": [
+      {
+        "gravidade": "baixa",
+        "arquivo": "frontend/src/components/segmentacao/Estrutura3d.tsx (efeito do porDentro) e cena3dEstrutura.ts (porDentro)",
+        "cenario": "A placa para e a pessoa clica em Transparente antes de o navegador avisar; pelo código, o mesmo deve ocorrer se a placa parar durante esse desenho. Aparecem dois avisos juntos: 'A placa de vídeo parou de desenhar o 3D' e 'Este aparelho demora demais no modo Transparente. A superfície continua'. O segundo está errado, porque não foi lentidão e a superfície não é mais desenhada. O aviso certo também aparece e nada se perde. Reproduzido com WEBGL_lose_context. Sugestão: limpar erroDosTons ao receber a perda da placa, ou separar 'lenta' de 'parou' no retorno de porDentro."
+      },
+      {
+        "gravidade": "informativa",
+        "arquivo": "texto do PR 930",
+        "cenario": "O texto do PR diz que a camada de fora não entra, mas não que isso esconde bastante em cortes grossos. A tela (4 idiomas) e docs/VISUALIZADOR.md dizem. Não exige mudança de código."
+      },
+      {
+        "gravidade": "informativa",
+        "arquivo": "escopo da revisão",
+        "cenario": "Não verificado: exame real, placa de vídeo real, tablet físico, estrutura grande (mandíbula) e o caso de desenho acima de 4 s num aparelho de fato lento (coberto só por simulação no teste de tela). Uma busca final por sobras do texto antigo 'Colorir pela densidade' no repositório foi bloqueada pelo ambiente e não foi feita; no Estrutura3d.tsx, lido inteiro, não há uso da chave removida."
+      }
+    ],
+    "quando": "2027-01-02T04:54:39+00:00"
   }
 ]
