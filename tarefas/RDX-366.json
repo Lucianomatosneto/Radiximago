@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 2,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [
     "RDX-364"
   ],
@@ -28,6 +28,11 @@
       "quando": "2027-01-02T00:07:00+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T00:07:04+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "planejada: Depois da RDX-364"
     }
   ]
 }
