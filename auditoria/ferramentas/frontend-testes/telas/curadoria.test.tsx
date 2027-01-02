@@ -962,6 +962,45 @@ describe('enquanto a proxima imagem abre', () => {
       await waitFor(() => expect(screen.queryByText(DE_ANTES)).toBeNull())
     })
 
+    it('trocou enquanto outra imagem ainda abria: ela abre, e a tela avisa', async () => {
+      await comTodas()
+      atrasar((u) => (u.endsWith('/curation/302') ? 400 : 0))
+      proxima()
+      await screen.findByText('Abrindo a imagem 2…')
+      filtrar('periapical')
+      await waitFor(() => expect(within(ficha_()).getByText('Da 502.')).toBeTruthy())
+      expect(await screen.findByText(DE_ANTES)).toBeTruthy()
+    })
+
+    it('trocou enquanto a primeira ainda abria: o mesmo', async () => {
+      await abrir(rotasPadrao({
+        ...DUAS,
+        [FILA]: { corpo: { itens: [IMAGEM(301), IMAGEM(302)], total_pendentes: 3, por_tipo } },
+        [PERIAPICAL]: { corpo: { itens: [IMAGEM(303)], total_pendentes: 1, por_tipo } },
+      }))
+      let abrindo = false
+      atrasar((u) => { if (!u.endsWith('/curation/301')) return 0; abrindo = true; return 400 })
+      fireEvent.click(await screen.findByRole('button', { name: /^Todas/ }))
+      await waitFor(() => expect(abrindo).toBe(true))
+      filtrar('periapical')
+      await screen.findByRole('region', { name: 'ficha simplificada' })
+      expect(await screen.findByText(DE_ANTES)).toBeTruthy()
+    })
+
+    it('trocou enquanto a Proxima buscava mais imagens: nao pula a 1a da escolhida', async () => {
+      const servidor = await comTodas({
+        [FILA]: { corpo: { itens: [IMAGEM(301)], total_pendentes: 3, por_tipo } },
+        'GET /curation/pending?skip=1&limit=50': { corpo: { itens: [IMAGEM(302)], total_pendentes: 3, por_tipo } },
+      })
+      atrasar((u) => (u.includes('skip=1') ? 400 : 0))
+      proxima()
+      filtrar('periapical')
+      expect(await screen.findByText(DE_ANTES)).toBeTruthy()
+      await esperar(600)
+      expect(servidor.alteracoes().map((p) => p.caminho)).toEqual(['/curation/301'])
+      expect(within(ficha_()).getByText('Da 501.')).toBeTruthy()
+    })
+
     it('aberta pelo endereco (?editar=): tambem avisa e abre a 1a da escolhida', async () => {
       window.history.replaceState(null, '', '/curadoria?editar=501&ref=301')
       await abrirComFicha(rotasPadrao({

@@ -209,7 +209,7 @@ export default function CuradoriaPage() {
   const [perguntandoModalidade, setPerguntandoModalidade] = useState(false)
   const tipoFiltroRef = useRef('')
   const modalidadeDecididaRef = useRef(false)
-  const [abertaNaTroca, setAbertaNaTroca] = useState<number | null>(null) // ficha que estava aberta quando a modalidade mudou
+  const [trocouModalidade, setTrocouModalidade] = useState(false)
   const [criandoId, setCriandoId] = useState<number | null>(null)
   const [indiceAtual, setIndiceAtual] = useState<number | null>(null)
   // So dispara uma vez, na entrada na tela - depois disso, trocar de item
@@ -596,7 +596,7 @@ export default function CuradoriaPage() {
     tipoFiltroRef.current = tipo
     modalidadeDecididaRef.current = true
     setTipoFiltro(tipo)
-    setAbertaNaTroca(fichaAtivaRef.current?.curationId ?? null)
+    setTrocouModalidade(true)
     // aberta pelo endereco (?editar=), sem posicao na fila: passa a valer a da fila nova, para as setas e o aviso
     if (fichaAtivaRef.current) setIndiceAtual((antes) => antes ?? -1)
     setErroAbrir('') // era da fila anterior
@@ -1145,8 +1145,8 @@ export default function CuradoriaPage() {
 
   const podeAnterior = indiceDisponivel(-1) !== null
   const podeProxima = indiceDisponivel(1) !== null || ordemInicial.length < totalPendentes
-  // indiceAtual -1: a aberta nao esta na fila da modalidade escolhida
-  const avisoDaTroca = !!tipoFiltro && !!fichaAtiva && fichaAtiva.curationId === abertaNaTroca && indiceAtual === -1 && !carregandoFila && !erroFila
+  // indiceAtual -1: a aberta nao esta na fila da modalidade escolhida. Vale tambem para a que ainda abria na hora da troca
+  const avisoDaTroca = !!tipoFiltro && !!fichaAtiva && trocouModalidade && indiceAtual === -1 && !carregandoFila && !erroFila
 
   async function irParaAnterior() {
     const i = indiceDisponivel(-1)
@@ -1162,11 +1162,13 @@ export default function CuradoriaPage() {
     let i = indiceDisponivel(1)
     if (i === null && ordemInicialRef.current.length < totalPendentes && autenticado) {
       buscandoRef.current = true
+      const tipo = tipoFiltroRef.current
       try {
         await carregarFila({ skip: ordemInicialRef.current.length, append: true })
       } finally {
         buscandoRef.current = false
       }
+      if (tipo !== tipoFiltroRef.current) return // trocou a modalidade nesse meio tempo: a posicao era da outra fila
       i = indiceDisponivel(1)
     }
     if (i === null) {
