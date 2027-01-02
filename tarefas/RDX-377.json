@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "PNG de 16 bits enviado entra com os tons proporcionais, com teste que falha sem a correcao; 8 bits sai identico"
@@ -22,6 +22,11 @@
       "quando": "2027-01-02T14:54:15+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T17:11:02+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "planejada: feita junto com a RDX-376"
     }
   ]
 }
