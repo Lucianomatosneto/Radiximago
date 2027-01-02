@@ -1168,7 +1168,10 @@ export default function CuradoriaPage() {
       } finally {
         buscandoRef.current = false
       }
-      if (tipo !== tipoFiltroRef.current) return // trocou a modalidade nesse meio tempo: a posicao era da outra fila
+      if (tipo !== tipoFiltroRef.current) { // trocou a modalidade nesse meio tempo: a posicao era da outra fila
+        if (concluidaRef.current && !abrindoRef.current) finalizarFichaAtiva() // ja aprovada ou descartada: o que se escrevesse nela se perderia
+        return
+      }
       i = indiceDisponivel(1)
     }
     if (i === null) {

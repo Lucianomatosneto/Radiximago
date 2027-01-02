@@ -1001,6 +1001,31 @@ describe('enquanto a proxima imagem abre', () => {
       expect(within(ficha_()).getByText('Da 501.')).toBeTruthy()
     })
 
+    it.each([['aprovou', 'approve'], ['descartou', 'discard']])('%s, e trocou enquanto a proxima era buscada: a ficha concluida nao fica na tela', async (_o, rota) => {
+      const servidor = await comTodas({
+        [FILA]: { corpo: { itens: [IMAGEM(301)], total_pendentes: 3, por_tipo } },
+        'GET /curation/pending?skip=1&limit=50': { corpo: { itens: [IMAGEM(302)], total_pendentes: 3, por_tipo } },
+        'GET /curation/501': { corpo: ficha(501, { anonimizacao_validada: true, genero: 'feminino', qualidade_tecnica: 'boa', descricao_didatica: 'Da 501.' }) },
+        [`POST /curation/501/${rota}`]: { corpo: {} },
+      })
+      let buscando = false
+      atrasar((u) => { if (!u.includes('skip=1')) return 0; buscando = true; return 500 })
+      if (rota === 'approve') {
+        fireEvent.click(botao(/aprovar/i))
+        const mesmoAssim = screen.queryByRole('button', { name: 'Aprovar mesmo assim' })
+        if (mesmoAssim) fireEvent.click(mesmoAssim)
+      } else {
+        fireEvent.click(screen.getAllByRole('button', { name: 'Descartar' })[0])
+        const janela = await screen.findByRole('dialog')
+        fireEvent.change(within(janela).getByRole('textbox'), { target: { value: 'motivo' } })
+        fireEvent.click(within(janela).getByRole('button', { name: 'Confirmar' }))
+      }
+      await waitFor(() => expect(buscando).toBe(true))
+      filtrar('periapical')
+      await waitFor(() => expect(screen.queryByText('Da 501.')).toBeNull())
+      expect(servidor.alteracoes().some((p) => p.caminho.endsWith('/soltar'))).toBe(false)
+    })
+
     it('aberta pelo endereco (?editar=): tambem avisa e abre a 1a da escolhida', async () => {
       window.history.replaceState(null, '', '/curadoria?editar=501&ref=301')
       await abrirComFicha(rotasPadrao({
