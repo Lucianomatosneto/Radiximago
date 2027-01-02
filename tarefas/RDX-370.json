@@ -1,0 +1,27 @@
+{
+  "id": "RDX-370",
+  "titulo": "Minhas imagens: dica do Image Studio em imagem que nao e tomografia, e envios sem caminho para a Estacao",
+  "descricao": "Teste da v228: em Imagens selecionadas, a dica fala em duplo clique, que so vale para tomografia; nas imagens enviadas, Ver selecionadas abre a tela simples mesmo com tomografia. Ver antes se a Estacao para envio ainda nao curado muda permissao (ai depende do Luciano)",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "A dica so promete o que a tela faz; envio de tomografia: caminho para a Estacao ou pergunta ao Luciano"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T04:55:30+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
