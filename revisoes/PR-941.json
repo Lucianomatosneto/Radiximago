@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 941,
+    "sha": "61d59ecb309fff25b0db34f657b8d8c3e5c02aa7",
+    "autor": "Rodada Radix 2027-01-02 11h",
+    "revisor": "Revisor separado PR 941",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Nenhuma marca sintética fica no anexo em JPEG, PNG e WebP; 12, 14 e 16 bits com tons proporcionais e 8 bits idêntico à base.",
+      "arquitetura": "Mudança dentro de _regravar e converter; tabela de tons com o numpy já existente; sem dependência nova nem migração.",
+      "seguranca": "O anexo guarda só pontos e transparência; rotas e perfis intocados; texto de SEGURANCA.md confere e não traz dado pessoal.",
+      "desempenho": "40 megapixels em 16 bits: pico de 254 MB, contra 1053 na versão anterior e 218 na base; 0,37 a 0,43 s.",
+      "qualidade": "O try cobre só abrir, girar e passar para cinza; os ValueError provocados vieram todos do arquivo, com a causa encadeada.",
+      "testes": "100 testes de 13 arquivos passam; 7 dos 12 novos falham com o código da base, e os 2 últimos com o da versão anterior.",
+      "regressoes": "Anexo idêntico byte a byte em 8 modos de cor e nas 8 orientações; 6000 arquivos danificados sem erro não tratado e com a mesma quantidade aceita."
+    },
+    "achados": [
+      "Imagem de 16 bits escura sai mais clara que no padrão do PNG; registrado.",
+      "PNG com perfil de cor amplo pode mudar levemente de cor no anexo; registrado.",
+      "Texto posto de propósito em cores não usadas da paleta continua.",
+      "Não executado: suíte completa, telas, Orthanc real, navegador, foto de 16 bits de aparelho real."
+    ],
+    "quando": "2027-01-02T16:15:55+00:00"
+  }
+]
