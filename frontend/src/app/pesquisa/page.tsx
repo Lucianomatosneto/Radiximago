@@ -46,6 +46,7 @@ import {
 import { NOMES_PT_ACHADOS_REGIOES } from '../../lib/nomesPtAchados'
 import { margemDaBarraDoTopo } from '../../lib/barraDoTopo'
 import { anotarSelecao, esquecerPesquisa, guardarPesquisa, haVoltaDaPesquisa, tomarPesquisa, type PesquisaGuardada } from '../../lib/ultimaPesquisa'
+import { useLugarDaBarra } from '../../lib/useLugarDaBarra'
 
 // `chave` referencia o namespace Pesquisa.opcoes das mensagens de traducao
 // (messages/pt.json e messages/en.json) - o rotulo (label) visivel vem de
@@ -394,15 +395,7 @@ function PesquisaConteudo() {
   // lateral abre/recolhe e quando a barra de cima muda de altura.
   // Telas estreitas (celular) usam a grade responsiva normal.
   const temSelecao = selecionados.length > 0
-  // RDX-368: o lado do cartao depende da largura, e a barra de rolagem tira 15 pontos dela. Sem lugar guardado,
-  // a barra vinha, os cartoes encolhiam, a barra sumia, eles cresciam... e o clique caia na imagem vizinha
-  const temResultados = resultados.length > 0
-  useEffect(() => {
-    if (!temResultados) return
-    const raiz = document.documentElement.style
-    raiz.setProperty('scrollbar-gutter', 'stable')
-    return () => { raiz.removeProperty('scrollbar-gutter') }
-  }, [temResultados])
+  useLugarDaBarra(resultados.length > 0) // antes da conta da grade
   useEffect(() => {
     const area = areaPrincipalRef.current
     const grade = gradeRef.current

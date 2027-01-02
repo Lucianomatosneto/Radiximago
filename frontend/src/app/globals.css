@@ -642,6 +642,18 @@ html:not(.light) .coluna-nav {
   );
 }
 
+/* RDX-368 (lib/useLugarDaBarra.ts): lugar guardado para a barra de rolagem nas telas com grade de imagens.
+   O que cobre a tela inteira (visualizadores) vai ate a borda, e a pagina por baixo nao rola. */
+@media (min-width: 768px) { /* abaixo disto o lado do cartao nao e calculado */
+  html[data-lugar-da-barra] {
+    scrollbar-gutter: stable;
+  }
+  html[data-lugar-da-barra]:has([data-cobre-a-tela], :fullscreen) {
+    scrollbar-gutter: auto;
+    overflow: hidden;
+  }
+}
+
 /* 19/12/2026 (pedido do Luciano): a barra do topo virou uma faixa FIXA de
    largura total (encostada no canto superior esquerdo). O conteudo das telas
    (main) desce abaixo dela. Vale so nas telas que montam a Topbar - ela marca

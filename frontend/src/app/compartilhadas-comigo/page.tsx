@@ -24,6 +24,7 @@ import FiltroTipoRadiografia from '../../components/FiltroTipoRadiografia'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import { planoPeloMenos } from '../../lib/sessao'
 import { margemDaBarraDoTopo } from '../../lib/barraDoTopo'
+import { useLugarDaBarra } from '../../lib/useLugarDaBarra'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import ListaPranchasRecebidas from '../../components/compartilhar/ListaPranchasRecebidas'
 import CabecalhoTela from '../../components/layout/CabecalhoTela'
@@ -202,6 +203,7 @@ export default function CompartilhadasComigoPage() {
     }
   }
 
+  useLugarDaBarra(itens.length > 0) // antes da conta da grade
   // 5 quadrados por linha e 2 linhas inteiras na tela (mesma conta da Pesquisa)
   const temSelecao = selecionados.length > 0
   useEffect(() => {

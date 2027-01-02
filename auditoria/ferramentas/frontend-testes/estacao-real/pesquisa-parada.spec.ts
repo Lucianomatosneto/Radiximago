@@ -1,6 +1,6 @@
 // RDX-368, teste do Luciano na v228: com a barra de rolagem do Windows, que ocupa lugar, a grade da Pesquisa
 // alternava sozinha entre 5 e 4 colunas, e o clique abria a imagem vizinha.
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { foto } from './apoio'
 import { responder } from './simular'
 
@@ -17,16 +17,16 @@ const IMAGENS = Array.from({ length: 10 }, (_, i) => ({
   study_instance_uid: '1.2.3', marcacoes: [], dentes: [36], alteracoes_observadas: [],
 }))
 
-for (const menu of ['aberto', 'fechado']) test(`com o menu ${menu}, a grade fica parada em toda altura de janela, e o clique abre a imagem clicada`, async ({ page }) => {
-  test.setTimeout(240_000)
-  await page.setViewportSize({ width: 1046, height: 661 })
-  await page.route(/\/search\/?(\?.*)?$/, (r) => responder(r, { total: 10, itens: IMAGENS }))
+const SALVAS = IMAGENS.map((i) => ({ ...i, salvo_em: '2026-11-01T10:00:00Z' }))
+async function pesquisar(page: Page) {
+  await page.route(/\/search\/?(\?.*)?$/, (r) => responder(r, { total: IMAGENS.length, itens: IMAGENS }))
   await page.route('**/search/*/series', (r) => responder(r, { series: [] }))
   await page.goto('/pesquisa')
   await page.getByRole('button', { name: /Pesquisar$/ }).click()
   await expect(page.locator('[data-cartao-imagem]')).toHaveCount(10, { timeout: 60_000 })
-  if (menu === 'fechado') await page.locator('.coluna-nav button, aside button').first().click()
-  await page.getByRole('checkbox', { name: /(#|n°)1$/ }).press('Space')
+}
+/** muda a altura da janela ponto a ponto; devolve as alturas em que os cartoes mudam de lugar sozinhos */
+async function alturasQueTremem(page: Page) {
   // a pagina um pouco mais alta que a conta da grade, como no computador do teste: e o que dispara o vaivem
   await page.addStyleTag({ content: 'main { padding-bottom: 18px !important }' })
   const tremem: string[] = []
@@ -45,7 +45,16 @@ for (const menu of ['aberto', 'fechado']) test(`com o menu ${menu}, a grade fica
     if (r.lugares > 1) tremem.push(String(height))
   }
   expect(comBarra, 'a barra de rolagem tem de ocupar lugar neste teste').toBeGreaterThan(0)
-  expect(tremem).toEqual([])
+  return tremem
+}
+
+for (const menu of ['aberto', 'fechado']) test(`com o menu ${menu}, a grade fica parada em toda altura de janela, e o clique abre a imagem clicada`, async ({ page }) => {
+  test.setTimeout(240_000)
+  await page.setViewportSize({ width: 1046, height: 661 })
+  await pesquisar(page)
+  if (menu === 'fechado') await page.locator('.coluna-nav button, aside button').first().click()
+  await page.getByRole('checkbox', { name: /(#|n°)1$/ }).press('Space')
+  expect(await alturasQueTremem(page)).toEqual([])
   await page.setViewportSize({ width: 1046, height: menu === 'aberto' ? 641 : 678 })
   await page.waitForTimeout(300)
   await foto(page, `rdx-368-menu-${menu}`)
@@ -54,5 +63,40 @@ for (const menu of ['aberto', 'fechado']) test(`com o menu ${menu}, a grade fica
   await page.mouse.click(setima.x + setima.width / 2, setima.y + setima.height / 3)
   await expect(page).toHaveURL(/visualizar\/106/)
   // fora da Pesquisa, as outras telas continuam como eram
-  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('scrollbar-gutter'))).toBe('')
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter)).toBe('auto')
+})
+
+test('Minhas imagens: a mesma grade também fica parada', async ({ page }) => {
+  test.setTimeout(240_000)
+  await page.setViewportSize({ width: 1046, height: 661 })
+  await page.route('**/saved-images/', (r) => responder(r, { itens: SALVAS }))
+  await page.goto('/minhas-imagens')
+  await expect(page.locator('[data-cartao-imagem]')).toHaveCount(10, { timeout: 60_000 })
+  await page.getByRole('checkbox', { name: /(#|n°)1$/ }).press('Space')
+  expect(await alturasQueTremem(page)).toEqual([])
+})
+
+test('o que abre por cima da Pesquisa vai até a borda da janela, e a lista volta ao mesmo lugar', async ({ page }) => {
+  test.setTimeout(240_000)
+  await page.setViewportSize({ width: 1278, height: 500 })
+  await pesquisar(page)
+  const larguras = () => page.evaluate(() => [document.querySelector('[data-cobre-a-tela]')!.getBoundingClientRect().right, window.innerWidth])
+  for (const n of [1, 2]) await page.getByRole('checkbox', { name: new RegExp(`(#|n°)${n}$`) }).press('Space')
+  await page.evaluate(() => window.scrollTo(0, 60))
+  const antes = await page.evaluate(() => window.scrollY)
+  expect(antes).toBeGreaterThan(0)
+  await page.getByRole('button', { name: /▶/ }).click()
+  await expect(page.locator('[data-visualizacao-selecionadas]')).toBeVisible()
+  let [direita, janela] = await larguras()
+  expect(direita).toBe(janela)
+  await foto(page, 'rdx-368-por-cima')
+  await page.locator('[data-visualizacao-selecionadas]').getByRole('button', { name: 'Fechar' }).first().click()
+  await expect(page.locator('[data-visualizacao-selecionadas]')).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(antes)
+  // tela cheia, como o visualizador faz sozinho
+  await page.getByRole('button', { name: /▶/ }).click()
+  await page.locator('[data-visualizacao-selecionadas]').evaluate((e) => e.requestFullscreen())
+  await page.waitForTimeout(500);
+  [direita, janela] = await larguras()
+  expect(direita).toBe(janela)
 })

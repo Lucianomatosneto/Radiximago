@@ -415,6 +415,7 @@ export default function VisualizacaoSelecionadas({
       aria-modal="true"
       aria-label={t('titulo')}
       data-visualizacao-selecionadas
+      data-cobre-a-tela
       className="tela-estacao fixed inset-0 z-[60] flex flex-col gap-2 p-2 text-slate-100"
       style={{ background: FUNDO }}
     >
