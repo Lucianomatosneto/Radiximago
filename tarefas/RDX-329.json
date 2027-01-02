@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "causa dita com evidencia; se for do sistema, corrigida com teste"
   ],
   "responsavel": "Rodada Radix 2027-01-02 17h",
-  "reservada_em": "2027-01-02T20:42:25+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2027-01-02T20:42:25+00:00",
       "quem": "Rodada Radix 2027-01-02 17h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T21:03:13+00:00",
+      "quem": "Rodada Radix 2027-01-02 17h",
+      "o_que": "bloqueada: Nao se repetiu. Aqui, com o sistema inteiro em ambiente descartavel: 40 aceites do termo e 19 entradas completas (senha, codigo errado, codigo certo, aceite) com a maquina ocupada; no GitHub, 65 execucoes seguidas verdes desde que o teste passou a medir (01/01). Registro da falha original lido: a janela ficou visivel os 5 s inteiros; o relatorio com a tela nao pode ser baixado daqui. Causa continua sem prova. Espera a falha acontecer de novo: o teste agora diz se foi gravacao recusada, lenta ou tela que nao fechou"
     }
   ]
 }
