@@ -1,0 +1,27 @@
+{
+  "id": "RDX-368",
+  "titulo": "Pesquisa: a grade treme entre 5 e 4 colunas e o clique abre outra imagem",
+  "descricao": "Teste da v228 (02/01/2027), janela 1046 x 661, 10 resultados, 1 marcada: 288 trocas em 8 s. Hipotese: o lado do cartao depende da largura, que muda quando a barra de rolagem aparece e some.",
+  "prioridade": "P1",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Com barra de rolagem que ocupa lugar, a grade fica parada em varias alturas de janela, e o clique abre a imagem clicada; teste falha sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T04:55:25+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
