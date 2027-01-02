@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "aguardando_autorizacao",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "18 sugestoes, 14 certas, como no ensaio (claude/dossie/ENSAIO_sugestao_tinta_fora_do_dente_2027-01-01.md)"
@@ -32,6 +32,11 @@
       "quando": "2027-01-02T08:15:43+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "aguardando_autorizacao: Depende do sim do Luciano para usar as tomografias publicas 006 a 008, so no ambiente de teste"
+    },
+    {
+      "quando": "2027-01-02T14:07:09+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "planejada: Luciano autorizou em 02/01/2027, na conversa ('autorizo'): tomografias publicas da base STS-3D-Tooth so no ambiente de teste, e conta da tinta no navegador, sem pacote novo no servidor"
     }
   ]
 }
