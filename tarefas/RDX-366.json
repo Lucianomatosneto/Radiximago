@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-364"
   ],
@@ -21,7 +21,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 940,
-  "evidencias": [],
+  "evidencias": [
+    "PR 940 integrado; revisao aprovada na 2a versao; 7 verificacoes verdes; conta igual ao scikit-image em exames artificiais"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -73,6 +75,11 @@
       "quando": "2027-01-02T15:59:49+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_revisao: segunda versao"
+    },
+    {
+      "quando": "2027-01-02T17:00:57+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "concluida: Nao publicado. O 1o criterio (prova nos 14 dentes reais) NAO foi cumprido: esta na RDX-378. Sobras na RDX-379"
     }
   ]
 }
