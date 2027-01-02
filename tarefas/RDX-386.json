@@ -1,0 +1,27 @@
+{
+  "id": "RDX-386",
+  "titulo": "Completar a tinta: na raiz a proposta entra em pedacinhos e deixa a borda mais irregular",
+  "descricao": "Teste do Luciano na v230 (02/01/2027, exame 2411, dente 15, escala 0,27 nao confirmada). Coroa: o furo e as covinhas de tras e do lado direito fecharam. Raiz: continua ondulada, e perto do apice surgiram sulcos e um degrau; no corte 188 entrou um cantinho quadrado junto ao osso e no 200 a borda de cima avancou (suspeita, falta confirmar). 33,9 mm3 propostos, volume de 530,4 para 564,3. Ideias: descartar pedacos muito pequenos ou alisar so o que foi proposto. Procurar codigo aberto antes e registrar no PR. Relatorio no Projeto: claude/auditoria/RELATORIO_teste_v230_2027-01-02.md.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Teste que falha sem a correcao: pedaco pequeno e solto na raiz nao entra na proposta; coroa com falha de esmalte continua fechando; aspereza da raiz nao piora ao acrescentar; nos 14 dentes publicos da prova a coincidencia nao cai e nenhum dente piora mais de 0,005"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T20:03:11+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
