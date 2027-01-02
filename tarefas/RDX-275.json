@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "pillow na versao corrigida quando existir, com os testes de imagem passando; eslint em versao com suporte"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 932,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2027-01-02T06:42:23+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "em_testes: npm ci sem aviso, npm audit 0, 30 avisos identicos"
+    },
+    {
+      "quando": "2027-01-02T06:42:26+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "em_revisao: PR aberto; aguarda revisao separada"
     }
   ]
 }
