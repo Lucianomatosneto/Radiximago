@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 934,
+    "sha": "91ad5d8878c6df05fbc734fe5f3c84cc52741f97",
+    "autor": "Rodada Radix 2027-01-02 03h",
+    "revisor": "Agente revisor separado (PR 934)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Quase tudo atendido; a conta deu os mesmos voxels do scipy em 60 exames sinteticos do revisor. O desfazer prometia nao passar por cima de traco novo, e passava.",
+      "arquitetura": "Reaproveita _abrir, esperar_a_vez, guardar_versao e distancia2; sem dependencia nem migracao.",
+      "seguranca": "Permissao no servidor por area e plano; cortes de outra ficha, estrutura ou area dao 409. Problema de integridade no achado 1.",
+      "desempenho": "Conta na tela: 0,23 s com 160 mil voxels e 1,2 s com 2,5 milhoes.",
+      "qualidade": "Erros com motivo na tela; com a resposta do desfazer perdida, a tela afirmava algo falso.",
+      "testes": "23 do servidor e 24 de tela passam; 11 de 15 mutacoes pegas; faltava teste de concorrencia.",
+      "regressoes": "188 testes do servidor e as telas do dente rapido e do 3D passam; bancada real passou."
+    },
+    "achados": [
+      "BLOQUEANTE: versao lida depois do commit podia ser a de um traco novo, e o desfazer o apagava (3 de 12)",
+      "Desfazer com a resposta perdida: repetir dizia que nada voltou",
+      "4 mutacoes sem teste",
+      "Observacao: cortes da janela sem letras de orientacao",
+      "O mesmo padrao existe no lote da pintura: tarefa propria"
+    ],
+    "quando": "2027-01-02T09:11:27+00:00"
+  }
+]
