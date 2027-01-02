@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "18 sugestoes, 14 certas, como no ensaio (claude/dossie/ENSAIO_sugestao_tinta_fora_do_dente_2027-01-01.md)"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": "2027-01-02T14:26:37+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -42,6 +42,11 @@
       "quando": "2027-01-02T14:26:37+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T14:26:46+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_testes: Prova feita, aprovada: 14 dentes (006 a 008), conta da tela: 18 sugestoes, 14 certas, nenhum pior; tinta fora de 7,8% para 3,9%; 6 voxels diferentes do ensaio em 29118"
     }
   ]
 }
