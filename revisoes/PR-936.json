@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 936,
+    "sha": "bc28f6f6316abf78962c1d25929515d57c1604c7",
+    "autor": "Rodada Radix 2027-01-02 03h",
+    "revisor": "Agente revisor separado (PR 936)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "A saida e montada depois do flush e antes do commit; o criterio da fila esta nos 2 casos novos.",
+      "arquitetura": "Mesmo padrao da RDX-373; junta com a ponta atual sem conflito.",
+      "seguranca": "Acesso, autor e dono sem mudanca; 1 registro de auditoria por gravacao.",
+      "desempenho": "13 consultas em vez de 15 na primeira gravacao.",
+      "qualidade": "Itens, versao e instante devolvidos iguais aos gravados.",
+      "testes": "Sem a correcao os 2 casos falham; com ela, 22 passam 5 vezes seguidas.",
+      "regressoes": "131 testes de calibracao, auditoria, reconstrucao e pintura passam."
+    },
+    "achados": [
+      "Menor: salva_em sai em UTC ao gravar e no fuso da sessao ao ler (mesmo instante)",
+      "calibracao.py rele depois do commit, mas nao devolve versao"
+    ],
+    "quando": "2027-01-02T10:08:42+00:00"
+  }
+]
