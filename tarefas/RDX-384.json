@@ -1,0 +1,27 @@
+{
+  "id": "RDX-384",
+  "titulo": "Estacao: a placa de video para logo depois de salvar a calibracao",
+  "descricao": "Teste do Luciano na v229 (02/01/2027), exame 2411, 400 cortes: segundos depois de 'Salvar calibracao', com o volume recarregando (68%), a imagem sumiu com o aviso da placa; 'Recarregar imagem' resolveu. Uma vez so. Hipotese: volume antigo e novo juntos na memoria da placa. Parente da RDX-135, mas com gatilho proprio",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Medir na bancada a memoria de textura ao calibrar com 400 cortes; o volume antigo sai antes de o novo entrar; teste falha sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T17:17:29+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
