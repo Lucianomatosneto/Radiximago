@@ -21,5 +21,27 @@
       "Menor: espanhol 'fila' em vez de 'cola'"
     ],
     "quando": "2027-01-02T07:33:05+00:00"
+  },
+  {
+    "pr": 933,
+    "sha": "ec6644735a18401eacc4ff5d3a80fecf0bbbba54",
+    "autor": "Rodada Radix 2027-01-02 03h",
+    "revisor": "Agente revisor separado (PR 933)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os casos A e B agora avisam; mas a saida antecipada de irParaProxima deixa a ficha concluida na tela, e o que se escreve nela se perde.",
+      "arquitetura": "Mais simples que a primeira; falta tratar concluidaRef na saida antecipada.",
+      "seguranca": "So tela, textos, teste e documento.",
+      "desempenho": "Nenhum pedido novo ao servidor.",
+      "qualidade": "O return novo serve a seta, mas a funcao tambem e o avanco automatico depois de aprovar e descartar.",
+      "testes": "161 de 161 e tsc sem erro; os 3 novos falham sem a correcao. Falta teste do avanco automatico com troca.",
+      "regressoes": "Confirmada: aprovar ou descartar com troca durante a busca prende a ficha concluida na tela."
+    },
+    "achados": [
+      "BLOQUEANTE: ficha concluida presa na tela quando a modalidade muda durante a busca da pagina seguinte",
+      "Menor: fila acima de 50",
+      "Menor, ja existia: trocar enquanto o pedido de aprovar esta no servidor pode pular a 1a da escolhida"
+    ],
+    "quando": "2027-01-02T07:42:21+00:00"
   }
 ]
