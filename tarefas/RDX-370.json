@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "A dica so promete o que a tela faz; envio de tomografia: caminho para a Estacao ou pergunta ao Luciano"
@@ -22,6 +22,11 @@
       "quando": "2027-01-02T04:55:30+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T18:48:31+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "planejada: ja feita no PR 942"
     }
   ]
 }
