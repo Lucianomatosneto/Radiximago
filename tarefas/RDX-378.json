@@ -1,0 +1,27 @@
+{
+  "id": "RDX-378",
+  "titulo": "Completar a tinta: repetir a prova nos 14 dentes reais com a conta da tela",
+  "descricao": "1o criterio da RDX-366. Mesmo caminho da RDX-372 (claude/dossie/PROVA_tinta_fora_na_tela_2027-01-02.md), com completarTinta. A rodada automatica nao usa imagens reais: fazer na conversa em que o Luciano autorizou a base publica.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 3,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "82% do acrescentado certo e nenhum dente pior, ou a diferenca explicada"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T15:58:42+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
