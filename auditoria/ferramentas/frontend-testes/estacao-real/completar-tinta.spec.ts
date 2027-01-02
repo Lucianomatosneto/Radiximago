@@ -42,11 +42,14 @@ test('completar a tinta: propõe, mostra, acrescenta só com o clique e desfaz',
   await page.getByRole('button', { name: 'Ver Dente 11 em 3D' }).click()
   const janela = page.getByRole('dialog', { name: 'Dente 11 em 3D' })
   await expect(janela.getByText(/Superfície com [1-9]/)).toBeVisible()
+  await expect(janela.getByText(/^Exame não calibrado\. O tamanho/)).toBeInViewport({ ratio: 1 }) // RDX-381: à vista ao abrir
+  await expect(janela.locator('[data-escala]').getByRole('button', { name: 'Calibrar medidas' })).toBeInViewport({ ratio: 1 })
+  await foto(page, 'rdx-381-aviso')
   await janela.getByRole('button', { name: 'Completar a tinta que falta' }).click()
   await expect(janela.getByText(/^Em rosa, a tinta proposta/)).toBeVisible()
   expect(entrou).toBe(0)
   for (const plano of ['axial', 'sagital', 'coronal']) await expect(janela.getByRole('img', { name: `Corte ${plano} no meio do pedaço` })).toBeVisible()
-  expect(await ilegiveis(page, '[role=dialog]')).toEqual([])
+  await expect.poll(() => ilegiveis(page, '[role=dialog]')).toEqual([]) // o botao que volta a valer clareia aos poucos
   await expect(janela.getByRole('button', { name: 'Acrescentar' })).toBeInViewport({ ratio: 1 }) // sem rolar
   await foto(page, 'rdx-366-proposta')
 

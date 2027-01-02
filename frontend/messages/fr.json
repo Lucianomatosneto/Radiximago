@@ -3071,6 +3071,11 @@
       "stlDica": "Le STL est en millimètres, dans la même position que la tomodensitométrie d’origine : il s’ouvre dans les logiciels de 3D et d’impression 3D. Le STL ne conserve pas la couleur.",
       "tamanho": "Tient dans une boîte de {x} × {y} × {z} mm",
       "stlBaixado": "STL téléchargé : {arquivo}",
+      "avisoDaEscala": {
+        "comum": "Examen non étalonné. La taille, la surface, la densité et les suggestions de peinture peuvent être fausses.",
+        "estranha": "Examen non étalonné, et son échelle ne correspond pas à une dent. La taille et la surface du 3D, la densité et les suggestions de peinture peuvent être fausses. Étalonnez avant de vous y fier.",
+        "calibrar": "Étalonner les mesures"
+      },
       "semEscala": {
         "titulo": "Examen non étalonné : vérifiez la taille",
         "texto": "L’échelle de cet examen n’a pas été confirmée (voxel de {voxel} mm). Le STL est enregistré avec la taille ci-dessus, qui peut ne pas être la vraie.",
@@ -3130,6 +3135,7 @@
         "completando": "Calcul…",
         "proposta": "En rose, la peinture proposée : {tamanho}. Regardez la vue 3D et les trois coupes avant de répondre.",
         "semTamanho": "Cet examen n’indique pas la taille du pixel : la distance a été comptée en points de l’image, et non en millimètres.",
+        "escalaEstranha": "L’échelle de cet examen ne correspond pas à une dent : la distance a été comptée en points de l’image, et non en millimètres.",
         "acrescentar": "Ajouter",
         "deixar": "Laisser tel quel",
         "acrescentada": "Peinture ajoutée.",

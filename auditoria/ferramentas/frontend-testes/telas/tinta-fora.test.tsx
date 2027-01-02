@@ -76,6 +76,20 @@ describe('tinta fora do dente, na janela 3D', () => {
     expect(screen.queryByRole('img', { name: /no meio do pedaço/ })).toBeNull()
   })
 
+  it('RDX-383: exame nao calibrado com o ponto grande demais: aponta o que apontaria com o tamanho certo, e avisa; calibrado, nao', async () => {
+    const usuario = userEvent.setup()
+    const e = exame({ aba: true }) // com o ponto de 1 mm, a aba fina passava sem aviso
+    await abrir(e, { [BUSCA]: { corpo: dados(e, { espacamento_mm: [1, 1, 1] }) } })
+    await procurar(usuario)
+    expect(await screen.findByText(/^Pedaço 1 · 340 mm³ \(não calibrado\)$/)).toBeTruthy()
+    expect(screen.getByText(/não combina com um dente: a distância foi contada em pontos/)).toBeTruthy()
+    cleanup()
+    await abrir(e, { [BUSCA]: { corpo: dados(e, { espacamento_mm: [1, 1, 1], calibrado: true }) } })
+    await procurar(usuario)
+    expect(await screen.findByText(/^Nenhum pedaço parece/)).toBeTruthy()
+    expect(screen.queryByText(/contada em pontos/)).toBeNull()
+  })
+
   it('tirar manda so aquele pedaco, no lugar certo da tomografia; manter nao manda nada; desfazer devolve tudo de uma vez', async () => {
     const usuario = userEvent.setup()
     const e = comDois()
