@@ -3040,7 +3040,7 @@
         "mais": "más denso",
         "legenda": "Leyenda: azul, menos denso; color de diente, de 88% a 125%; naranja, más denso. Rango de {de}% a {ate}% del núcleo.",
         "soMenos": "Mostrar solo lo menos denso",
-        "explica": "100% es el núcleo de la propia estructura. La lectura se hace de 0,4 a 0,8 mm bajo la superficie. El azul puede ser conducto, pulpa, parte menos densa o pintura fuera del diente: compruebe en los cortes. No es HU calibrado ni diagnóstico.",
+        "explica": "100% es el núcleo de la propia estructura. La lectura se hace de 0,4 a 0,8 mm bajo la superficie. El azul puede ser conducto, pulpa, parte menos densa o pintura fuera del diente: compruebe en los cortes. La pintura que pasó del borde puede teñir toda la pieza de azul claro. El esmalte, las restauraciones y el metal suelen quedar naranja. No es HU calibrado ni diagnóstico.",
         "naoCompara": "El núcleo de esta estructura es poco denso y la comparación en porcentaje no vale. La lectura muestra solo el tono.",
         "semEscala": "Examen no calibrado: la profundidad en milímetros es aproximada.",
         "toque": "Haga clic o toque el 3D para leer un punto. Con el teclado y el foco en el 3D: las flechas giran, Enter lee el centro.",

@@ -78,8 +78,20 @@ test('densidade: a frente menos densa fica azul, a leitura dá 60%, e os três c
   await page.mouse.click(area.x + area.width / 2, area.y + area.height / 2)
   const leitura = janela.locator('[data-leitura]')
   await expect(leitura).toHaveText(/^(59|60|61)% do miolo · ≈ (8[89]\d|9[01]\d) HU$/)
+  // o valor e o caminho para os cortes estao a vista, sem rolar, em toda largura
+  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined))
+  for (const [width, height] of [[1366, 768], [700, 700], [390, 844], [1278, 808]]) {
+    await page.setViewportSize({ width, height })
+    for (const alvo of [leitura, janela.getByRole('button', { name: 'Ver nos cortes' })]) {
+      const c = (await alvo.boundingBox())!
+      expect([c.x >= 0, c.y >= 0, c.x + c.width <= width, c.y + c.height <= height], `${width}x${height}`).toEqual([true, true, true, true])
+      expect(await alvo.evaluate((e) => { const b = e.getBoundingClientRect(); e.style.pointerEvents = 'auto'; const em = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); e.style.pointerEvents = ''; return em === e || e.contains(em) }), `coberto em ${width}x${height}`).toBe(true)
+    }
+    if (width === 390) { expect((await page.getByTestId('area-3d').boundingBox())!.width).toBeGreaterThan(300); await foto(page, 'rdx-362-celular') }
+  }
   // fora da estrutura
-  await page.mouse.click(area.x + 30, area.y + 60)
+  Object.assign(area, await page.getByTestId('area-3d').boundingBox())
+  await page.mouse.click(area.x + 30, area.y + area.height - 60)
   await expect(leitura).toHaveText('Não há o que ler neste ponto.')
   // de tras: 100%, cor de dente; arrastar gira, sem ler
   await janela.getByRole('button', { name: 'Trás' }).click()

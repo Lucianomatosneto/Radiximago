@@ -3040,7 +3040,7 @@
         "mais": "plus dense",
         "legenda": "Légende : bleu, moins dense ; couleur de dent, de 88 % à 125 % ; orange, plus dense. Plage de {de} % à {ate} % du cœur.",
         "soMenos": "Afficher seulement ce qui est moins dense",
-        "explica": "100 % correspond au cœur de la structure elle-même. La lecture se fait de 0,4 à 0,8 mm sous la surface. Le bleu peut être un canal, la pulpe, une partie moins dense ou de la peinture hors de la dent : vérifiez sur les coupes. Ce n’est ni une HU calibrée ni un diagnostic.",
+        "explica": "100 % correspond au cœur de la structure elle-même. La lecture se fait de 0,4 à 0,8 mm sous la surface. Le bleu peut être un canal, la pulpe, une partie moins dense ou de la peinture hors de la dent : vérifiez sur les coupes. La peinture qui a dépassé le bord peut teinter toute la pièce en bleu clair. L’émail, les restaurations et le métal sont généralement orange. Ce n’est ni une HU calibrée ni un diagnostic.",
         "naoCompara": "Le cœur de cette structure est peu dense et la comparaison en pourcentage ne vaut pas. La lecture montre seulement la valeur.",
         "semEscala": "Examen non calibré : la profondeur en millimètres est approximative.",
         "toque": "Cliquez ou touchez la vue 3D pour lire un point. Au clavier, avec le focus sur la vue 3D : les flèches font tourner, Entrée lit le centre.",

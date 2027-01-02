@@ -3040,7 +3040,7 @@
         "mais": "denser",
         "legenda": "Legend: blue, less dense; tooth color, from 88% to 125%; orange, denser. Range from {de}% to {ate}% of the core.",
         "soMenos": "Show only what is less dense",
-        "explica": "100% is the core of the structure itself. Values are read 0.4 to 0.8 mm below the surface. Blue may be a canal, pulp, a less dense part, or paint outside the tooth: check the slices. Not calibrated HU and not a diagnosis.",
+        "explica": "100% is the core of the structure itself. Values are read 0.4 to 0.8 mm below the surface. Blue may be a canal, pulp, a less dense part, or paint outside the tooth: check the slices. Paint that went past the edge can turn the whole piece light blue. Enamel, restorations and metal are usually orange. Not calibrated HU and not a diagnosis.",
         "naoCompara": "The core of this structure has low density, so the percentage comparison does not apply. The reading shows only the value.",
         "semEscala": "Uncalibrated exam: the depth in millimeters is approximate.",
         "toque": "Click or tap the 3D view to read a point. By keyboard, with focus on the 3D view: arrows rotate, Enter reads the center.",

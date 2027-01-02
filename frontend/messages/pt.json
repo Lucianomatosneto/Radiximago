@@ -3040,7 +3040,7 @@
         "mais": "mais denso",
         "legenda": "Legenda: azul, menos denso; cor de dente, de 88% a 125%; laranja, mais denso. Faixa de {de}% a {ate}% do miolo.",
         "soMenos": "Mostrar só o que é menos denso",
-        "explica": "100% é o miolo da própria estrutura. A leitura é feita de 0,4 a 0,8 mm abaixo da superfície. Azul pode ser canal, polpa, parte menos densa ou tinta fora do dente: confira nos cortes. Não é HU calibrado nem diagnóstico.",
+        "explica": "100% é o miolo da própria estrutura. A leitura é feita de 0,4 a 0,8 mm abaixo da superfície. Azul pode ser canal, polpa, parte menos densa ou tinta fora do dente: confira nos cortes. Tinta que passou da borda pode clarear a peça toda em azul. Esmalte, restauração e metal costumam ficar laranja. Não é HU calibrado nem diagnóstico.",
         "naoCompara": "O miolo desta estrutura é pouco denso, e a comparação em porcentagem não vale. A leitura mostra só o tom.",
         "semEscala": "Exame não calibrado: a profundidade em milímetros é aproximada.",
         "toque": "Clique ou toque no 3D para ler um ponto. Pelo teclado, com o foco no 3D: setas giram, Enter lê o centro.",

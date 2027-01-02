@@ -460,12 +460,15 @@ def estrutura_3d(
         volume = montar_volume(fatias, grade, interpolar=interpolar)
         volume = _aplicar_limiar_hu(g, volume, *_limiar_efetivo(linhas))
         pacote = empacotar(volume, grade)
-        if tons:
-            pacote |= _tons_da_estrutura(g, volume)
     except (EstruturaVazia, EstruturaGrandeDemais) as erro:
         raise HTTPException(status_code=422, detail=str(erro)) from erro
     except ValueError as erro:  # corte fora da tomografia (pintura antiga) ou HU não carregável
         raise HTTPException(status_code=422, detail=f"Pintura incompatível com esta tomografia: {erro}") from erro
+    if tons:
+        try:
+            pacote |= _tons_da_estrutura(g, volume)
+        except ValueError as erro:  # a pintura esta certa: e o exame que nao da para ler
+            raise HTTPException(status_code=422, detail=str(erro)) from erro
     planos: dict[str, int] = {}
     for f in fatias:
         if f.mascara.any():  # o corte que ficou sem tinta nao conta, como na lista de estruturas (RDX-181)

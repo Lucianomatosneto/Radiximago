@@ -246,14 +246,14 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </header>
-      <div className="flex min-h-0 flex-1 gap-2 px-2 pb-2">
+      <div className="flex min-h-0 flex-1 gap-2 px-2 pb-2 max-sm:flex-col">
         <div
           tabIndex={0}
           role="group"
           aria-label={t('area')}
           className={`group relative min-w-0 flex-1 overflow-hidden rounded-xl border border-white/[0.08] ${FOCO}`}
           // toque curto le o ponto; arrastar gira, como sempre
-          onPointerDownCapture={(e) => { apertou.current = e.button === 0 && e.isPrimary ? [e.clientX, e.clientY] : null }}
+          onPointerDownCapture={(e) => { apertou.current = e.button === 0 && e.isPrimary && !(e.target as Element).closest('button') ? [e.clientX, e.clientY] : null }}
           onPointerUpCapture={(e) => {
             const de = apertou.current
             apertou.current = null
@@ -269,9 +269,26 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
               {erro || t('carregando')}
             </p>
           )}
+          {/* sobre o 3D, e nao no painel: la embaixo, a pessoa tocava e nao via o numero */}
+          {densidade && mapa && (
+            <div data-faixa className="pointer-events-none absolute inset-x-2 top-3 flex flex-col items-center gap-1 text-center text-xs">
+              <p role="status" data-leitura className="rounded-lg bg-black/80 px-3 py-1.5 text-sm font-semibold text-white empty:hidden">
+                {leitura && (leitura === 'vazio' || leitura.tom === null ? t('densidade.semTinta') : [
+                  comparavel && t('densidade.porcento', { pct: Math.round(porcentagem(mapa, leitura.tom)) }),
+                  `${dados?.tons_em_hu ? '' : '≈ '}${Math.round(leitura.tom)} HU`,
+                ].filter(Boolean).join(' · '))}
+              </p>
+              {ponto && irAosCortes && (podeIr ? (
+                <div className="flex flex-wrap items-center justify-center gap-2 rounded-lg bg-black/80 px-2 py-1">
+                  <button type="button" onClick={fechar} className={`pointer-events-auto rounded-lg px-2 py-1 font-semibold ${ALTERNAR_LIGADO} ${FOCO}`}>{t('densidade.verNosCortes')}</button>
+                  <span className="text-slate-200">{t('densidade.aoFechar')}</span>
+                </div>
+              ) : <p className="rounded-lg bg-black/80 px-2 py-1 text-slate-200">{t('densidade.inclinado')}</p>)}
+            </div>
+          )}
           <p className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-black/60 px-3 py-1 text-[11px] text-slate-300">{t('mouse')}</p>
         </div>
-        <aside className={`flex w-72 shrink-0 flex-col gap-3 overflow-y-auto rounded-xl p-3 text-xs ${VIDRO}`} aria-label={t('painel')}>
+        <aside className={`flex w-72 shrink-0 max-sm:max-h-[45%] max-sm:w-full flex-col gap-3 overflow-y-auto rounded-xl p-3 text-xs ${VIDRO}`} aria-label={t('painel')}>
           {dados && (
             <section className="space-y-1">
               <h3 className="font-semibold text-white">{t('sobre')}</h3>
@@ -350,18 +367,6 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
                 ) : <p className="text-amber-200">{t('densidade.naoCompara')}</p>}
                 {calibrado === false && <p className="text-amber-200">{t('densidade.semEscala')}</p>}
                 <p className="text-slate-400">{t('densidade.toque')}</p>
-                <p role="status" data-leitura className="rounded-lg bg-white/10 px-2 py-1.5 font-semibold text-white empty:hidden">
-                  {leitura && (leitura === 'vazio' || leitura.tom === null ? t('densidade.semTinta') : [
-                    comparavel && t('densidade.porcento', { pct: Math.round(porcentagem(mapa, leitura.tom)) }),
-                    `${dados?.tons_em_hu ? '' : '≈ '}${Math.round(leitura.tom)} HU`,
-                  ].filter(Boolean).join(' · '))}
-                </p>
-                {ponto && irAosCortes && (podeIr ? (
-                  <>
-                    <button type="button" onClick={fechar} className={BOTAO_SECUNDARIO}>{t('densidade.verNosCortes')}</button>
-                    <p className="text-slate-400">{t('densidade.aoFechar')}</p>
-                  </>
-                ) : <p className="text-slate-400">{t('densidade.inclinado')}</p>)}
               </>
             )}
           </section>

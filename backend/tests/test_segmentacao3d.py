@@ -841,4 +841,4 @@ def test_tons_que_nao_dao_para_ler_dizem_por_que(client, criar_usuario, criar_fi
 
     monkeypatch.setattr(fonte, "carregar_volume", _falha)
     r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36", "tons": "true"}, headers=h)
-    assert r.status_code == 422 and "espaçamento irregular" in r.json()["detail"]
+    assert (r.status_code, r.json()["detail"]) == (422, "Os cortes têm espaçamento irregular.")  # sem culpar a pintura
