@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-362"
   ],
@@ -14,9 +14,9 @@
     "abrir, trocar de modo e fechar 10 vezes sem perder a placa de video; em aparelho fraco, avisa e volta para a superficie",
     "aviso de uso educacional e legenda; 4 idiomas; tempo e memoria medidos"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-31 23h",
+  "reservada_em": "2027-01-02T03:15:05+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -31,6 +31,11 @@
       "quando": "2027-01-01T23:34:47+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Pedido do Luciano em 01/01: botar em pratica. Ordem: RDX-360, RDX-362, RDX-363"
+    },
+    {
+      "quando": "2027-01-02T03:15:05+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
