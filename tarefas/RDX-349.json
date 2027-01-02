@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "a tela deixa claro que a imagem aberta e de outra modalidade, ou abre a primeira da escolhida, sem perder trabalho nao salvo"
   ],
   "responsavel": "Rodada Radix 2027-01-02 03h",
-  "reservada_em": "2027-01-02T07:42:24+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 933,
@@ -62,6 +62,11 @@
       "quando": "2027-01-02T07:42:24+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "em_desenvolvimento: Reprovado de novo: ficha concluida ficava na tela se a modalidade mudasse durante a busca. Corrigido, com 2 testes"
+    },
+    {
+      "quando": "2027-01-02T07:42:26+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "em_testes: 163 testes da Curadoria passam; os 2 novos falham sem a correcao"
     }
   ]
 }
