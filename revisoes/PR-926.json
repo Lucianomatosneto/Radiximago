@@ -22,5 +22,27 @@
       "BAIXA: na volta da Estação, todos os quadros do mosaico recomeçam no primeiro corte. As marcações e o quadro ativo voltam, mas o lugar em que a pessoa estava em cada exame se perde. Vale registrar como limite na documentação ou em tarefa própria."
     ],
     "quando": "2027-01-01T23:46:37+00:00"
+  },
+  {
+    "pr": 926,
+    "sha": "7267a206471eb3d531e4258f8633838b6becfadb",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendido, com o motor real. O botão abre a Estação com a tomografia do quadro ativo e, se não puder, a tela diz. Repeti os passos dos três achados e os três estão resolvidos: clicar no quadro de onde a pessoa veio, na mesma página ou em outra, só o escolhe; o pedido feito com a lista lenta cai ao trocar de quadro; e, sem a lista de séries, a Estação não abre.",
+      "arquitetura": "O pedido agora vale só para a imagem em que foi feito e é limpo quando a imagem ativa muda. A busca das séries ficou em uma função só, usada na abertura da imagem e no novo clique. Ela aceita uma resposta pela imagem ativa, e não por qual pedido a gerou; daí vêm os dois primeiros achados, menores.",
+      "seguranca": "Não mexe em permissão, servidor nem arquivo DICOM. O diff não traz senha nem dado real.",
+      "desempenho": "A única busca a mais é a da lista de séries, e só quando a pessoa clica depois de uma falha. As 5 idas e voltas que medi na versão anterior (28 a 30 MB, sem área de desenho a mais) não foram repetidas; a mudança não mexe nessa parte.",
+      "qualidade": "Código claro, tsc sem erros, textos novos nos 4 idiomas, botão com estado de ocupado para leitor de tela. A documentação diz o que acontece na espera e na falha, e registra o limite do corte na volta, que está na fila como RDX-365.",
+      "testes": "O teste ampliado passa nesta versão e falha com as telas da versão anterior do PR, no ponto do aviso de falha; a primeira parte já tinha falhado na base. A parte nova que clica de volta no quadro não chegou a rodar na versão anterior, porque o teste para antes; conferi esse caso com a minha sonda nas duas versões. Aqui: posicao, reabrir e mosaico, 23 de 23; testes de tela das imagens selecionadas, 77 de 77. No GitHub, na última consulta, 6 partes da bancada (1, 3, 4, 5, 6 e 7), o pytest e o Vitest com build ainda rodavam; as demais verificações estavam verdes.",
+      "regressoes": "Com dois volumes, em 1 quadro e em mosaico, com erro 500 e com queda de rede: falha, aviso, novo clique, 'Abrindo a Estação…' e abertura com a série certa, a da imagem. Resposta lenta que chega depois de trocar e voltar não abre a Estação sozinha, e o clique seguinte abre a série certa. O aviso some ao trocar de quadro, e duplo clique na espera abre uma vez só. A abertura sozinha com 1 imagem por vez, que já existia na base, também foi corrigida. Achei uma regressão rara, no primeiro achado."
+    },
+    "achados": [
+      "BAIXA, nova neste PR: com a lista de séries lenta, se a pessoa sai da imagem e volta antes da resposta, ficam dois pedidos no ar e os dois são aceitos. Se ela escolher outra série entre um e outro, o segundo a leva de volta à série da imagem, sem aviso (no teste, de 'Série 1 de 2' para 'Série 2 de 2'). Na versão anterior, a resposta velha era ignorada. É raro, o cabeçalho mostra a série e nada gravado se perde. Sugestão: numerar os pedidos e aceitar só o último.",
+      "BAIXA: pela mesma causa, uma falha velha que chega com o pedido novo ainda no ar mostra 'Não foi possível abrir' e cancela a abertura, embora a lista boa chegue depois. Um novo clique abre. Aceitar só o último pedido resolve os dois casos.",
+      "BAIXA: se o servidor respondesse com uma lista vazia, a Estação abriria o primeiro volume do exame. Só vi isso com resposta simulada; pela leitura, o servidor lista as séries do estudo da própria imagem e não deve responder vazio. Tratar lista vazia como falha fecharia o caso."
+    ],
+    "quando": "2027-01-02T00:02:38+00:00"
   }
 ]
