@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 928,
+    "sha": "148f093777c98c991f4501b889a433d565b9523e",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "A conta, a cor, a legenda, a foto, a ida aos cortes e a proteção no servidor funcionam. Falta uma parte do critério 'tocar no 3D mostra porcentagem e HU': o valor sai no fim do painel, fora da vista. Em 1366x768, 1278x808, 700x700 e celular, a pessoa toca, vê só a bolinha e precisa rolar o painel para achar o número; só em 1920x1080 ele apareceu sem rolar. Os cortes irem ao ponto só ao fechar atende ao critério, na minha avaliação: a janela cobre os cortes, há o botão 'Ver nos cortes' e um texto que avisa. Mas esse texto e o botão também ficam fora da vista.",
+      "arquitetura": "Boa divisão: a conta em densidade3d.ts, o desenho na cena 3D, e um contexto pequeno que diz a cada tela como levar os cortes ao ponto. Os tons vão no mesmo pedido da pintura, e assim nunca são de momentos diferentes. Não cria dependência nova nem usa IA.",
+      "seguranca": "No servidor, com banco de teste e dados sintéticos: sem login, 401; estudante free, estudante e professor no plano pago, 403; camada pessoal de outra pessoa, 404. Estudante e professor no plano Workstation, em ficha não aprovada, não cheguei a conferir na minha sonda, pelo limite de entradas; o estudante está coberto pelo teste do PR, que passou. Só saem os tons dos voxels pintados: conferi voxel a voxel, com filtro de densidade, com e sem preencher cortes, com a pintura nos três planos e com os cortes fora de ordem. Sem tons=true, a resposta é igual.",
+      "desempenho": "Numa bola de 100x100x100 voxels, ligar e ler para a tela cerca de 1 s. Em 10 aberturas, a memória foi de 27 para 32 MB. Uma estrutura enorme, de 15,7 milhões de voxels pintados, gera 42 MB de resposta antes da compressão.",
+      "qualidade": "Código claro e comentado, tsc sem erros, textos nos 4 idiomas conferidos na tela, sem texto ilegível. Os textos são honestos: dizem que azul pode ser canal, polpa ou tinta fora do dente, e que não é HU calibrado nem diagnóstico. Nada parece laudo.",
+      "testes": "Passam: servidor, 88 de 88 nos testes de pintura; unidade e telas, 84 de 84; densidade-3d, superficie-fina, stl-tamanho e cor-do-3d, 6 de 6. O teste com WebGL confere cor, leitura, teclado e os três cortes, mas não confere se a leitura está à vista. Não rodei os testes novos na base, porque a função não existe lá. No GitHub, na última consulta, as partes estacao-4 e estacao-5 da bancada ainda rodavam; as demais verificações estavam verdes. Não testei exame real, tablet de verdade, leitor de tela nem a janela aberta pelo Dente rápido.",
+      "regressoes": "Peças minhas deram 60%, 100% e 160% no lugar certo, com voxel de 0,15 a 0,5 mm e corte de 1 mm, lisa e sem suavizar. Com a estrutura girada, com zoom e deslocada, o ponto lido bate com o corte em até 1 mm. Toque lê uma vez; arrastar, pinça, botão direito e botão do meio não leem. O STL é idêntico com a cor ligada. X, Esc e botão levam os cortes ao ponto na nova tela; o botão também, na tela antiga, na Pintura separada e em exame calibrado com fator 2. 'Calibrar antes', desligar a densidade ou não ler deixam os cortes onde estavam. Exame inclinado avisa que não dá. Falha do servidor ou da rede diz o motivo e mantém o 3D."
+    },
+    "achados": [
+      "ALTA: a leitura não aparece à vista depois do toque. Ela fica entre 878 e 908 pontos do alto da janela, e o painel visível acaba em 760 (1366x768), 800 (1278x808), 692 (700x700) e 836 (celular 390x844). Sugestão: mostrar o valor e o botão 'Ver nos cortes' sobre o 3D, perto do ponto ou numa faixa fixa, com teste que confira que estão à vista em 1366x768.",
+      "MÉDIA: depois de 'Ver nos cortes', clicar logo em 'Ver Dente 11 em 3D' não deixa a janela aberta: a troca de corte remonta a pintura e a fecha. Repeti o caso à parte, e a janela não ficou. Esperando cerca de 1 s, abre. Vale guardar a janela aberta fora do que é remontado, ou abrir tarefa própria.",
+      "BAIXA: um voxel de tinta a mais em toda a volta já deixa azul-clara uma peça uniforme inteira (81% a 84% com voxel de 0,3 mm; 63% a 77% com 0,5 mm). A tela avisa que azul pode ser tinta fora do dente, mas não diz que pode tomar a peça toda. Sugestão: acrescentar isso à documentação e ao texto.",
+      "BAIXA: em dente com esmalte, a coroa saiu toda laranja (cerca de 170%), como esperado pela conta, porque o miolo é dentina. Uma frase dizendo que esmalte costuma ficar laranja evitaria dúvida.",
+      "BAIXA: em exame inclinado 20 graus, o 3D abre, mas a densidade falha com 'Pintura incompatível com esta tomografia: só tomografias com cortes axiais são aceitas'. A pintura não é o problema; o texto confunde.",
+      "BAIXA: a memória subiu cerca de 0,5 MB por abertura com a densidade ligada. É pouco, mas não ficou estável nas 10 vezes; vale medir mais aberturas.",
+      "BAIXA, já era assim: no celular em pé, o 3D fica com 57 pontos de largura ao lado do painel, estreito demais para tocar num ponto com precisão."
+    ],
+    "quando": "2027-01-02T02:39:37+00:00"
+  }
+]
