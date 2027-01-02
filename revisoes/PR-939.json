@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 939,
+    "sha": "3d7b067f8743a19bc98efa1e29e72d7fe25a3f28",
+    "autor": "Rodada Radix 2027-01-02 11h",
+    "revisor": "Revisor separado PR 939",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os três pedidos estão no diff (versão, exceção vazia, 543 testes de imagem passando em 53 arquivos), mas a troca cria um erro novo no envio de foto e de anexo.",
+      "arquitetura": "5 arquivos, sem código de produção; lista de componentes com 358 antes e depois, mudam só pillow e pycparser.",
+      "seguranca": "Atualização correta e necessária; barrar_falhas_graves.py com lista vazia sai 0 no relatório limpo e 1 com a CVE; tarja com as mesmas caixas nas duas versões.",
+      "desempenho": "Roteiro de 2940 operações: 48 s na 13.0.0 e 45 s na 13.1.0, com a máquina ocupada; não indica piora.",
+      "qualidade": "anexos_curadoria.py e foto_para_dicom.converter não tratam o IndexError novo de ImageOps.exif_transpose.",
+      "testes": "O teste novo falha com a 13.0.0 e com o requirements antigo; falta teste de foto com EXIF danificado.",
+      "regressoes": "Pelas rotas reais, JPEG com etiqueta de orientação danificada: 200 na 13.0.0 e 500 na 13.1.0, no anexo e na foto."
+    },
+    "achados": [
+      "Bloqueia: erro 500 com EXIF danificado, com teste que reproduz.",
+      "Bloqueia: docs/SEGURANCA.md dizia que a miniatura sai igual ponto a ponto; em imagem grande muda até 1 nível (9 com transparência).",
+      "Menor: PNG de 16 bits não dá erro, mas a miniatura sai branca.",
+      "Menor: outro EXIF danificado passa a dar 422.",
+      "Não executado: suíte completa, Docker, Orthanc real, exame real, telas."
+    ],
+    "quando": "2027-01-02T14:54:00+00:00"
+  }
+]
