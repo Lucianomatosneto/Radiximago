@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "superficie a no maximo 0,35 mm da borda da pintura em 95% dos pontos, e volume da malha a 1% do pintado",
@@ -14,7 +14,7 @@
     "tempo e memoria medidos no navegador; fotos antes e depois para o Luciano"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": "2027-01-02T00:20:34+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -45,6 +45,11 @@
       "quando": "2027-01-02T00:20:34+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T00:43:08+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_testes: testes locais passaram"
     }
   ]
 }
