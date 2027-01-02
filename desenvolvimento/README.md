@@ -29,6 +29,18 @@ Tarefa nova nasce em `backlog`; mover para `planejada` quando estiver pronta par
 
 Depois de 3 tentativas a tarefa não pode mais ser pega: mover para `bloqueada`, explicar o motivo e seguir para outra. Quando ela volta de `bloqueada` para `planejada`, a contagem recomeça.
 
+## Código aberto primeiro
+
+Decisão do Luciano de 01/01/2027. É OBRIGATÓRIO antes de desenvolver função nova ou de refazer um método que não deu certo:
+
+1. Procurar código aberto que resolva o mesmo problema.
+2. Anotar o que faz, a licença do código, do modelo e dos dados, se permite uso comercial, a última atualização, o peso no notebook e os riscos.
+3. Levar ao Luciano três caminhos, com recomendação: usar pronto, adaptar uma parte ou fazer o nosso. Ele decide; enquanto isso, a rodada segue com outra tarefa.
+4. Registrar no PR o que foi achado, a licença e a decisão dele, também quando nada serviu.
+5. Se usar: registrar origem, versão e licença na lista de componentes (`docs/sbom`) e dar o crédito exigido.
+
+Não vale para correção pequena de código que já existe. Se a tarefa já traz a decisão dele, seguir a decisão.
+
 ## O que sempre espera o Luciano
 
 Tarefas de nível 3: publicar, mexer em dados ou senhas de produção, domínio, visibilidade do repositório e tudo o que não tem volta comprovada. A ferramenta recusa essas tarefas até a autorização dele ser registrada, com as palavras dele, por `autorizar`.
