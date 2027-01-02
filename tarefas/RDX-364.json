@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-362"
   ],
@@ -16,7 +16,7 @@
     "aviso claro de que a sugestao pode errar; 4 idiomas; teclado e toque; fica registrado quem aceitou"
   ],
   "responsavel": "Rodada Radix 2027-01-02 03h",
-  "reservada_em": "2027-01-02T09:11:30+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 934,
@@ -52,6 +52,11 @@
       "quando": "2027-01-02T09:11:30+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "em_desenvolvimento: Reprovado: um traco que esperava a vez podia ser apagado pelo Desfazer. Corrigido, com teste; e os outros achados"
+    },
+    {
+      "quando": "2027-01-02T09:11:32+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "em_testes: 46 testes do servidor e 318 de tela dos arquivos tocados passam"
     }
   ]
 }
