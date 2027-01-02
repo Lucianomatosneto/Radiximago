@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 945,
+    "sha": "395f1162d9945c525399299ab717a02360ded621",
+    "autor": "Rodada Radix 2027-01-02 11h",
+    "revisor": "Agente revisor separado (PR 945)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O caminho existe nas tres listas e a radiografia nao o mostra; mas o botao aparece em exame que a Estacao nao abre (menos de 10 cortes, ou fora de CT/MR/PT).",
+      "arquitetura": "Reaproveita a pagina e o visor; usa em_volume, mais largo que eVolume, a regra da propria Estacao.",
+      "seguranca": "backend/app nao muda; sonda com seis papeis e tres destinos: nenhum perfil ganha acesso.",
+      "desempenho": "Nenhum pedido a mais ate o clique.",
+      "qualidade": "Curto e claro; falta tratar o exame que a Estacao nao monta.",
+      "testes": "Os 3 de tela falham na base; o da portaria falhou nas 8 mutacoes; nenhum cobre tomografia com poucos cortes.",
+      "regressoes": "3703 testes de telas e 123 do servidor passaram; tsc sem erro."
+    },
+    "achados": [
+      "Impede: botao em exame com menos de 10 cortes ou de outra modalidade leva a uma mensagem de erro.",
+      "Menor: se o foco esta no link e a seta leva a uma radiografia, o foco se perde.",
+      "Menor: docs/VISUALIZADOR.md diz que /estacao?estudo= existe so para a pasta pessoal.",
+      "Nao executado pelo revisor: motor real."
+    ],
+    "quando": "2027-01-02T19:35:33+00:00"
+  }
+]
