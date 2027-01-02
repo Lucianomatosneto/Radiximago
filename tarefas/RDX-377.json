@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "PNG de 16 bits enviado entra com os tons proporcionais, com teste que falha sem a correcao; 8 bits sai identico"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 941,
-  "evidencias": [],
+  "evidencias": [
+    "PR 941 integrado; revisao aprovada; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2027-01-02T17:11:10+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_revisao: PR 941, junto com a RDX-376"
+    },
+    {
+      "quando": "2027-01-02T17:11:12+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "concluida: Nao publicado. Anexo de 16 bits ja saia certo; o defeito era so na foto"
     }
   ]
 }
