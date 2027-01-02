@@ -39,5 +39,45 @@
       }
     ],
     "quando": "2027-01-02T05:42:25+00:00"
+  },
+  {
+    "pr": 931,
+    "sha": "1cc3859aee6ad3635571592f57fd7e532e3d49d7",
+    "autor": "Rodada Radix 2026-12-31 23h (Claude)",
+    "revisor": "Revisor separado (Claude Opus 5.6), sem participação na escrita",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O código do produto atende às duas tarefas, e os dois achados que motivaram a reprovação anterior estão corrigidos. RDX-368: a grade ficou parada na Pesquisa, em Minhas imagens e em Compartilhadas comigo nas alturas em que treme sem a correção. RDX-369: acima de 190% fica a última cor da legenda. A reprovação é só por um teste que não prova a parte que diz provar (ver testes).",
+      "arquitetura": "Melhor que a primeira versão: um hook pequeno (lib/useLugarDaBarra.ts) usado nas três telas, a regra num só lugar do globals.css e a marca data-cobre-a-tela nos três visualizadores abertos sobre a lista (VisualizacaoSelecionadas, VisualizadorSequencial e VisorEnviosNativo).",
+      "seguranca": "Diff lido inteiro: CSS, um atributo no HTML, conta de cor, testes e documentação. Não toca acesso, dado, segredo, anonimização nem LGPD. As imagens dos testes são sintéticas.",
+      "desempenho": "O hook só põe e tira um atributo quando passa a haver, ou deixa de haver, itens. Acaba o redesenho contínuo da grade, também com o visualizador por cima. Tempo não medido.",
+      "qualidade": "Código claro, com o motivo comentado e limpeza ao sair da tela. tsc --noEmit em frontend/ terminou sem erro. VISUALIZADOR.md está atualizado para a cor acima de 190%.",
+      "testes": "Rodei na versão exata: vitest de densidade3d e pesquisa, 53 de 53; seis telas afetadas (minhas-imagens, compartilhadas-comigo, grade-envios, visor-envios-nativo, visualizacao-selecionadas, visualizador-sequencial), 138 de 138; Playwright pesquisa-parada e tres-atritos com telas compiladas, 12 de 12. Sem a correção, simulada por CSS injetado: os 2 casos da Pesquisa falham (638 a 643 e 675 a 680), e o caso da borda direita falha sem a exceção (1263 em vez de 1278). MAS o caso 'Minhas imagens: a mesma grade também fica parada' PASSA sem a correção, portanto não a prova. O teste de cor é igual ao da versão anterior, em que o vi falhar com o código da base; não repeti essa falha agora. Não rodei a suíte inteira nem testei em Windows real.",
+      "regressoes": "Medi com barra visível e tema claro. Duas tomografias no VisualizadorSequencial: 1278 de 1278 com 5 e 24 imagens, 1046 de 1046 e 700 de 700, em tela cheia. Estação aberta por cima, com e sem tela cheia, e a volta ao visualizador: 1278 de 1278. Abaixo de 768 pontos a regra não vale, e o teste em 390 x 844 passou. Ao sair da Pesquisa a reserva some. Ficam dois efeitos pequenos, nos achados: deslocamento da lista ao fechar em uma largura, e faixa clara ao lado das janelas pequenas. O VisorEnviosNativo foi conferido por leitura e pelo vitest, não medido no navegador."
+    },
+    "achados": [
+      {
+        "gravidade": "média (motivo da reprovação; só o teste muda)",
+        "arquivo": "auditoria/ferramentas/frontend-testes/estacao-real/pesquisa-parada.spec.ts:69 (caso Minhas imagens) e alturasQueTremem, linha 33",
+        "cenario": "O teste varre alturas de 590 a 700, mas em Minhas imagens, com a mesma folga de 18 pontos e largura 1046, o vaivém acontece em 832, 833, 834 e 836. Anulei a reserva e o teste continuou verde. Se alguém tirar useLugarDaBarra de Minhas imagens, nada acusa. A correção em si funciona: com ela, nenhuma altura de 640 a 1000 tremeu.",
+        "sugestao": "Receber a faixa de alturas como parâmetro e usar, em Minhas imagens, algo como 820 a 845. Depois, confirmar que o caso falha sem o hook."
+      },
+      {
+        "gravidade": "baixa (não impede)",
+        "arquivo": "auditoria/ferramentas/frontend-testes/estacao-real/pesquisa-parada.spec.ts",
+        "cenario": "Compartilhadas comigo recebeu a correção, mas não tem teste. Conferi à parte, em 1046 de largura e sem nada selecionado: sem a reserva treme em 786, 787, 789 e 791; com ela, em nenhuma altura de 560 a 800. Vale um caso na mesma função."
+      },
+      {
+        "gravidade": "baixa (não impede)",
+        "arquivo": "frontend/src/app/globals.css (regra :has([data-cobre-a-tela], :fullscreen))",
+        "cenario": "Janela 1278 x 808, 24 imagens periapicais, lista rolada em 200: abrir 'Ver 2 selecionadas' e fechar devolve a lista em 157, 43 pontos acima. Sem a correção voltava em 200. Com a barra escondida a página ganha 15 pontos de largura, e a parte acima da grade provavelmente muda de altura. Rolada até o fim (444), volta certo; em 1046 x 661 também. Com tomografia, que abre em tela cheia, o deslocamento já existia sem a correção. O teste do PR só confere a rolagem em 60, na altura 500, e não pega este caso."
+      },
+      {
+        "gravidade": "baixa (não impede)",
+        "arquivo": "frontend/src/components/impressao/MenuPrancha.tsx:532 e demais janelas pequenas com fixed inset-0",
+        "cenario": "Tema claro, 5 resultados sem rolagem, abrir Imprimir: o fundo escurecido para em 1263 e fica uma faixa clara de 15 pontos à direita. É o mesmo lugar que a barra ocupa em lista longa. Só visual; a janela funciona. Não marcar essas janelas evita que a lista mude de tamanho atrás delas, então é aceitável deixar assim."
+      }
+    ],
+    "quando": "2027-01-02T06:25:45+00:00"
   }
 ]
