@@ -43,5 +43,27 @@
       "Menor, ja existia: trocar enquanto o pedido de aprovar esta no servidor pode pular a 1a da escolhida"
     ],
     "quando": "2027-01-02T07:42:21+00:00"
+  },
+  {
+    "pr": 933,
+    "sha": "962c06437ae28a76b31f136ae910fe3ee2bbf4ca",
+    "autor": "Rodada Radix 2027-01-02 03h",
+    "revisor": "Agente revisor separado (PR 933)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "A imagem aberta continua, a tela avisa que e a de antes da troca e oferece a primeira da escolhida; o texto escrito e gravado antes de sair; vale tambem para a que ainda abria.",
+      "arquitetura": "Reaproveita irParaProxima, finalizarFichaAtiva e o grupo ModalidadeFila; mesma protecao ja adotada em abrirImagem.",
+      "seguranca": "So tela, textos, teste e uma linha de documento; a caixa continua escondida do professor.",
+      "desempenho": "A troca nao ganha pedido novo; so no caso raro da ficha concluida durante a busca a fila e pedida mais uma vez.",
+      "qualidade": "Ficha concluida sai da tela sem ser solta; resposta atrasada descartada em sucesso e erro.",
+      "testes": "163 de 163 e tsc sem erro; os 2 novos falham sem a linha nova; reversoes das outras partes derrubaram testes na primeira versao.",
+      "regressoes": "6 cenarios extras do revisor passam: segunda opiniao, Salvar, erro 500, aprovar depois da troca."
+    },
+    "achados": [
+      "Menor: fila acima de 50 pode mostrar o aviso numa imagem da propria modalidade",
+      "Menor, ja existia: trocar com o pedido de aprovar a caminho pode pular a 1a da escolhida",
+      "Nao verificado: navegador e servidor reais"
+    ],
+    "quando": "2027-01-02T07:45:22+00:00"
   }
 ]
