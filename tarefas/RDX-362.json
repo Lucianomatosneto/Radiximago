@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-360"
   ],
@@ -22,7 +22,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 928,
-  "evidencias": [],
+  "evidencias": [
+    "PR 928 integrado (bda376c1): 7 verificacoes verdes e revisao separada aprovada da versao exata 7ee8e67b; servidor 49 de 49, WebGL e motor dos cortes reais, peca artificial de densidade conhecida (60%, 100% e 160% no lugar certo), perfis conferidos no servidor"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -49,6 +51,11 @@
       "quando": "2027-01-02T02:13:36+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: PR 928 aberto; aguarda revisao separada"
+    },
+    {
+      "quando": "2027-01-02T03:13:11+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "concluida: integrada, nao publicada. Nao verificado: exame real no sistema, tablet, leitor de tela. Sobras: RDX-367; faixa cobre o alto em tela pequena; painel podia descer ate uns 800 pontos de largura (fazer com a RDX-363)"
     }
   ]
 }
