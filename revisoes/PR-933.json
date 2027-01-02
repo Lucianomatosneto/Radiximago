@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 933,
+    "sha": "482e7ed24e52a41b43f13c1c05503076d9393c37",
+    "autor": "Rodada Radix 2027-01-02 03h",
+    "revisor": "Agente revisor separado (PR 933)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Em parte: trocar a modalidade enquanto uma imagem ainda abre deixa a anterior na tela sem aviso (reproduzido em 2 casos).",
+      "arquitetura": "Reaproveita irParaProxima e indiceAtual -1; o estado abertaNaTroca causa o achado 1.",
+      "seguranca": "So tela, textos, teste e documento; a caixa continua escondida do professor.",
+      "desempenho": "Nenhum pedido novo ao servidor.",
+      "qualidade": "A guarda da resposta atrasada cobre sucesso, erro e queda; carregandoFila nao fica preso.",
+      "testes": "158 de 158 e tsc sem erro; sem a correcao 4 dos 5 novos falham. Falta teste da troca durante a abertura.",
+      "regressoes": "Nenhuma encontrada; aprovar depois da troca abre a primeira da escolhida."
+    },
+    "achados": [
+      "BLOQUEANTE: troca durante a abertura de outra imagem nao avisa",
+      "Menor, ja existia: Proxima buscando mais durante a troca pula a 1a da escolhida",
+      "Menor: fila com mais de 50",
+      "Menor: espanhol 'fila' em vez de 'cola'"
+    ],
+    "quando": "2027-01-02T07:33:05+00:00"
+  }
+]
