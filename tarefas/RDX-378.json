@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 3,
-  "estado": "backlog",
+  "estado": "aguardando_autorizacao",
   "depende_de": [],
   "criterios": [
     "82% do acrescentado certo e nenhum dente pior, ou a diferenca explicada"
@@ -27,6 +27,11 @@
       "quando": "2027-01-02T17:23:18+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "registrou a autorizacao: 'autorizo', 02/01/2027, na conversa, a pergunta sobre usar as tomografias publicas so no ambiente de teste"
+    },
+    {
+      "quando": "2027-01-02T17:23:21+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "aguardando_autorizacao: Prova feita na conversa autorizada: 14 dentes, conta da tela: 82% do acrescentado certo, 14 melhoraram, dice 0,871 para 0,877, e 0,890 com os avisos; 20 voxels diferentes do ensaio em 6548"
     }
   ]
 }
