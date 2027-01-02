@@ -24,5 +24,28 @@
       "BAIXA: um pedaço de 1 voxel encostado ou perto de outra parte pode sumir em pintura irregular, e a documentação perdeu o aviso do farelo. O texto fala em cerca de 3 vezes mais triângulos; nos meus dentes foram quase 4 vezes (18 mil para 72 mil)."
     ],
     "quando": "2027-01-02T01:05:39+00:00"
+  },
+  {
+    "pr": 927,
+    "sha": "7b9b8df18cbacafe73e9e2b82c0f0a62c906f44c",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os critérios da RDX-360 estão atendidos nas formas artificiais, com os limites escritos na documentação. Com voxel de 0,2 a 0,5 mm, 95% da superfície fica a até 0,25 mm da pintura, e o volume da malha a menos de 0,5% do pintado. A boca do canal de 1 voxel, que fechava na versão anterior, agora aparece aberta na janela real, e as raízes não se juntam. Dente real dentro do sistema não foi medido, e a documentação diz isso.",
+      "arquitetura": "A conta continua em um arquivo só e vale igual para janela, foto, STL e 3D da tomografia. A novidade é reconhecer o canal como tubo comprido cercado de tinta, e manter aberto o vão até a boca. A interpolação também deixou de tampar o espaço entre dois pontos vazios. O vão entre duas raízes não é tratado como canal, e nas minhas formas ele continuou como foi pintado.",
+      "seguranca": "Não mexe em permissão, servidor nem pintura guardada; em todas as minhas formas a pintura de entrada saiu igual. Usei só dados sintéticos. O diff não traz senha nem dado real.",
+      "desempenho": "No vtk.js real, com 11 aberturas por caso, a memória depois de fechar ficou entre 26 e 27 MB. A tela para 0,7 a 1,0 s em um molar comum (na base, 0,25 a 0,4 s), de 2,0 a 2,3 s em caixa perto de 1 milhão de voxels (na base, 0,6 s) e de 2,2 a 2,5 s perto de 2 milhões (na base, 1,1 s). Ficou mais lento que na versão anterior do PR, mas ainda é aceitável para abrir um 3D.",
+      "qualidade": "Código comentado e tsc sem erros. O aviso 'A suavizada pode encurtar pontas e esconder covas, trincas e caroços pequenos' aparece na janela e existe nos 4 idiomas. A documentação agora separa o que a superfície faz, o que esconde, e os tempos e limites. Conferi os números: batem com as minhas medidas, com as pequenas diferenças dos achados.",
+      "testes": "No meu computador: superficie3d e segmentacao3d, 52 de 52, em 27 s; superficie-fina, stl-tamanho e cor-do-3d, todos passam. O Vitest, que tinha falhado por tempo no GitHub, agora está verde. Os testes novos contam as partes da malha, que era o que faltava para pegar a boca fechada. A amostra de 4 mil pontos percorre a malha inteira e não enfraquece a conferência. No GitHub, na última consulta, as partes 1, 3, 4, 5 e 7 da bancada ainda rodavam; as demais verificações estavam verdes.",
+      "regressoes": "Repeti as formas anteriores. Canal de 1 voxel com ponta plana, redonda ou em cone: uma parte só, aberto. Canal de 1 voxel que anda na diagonal: contínuo, sem bolhas. Canais de 2 a 5 voxels, retos, tortos e sinuosos: inteiros. Raízes com vão de 1 a 4 voxels: separadas. Pedaços soltos e buracos internos isolados de 1 a 5 voxels de lado: continuam. Duas raízes irregulares com canal de 1 a 3 voxels: malha fechada e volume certo. No STL, a peça fica no lugar da base, com até 0,2 mm de diferença, e 0,36 mm na ponta de um dente grande; 'Sem suavizar' deu os mesmos números. A posição dentro do 3D da tomografia foi conferida só pelo teste de unidade e pela leitura."
+    },
+    "achados": [
+      "BAIXA: um furo de 1 voxel, curto e aberto na parede do dente (6 voxels de fundo num molar meu), ainda fica tampado na superfície e vira uma bolha por dentro. Canais compridos não têm mais isso. O aviso da janela fala em covas, mas a documentação não cita furo estreito; vale acrescentar.",
+      "BAIXA: o tempo escrito (0,4 a 0,9 s por dente e cerca de 2 s nas caixas maiores) ficou um pouco otimista: medi até 1,0 s e até 2,5 s. O tempo varia com o computador; vale ajustar os números.",
+      "BAIXA: o texto diz que um farelo de 1 ou 2 voxels pode não aparecer; num dente irregular meu, sumiu um de 3 voxels. Também vale a superfície de antes em lâmina de 1 voxel ligada só pela aresta e em peça de 8 voxels com corte de 2 mm, casos que a lista não cita.",
+      "BAIXA: a descrição do PR não fala do aviso na janela nem da proteção do canal. A documentação está certa; só a descrição ficou atrás."
+    ],
+    "quando": "2027-01-02T01:37:21+00:00"
   }
 ]
