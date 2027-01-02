@@ -394,6 +394,15 @@ function PesquisaConteudo() {
   // lateral abre/recolhe e quando a barra de cima muda de altura.
   // Telas estreitas (celular) usam a grade responsiva normal.
   const temSelecao = selecionados.length > 0
+  // RDX-368: o lado do cartao depende da largura, e a barra de rolagem tira 15 pontos dela. Sem lugar guardado,
+  // a barra vinha, os cartoes encolhiam, a barra sumia, eles cresciam... e o clique caia na imagem vizinha
+  const temResultados = resultados.length > 0
+  useEffect(() => {
+    if (!temResultados) return
+    const raiz = document.documentElement.style
+    raiz.setProperty('scrollbar-gutter', 'stable')
+    return () => { raiz.removeProperty('scrollbar-gutter') }
+  }, [temResultados])
   useEffect(() => {
     const area = areaPrincipalRef.current
     const grade = gradeRef.current
