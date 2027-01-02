@@ -35,7 +35,7 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy import DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
@@ -47,6 +47,7 @@ from app.core.database import Base, get_db
 from app.core.rate_limit import limiter
 from app.modules.audit_logs import AuditLog
 from app.modules.auth import PERFIS_FICHA_ESCRITA, PERFIS_FICHA_LEITURA, exigir_perfis, obter_usuario_atual
+from app.modules.foto_para_dicom import endireitar
 from app.modules.users import User
 
 logger = logging.getLogger(__name__)
@@ -93,8 +94,7 @@ def _regravar(conteudo: bytes) -> tuple[bytes, str, str, int, int]:
             formato = (im.format or "").upper()
             if formato not in FORMATOS:
                 raise HTTPException(status_code=422, detail="Só imagens JPEG, PNG ou WebP podem ser anexadas.")
-            im.load()
-            im = ImageOps.exif_transpose(im)  # respeita a rotacao do celular antes de tirar o EXIF
+            im = endireitar(im)  # respeita a rotacao do celular antes de tirar o EXIF
             if max(im.size) > LADO_MAX:
                 im.thumbnail((LADO_MAX, LADO_MAX))
             if formato == "JPEG" and im.mode not in ("RGB", "L"):
