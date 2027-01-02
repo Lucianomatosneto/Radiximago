@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Exame nao calibrado com ponto grande demais para um dente: a conta usa pontos da imagem e a tela avisa; calibrado, ou com ponto plausivel, fica igual; teste que falha antes"
@@ -14,9 +14,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 944,
   "evidencias": [],
-  "proxima_acao": "revisar e integrar o PR 944",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2027-01-02T17:01:38+00:00",
@@ -37,6 +37,11 @@
       "quando": "2027-01-02T18:49:45+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_testes: 1a versao do PR 944 reprovada; tintaFora.ts voltou a ser o da base; falta nova revisao"
+    },
+    {
+      "quando": "2027-01-02T18:49:47+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "em_revisao: pedida nova revisao"
     }
   ]
 }
