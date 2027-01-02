@@ -516,14 +516,13 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
                   <Redo2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">{t('refazer')}</span>
                 </button>
-                {(medidas.ha || medidas.emDesenho) && (
+                {/* sempre presente: se surgisse só com a medida, empurraria o Desfazer e o Refazer (RDX-350) */}
                 <button type="button" onClick={comFoco(apagarMedida)} disabled={!medidas.escolhida && !medidas.emDesenho}
                         title={t('apagarMedida')} aria-label={t('apagarMedida')}
                         className="group relative flex items-center rounded bg-white/10 p-1 text-white/80 hover:bg-white/20 disabled:opacity-40">
                   <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">{t('apagarMedida')}</span>
                 </button>
-                )}
                 <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/15" />
               </div>
             )}
