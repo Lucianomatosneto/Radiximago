@@ -1,0 +1,27 @@
+{
+  "id": "RDX-382",
+  "titulo": "Imagens enviadas: botao para abrir a tomografia na Estacao, antes da curadoria",
+  "descricao": "Da RDX-370 e da revisao do PR 942: a portaria ja libera a imagem a quem enviou, analisa ou recebeu, e /estacao?estudo= ja abre sem ficha (sem pintura nem estruturas). Falta so o caminho na tela de envios. Confirmar na tela e com teste que nenhum perfil passa a ver ou fazer algo novo; se passar, perguntar ao Luciano.",
+  "prioridade": "P3",
+  "categoria": "sistema",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Em Minhas imagens e Compartilhadas comigo, a tomografia enviada abre na Estacao, e a tela diz que esta sem ficha; radiografia nao mostra o botao; permissao igual, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T17:01:02+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
