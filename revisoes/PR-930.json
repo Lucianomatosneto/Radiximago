@@ -1,0 +1,29 @@
+[
+  {
+    "pr": 930,
+    "sha": "011055b6416cbe39cd314fe9df533a6cfc061b75",
+    "autor": "Rodada Radix 2026-12-31 23h",
+    "revisor": "Agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O principal funciona com o motor real: o canal aparece em azul no lugar dele, nada fora da pintura é desenhado, e trocar de modo muitas vezes não perde a placa. Mas ler um ponto no Transparente não funciona, e, com a placa de vídeo parada, um clique em Transparente derruba a tela inteira. O critério pede avisar e voltar à superfície; o aviso e a volta acontecem, mas a pessoa ainda consegue chegar ao erro.",
+      "arquitetura": "A ideia é boa: usa o vtk.js que já existe, guarda a cor pronta em cada voxel e solta o volume ao trocar de modo ou fechar. O defeito da leitura vem de uma ligação esquecida: a cena só recebe os tons no modo Densidade, e no Transparente eles são trocados por vazio.",
+      "seguranca": "Não mexe no servidor nem em permissão: usa os mesmos tons, só dos voxels pintados. Em todas as minhas peças, nenhum voxel fora da pintura ficou visível. O diff não traz senha nem dado real.",
+      "desempenho": "Ligar leva cerca de 0,8 s numa peça de 100x100x100 voxels e 1,6 s numa de 160x160x160; girar também responde. Em 25 aberturas com trocas de modo e a Estação aberta por trás, as áreas de desenho vivas ficaram entre 3 e 5 e voltaram a 2 com a limpeza de memória, e nenhuma da Estação caiu. Em 20 ciclos, a memória foi de 27 para 29 MB. Com a demora forçada acima de 4 s, avisa, volta à Superfície e deixa tentar de novo.",
+      "qualidade": "Código claro, tsc sem erros, textos nos 4 idiomas sem botão cortado nem texto ilegível. Os textos evitam diagnóstico, mas deixam de dizer duas coisas importantes sobre o que o azul não mostra (ver achados).",
+      "testes": "Passam: unidade e telas, 50 de 50; densidade-3d, stl-tamanho, cor-do-3d e superficie-fina, 7 de 7. O teste novo confere bem a posição do canal, mas não lê nenhum ponto no Transparente, e os testes de tela usam uma cena simulada, que esconde o defeito da leitura. A perda da placa também só é testada com a cena simulada. No GitHub, na última consulta, as partes 1, 4 e 5 da bancada e o Vitest com build ainda rodavam; as demais verificações estavam verdes. Não testei exame real, placa de vídeo real nem tablet.",
+      "regressoes": "Superfície e Densidade continuam como antes. O STL é idêntico nos três modos, a foto sai com a legenda em Densidade e Transparente, e 'Sem suavizar', preencher cortes e Atualizar funcionam. O canal fica no lugar nas seis vistas, girando e com zoom. Arrastar e pinça com o dedo funcionam sem ler. O leiaute serve em 320, 390, 640, 799, 800, 801 e 1046 pontos de largura. Peça fina, na borda da caixa, com metal e com corte de 1 e 2 mm aparecem."
+    },
+    "achados": [
+      "ALTA: no Transparente, clicar, tocar ou apertar Enter sempre responde 'Não há o que ler neste ponto', mesmo no meio da peça e com a bolinha marcada. Aconteceu nas 10 peças que testei; em Densidade, o mesmo ponto dá '100% do miolo'. A documentação diz que a leitura funciona. Causa: densidade(pintada ? mapa : null) tira os tons da cena fora do modo Densidade. Sugestão: dar os tons à cena sempre que existirem e decidir a cor à parte, com teste no motor real.",
+      "ALTA: com a placa parada em Superfície ou Densidade, a janela avisa, mas os botões continuam ligados. Clicar em Transparente troca a Estação inteira pela tela 'Erro técnico'. Repeti nos dois modos, com WEBGL_lose_context. Com a placa perdida já em Transparente, não caiu. Sugestão: desligar os modos depois da perda e proteger o desenho contra falha.",
+      "MÉDIA, já era assim desde o PR 928 e eu não vi naquela revisão: em estrutura de miolo pouco denso, a tela promete que 'a leitura mostra só o tom', mas responde 'Não há o que ler neste ponto'. É a mesma causa do primeiro achado. O teste do PR 928 usa a cena simulada e não pega.",
+      "MÉDIA: canal fino pode não aparecer em azul, e a tela não diz. Um canal de 0,6 mm de diâmetro e 100 HU, com o borrado comum do aparelho, fica em 74% a 84% do miolo e sai quase transparente; o de 1 mm aparece. Como o modo serve para ver canais, falta dizer: 'não aparecer em azul não quer dizer que não há canal'.",
+      "MÉDIA: o que é muito pouco denso (abaixo de 15% do miolo, como polpa larga a 50 HU ou ar) fica totalmente transparente por dentro, e só o contorno sai azul. O texto e a legenda dizem que azul é 'bem menos denso', e a legenda começa em 35%. Sugestão: manter azul até o zero, ou explicar na tela.",
+      "BAIXA: a leitura, quando funcionar, será a da superfície. Quem clicar num canal azul lerá cerca de 100%, e isso só está na documentação. Vale dizer na janela.",
+      "BAIXA: em corte de 2 mm, tirar a camada de fora esconde mais da metade da peça, e esmalte ou metal no último corte não aparecem. A documentação fala em 1 voxel; vale dizer quanto isso é em corte grosso.",
+      "BAIXA: o texto do PR diz que o painel desce 'em telas de até 800 pontos', mas em 800 ele ainda fica ao lado; desce até 799."
+    ],
+    "quando": "2027-01-02T03:46:49+00:00"
+  }
+]
