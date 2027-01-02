@@ -164,9 +164,11 @@ def criar(
         f"Pintura pessoal '{nova.nome}' (id {nova.id}) criada; {pixels_pintados(png)} pixels em {largura}x{altura}"
         + (f" no corte {nova.corte} do plano {nova.plano}." if na_tc else "."),
     )
+    # a resposta antes do commit: depois dele, a versao ja podia ser a de um traco de outra aba (RDX-373)
+    db.flush()
+    saida = _saida(nova)
     db.commit()
-    db.refresh(nova)
-    return _saida(nova)
+    return saida
 
 
 # ---------------------------------------------------------------- varios cortes de uma vez
@@ -318,8 +320,11 @@ def pintar_varios_cortes(
             f"({sum(antes is None for _, antes in mudaram)} novos)."
             + (f" A pintura anterior, de {trocados} cortes, foi para as apagadas." if trocados else ""),
         )
+    db.flush()
+    # antes do commit: depois dele, a versao ja podia ser a de um traco de outra aba, e o "Desfazer" o apagaria (RDX-373)
+    itens = [{"id": s.id, "versao": s.atualizado_em.isoformat(), "anterior": antes} for s, antes in mudaram]
     db.commit()
-    return {"itens": [{"id": s.id, "versao": s.atualizado_em.isoformat(), "anterior": antes} for s, antes in mudaram]}
+    return {"itens": itens}
 
 
 @router.get("/ficha/{curation_id}/dentes-rapidos")
@@ -527,9 +532,10 @@ def alterar(
             db, usuario.id, "segmentacao_pessoal_alterada", s.curation_id, "sucesso",
             f"Pintura pessoal '{s.nome}' (id {s.id}) alterada: {', '.join(mudou)}.",
         )
-        db.commit()
-        db.refresh(s)
-    return _saida(s)
+        db.flush()
+    saida = _saida(s)  # antes do commit, como em criar (RDX-373)
+    db.commit()
+    return saida
 
 
 @router.get("/{segmentacao_id}/versoes")

@@ -584,12 +584,14 @@ def faixa_da_estrutura(
             f"Estrutura '{linhas[0].nome}': faixa de densidade "
             f"{'removida' if pedido.sem_limiar else f'de {faixa[0]} a {faixa[1]}'} em {len(mudaram)} corte(s).",
         )
-    db.commit()  # tambem sem mudanca: solta os cortes antes da conta do volume, que demora
     modelo = SegmentacaoPessoal if pedido.pessoal else SegmentacaoCuradoria
+    db.flush()
+    # antes do commit: depois dele, a versao ja podia ser a de um traco de outra aba (RDX-373)
     itens = [
         {"id": ident, "atualizado_em": quando.isoformat() if quando else None}
         for ident, quando in db.query(modelo.id, modelo.atualizado_em).filter(modelo.id.in_(ids)).order_by(modelo.id)
     ]
+    db.commit()  # tambem sem mudanca: solta os cortes antes da conta do volume, que demora
     try:
         volume = volume_da_estrutura(curation_id, pedido.nome, True, pedido.pessoal, usuario, db)
     except Exception:  # a faixa ja esta gravada: responder erro diria o contrario (ex.: servidor de imagens fora)
@@ -874,9 +876,11 @@ def criar(
         f"{pixels_pintados(png)} pixels pintados em {largura}x{altura}"
         + (f" no corte {nova.corte} do plano {nova.plano}." if na_tc else "."),
     )
+    # a resposta antes do commit: depois dele, a versao ja podia ser a de um traco de outra aba (RDX-373)
+    db.flush()
+    saida = _saida(nova)
     db.commit()
-    db.refresh(nova)
-    return _saida(nova)
+    return saida
 
 
 def conferir_versao(db: Session, s, esperada: Optional[datetime]) -> None:
@@ -949,9 +953,10 @@ def alterar(
             db, usuario.id, "segmentacao_alterada", ficha.id, "sucesso",
             f"Estrutura '{s.nome}' (id {s.id}) alterada: {', '.join(mudou)}.",
         )
-        db.commit()
-        db.refresh(s)
-    return _saida(s)
+        db.flush()
+    saida = _saida(s)  # antes do commit, como em criar (RDX-373)
+    db.commit()
+    return saida
 
 
 @router.delete("/ficha/{curation_id}/estrutura")
