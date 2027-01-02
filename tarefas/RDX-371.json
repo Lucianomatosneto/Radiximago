@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "pillow na versao corrigida, com os testes de imagem passando, e a excecao apagada; ou excecao renovada com justificativa antes de 21/01/2027"
   ],
   "responsavel": "Rodada Radix 2027-01-02 11h",
-  "reservada_em": "2027-01-02T14:54:03+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 939,
@@ -47,6 +47,11 @@
       "quando": "2027-01-02T14:54:03+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_desenvolvimento: Reprovado: foto com EXIF danificado dava erro 500 na versao nova. Corrigido, com teste"
+    },
+    {
+      "quando": "2027-01-02T14:54:08+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "em_testes: 48 testes de foto, anexo, envio e documentos passam"
     }
   ]
 }
