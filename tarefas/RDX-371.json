@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "pillow na versao corrigida, com os testes de imagem passando, e a excecao apagada; ou excecao renovada com justificativa antes de 21/01/2027"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2027-01-02 11h",
+  "reservada_em": "2027-01-02T14:41:17+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2027-01-02T14:41:14+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "planejada: Pillow 13.1.0 ja esta no PyPI"
+    },
+    {
+      "quando": "2027-01-02T14:41:17+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
