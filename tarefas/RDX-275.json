@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "pillow na versao corrigida quando existir, com os testes de imagem passando; eslint em versao com suporte"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 932,
-  "evidencias": [],
+  "evidencias": [
+    "PR 932 integrado (31ac7d45): eslint 10.17.0, npm audit 0, 30 avisos identicos aos de antes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2027-01-02T06:42:26+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "em_revisao: PR aberto; aguarda revisao separada"
+    },
+    {
+      "quando": "2027-01-02T07:22:06+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "concluida: Parte do eslint pronta; so ferramenta de auditoria, nada a publicar. O pillow segue em tarefa propria. Sobra: 4 valores iniciais sem uso apontados pela regra nova, sem efeito"
     }
   ]
 }
