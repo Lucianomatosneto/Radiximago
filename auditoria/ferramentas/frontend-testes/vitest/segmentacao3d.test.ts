@@ -231,8 +231,8 @@ describe('superficie para a Estacao (atorDaEstrutura)', () => {
     expect(feito()).toEqual({ origem: [1, 2, 3], dimensoes: [12, 12, 12], valores: new Uint8Array(1728).fill(1) })
     cena.mostrar(bloco, { suavizar: true })
     const janela = feito()
-    // 4 voxels de folga de cada lado, e a origem recua 4 x 0,5 mm
-    expect([janela.origem, janela.dimensoes]).toEqual([[-1, 0, 1], [20, 20, 20]])
+    // 4 voxels de folga de cada lado, e a origem recua 4 x 0,5 mm; a grade tem o dobro de pontos (RDX-360)
+    expect([janela.origem, janela.dimensoes, vtk.anotado['imagem.setSpacing'].at(-1)![0]]).toEqual([[-1, 0, 1], [39, 39, 39], [0.25, 0.25, 0.25]])
     expect(Array.from(janela.valores).some((v) => v > 0.1 && v < 0.9)).toBe(true)
     atorDaEstrutura({ ...bloco, grade_paciente_mm: [-30, -40, 12] })
     expect(feito()).toEqual({ ...janela, origem: [-31, -40, 13] })
