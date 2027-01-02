@@ -148,5 +148,34 @@
       }
     ],
     "quando": "2027-01-02T12:53:20+00:00"
+  },
+  {
+    "pr": 931,
+    "sha": "ec24f0c95011af3e2f69ac479f0cc75df81125c2",
+    "autor": "Rodada Radix 2026-12-31 23h (Claude)",
+    "revisor": "Revisor separado (Claude Opus 5.6), sem participação na escrita",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "As duas tarefas seguem atendidas: a grade fica parada nas três telas (RDX-368) e a cor acima de 190% fica no fim da legenda (RDX-369). O único acréscimo fora delas é uma linha no teste desfazer-no-quadro.spec.ts, declarada no texto do PR, para tirar uma falha ao acaso que atrapalhava a integração.",
+      "arquitetura": "Junção correta: a diferença entre 8e0f6fcb e esta versão tem 13 arquivos, e as linhas acrescentadas e retiradas são as mesmas que aprovei em 9a1f03c5, mais a linha do teste. Nada da base foi perdido nem alterado. O código do produto não mudou desde a aprovação.",
+      "seguranca": "Continua só CSS, um atributo no HTML, conta de cor, testes e documentação. Não toca acesso, dado, segredo, anonimização nem LGPD.",
+      "desempenho": "Nada novo desde a versão aprovada. A espera acrescentada existe só no teste.",
+      "qualidade": "tsc --noEmit em frontend/ sem erro na versão juntada. A linha do teste traz comentário com o motivo, e o que ele diz confere com o que medi.",
+      "testes": "Rodei na versão exata, com telas compiladas: Playwright pesquisa-parada, tres-atritos e desfazer-no-quadro, 27 de 27; densidade-3d e tinta-fora, 4 de 4; vitest de 11 arquivos ligados à mudança e à junção, 264 de 264. A espera não afrouxa o teste: continua exigindo 4 botões e as mesmas posições. Conferi desfazendo na minha cópia a correção da lixeira (RDX-350) e recompilando: o teste falhou, com Desfazer e Refazer 30 pontos fora do lugar. Não repeti nesta versão as provas de falha sem o hook e sem a correção da cor, feitas em 9a1f03c5 com o mesmo código. Não repeti a contagem de 50 em 50 nem a de 2 em 40, não rodei a suíte inteira e não testei em Windows real. Na minha última consulta, bancada, pytest e Vitest do GitHub ainda estavam em andamento.",
+      "regressoes": "A espera não esconde defeito: em 6 medidas, Desfazer, Refazer e a lixeira surgiram de 0,2 a 0,3 s depois da régua, à esquerda, sem mover Zoom nem Régua. Com a tinta fora do dente (RDX-364) não há conflito: escolher um pedaço leva o 3D ao modo Superfície, e o destaque é outro objeto, com cor própria. Esse destaque é rosa (#f0349a), portanto tirar o rosa da densidade evita confundir os dois. O que entrou pela base não muda a grade, o hook nem as marcas data-cobre-a-tela; os testes dessas telas passaram na versão juntada."
+    },
+    "achados": [
+      {
+        "gravidade": "baixa (não impede; já declarado no PR)",
+        "arquivo": "frontend/src/components/impressao/MenuPrancha.tsx:532 e demais janelas pequenas com fixed inset-0",
+        "cenario": "Tema claro, lista curta que cabe na janela, abrir Imprimir: o fundo escurecido para em 1263 de 1278 e fica uma faixa clara de 15 pontos à direita, no lugar da barra. Medido em 1cc3859a; só visual."
+      },
+      {
+        "gravidade": "baixa (não impede)",
+        "arquivo": "Conferência depois de publicar",
+        "cenario": "O teste põe 18 pontos no pé da página para provocar o vaivém; a causa exata dessa diferença no computador do Luciano não é conhecida. Conferir na tela dele, em 1046 x 661: pesquisar sem filtro, marcar uma imagem, ver que a lista não treme e que o clique na 7ª abre a 7ª."
+      }
+    ],
+    "quando": "2027-01-02T13:44:43+00:00"
   }
 ]
