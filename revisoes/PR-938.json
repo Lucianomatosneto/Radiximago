@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 938,
+    "sha": "94959d3a93f25bdd2853b87960251004dc45d27f",
+    "autor": "Rodada Radix 2027-01-02 03h",
+    "revisor": "Agente revisor separado (PR 938)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Desfazer e Refazer nas mesmas coordenadas com e sem regua, medido no motor real em 1, 2, 4 e 10 quadros e de 320 a 1366 px. Sem a correcao andam cerca de 30 px.",
+      "arquitetura": "So retira a condicao que escondia a lixeira. Sem estado, texto ou dependencia nova.",
+      "seguranca": "Nenhuma rota, permissao ou dado. A lixeira fica desabilitada sem medida escolhida.",
+      "desempenho": "Um botao a mais, sem consulta nova. Tempo nao medido.",
+      "qualidade": "Mudanca minima, com comentario do motivo; tsc sem erros.",
+      "testes": "164 de 164 de tela e 11 de 11 na bancada; sem a correcao falham 1 de tela e 2 da bancada.",
+      "regressoes": "botoes-amarelos, um-visor-so, mosaico-cortes e giro-na-curadoria: 19 de 19. Nenhum botao saiu do quadro."
+    },
+    "achados": [
+      "Menor: em 3 de 18 casos medidos em celular a barra ganha uma linha mesmo sem medida, a mesma altura que ja tinha com medida.",
+      "Menor, ja existia: no mosaico de 10 o grupo so surge com a primeira medida e empurra a Regua; tarefa propria.",
+      "Nao executado: suite completa de telas, pytest, demais partes da bancada, aparelho fisico."
+    ],
+    "quando": "2027-01-02T12:20:53+00:00"
+  }
+]
