@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "aguardando_autorizacao",
   "depende_de": [
     "RDX-358"
   ],
@@ -31,6 +31,11 @@
       "quando": "2027-01-01T22:45:26+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Autorizado pelo Luciano em 01/01 (opcao A): prototipo separado, desligado, sem publicar"
+    },
+    {
+      "quando": "2027-01-02T01:01:41+00:00",
+      "quem": "Rodada Radix 2026-12-30 12h",
+      "o_que": "aguardando_autorizacao: PAUSADA pelo Luciano em 01/01/2027 ('aceito recomendacao'): primeiro o caminho sem IA (RDX-360, 362, 364, 366). So volta com novo sim dele"
     }
   ]
 }
