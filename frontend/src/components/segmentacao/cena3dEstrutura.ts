@@ -87,13 +87,13 @@ function filtrada(imagem: ReturnType<typeof imagemVtk>) {
   return suave
 }
 
-/** A superficie suavizada, a mesma na janela, na foto, no STL e dentro da tomografia (RDX-310). */
+/** A superficie suavizada, a mesma na janela, na foto, no STL e dentro da tomografia (RDX-310 e RDX-360). */
 function superficieSuave(e: Estrutura3d, origem: Trio) {
   const voxels = desempacotarVoxels(e.dados, e.dimensoes[0] * e.dimensoes[1] * e.dimensoes[2])
-  let suave: ReturnType<typeof filtrada> | null = null
+  let suave: ReturnType<typeof triangulosDe> | ReturnType<typeof filtrada> | null = null
   const campo = campoLiso(voxels, e.dimensoes, e.espacamento_mm, (c) => {
     // a folga recua a origem: a estrutura continua no mesmo lugar, em mm
-    suave = filtrada(imagemVtk(c.valores, c.dimensoes, e.espacamento_mm, origem.map((o, i) => o - c.folga * e.espacamento_mm[i]) as Trio))
+    suave = triangulosDe(imagemVtk(c.valores, c.dimensoes, c.espacamento, origem.map((o, i) => o - c.recuo[i]) as Trio), false)
     const malha = suave.getOutputData()
     return volumeDaMalha(malha.getPoints().getData(), malha.getPolys().getData())
   })
