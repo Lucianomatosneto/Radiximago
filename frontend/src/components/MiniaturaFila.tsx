@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { baixarMiniatura } from '../lib/filaDeMiniaturas'
+import { baixarJa, baixarMiniatura } from '../lib/filaDeMiniaturas'
 import { useApareceu } from '../lib/useApareceu'
 import type { MiniaturasGuardadas } from '../lib/miniaturasGuardadas'
 
@@ -36,6 +36,7 @@ export default function MiniaturaFila({
   caminho,
   tamanho = 'original',
   guardadas,
+  naHora = false,
 }: {
   orthancReferenceId: number
   alt: string
@@ -47,6 +48,8 @@ export default function MiniaturaFila({
   tamanho?: 'original' | 'miniatura' | 'ampliada'
   /** as ja baixadas nesta visita: a que volta a tela nao e pedida de novo (RDX-316) */
   guardadas?: MiniaturasGuardadas
+  /** a pessoa pediu para ver esta (lupa): nao espera na fila das miniaturas */
+  naHora?: boolean
 }) {
   const endereco = `${caminho ?? `/curation/${orthancReferenceId}/preview`}${tamanho === 'original' ? '' : `?tamanho=${tamanho}`}`
   const [src, setSrc] = useState(() => guardadas?.get(endereco) ?? '')
@@ -69,7 +72,7 @@ export default function MiniaturaFila({
 
     async function carregar() {
       try {
-        const blob = await baixarMiniatura(`${process.env.NEXT_PUBLIC_API_URL}${endereco}`, download.signal)
+        const blob = await (naHora ? baixarJa : baixarMiniatura)(`${process.env.NEXT_PUBLIC_API_URL}${endereco}`, download.signal)
         if (!blob) {
           if (!cancelado) setErro(true)
           return
@@ -90,7 +93,7 @@ export default function MiniaturaFila({
       download.abort()
       if (urlObjeto) URL.revokeObjectURL(urlObjeto)
     }
-  }, [visivel, habilitado, endereco, guardadas])
+  }, [visivel, habilitado, endereco, guardadas, naHora])
 
   return (
     <div ref={containerRef} className={className}>

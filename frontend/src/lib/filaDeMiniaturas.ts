@@ -6,6 +6,8 @@
 export const MINIATURAS_POR_VEZ = 4
 /** quatro pedidos sem resposta nao podem parar a fila inteira */
 export const VAGA_PRESA_MS = 15_000
+/** nem a imagem que nao acaba de abrir: depois disto, as miniaturas seguem */
+export const ESPERA_MAXIMA_MS = 30_000
 
 const esperando: (() => void)[] = []
 let baixando = 0
@@ -18,7 +20,13 @@ function andar() {
   }
 }
 
-/** como o fetch, na vez dela. Desistir (`sinal`) tira da fila, ou para o download; o erro e o mesmo do fetch */
+/** a que a pessoa pediu, ou a inteira: na hora, sem fila */
+export async function baixarJa(endereco: string, sinal: AbortSignal): Promise<Blob | null> {
+  const resposta = await fetch(endereco, { credentials: 'include', signal: sinal })
+  return resposta.ok ? resposta.blob() : null
+}
+
+/** como `baixarJa`, na vez dela. Desistir (`sinal`) tira da fila, ou para o download; o erro e o mesmo do fetch */
 export async function baixarMiniatura(endereco: string, sinal: AbortSignal): Promise<Blob | null> {
   await new Promise<void>((minhaVez, desistir) => {
     sinal.throwIfAborted()
@@ -57,10 +65,13 @@ export async function baixarMiniatura(endereco: string, sinal: AbortSignal): Pro
 export function segurarMiniaturas(): () => void {
   abrindo += 1
   let solta = false
-  return () => {
+  const soltar = () => {
     if (solta) return
     solta = true
+    clearTimeout(prazo)
     abrindo -= 1
     andar()
   }
+  const prazo = setTimeout(soltar, ESPERA_MAXIMA_MS)
+  return soltar
 }

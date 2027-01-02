@@ -1,13 +1,18 @@
 // RDX-380: em Minhas imagens, com 64 imagens, a tomografia levava uns 35 s para abrir, e as vezes dava erro. As miniaturas,
 // tambem as que nao estavam a vista, entravam todas na fila do servidor, na frente dela. Aqui o servidor atende 4 pedidos
 // por vez, com 1,5 s por miniatura; o motor de imagem e de verdade.
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { CALIBRADO } from './apoio'
 import { responder } from './simular'
 
 const PONTO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
 const VAGAS = 4
 const MINIATURA_MS = 1500
+
+const salvas = (page: Page) => page.route('**/saved-images/', (r) => responder(r, { itens: Array.from({ length: 64 }, (_, i) => ({
+  curation_id: 101 + i, tipo_radiografia: i ? 'periapical' : 'tomografia', achado_principal: 'carie', descricao_didatica: 'Imagem sintética.', salvo_em: '2026-11-01T10:00:00Z',
+  study_instance_uid: i ? null : CALIBRADO, marcacoes: [], dentes: [36],
+})) }))
 
 test('a tomografia passa na frente das miniaturas, e elas voltam depois', async ({ page }) => {
   await page.setViewportSize({ width: 1046, height: 661 })
@@ -22,10 +27,7 @@ test('a tomografia passa na frente das miniaturas, e elas voltam depois', async 
     fila.shift()?.()
   }
   const pedidas: number[] = []
-  await page.route('**/saved-images/', (r) => responder(r, { itens: Array.from({ length: 64 }, (_, i) => ({
-    curation_id: 101 + i, tipo_radiografia: i ? 'periapical' : 'tomografia', achado_principal: 'carie', descricao_didatica: 'Imagem sintética.', salvo_em: '2026-11-01T10:00:00Z',
-    study_instance_uid: i ? null : CALIBRADO, marcacoes: [], dentes: [36],
-  })) }))
+  await salvas(page)
   await page.route(/\/search\/\d+\/preview/, (r) => {
     pedidas.push(Number(/search\/(\d+)/.exec(r.request().url())![1]))
     return atender(MINIATURA_MS, () => responder(r, PONTO))
@@ -50,3 +52,34 @@ test('a tomografia passa na frente das miniaturas, e elas voltam depois', async 
   await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
   await expect.poll(() => pedidas.includes(164), { timeout: 30_000 }).toBe(true)
 })
+
+for (const fim of ['abre', 'dá erro', 'é fechada'] as const) {
+  test(`enquanto a imagem abre, nenhuma miniatura nova é pedida; quando ela ${fim}, as outras seguem`, async ({ page }) => {
+    await page.setViewportSize({ width: 1046, height: 661 })
+    await salvas(page)
+    let pedidas = 0
+    await page.route(/\/search\/\d+\/preview\?tamanho=miniatura/, async (r) => {
+      pedidas += 1
+      await new Promise((ok) => setTimeout(ok, 1500))
+      await responder(r, PONTO).catch(() => undefined)
+    })
+    let liberar = () => {}
+    const servidorDeImagens = new Promise<void>((ok) => { liberar = ok })
+    await page.route('**/dicom-web/**', async (r) => {
+      await servidorDeImagens
+      await (fim === 'dá erro' ? r.fulfill({ status: 502 }) : r.continue()).catch(() => undefined)
+    })
+    await page.goto('/minhas-imagens')
+    await page.getByRole('checkbox', { name: /#1$/ }).press('Space')
+    await page.getByRole('button', { name: /▶/ }).click()
+    await expect(page.getByTestId('visor-nativo-2d')).toBeVisible()
+    const naAbertura = pedidas
+    expect(naAbertura, 'ainda faltam miniaturas a vista').toBeLessThan(10)
+    await page.waitForTimeout(5000)
+    expect(pedidas).toBe(naAbertura)
+    if (fim === 'é fechada') await page.keyboard.press('Escape')
+    else liberar()
+    await expect.poll(() => pedidas, { timeout: 30_000 }).toBeGreaterThan(naAbertura + 4)
+    liberar()
+  })
+}

@@ -1,6 +1,6 @@
 // RDX-380: as miniaturas vao poucas por vez, e esperam a imagem que esta abrindo.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { baixarMiniatura, MINIATURAS_POR_VEZ, segurarMiniaturas, VAGA_PRESA_MS } from '../../../../frontend/src/lib/filaDeMiniaturas'
+import { baixarJa, baixarMiniatura, ESPERA_MAXIMA_MS, MINIATURAS_POR_VEZ, segurarMiniaturas, VAGA_PRESA_MS } from '../../../../frontend/src/lib/filaDeMiniaturas'
 
 let pedidos: { endereco: string; responder: (ok?: boolean) => void; falhar: () => void }[] = []
 beforeEach(() => {
@@ -78,6 +78,39 @@ it('quatro pedidos sem resposta nao param a fila; se respondem depois, a vaga na
     await vi.advanceTimersByTimeAsync(1)
     pedidos[8].responder()
     expect(await Promise.all(todas)).not.toContain(null)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('a que a pessoa pediu vai na hora, com a fila cheia ou parada', async () => {
+  const soltar = segurarMiniaturas()
+  const fila = pedir(MINIATURAS_POR_VEZ)
+  const lupa = baixarJa('/lupa', new AbortController().signal)
+  await passar()
+  expect(pedidos.map((p) => p.endereco)).toEqual(['/lupa'])
+  pedidos[0].responder()
+  expect(await (await lupa)!.text()).toBe('/lupa')
+  soltar()
+  await passar()
+  pedidos.slice(1).forEach((p) => p.responder())
+  await Promise.all(fila)
+})
+
+it('imagem que nao acaba de abrir nao segura as miniaturas para sempre', async () => {
+  vi.useFakeTimers()
+  try {
+    const soltar = segurarMiniaturas()
+    const uma = pedir(1)
+    await vi.advanceTimersByTimeAsync(ESPERA_MAXIMA_MS - 1)
+    expect(pedidos).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(pedidos).toHaveLength(1)
+    soltar() // tarde: nao conta de novo
+    const outra = pedir(1)
+    await vi.advanceTimersByTimeAsync(1)
+    pedidos.forEach((p) => p.responder())
+    await Promise.all([...uma, ...outra])
   } finally {
     vi.useRealTimers()
   }

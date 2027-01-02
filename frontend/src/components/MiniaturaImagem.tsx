@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { baixarMiniatura } from '../lib/filaDeMiniaturas'
+import { baixarJa, baixarMiniatura } from '../lib/filaDeMiniaturas'
 import { useApareceu } from '../lib/useApareceu'
 
 // <img src> nao manda o cookie de sessao em todos os navegadores/contextos
@@ -18,8 +18,9 @@ import { useApareceu } from '../lib/useApareceu'
 // mesmo tempo - buscar todos de uma vez satura as conexoes do navegador e
 // atrasa qualquer outra chamada (ex.: abrir os detalhes de uma imagem).
 // Por isso o fetch so dispara quando a miniatura entra na area visivel
-// (mesmo padrao de lazy load ja usado em MiniaturaFila). As versoes reduzidas
-// ainda entram na fila das miniaturas, atras da imagem que esta abrindo (RDX-380).
+// (mesmo padrao de lazy load ja usado em MiniaturaFila). A 'miniatura'
+// ainda entra na fila, atras da imagem que esta abrindo; a 'ampliada', que a pessoa
+// pediu, e a inteira vao na hora (RDX-380).
 //
 // `tamanho`: 'miniatura' (ate 240 px) e 'ampliada' (ate 400 px) sao versoes
 // REDUZIDAS e leves (TAMANHOS_REDUZIDOS em backend/app/modules/search_router.py)
@@ -59,7 +60,7 @@ export default function MiniaturaImagem({
 
     async function carregar() {
       try {
-        const blob = tamanho === 'original' ? await inteira() : await baixarMiniatura(endereco, download.signal)
+        const blob = await (tamanho === 'miniatura' ? baixarMiniatura : baixarJa)(endereco, download.signal)
         if (download.signal.aborted) return
         if (!blob) { setErro(true); return }
         urlObjeto = URL.createObjectURL(blob)
@@ -67,10 +68,6 @@ export default function MiniaturaImagem({
       } catch {
         if (!download.signal.aborted) setErro(true)
       }
-    }
-    async function inteira() {
-      const resposta = await fetch(endereco, { credentials: 'include', signal: download.signal })
-      return resposta.ok ? resposta.blob() : null
     }
 
     void carregar()

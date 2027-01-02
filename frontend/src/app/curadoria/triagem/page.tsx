@@ -410,7 +410,7 @@ export default function TriagemPage() {
             className="flex max-h-full w-full max-w-4xl flex-col gap-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <MiniaturaFila orthancReferenceId={ampliada} alt={t('ampliada', { id: ampliada })} className="max-h-[85vh] w-full object-contain" />
+            <MiniaturaFila naHora orthancReferenceId={ampliada} alt={t('ampliada', { id: ampliada })} className="max-h-[85vh] w-full object-contain" />
             <button type="button" onClick={() => setAmpliada(null)} className="self-end rounded-lg bg-white/10 px-3 py-1.5 text-sm text-white hover:bg-white/20">
               {t('fechar')}
             </button>
