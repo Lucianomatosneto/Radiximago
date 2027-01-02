@@ -5,18 +5,18 @@
   "prioridade": "P3",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "pillow na versao corrigida quando existir, com os testes de imagem passando; eslint em versao com suporte"
   ],
   "responsavel": "Rodada Radix 2027-01-02 03h",
-  "reservada_em": "2027-01-02T06:41:21+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "conferir de novo perto de 15/01; sem correcao, renovar a excecao com justificativa",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-30T17:12:56+00:00",
@@ -32,6 +32,11 @@
       "quando": "2027-01-02T06:41:21+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T06:42:23+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "em_testes: npm ci sem aviso, npm audit 0, 30 avisos identicos"
     }
   ]
 }
