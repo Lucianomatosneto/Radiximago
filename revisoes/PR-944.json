@@ -23,5 +23,29 @@
       "A parte da escala e do aviso pode seguir sozinha sem a mudanca de tintaFora.ts."
     ],
     "quando": "2027-01-02T18:48:57+00:00"
+  },
+  {
+    "pr": 944,
+    "sha": "ba552fe46719883af2eb21923a74a378c4e2dcfd",
+    "autor": "Rodada Radix 2027-01-02 11h",
+    "revisor": "Agente revisor separado (PR 944)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-383 atendida: dente artificial de 0,27 declarado 1,00 mm volta a ter a aba apontada (325 voxels, como na escala certa) e a tela avisa; calibrado true ou null fica em mm. Aviso da RDX-381 no alto da janela; o pedaco cercado saiu do PR.",
+      "arquitetura": "A regra fica so em escalaDoDente.ts e reaproveita ALCANCE_MM e PONTO_DO_AJUSTE; sem dependencia nova.",
+      "seguranca": "So telas, textos, testes e documento; nada entra ou sai da pintura sem clique.",
+      "desempenho": "Uma passada linear a mais na caixa do dente; lido no codigo, nao cronometrado.",
+      "qualidade": "Aviso com proposta, com lista e sem resultado, com o motivo certo, nos 4 idiomas.",
+      "testes": "Sem o codigo falham 4 testes de tela e o arquivo escalaDoDente inteiro; 468 testes pertinentes passam e o tsc nao da erro.",
+      "regressoes": "tintaFora.ts identico ao da base; completarTinta.ts nao muda."
+    },
+    "achados": [
+      "Bloqueio anterior resolvido.",
+      "Menor, no documento: escala errada abaixo dos limites continua em mm, so com o aviso geral.",
+      "Menor, no documento: ponto verdadeiro de 0,7 mm ou mais conta em pontos.",
+      "Menor, fora do documento: estrutura chamada 'Dentes' (arco inteiro) pode receber 'nao combina com um dente'.",
+      "Nao executado pelo revisor: suite completa, motor real, conferencia visual, leitor de tela."
+    ],
+    "quando": "2027-01-02T18:56:26+00:00"
   }
 ]
