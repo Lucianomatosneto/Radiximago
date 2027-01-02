@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Exame nao calibrado com ponto grande demais para um dente: a conta usa pontos da imagem e a tela avisa; calibrado, ou com ponto plausivel, fica igual; teste que falha antes"
@@ -22,6 +22,11 @@
       "quando": "2027-01-02T17:01:38+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T18:48:52+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "planejada: clara e com criterio"
     }
   ]
 }
