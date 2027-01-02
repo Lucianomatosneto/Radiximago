@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Em Minhas imagens e Compartilhadas comigo, a tomografia enviada abre na Estacao, e a tela diz que esta sem ficha; radiografia nao mostra o botao; permissao igual, com teste"
@@ -15,8 +15,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 945,
-  "evidencias": [],
-  "proxima_acao": "integrar o PR 945 quando pode-integrar liberar",
+  "evidencias": [
+    "PR 945, sha 3195e008, revisao separada aprovada na 2a versao, verificacoes verdes; motor real 1278 x 808 e 390 x 740"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2027-01-02T17:01:02+00:00",
@@ -42,6 +44,11 @@
       "quando": "2027-01-02T19:57:07+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_revisao: revisao aprovada no sha 3195e008; falta o GitHub terminar"
+    },
+    {
+      "quando": "2027-01-02T20:10:27+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "concluida: PR 945 integrado as 20:10 UTC; nao publicado"
     }
   ]
 }
