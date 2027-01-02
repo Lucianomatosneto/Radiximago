@@ -17,6 +17,7 @@ chega ao visualizador e a do arquivo; qualquer mudanca nela so entra com
 ensaio no visualizador de verdade. O ensaio do nginx real esta em
 auditoria/ferramentas/nginx/testar_portaria.sh.
 """
+import hashlib
 import re
 from pathlib import Path
 
@@ -38,3 +39,11 @@ def test_a_api_nao_tem_rota_que_reescreve_metadados(client):
     # rota inexistente responde 404 mesmo sem login; rota existente pediria login (401)
     r = client.get("/visualizador/dicomweb-metadados/1.2.3/4.5")
     assert r.status_code == 404
+
+
+def test_portaria_nova_religa_o_servico():
+    # RDX-109: o Nginx so le o arquivo ao ligar, e o "docker compose up" do atualizar.ps1
+    # so religa o servico se a definicao dele no docker-compose.yml mudar
+    esperado = hashlib.sha256(PORTARIA.read_text(encoding="utf-8").encode()).hexdigest()[:12]
+    compose = (RAIZ / "docker-compose.yml").read_text(encoding="utf-8")
+    assert f"- RADIX_PORTARIA={esperado}\n" in compose, f"no docker-compose.yml, use RADIX_PORTARIA={esperado}"

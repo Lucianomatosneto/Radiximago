@@ -52,6 +52,12 @@ jobs:
         run: pytest -q -p no:cacheprovider --tb=short --junitxml=../relatorio-pytest.xml
       - name: Testes de auditoria da API (rotas sem login, cabeçalhos)
         run: pytest auditoria/testes_api -q -p no:cacheprovider --rootdir=auditoria/testes_api --junitxml=relatorio-pytest-auditoria.xml
+      # o arquivo de verdade, no Nginx de verdade: quem pode ver, compressao e
+      # recarregar sem baixar os cortes de novo (RDX-109)
+      - name: Portaria das imagens (Nginx)
+        run: |
+          command -v nginx || sudo apt-get install -y --no-install-recommends nginx
+          bash auditoria/ferramentas/nginx/testar_portaria.sh
       - name: Resumo
         if: always()
         run: |

@@ -1,5 +1,7 @@
 // Cabecalho do pedido de cada corte DICOMweb (14/12/2026): pede JPEG-LS
 // lossless para carregar mais rapido, mantendo o formato atual como alternativa.
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ACCEPT_CORTE_COMPRIMIDO, JPEGLS_LOSSLESS, cabecalhosCorte } from '../../../../frontend/src/lib/estacao/cabecalhos'
 
@@ -17,5 +19,12 @@ describe('cabecalhosCorte: pede compressao lossless com formato atual de reserva
   })
   it('cabecalhosCorte devolve o Accept pronto para o beforeSend', () => {
     expect(cabecalhosCorte()).toEqual({ Accept: ACCEPT_CORTE_COMPRIMIDO })
+  })
+  // RDX-109: a portaria so poe etiqueta no corte pedido com ESTE Accept. Se um mudar
+  // sem o outro, recarregar volta a baixar a tomografia inteira, sem erro nenhum
+  it('a portaria das imagens reconhece este pedido', () => {
+    const portaria = readFileSync(path.resolve(__dirname, '../../../../orthanc/cors-proxy.conf.template'), 'utf8')
+    const regra = /map \$http_accept \$radix_formato \{[^}]*'~(\^.*\$)' "a";/.exec(portaria)![1]
+    expect(new RegExp(regra).test(ACCEPT_CORTE_COMPRIMIDO)).toBe(true)
   })
 })
