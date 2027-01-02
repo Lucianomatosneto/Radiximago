@@ -13,7 +13,7 @@ Legenda de **Resultado**: ✅ funcionou e foi testado aqui · 🟡 configurado, 
 | Ferramenta | Versão | Instalada | Configurada | Integrada (workflow) | Como o Claude aciona | Teste de funcionamento | Resultado |
 |---|---|---|---|---|---|---|---|
 | TypeScript (tsc) | 6.0.3 | já existia no projeto | sim | `qualidade.yml`, bloqueante | `npx tsc --noEmit` em `frontend/` | Rodou sem erros | ✅ |
-| ESLint | 9.39.5 | sim (isolada em `auditoria/ferramentas/eslint`) | sim | `qualidade.yml` | `eslint -c auditoria/ferramentas/eslint/eslint.config.mjs frontend/src` | 166 arquivos: 6 erros, 22 avisos | ✅ |
+| ESLint | 10.17.0 | sim (isolada em `auditoria/ferramentas/eslint`) | sim | `qualidade.yml` | `eslint -c auditoria/ferramentas/eslint/eslint.config.mjs frontend/src` | 344 arquivos em 02/01/2027: 4 erros (regra nova, valor inicial que não é usado), 30 avisos; os 30 são os mesmos do ESLint 9 | ✅ |
 | Ruff | 0.17.4 | sim (pip) | `auditoria/config/ruff.toml` | `qualidade.yml` | `ruff check backend --config auditoria/config/ruff.toml` | 70 ocorrências (554 sem filtro) | ✅ |
 | Mypy | 2.4.1 | sim (pip) | `auditoria/config/mypy.ini` | `qualidade.yml` | `python -m mypy app --config-file ../auditoria/config/mypy.ini` | **0 erros** em 107 arquivos (04/12/2026; antes: 106 localmente, 403 no GitHub em 12/11) | ✅ |
 | SonarQube (SonarCloud) | — | não (serviço externo) | arquivo pronto, falta conta | `sonarcloud.yml` (pula sem token) | via relatório do serviço | Não executável sem conta | 🟡 depende de você |
