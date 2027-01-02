@@ -20,8 +20,8 @@ vi.mock('../../../../frontend/src/components/MiniaturaFila', () => ({ default: (
 // visor nativo das selecionadas (testado no proprio VisorEnviosNativo): aqui
 // so confirmamos que ele abre com as imagens certas e no indice certo
 vi.mock('../../../../frontend/src/components/envios/VisorEnviosNativo', () => ({
-  default: ({ itens, indiceInicial }: { itens: { id: number; study_instance_uid: string | null }[]; indiceInicial: number }) => (
-    <div role="dialog" aria-label="Imagens enviadas">visor nativo: {itens.map((i) => i.id).join(',')} ({itens.map((i) => i.study_instance_uid).join(',')}) @ {indiceInicial}</div>
+  default: ({ itens, indiceInicial }: { itens: { id: number; study_instance_uid: string | null; em_volume?: boolean }[]; indiceInicial: number }) => (
+    <div role="dialog" aria-label="Imagens enviadas">visor nativo: {itens.map((i) => i.id).join(',')} ({itens.map((i) => i.study_instance_uid).join(',')}) @ {indiceInicial} volumes: {itens.filter((i) => i.em_volume).map((i) => i.id).join(',')}</div>
   ),
 }))
 // barra de ações comum (salvar como / imprimir / e-mail / compartilhar com
@@ -195,6 +195,7 @@ describe('grade das imagens enviadas por mim', () => {
     const visor = await screen.findByRole('dialog', { name: 'Imagens enviadas' })
     // abre com todas as visíveis começando no índice da nº 2
     expect(visor.textContent).toContain('@ 1')
+    expect(visor.textContent).toMatch(/volumes: 4$/) // so a tomografia ganha o caminho para a Estacao (RDX-382)
   })
 })
 

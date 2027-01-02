@@ -10,7 +10,8 @@ from app.core.acesso_imagens import classificar_pedido, decidir
 from app.modules.audit_logs import AuditLog
 from app.modules.compartilhamentos import CompartilhamentoImagem
 from app.modules.curations import StatusCuradoria
-from app.modules.orthanc_references import OrthancReference
+from app.modules.grupos import EnvioDestinatario
+from app.modules.orthanc_references import DestinoImagem, OrthancReference
 from app.modules.users import UserRole
 from tests.conftest import cabecalho_auth, obter_token
 
@@ -123,3 +124,31 @@ def test_curador_ve_cadastradas_e_admin_tudo(client, db, criar_usuario, criar_fi
     assert _pedir(client, t_adm, "/instances").status_code == 204
     assert _pedir(client, t_adm, "/app/explorer.html").status_code == 204
     client.cookies.clear()
+
+
+def test_tomografia_enviada_so_abre_para_quem_enviou_recebeu_ou_analisa(client, db, criar_usuario):
+    """RDX-382: o botao da Estacao nos envios nao muda a portaria. Os enderecos sao os que a Estacao pede."""
+    dono, colega, analista, alheio = (criar_usuario() for _ in range(4))
+    curador = criar_usuario(perfil=UserRole.curador)
+    uids = {}
+    for destino in (DestinoImagem.PESSOAL.value, DestinoImagem.ANALISE.value):
+        ref = OrthancReference(
+            orthanc_id=f"envio-{_uid_numerico()}", resource_type="Instance", study_instance_uid=_uid_numerico(), series_instance_uid=_uid_numerico(),
+            ativo=True, em_volume=True, destino=destino, enviado_por_id=dono.id,
+            analise_destinatario_id=analista.id if destino == DestinoImagem.ANALISE.value else None,
+        )
+        db.add(ref)
+        db.flush()
+        if destino == DestinoImagem.PESSOAL.value:
+            db.add(EnvioDestinatario(orthanc_reference_id=ref.id, remetente_id=dono.id, destinatario_id=colega.id))
+        uids[destino] = ref.study_instance_uid
+    db.commit()
+    podem = {DestinoImagem.PESSOAL.value: {dono.id, colega.id}, DestinoImagem.ANALISE.value: {dono.id, analista.id}}
+    for pessoa in (dono, colega, analista, alheio, curador):
+        token = obter_token(client, pessoa.email)
+        for destino, uid in uids.items():
+            for uri in (f"/dicom-web/studies/{uid}/series", f"/dicom-web/studies/{uid}/series/1.2/metadata"):
+                assert _pedir(client, token, uri).status_code == (204 if pessoa.id in podem[destino] else 403), (destino, pessoa.id, uri)
+            assert _pedir(client, token, f"/dicom-web/studies/{uid}", metodo="DELETE").status_code == 403
+    db.query(OrthancReference).filter(OrthancReference.enviado_por_id == dono.id).delete()  # antes das pessoas
+    db.commit()

@@ -42,6 +42,19 @@ describe('VisorEnviosNativo', () => {
     expect(screen.queryByText(/OHIF/)).toBeNull()
   })
 
+  // RDX-382: a tomografia enviada nao tinha caminho para a Estacao
+  it('tomografia: leva a Estacao e avisa que esta sem ficha; radiografia, ou sem estudo, nao mostra', async () => {
+    const usuario = userEvent.setup()
+    montarTela(<VisorEnviosNativo itens={[{ ...ITENS[0], em_volume: true }, ITENS[1], { ...ITENS[2], em_volume: true }]} onFechar={() => {}} />)
+    const estacao = () => screen.queryByRole('link', { name: 'Estação de trabalho', description: 'A Estação abre sem a ficha: dá para ver e medir, mas não pintar.' })
+    expect(estacao()!.getAttribute('href')).toBe('/estacao?estudo=1.2.1')
+    for (let i = 0; i < 2; i++) {
+      await usuario.click(screen.getByRole('button', { name: 'Próxima' }))
+      expect(estacao()).toBeNull()
+      expect(screen.queryByText(/sem a ficha/)).toBeNull()
+    }
+  })
+
   it('o X fecha o visor', async () => {
     const usuario = userEvent.setup()
     const aoFechar = vi.fn()

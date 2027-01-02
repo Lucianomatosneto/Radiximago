@@ -5911,6 +5911,8 @@
     "anterior": "Anterior",
     "proxima": "Siguiente",
     "fechar": "Cerrar",
+    "estacao": "Estación de trabajo",
+    "semFicha": "La Estación se abre sin la ficha: se puede ver y medir, pero no pintar.",
     "semEstudo": "Esta imagen no tiene el número del estudio y no se puede abrir."
   },
   "Assinatura": {

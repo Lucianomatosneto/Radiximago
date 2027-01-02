@@ -244,4 +244,17 @@ describe('tomografia (18/11/2026)', () => {
     expect(await screen.findByText('TC · 120 cortes')).toBeTruthy()
     expect(screen.getAllByText(/^TC ·/)).toHaveLength(1)
   })
+
+  it('RDX-382: aberta, a tomografia leva a Estacao; a radiografia nao', async () => {
+    const usuario = userEvent.setup()
+    const exame = (id: number, extra: object = {}) => item(id, 'so_para_mim', { study_instance_uid: `1.2.${id}`, ...extra })
+    abrir('meus', meus({ 'GET /envios/meus': { corpo: { itens: [exame(9, { em_volume: true, cortes: 120 }), exame(10)] } } }))
+    await screen.findByText('TC · 120 cortes')
+    for (const [i, destino] of ['/estacao?estudo=1.2.9', undefined].entries()) {
+      await usuario.click(screen.getAllByRole('button', { name: 'Abrir no visualizador' })[i])
+      const visor = screen.getByRole('dialog', { name: 'Imagens enviadas' })
+      expect(within(visor).queryByRole('link', { name: 'Estação de trabalho' })?.getAttribute('href')).toBe(destino)
+      await usuario.click(within(visor).getByRole('button', { name: 'Fechar' }))
+    }
+  })
 })

@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import Link from 'next/link'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import VisualizadorNativo2D from '../visualizador/VisualizadorNativo2D'
 
@@ -17,6 +18,8 @@ export type ItemEnvioVisor = {
   id: number
   numero: number
   study_instance_uid: string | null
+  /** tomografia, ressonancia ou PET: ganha o caminho para a Estacao (RDX-382) */
+  em_volume?: boolean
 }
 
 export default function VisorEnviosNativo({
@@ -54,11 +57,25 @@ export default function VisorEnviosNativo({
   return (
     <div role="dialog" data-cobre-a-tela aria-label={t('titulo')} aria-modal="true" className="fixed inset-0 z-250 flex flex-col bg-black/95">
       {/* cabeçalho: contador, navegação e fechar */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-base-border/60 bg-base/80 px-4 py-2 backdrop-blur-md">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-base-border/60 bg-base/80 px-4 py-2 backdrop-blur-md">
         <span className="text-sm font-medium text-ink">{t('titulo')}</span>
         <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-medium text-brand">
           {t('contador', { n: ativo + 1, total })}
         </span>
+        {/* mesma permissao de sempre: a portaria das imagens confere cada pedido da Estacao */}
+        {estudo && item.em_volume && (
+          <>
+            <Link
+              href={`/estacao?estudo=${encodeURIComponent(estudo)}`}
+              aria-describedby="envio-sem-ficha"
+              data-abrir-estacao
+              className="rounded-lg border border-base-border bg-base-surface/50 px-2.5 py-1 text-xs font-semibold text-ink transition hover:border-brand hover:text-brand"
+            >
+              {t('estacao')}
+            </Link>
+            <p id="envio-sem-ficha" className="text-xs text-ink-2 max-sm:order-last max-sm:basis-full">{t('semFicha')}</p>
+          </>
+        )}
         <div className="ml-auto flex items-center gap-1.5">
           {total > 1 && (
             <>

@@ -8,7 +8,7 @@
 | Tomografia na Curadoria | A **Estação de trabalho**, embutida na tela |
 | Tomografia no visualizador em sequência (Pesquisa, Minhas imagens, Compartilhadas comigo) | O visualizador nativo, que passa os cortes; o botão "Estação de trabalho" abre a Estação |
 | Tomografia na tela da imagem aprovada e na segunda opinião | O visualizador nativo, sem botão da Estação |
-| Imagens enviadas, recebidas ou para analisar | O nativo, também na tomografia com qualquer número de cortes (RDX-312) |
+| Imagens enviadas, recebidas ou para analisar | O nativo, também na tomografia com qualquer número de cortes (RDX-312). A tomografia tem o botão **Estação de trabalho**, que abre sem a ficha: dá para ver e medir, mas não pintar. Quem pode abrir é o mesmo de antes; a portaria das imagens confere cada pedido (RDX-382) |
 | Várias imagens lado a lado, no visualizador em sequência | O nativo, em todos os tamanhos do seletor (até 20 quadros, RDX-311), com o exame DICOM disponível. Se alguma imagem da página não tem exame DICOM, a página aparece em figuras paradas |
 | Tela "Imagens selecionadas" | O nativo na imagem em foco; as outras aparecem como figura parada |
 

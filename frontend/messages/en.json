@@ -5911,6 +5911,8 @@
     "anterior": "Previous",
     "proxima": "Next",
     "fechar": "Close",
+    "estacao": "Workstation",
+    "semFicha": "The Workstation opens without the record: you can view and measure, but not paint.",
     "semEstudo": "This image has no study number and cannot be opened."
   },
   "Assinatura": {

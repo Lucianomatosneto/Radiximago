@@ -242,7 +242,7 @@ export default function GradeEnvios({
 
   /** monta a lista para o visor nativo a partir de uma lista de envios */
   function paraVisor(lista: Item[]): ItemEnvioVisor[] {
-    return lista.map((i, n) => ({ id: i.id, numero: n + 1, study_instance_uid: i.study_instance_uid }))
+    return lista.map((i, n) => ({ id: i.id, numero: n + 1, study_instance_uid: i.study_instance_uid, em_volume: i.em_volume }))
   }
 
   function verSelecionadas() {

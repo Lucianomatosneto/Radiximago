@@ -5911,6 +5911,8 @@
     "anterior": "Précédente",
     "proxima": "Suivante",
     "fechar": "Fermer",
+    "estacao": "Station de travail",
+    "semFicha": "La Station s’ouvre sans la fiche : on peut voir et mesurer, mais pas peindre.",
     "semEstudo": "Cette image n'a pas de numéro d'examen et ne peut pas être ouverte."
   },
   "Assinatura": {
