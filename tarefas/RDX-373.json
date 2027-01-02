@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "teste que grava um traco logo depois do commit e prova que o Desfazer responde 409, no lote, em criar e em alterar; falha sem a correcao"
@@ -22,6 +22,11 @@
       "quando": "2027-01-02T09:11:38+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T09:30:37+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "planejada: Pronta: o PR 934 trouxe o modelo da correcao e do teste"
     }
   ]
 }
