@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-362"
   ],
@@ -19,7 +19,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 934,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -42,6 +42,11 @@
       "quando": "2027-01-02T08:35:44+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "em_testes: testes novos passam; suites inteiras rodando"
+    },
+    {
+      "quando": "2027-01-02T08:35:47+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "em_revisao: aguarda revisao separada. A prova nos dentes reais virou a RDX-372"
     }
   ]
 }
