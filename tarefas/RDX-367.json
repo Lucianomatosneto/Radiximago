@@ -1,0 +1,27 @@
+{
+  "id": "RDX-367",
+  "titulo": "3D da estrutura: reabrir logo depois de 'Ver nos cortes' fecha a janela",
+  "descricao": "Achado da revisao do PR 928. A troca de corte remonta a pintura do quadro, e a janela 3D, que e dela, fecha junto. Esperando cerca de 1 s, abre. Ideia: guardar a janela aberta fora do que e remontado (estado comum do exame).",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "motor real: 'Ver nos cortes' e, em seguida, '3D': a janela abre e fica"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2027-01-02T02:39:41+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
