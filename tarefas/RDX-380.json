@@ -5,13 +5,13 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Medir na bancada com 64 imagens e servidor lento; a imagem aberta passa na frente das miniaturas, ou elas pausam; teste falha sem a correcao; sem erro na primeira tentativa por causa da fila"
   ],
   "responsavel": "Rodada Radix 2027-01-02 11h",
-  "reservada_em": "2027-01-02T17:32:03+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 943,
@@ -47,6 +47,11 @@
       "quando": "2027-01-02T17:32:03+00:00",
       "quem": "Rodada Radix 2027-01-02 11h",
       "o_que": "em_desenvolvimento: Reprovado: faltava teste da pausa, e a lupa ficou mais lenta. Corrigindo"
+    },
+    {
+      "quando": "2027-01-02T17:36:25+00:00",
+      "quem": "Rodada Radix 2027-01-02 11h",
+      "o_que": "em_testes: segunda versao; ensaio da pausa falha sem ela"
     }
   ]
 }
