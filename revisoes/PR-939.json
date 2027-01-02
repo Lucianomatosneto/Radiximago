@@ -46,5 +46,29 @@
       "Não executado: suíte completa, Docker, Orthanc real, exame real, telas."
     ],
     "quando": "2027-01-02T15:01:08+00:00"
+  },
+  {
+    "pr": 939,
+    "sha": "b81ee8255c9091f41f3269a7d688c56d2dae56c7",
+    "autor": "Rodada Radix 2027-01-02 11h",
+    "revisor": "Revisor separado PR 939",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Pillow 13.1.0 no requirements, exceção apagada e 540 testes de imagem passando em 52 arquivos; a mudança nos dois módulos é necessária, porque a versão nova quebrava o envio de foto com EXIF danificado.",
+      "arquitetura": "endireitar e GIROS ficam em foto_para_dicom.py e são reutilizadas no anexo; a tabela repete a da Pillow com motivo; no SBOM só mudam pillow e pycparser.",
+      "seguranca": "Marcas sintéticas de EXIF, XMP, ICC, texto de PNG e IPTC não ficam no anexo nem na foto, em JPEG, PNG e WebP, com EXIF bom e danificado; exceções vazias e barreira conferidas.",
+      "desempenho": "Lê os pontos uma vez, faz no máximo um giro e deixou de copiar a imagem sem giro. Tempo e memória não medidos.",
+      "qualidade": "O try cobre só a leitura da orientação; erro de imagem não é engolido; valores fora da faixa e de outro tipo não dão erro.",
+      "testes": "Os 14 testes passam nas duas versões da Pillow; 13 falham com o código da 1a versão e 1 com o da 2a.",
+      "regressoes": "Nenhum erro 500 em 10000 arquivos com EXIF estragado; 3000 com pontos corrompidos iguais a antes; 255 de 261 casos montados idênticos à exif_transpose."
+    },
+    "achados": [
+      "Orientação gravada como decimal ou fração, fora do padrão EXIF, não gira mais.",
+      "218 dos 10000 estragados deixam de girar por diferença da própria Pillow; 319 passaram a girar.",
+      "701 de 6000 JPEG estragados recebem 422; limite documentado.",
+      "Já existia: PNG com pontos corrompidos pode dar SyntaxError não tratado.",
+      "Não executado: suíte completa, Docker, Orthanc real, exame real, telas."
+    ],
+    "quando": "2027-01-02T15:06:24+00:00"
   }
 ]
