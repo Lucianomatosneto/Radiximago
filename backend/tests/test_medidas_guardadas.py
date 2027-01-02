@@ -3,7 +3,10 @@
 from datetime import timedelta
 
 import pytest
+from sqlalchemy import event, update
+from sqlalchemy.orm import Session
 
+from app.core.database import engine
 from app.modules import medidas_guardadas as modulo
 from app.modules.audit_logs import AuditLog
 from app.modules.medidas_guardadas import MedidasGuardadas, MedidasVersao
@@ -68,6 +71,34 @@ def test_gravar_o_mesmo_nao_muda_nada(curador, db):
     curador.gravar([medida()], 0)
     assert curador.gravar([medida()], 1).json()["versao"] == 1
     assert db.query(AuditLog).filter(AuditLog.acao == "medidas_guardadas", AuditLog.usuario_id == curador.id).count() == 1
+
+
+@pytest.mark.parametrize("ja_havia", [False, True])
+def test_outra_janela_grava_antes_de_a_resposta_sair(curador, db, ja_havia):
+    """RDX-374: com a versao da outra janela, o envio seguinte desta apagaria as medidas dela, sem aviso."""
+    if ja_havia:
+        curador.gravar([medida("antiga")], 0)
+    da_outra = [medida("da-outra")]
+    esperada = 2 if ja_havia else 1
+    gravou = []
+
+    def outra_janela(_sessao):
+        if gravou:
+            return
+        with engine.begin() as c:
+            qual = (MedidasGuardadas.serie_uid == SERIE) & (MedidasGuardadas.usuario_id == curador.id) & (MedidasGuardadas.versao == esperada)
+            if c.execute(update(MedidasGuardadas).where(qual).values(itens=da_outra, versao=esperada + 1)).rowcount:
+                gravou.append(True)
+
+    event.listen(Session, "after_commit", outra_janela)
+    try:
+        r = curador.gravar([medida("minha")], esperada - 1).json()
+    finally:
+        event.remove(Session, "after_commit", outra_janela)
+    assert gravou
+    assert [i["uid"] for i in r["itens"]] == ["minha"] and r["versao"] == esperada
+    assert curador.gravar([medida("minha"), medida("outra-minha")], r["versao"]).status_code == 409
+    assert curador.ler().json()["itens"] == da_outra
 
 
 def test_outra_janela_gravou_antes(curador):
