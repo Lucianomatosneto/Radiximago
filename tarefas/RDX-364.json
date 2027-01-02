@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-362"
   ],
@@ -16,7 +16,7 @@
     "aviso claro de que a sugestao pode errar; 4 idiomas; teclado e toque; fica registrado quem aceitou"
   ],
   "responsavel": "Rodada Radix 2027-01-02 03h",
-  "reservada_em": "2027-01-02T08:12:59+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -37,6 +37,11 @@
       "quando": "2027-01-02T08:12:59+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T08:35:44+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "em_testes: testes novos passam; suites inteiras rodando"
     }
   ]
 }
