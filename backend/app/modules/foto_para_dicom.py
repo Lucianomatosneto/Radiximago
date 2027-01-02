@@ -79,12 +79,16 @@ def endireitar(imagem: Image.Image) -> Image.Image:
 
 def _em_8_bits(imagem: Image.Image) -> Image.Image:
     """RDX-377: PNG de 16 bits. O convert("L") da Pillow corta em 255, e a foto saia quase toda branca.
-    Os tons sao divididos pela faixa que a imagem usa (12 bits vao ate 4095), sem esticar o contraste."""
+    Os tons sao divididos pela faixa em que o mais claro cabe (ate 4095 = 12 bits): a proporcao entre eles fica, mas imagem
+    de 16 bits toda escura sai mais clara que no padrao do PNG. Por tabela: a conta direta gastava 1 GB com 40 megapixels."""
     if not imagem.mode.startswith("I"):
         return imagem
-    tons = np.asarray(imagem, dtype=np.float64)
+    tons = np.asarray(imagem)
+    if tons.dtype != np.uint16:
+        tons = np.clip(tons, 0, 65535).astype(np.uint16)
     bits = max(8, int(tons.max()).bit_length())
-    return Image.fromarray((np.clip(tons, 0, None) * 255 / (2**bits - 1)).round().astype(np.uint8))
+    tabela = np.minimum(np.arange(65536) * 255 / (2**bits - 1), 255).round().astype(np.uint8)
+    return Image.fromarray(tabela[tons])
 
 
 def converter(conteudo: bytes, agora: datetime | None = None, negatoscopio: bool = False) -> bytes:
@@ -99,7 +103,7 @@ def converter(conteudo: bytes, agora: datetime | None = None, negatoscopio: bool
             imagem = _em_8_bits(endireitar(original)).convert("L")
     except FotoInvalida:
         raise
-    except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError) as erro:
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError) as erro:
         raise FotoInvalida("Arquivo de imagem corrompido ou nao reconhecido.") from erro
     imagem.thumbnail((MAX_LADO_GUARDADO, MAX_LADO_GUARDADO))
 

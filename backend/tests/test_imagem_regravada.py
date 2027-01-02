@@ -1,6 +1,9 @@
 """RDX-376 e RDX-377: a imagem regravada leva so os pontos, 16 bits entra com os tons certos, e PNG corrompido e recusado."""
 
 import io
+import struct
+import tracemalloc
+import zlib
 
 import numpy as np
 import pydicom
@@ -81,3 +84,22 @@ def test_png_com_o_meio_corrompido_e_recusado_e_nao_da_erro_interno():
     with pytest.raises(HTTPException) as erro:
         _regravar(bytes(bruto))
     assert erro.value.status_code == 422
+
+
+def test_png_com_um_bloco_cortado_e_recusado_e_nao_da_erro_interno():
+    saida = io.BytesIO()
+    Image.new("L", (40, 40)).save(saida, "PNG")
+    bruto, bloco = saida.getvalue(), b"pHYs\x01"  # devia ter 9 bytes
+    onde = bruto.index(b"IDAT") - 4
+    cortado = bruto[:onde] + struct.pack(">I", 1) + bloco + struct.pack(">I", zlib.crc32(bloco)) + bruto[onde:]
+    with pytest.raises(foto_para_dicom.FotoInvalida):
+        foto_para_dicom.converter(cortado)
+
+
+def test_16_bits_gasta_pouca_memoria():
+    imagem = Image.fromarray(np.full((2000, 2000), 4095, np.uint16))
+    tracemalloc.start()
+    foto_para_dicom._em_8_bits(imagem)
+    pico = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert pico < 8 * 2000 * 2000  # em float64, so uma copia ja seria isto
