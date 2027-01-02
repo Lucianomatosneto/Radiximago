@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "com marcacao, abre no corte da primeira; sem, no do meio; o numero do corte confere com as outras telas"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 937,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2027-01-02T10:46:47+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "em_testes: testes de tela e bancada passam"
+    },
+    {
+      "quando": "2027-01-02T10:46:50+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "em_revisao: aguarda revisao separada"
     }
   ]
 }
