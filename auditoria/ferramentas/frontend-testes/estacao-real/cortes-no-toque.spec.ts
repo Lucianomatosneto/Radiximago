@@ -64,6 +64,8 @@ for (const [nome, abrir] of Object.entries(TELAS)) {
         // a Curadoria entra em tela cheia no primeiro toque, e ai a janela nao muda de tamanho
         await page.evaluate(() => document.fullscreenElement && document.exitFullscreen())
         await page.setViewportSize({ width, height })
+        // abre no meio, que e o corte da marcacao (RDX-343): no primeiro, o aviso dela aparece e muda a altura da barra
+        await barra.fill('0')
         await page.waitForTimeout(800)
         await visor.evaluate((e) => e.scrollIntoView({ block: 'center' }))
         await page.waitForTimeout(300)
