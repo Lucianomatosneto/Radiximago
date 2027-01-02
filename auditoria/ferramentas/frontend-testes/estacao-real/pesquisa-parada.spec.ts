@@ -12,26 +12,27 @@ test.use({
     ignoreDefaultArgs: ['--hide-scrollbars'],
   },
 })
-const IMAGENS = Array.from({ length: 10 }, (_, i) => ({
+const imagens = (quantas: number) => Array.from({ length: quantas }, (_, i) => ({
   curation_id: 100 + i, orthanc_reference_id: i + 1, tipo_radiografia: 'periapical', achado_principal: 'carie', descricao_didatica: `Imagem sintética ${i + 1}.`,
   study_instance_uid: '1.2.3', marcacoes: [], dentes: [36], alteracoes_observadas: [],
 }))
 
-const SALVAS = IMAGENS.map((i) => ({ ...i, salvo_em: '2026-11-01T10:00:00Z' }))
-async function pesquisar(page: Page) {
-  await page.route(/\/search\/?(\?.*)?$/, (r) => responder(r, { total: IMAGENS.length, itens: IMAGENS }))
+const SALVAS = imagens(10).map((i) => ({ ...i, id: i.curation_id, salvo_em: '2026-11-01T10:00:00Z', compartilhado_em: '2026-11-01T10:00:00Z', recebido_em: '2026-11-01T10:00:00Z', novo: false }))
+async function pesquisar(page: Page, quantas = 10) {
+  const itens = imagens(quantas)
+  await page.route(/\/search\/?(\?.*)?$/, (r) => responder(r, { total: quantas, itens }))
   await page.route('**/search/*/series', (r) => responder(r, { series: [] }))
   await page.goto('/pesquisa')
   await page.getByRole('button', { name: /Pesquisar$/ }).click()
-  await expect(page.locator('[data-cartao-imagem]')).toHaveCount(10, { timeout: 60_000 })
+  await expect(page.locator('[data-cartao-imagem]')).toHaveCount(quantas, { timeout: 60_000 })
 }
 /** muda a altura da janela ponto a ponto; devolve as alturas em que os cartoes mudam de lugar sozinhos */
-async function alturasQueTremem(page: Page) {
+async function alturasQueTremem(page: Page, de: number, ate: number) {
   // a pagina um pouco mais alta que a conta da grade, como no computador do teste: e o que dispara o vaivem
   await page.addStyleTag({ content: 'main { padding-bottom: 18px !important }' })
   const tremem: string[] = []
   let comBarra = 0
-  for (let height = 590; height <= 700; height += height < 630 ? 20 : 1) {
+  for (const height of [590, 610, ...Array.from({ length: ate - de + 1 }, (_, i) => de + i)]) {
     await page.setViewportSize({ width: 1046, height })
     const r = await page.evaluate(async () => {
       const visto: string[] = []
@@ -54,7 +55,7 @@ for (const menu of ['aberto', 'fechado']) test(`com o menu ${menu}, a grade fica
   await pesquisar(page)
   if (menu === 'fechado') await page.locator('.coluna-nav button, aside button').first().click()
   await page.getByRole('checkbox', { name: /(#|n°)1$/ }).press('Space')
-  expect(await alturasQueTremem(page)).toEqual([])
+  expect(await alturasQueTremem(page, 630, 690)).toEqual([])
   await page.setViewportSize({ width: 1046, height: menu === 'aberto' ? 641 : 678 })
   await page.waitForTimeout(300)
   await foto(page, `rdx-368-menu-${menu}`)
@@ -66,14 +67,29 @@ for (const menu of ['aberto', 'fechado']) test(`com o menu ${menu}, a grade fica
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter)).toBe('auto')
 })
 
-test('Minhas imagens: a mesma grade também fica parada', async ({ page }) => {
+// a faixa de alturas em que cada tela treme sem o lugar guardado
+for (const [tela, rota, de, ate] of [['/minhas-imagens', '**/saved-images/', 815, 850], ['/compartilhadas-comigo', '**/shares/recebidas', 770, 805]] as const) test(`${tela}: a mesma grade também fica parada`, async ({ page }) => {
   test.setTimeout(240_000)
   await page.setViewportSize({ width: 1046, height: 661 })
-  await page.route('**/saved-images/', (r) => responder(r, { itens: SALVAS }))
-  await page.goto('/minhas-imagens')
+  await page.route(rota, (r) => responder(r, { itens: SALVAS }))
+  await page.goto(tela)
   await expect(page.locator('[data-cartao-imagem]')).toHaveCount(10, { timeout: 60_000 })
-  await page.getByRole('checkbox', { name: /(#|n°)1$/ }).press('Space')
-  expect(await alturasQueTremem(page)).toEqual([])
+  if (tela === '/minhas-imagens') await page.getByRole('checkbox', { name: /(#|n°)1$/ }).press('Space')
+  expect(await alturasQueTremem(page, de, ate)).toEqual([])
+})
+
+test('ao fechar o visualizador, a lista longa volta ao mesmo ponto', async ({ page }) => {
+  await page.setViewportSize({ width: 1278, height: 808 })
+  await pesquisar(page, 24)
+  for (const n of [1, 2]) await page.getByRole('checkbox', { name: new RegExp(`(#|n°)${n}$`) }).press('Space')
+  await page.evaluate(() => window.scrollTo(0, 200))
+  await page.waitForTimeout(300)
+  await page.getByRole('button', { name: /▶/ }).click()
+  await expect(page.locator('[data-visualizacao-selecionadas]')).toBeVisible()
+  await page.waitForTimeout(300)
+  await page.locator('[data-visualizacao-selecionadas]').getByRole('button', { name: 'Fechar' }).first().click()
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => window.scrollY)).toBe(200)
 })
 
 test('o que abre por cima da Pesquisa vai até a borda da janela, e a lista volta ao mesmo lugar', async ({ page }) => {
