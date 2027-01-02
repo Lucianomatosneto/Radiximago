@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "superficie a no maximo 0,35 mm da borda da pintura em 95% dos pontos, e volume da malha a 1% do pintado",
@@ -17,7 +17,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 927,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -50,6 +50,11 @@
       "quando": "2027-01-02T00:43:08+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_testes: testes locais passaram"
+    },
+    {
+      "quando": "2027-01-02T00:43:10+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_revisao: PR 927 aberto; aguarda revisao separada"
     }
   ]
 }
