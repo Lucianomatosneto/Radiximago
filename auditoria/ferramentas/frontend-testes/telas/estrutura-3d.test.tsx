@@ -412,6 +412,36 @@ describe('estrutura em 3D', () => {
     })
   })
 
+  describe('aviso da escala no alto da janela (RDX-381)', () => {
+    async function aviso(extra: object, aoCalibrar?: () => void, onFechar = () => {}) {
+      servidorFalso({ 'GET /segmentacoes/ficha/1/estrutura3d?*': { corpo: { ...DADOS, ...extra } } })
+      const { container } = montarTela(<Estrutura3d curationId={1} nome="Dente 36" onFechar={onFechar} aoCalibrar={aoCalibrar} />)
+      await screen.findByText('Superfície com 1234 triângulos')
+      return (container.ownerDocument.querySelector('[data-escala]') as HTMLElement | null)
+    }
+
+    it('dente de 79 mm: diz que a escala não combina com um dente, e leva a calibrar', async () => {
+      const [aoCalibrar, onFechar] = [vi.fn(), vi.fn()]
+      const caixa = (await aviso({ espacamento_mm: [1, 1, 1], calibrado: false }, aoCalibrar, onFechar))!
+      expect(caixa.textContent).toContain('a escala dele não combina com um dente')
+      await userEvent.setup().click(within(caixa).getByRole('button', { name: 'Calibrar medidas' }))
+      expect([onFechar.mock.calls.length, aoCalibrar.mock.calls.length]).toEqual([1, 1])
+    })
+
+    it('ponto fino, ou estrutura que não é dente: só avisa que pode errar; sem o botão, diz onde se calibra', async () => {
+      for (const extra of [{ espacamento_mm: [0.3, 0.3, 0.3] }, { espacamento_mm: [1, 1, 1], nome: 'Mandíbula', dente: null }]) {
+        const caixa = (await aviso({ ...extra, calibrado: false }))!
+        expect(caixa.textContent).toContain('Exame não calibrado. O tamanho')
+        expect(caixa.textContent).toContain('um curador calibra as medidas na Estação')
+        cleanup()
+      }
+    })
+
+    it.each([[true], [null]])('calibrado=%s: nenhum aviso', async (calibrado) => {
+      expect(await aviso({ espacamento_mm: [1, 1, 1], calibrado })).toBeNull()
+    })
+  })
+
   it('sem STL (nada desenhado) nao baixa nada', async () => {
     const usuario = userEvent.setup()
     cena.stl.mockReturnValueOnce(null as unknown as Blob)

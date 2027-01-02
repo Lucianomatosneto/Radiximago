@@ -3071,6 +3071,11 @@
       "stlDica": "The STL is in millimetres, in the same position as the original CT: it opens in 3D and 3D-printing software. STL files do not store color.",
       "tamanho": "Fits in a box of {x} × {y} × {z} mm",
       "stlBaixado": "STL downloaded: {arquivo}",
+      "avisoDaEscala": {
+        "comum": "Exam not calibrated. The size, the surface, the density and the paint suggestions may be wrong.",
+        "estranha": "Exam not calibrated, and its scale does not fit a tooth. The size and surface of the 3D, the density and the paint suggestions may be wrong. Calibrate before relying on them.",
+        "calibrar": "Calibrate measurements"
+      },
       "semEscala": {
         "titulo": "Exam not calibrated: check the size",
         "texto": "This exam’s scale has not been confirmed (voxel of {voxel} mm). The STL is saved with the size above, which may not be the real one.",
@@ -3130,6 +3135,7 @@
         "completando": "Calculating…",
         "proposta": "In pink, the proposed paint: {tamanho}. Look at the 3D view and the three slices before answering.",
         "semTamanho": "This scan does not state the pixel size: the distance was counted in image points, not in millimetres.",
+        "escalaEstranha": "This exam’s scale does not fit a tooth: the distance was counted in image points, not in millimetres.",
         "acrescentar": "Add",
         "deixar": "Leave as it is",
         "acrescentada": "Paint added.",
