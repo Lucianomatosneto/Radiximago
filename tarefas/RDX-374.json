@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "teste em que outra janela grava logo depois do commit e o envio seguinte responde conflito, sem apagar; falha sem a correcao"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 936,
-  "evidencias": [],
+  "evidencias": [
+    "PR 936 integrado: 2 casos que falham sem a correcao; revisao aprovada na 1a versao; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2027-01-02T10:04:57+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "em_revisao: aguarda revisao separada"
+    },
+    {
+      "quando": "2027-01-02T10:46:42+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "concluida: Nao publicado. So servidor, sem banco"
     }
   ]
 }
