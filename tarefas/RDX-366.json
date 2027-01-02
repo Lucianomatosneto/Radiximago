@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "sistema",
   "nivel": 2,
-  "estado": "planejada",
+  "estado": "aguardando_autorizacao",
   "depende_de": [
     "RDX-364"
   ],
@@ -33,6 +33,11 @@
       "quando": "2027-01-02T00:07:04+00:00",
       "quem": "Rodada Radix 2026-12-30 12h",
       "o_que": "planejada: Depois da RDX-364"
+    },
+    {
+      "quando": "2027-01-02T09:52:35+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "aguardando_autorizacao: O 1o criterio pede a prova em dentes reais de tomografias publicas, e as rodadas nao usam imagens reais. Falta tambem a escolha do Luciano: pacote novo no servidor (scikit-image e SciPy) ou conta nossa no navegador. Recomendacao: conta no navegador, como na RDX-364, que deu resultado identico ao do Python sem dependencia nova"
     }
   ]
 }
