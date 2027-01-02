@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "motor real: na volta, cada quadro mostra o corte em que estava"
@@ -22,6 +22,11 @@
       "quando": "2027-01-01T23:48:30+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2027-01-02T21:03:16+00:00",
+      "quem": "Rodada Radix 2027-01-02 17h",
+      "o_que": "planejada: clara, nivel 1, com criterio"
     }
   ]
 }
