@@ -5,7 +5,7 @@
   "prioridade": "P4",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Desfazer e Refazer ficam no mesmo lugar com e sem regua escolhida"
@@ -15,8 +15,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 938,
-  "evidencias": [],
-  "proxima_acao": "esperar as verificacoes e integrar",
+  "evidencias": [
+    "7 verificacoes verdes e revisao separada aprovada em 94959d3a"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2027-01-01T20:02:48+00:00",
@@ -42,6 +44,11 @@
       "quando": "2027-01-02T12:20:51+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "em_revisao: sha 94959d3a"
+    },
+    {
+      "quando": "2027-01-02T12:35:15+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "concluida: Integrado em redesign-ui"
     }
   ]
 }
