@@ -201,6 +201,17 @@ it('retrair tudo esconde todos os controles âmbar; "tamanho real" leva a 1x1', 
   expect(screen.getAllByRole('button', { name: 'Tamanho real (tela cheia)' }).length).toBeGreaterThan(0)
 })
 
+it('so a tomografia promete o duplo clique para o Image Studio, porque so ela o tem (RDX-370)', () => {
+  const trabalhar = vi.fn()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item(1), item(2), item(3, { tipo_radiografia: 'tomografia' })] as never} onFechar={vi.fn()} onTrabalhar={trabalhar} />)
+  const radiografia = screen.getByRole('button', { name: 'Escolher a imagem 2' })
+  fireEvent.doubleClick(radiografia)
+  expect(trabalhar).not.toHaveBeenCalled()
+  fireEvent.doubleClick(screen.getByRole('button', { name: 'Escolher a imagem 3 (duplo clique: abrir no Image Studio)' }))
+  expect(trabalhar).toHaveBeenCalledWith(2)
+})
+
 it('tomografia: o botao Image Studio aparece e abre a Estacao (entrada unica, 14/12)', async () => {
   const usuario = userEvent.setup()
   servidorFalso({})

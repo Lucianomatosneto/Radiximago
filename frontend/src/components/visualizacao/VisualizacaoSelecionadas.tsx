@@ -710,7 +710,7 @@ export default function VisualizacaoSelecionadas({
                     onClick={() => { setAtivo(indice); setEscolhida(0) }}
                     onDoubleClick={() => { if (ehVolumetrica(it)) onTrabalhar(indice) }}
                     aria-pressed={escolhidaAgora}
-                    aria-label={t('escolherImagem', { numero: it.numero })}
+                    aria-label={t(ehVolumetrica(it) ? 'escolherImagem' : 'escolherImagemSimples', { numero: it.numero })}
                     className={`flex h-full w-full items-center justify-center ${FOCO}`}
                   >
                     {!ehVolumetrica(it) && marcacoes && (it.marcacoes ?? []).length > 0 ? (

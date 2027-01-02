@@ -5592,6 +5592,7 @@
     "imagens": "Images",
     "imagemNumero": "Image {numero}",
     "escolherImagem": "Choisir l’image {numero} (double clic : ouvrir dans Image Studio)",
+    "escolherImagemSimples": "Choisir l’image {numero}",
     "tomografiaDica": "Examen volumétrique — utilisez « Image Studio »",
     "paginas": "Pages",
     "anterior": "Page précédente",
