@@ -140,11 +140,11 @@ export const LEGENDA: [number, number] = [35, 190]
 
 /**
  * MODO TRANSPARENTE (RDX-363): cor e opacidade de cada voxel, para desenhar a estrutura por dentro. O miolo
- * fica quase invisivel; o que e bem menos denso (polpa, canal, falha) aparece em azul, e o mais denso
+ * fica quase invisivel; o que e bem menos denso (polpa, canal, falha), ate o ar, aparece em azul, e o mais denso
  * (esmalte, restauracao), claro. Em % do miolo; opacidade a cada 0,15 mm de caminho.
  */
 const VER_POR_DENTRO: [number, number, number[]][] = [
-  [15, 0, [0.1, 0.35, 1]], [25, 0.1, [0.1, 0.35, 1]], [55, 0.1, [0.15, 0.6, 1]], [70, 0.006, [0.85, 0.75, 0.55]],
+  [25, 0.1, [0.1, 0.35, 1]], [55, 0.1, [0.15, 0.6, 1]], [70, 0.006, [0.85, 0.75, 0.55]],
   [105, 0.008, [0.97, 0.9, 0.7]], [127, 0.03, [0.98, 0.94, 0.82]], [160, 0.12, [1, 1, 1]],
 ]
 export const OPACIDADE_MAXIMA = 0.12
@@ -173,7 +173,7 @@ export function volumePorDentro(m: MapaDeDensidade): Uint8Array {
   }
   const fina = casca > 0.8 * dentro // quase so casca: sem ela nao sobraria nada
   for (let i = 0; i < m.tinta.length; i++) {
-    if (!m.emVolta[i]) continue
+    if (!m.emVolta[i] && !m.tinta[i]) continue
     const { opacidade, cor } = porDentro(porcentagem(m, m.emVolta[i]))
     saida.set(cor, 4 * i)
     if (m.tinta[i] && (fina || !daCasca[i])) saida[4 * i + 3] = Math.round((255 * opacidade) / OPACIDADE_MAXIMA)

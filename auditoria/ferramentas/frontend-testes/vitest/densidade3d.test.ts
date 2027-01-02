@@ -91,6 +91,14 @@ describe('modo Transparente (RDX-363)', () => {
     for (let i = 0; i < m.tinta.length; i++) if (!m.tinta[i]) expect(v[4 * i + 3]).toBe(0)
   })
 
+  it('cavidade com ar ou quase zero, pintada junto, continua azul, e nao some', () => {
+    for (const tom of [-900, 0, 30, 150]) {
+      const noVao = em(volumePorDentro(peca((x, y) => (Math.hypot(x - 1.5, y) < 0.9 ? tom : 1500))), 25, 20, 25)
+      expect(noVao.a, `tom ${tom}`).toBeGreaterThan(150)
+      expect(noVao.cor[2] - noVao.cor[0], `tom ${tom}`).toBeGreaterThan(150)
+    }
+  })
+
   it('a casca, que mistura o dente com o ar ao lado, nao sai azul', () => {
     const m = peca((x, y) => (Math.hypot(x, y) > 4.75 ? 700 : 1500)) // so a camada de fora
     const v = volumePorDentro(m)

@@ -171,6 +171,10 @@ test('transparente: o canal aparece em azul no lugar dele, a parte densa clara, 
   expect(Math.min(...tampa)).toBeGreaterThan(Math.max(...miolo) + 40)
   expect(Math.max(...fora)).toBeLessThan(40)
   expect(await ilegiveis(page, '[role=dialog]')).toEqual([])
+  // a leitura do ponto vale tambem aqui, e e a da superficie
+  const area = (await page.getByTestId('area-3d').boundingBox())!
+  await page.mouse.click(area.x + area.width / 2, area.y + area.height / 2)
+  await expect(janela.locator('[data-leitura]')).toHaveText(/^(99|100|101)% do miolo/)
   // de tras, o canal troca de lado
   await modo('Trás').click()
   const [trocou] = await corEm(page, [[-2.5, 0]])
@@ -196,5 +200,39 @@ test('transparente: o canal aparece em azul no lugar dele, a parte densa clara, 
   await page.waitForTimeout(500)
   const [aindaCanal] = await corEm(page, [[2.5, 0]])
   expect(aindaCanal[2] - aindaCanal[0]).toBeGreaterThan(60)
+  await expect(janela.getByRole('alert')).toHaveCount(0)
+})
+
+test('a placa de vídeo para: avisa, desliga os modos, e a Estação continua de pé', async ({ page }) => {
+  test.setTimeout(300_000)
+  const guardadas = await abrirEstacao(page)
+  guardadas.push(ESTRUTURA)
+  await page.route('**/ficha/101/estrutura3d**', (r) => responder(r, bola(r.request().url().includes('tons=true'))))
+  await page.getByRole('button', { name: 'Segmentar' }).first().click()
+  const janela = page.getByRole('dialog', { name: 'Dente 11 em 3D' })
+  const modo = (nome: string) => janela.getByRole('button', { name: nome, exact: true })
+  for (const em of ['Superfície', 'Densidade', 'Transparente']) {
+    await page.getByRole('button', { name: 'Ver Dente 11 em 3D' }).click()
+    await expect(janela.getByText(/Superfície com [1-9]/)).toBeVisible()
+    await modo(em).click()
+    if (em !== 'Superfície') await expect(janela.getByRole('img', { name: /Legenda/ })).toBeVisible()
+    // o clique no Transparente antes de o navegador avisar que a placa parou: era o que derrubava a tela
+    await page.evaluate((nome) => {
+      const d = document.querySelector('[role=dialog]')!
+      const gl = d.querySelector('canvas')!.getContext('webgl2')!
+      gl.getExtension('WEBGL_lose_context')!.loseContext()
+      if (nome !== 'Transparente') [...d.querySelectorAll('button')].find((b) => b.textContent === 'Transparente')!.click()
+    }, em)
+    await expect(janela.getByRole('alert').filter({ hasText: 'A placa de vídeo parou' })).toBeVisible()
+    await expect(modo('Superfície')).toHaveAttribute('aria-pressed', 'true')
+    await expect(modo('Transparente')).toBeDisabled()
+    await janela.getByRole('button', { name: 'Trás' }).click()
+    await janela.getByRole('button', { name: 'Fechar', exact: false }).first().click()
+    await expect(janela).toHaveCount(0)
+    await expect(page.getByText('Erro técnico')).toHaveCount(0)
+  }
+  await page.getByRole('button', { name: 'Ver Dente 11 em 3D' }).click()
+  await modo('Transparente').click()
+  await expect(modo('Transparente')).toHaveAttribute('aria-pressed', 'true')
   await expect(janela.getByRole('alert')).toHaveCount(0)
 })

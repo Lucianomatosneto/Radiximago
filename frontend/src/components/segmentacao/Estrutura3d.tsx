@@ -56,6 +56,8 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
   const [dados, setDados] = useState<Dados3d | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
+  /** a placa de video parou: nada mais e desenhado ate abrir a janela de novo */
+  const [semPlaca, setSemPlaca] = useState(false)
   const [interpolar, setInterpolar] = useState(true)
   const [suavizar, setSuavizar] = useState(true)
   const [opacidade, setOpacidade] = useState(1)
@@ -123,7 +125,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
     void import('./cena3dEstrutura')
       .then(({ criarCena3dEstrutura }) => {
         if (!vivo || !areaRef.current) return
-        cenaRef.current = criarCena3dEstrutura(areaRef.current, () => { setModo('superficie'); setErro(t('densidade.placa')) })
+        cenaRef.current = criarCena3dEstrutura(areaRef.current, () => { setModo('superficie'); setSemPlaca(true) })
         setPronta(true)
       })
       .catch(() => vivo && setErro(t('erroCena')))
@@ -162,8 +164,8 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
   // antes da superficie, e separado dela: trocar a cor nao remonta o 3D
   useEffect(() => { if (dados) cenaRef.current?.cor(cor) }, [cor, dados, pronta])
 
-  // antes da superficie: ela ja nasce com a cor certa
-  useEffect(() => { cenaRef.current?.densidade(pintada ? mapa : null, laranja) }, [pintada, mapa, laranja, pronta])
+  // antes da superficie: ela ja nasce com a cor certa. Os tons vao em todo modo: a leitura do ponto precisa deles
+  useEffect(() => { cenaRef.current?.densidade(mapa, pintada, laranja) }, [pintada, mapa, laranja, pronta])
 
   useEffect(() => {
     if (!pronta || !dados || !cenaRef.current) return
@@ -278,9 +280,9 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
         >
           <div ref={areaRef} className="absolute inset-0" data-testid="area-3d" />
           {comMapa && <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 hidden h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white mix-blend-difference group-focus-visible:block" />}
-          {(carregando || erro) && (
-            <p role={erro ? 'alert' : 'status'} className="absolute inset-x-0 top-4 mx-auto w-fit max-w-[80%] rounded-full bg-black/70 px-4 py-1.5 text-center text-xs">
-              {erro || t('carregando')}
+          {(carregando || erro || semPlaca) && (
+            <p role={erro || semPlaca ? 'alert' : 'status'} className="absolute inset-x-0 top-4 mx-auto w-fit max-w-[80%] rounded-full bg-black/70 px-4 py-1.5 text-center text-xs">
+              {semPlaca ? t('densidade.placa') : erro || t('carregando')}
             </p>
           )}
           {/* sobre o 3D, e nao no painel: la embaixo, a pessoa tocava e nao via o numero */}
@@ -365,7 +367,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
             <h3 className="font-semibold text-white">{t('densidade.titulo')}</h3>
             <div role="group" aria-label={t('densidade.modos')} className="flex gap-1">
               {MODOS.map((m) => (
-                <button key={m} type="button" aria-pressed={modo === m} disabled={!dados} className={`flex-1 rounded-lg px-1.5 py-1 ${modo === m ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO} disabled:opacity-40`}
+                <button key={m} type="button" aria-pressed={modo === m} disabled={!dados || semPlaca} className={`flex-1 rounded-lg px-1.5 py-1 ${modo === m ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO} disabled:opacity-40`}
                         onClick={() => { setErroDosTons(''); setLeitura(null); cenaRef.current?.tirarMarca(); setModo(m); if (m !== 'superficie') setComTons(true) }}>
                   {t(`densidade.modo.${m}`)}
                 </button>
@@ -420,7 +422,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
               </div>
             )}
             <p role="status" className="break-all text-emerald-200 empty:hidden">{baixado && t('stlBaixado', { arquivo: baixado })}</p>
-            <button type="button" onClick={salvarFoto} disabled={!dados || carregando} className={BOTAO_SECUNDARIO}>
+            <button type="button" onClick={salvarFoto} disabled={!dados || carregando || semPlaca} className={BOTAO_SECUNDARIO}>
               <Camera className="h-3.5 w-3.5" aria-hidden="true" /> {t('foto')}
             </button>
             <p className="text-slate-400">{t('stlDica')}</p>

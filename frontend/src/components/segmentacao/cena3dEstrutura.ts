@@ -57,10 +57,10 @@ export interface Cena3dEstrutura {
   /** a cor do 3D e da foto (#rrggbb); a pintura nos cortes nao muda */
   cor(hex: string): void
   vista(v: Vista3d): void
-  /** RDX-362: cor pela densidade logo abaixo da superficie; null volta a cor de uma so */
-  densidade(mapa: MapaDeDensidade | null, comLaranja: boolean): void
+  /** RDX-362: os tons, para `ler`; com `pintar`, a superficie ganha a cor pela densidade logo abaixo dela */
+  densidade(mapa: MapaDeDensidade | null, pintar: boolean, comLaranja: boolean): void
   /** RDX-363: a estrutura por dentro, no lugar da superficie; null volta a superficie.
-   *  false = a placa de video nao aguenta (lenta demais), e a superficie continua */
+   *  false = a placa de video nao aguenta (lenta demais, ou parou), e a superficie continua */
   porDentro(mapa: MapaDeDensidade | null): boolean
   /** o ponto da superficie sob o lugar da janela (0 a 1, do alto a esquerda) e o tom ali; marca o ponto.
    *  null = nao ha estrutura ali */
@@ -222,12 +222,19 @@ export function criarCena3dEstrutura(container: HTMLElement, aoPerderAPlaca?: ()
   let superficie: any = null
   let noPalco = false
   let mapa: MapaDeDensidade | null = null
+  let pintar = false
   let laranja = true
   /** a bolinha no ponto lido; nasce na primeira leitura */
   let marca: { ator: ReturnType<typeof vtkActor.newInstance>; esfera: ReturnType<typeof vtkSphereSource.newInstance> } | null = null
   let marcado = false
   let dentro: ReturnType<typeof vtkVolume.newInstance> | null = null
-  const perdeu = () => aoPerderAPlaca?.()
+  let semPlaca = false
+  const perdeu = () => {
+    semPlaca = true
+    aoPerderAPlaca?.()
+  }
+  /** sem a placa, o vtk.js estoura no meio do desenho e derrubava a tela inteira (RDX-363) */
+  const desenhar = () => { if (!semPlaca) renderWindow.render() }
   container.querySelector('canvas')?.addEventListener('webglcontextlost', perdeu)
 
   function tirarDeDentro() {
@@ -261,7 +268,7 @@ export function criarCena3dEstrutura(container: HTMLElement, aoPerderAPlaca?: ()
   }
 
   function colorir() {
-    if (!mapa) {
+    if (!mapa || !pintar) {
       mapper.setScalarVisibility(false)
       return
     }
@@ -294,7 +301,7 @@ export function criarCena3dEstrutura(container: HTMLElement, aoPerderAPlaca?: ()
     camera.setPosition(centro[0] + de[0] * 100, centro[1] + de[1] * 100, centro[2] + de[2] * 100)
     camera.setViewUp(...cima)
     renderer.resetCamera()
-    renderWindow.render()
+    desenhar()
   }
 
   return {
@@ -311,7 +318,7 @@ export function criarCena3dEstrutura(container: HTMLElement, aoPerderAPlaca?: ()
         noPalco = true
         vista('frente')
       } else {
-        renderWindow.render()
+        desenhar()
       }
       const saida = superficie.getOutputData()
       const triangulos = saida?.getNumberOfPolys?.() ?? 0
@@ -321,23 +328,25 @@ export function criarCena3dEstrutura(container: HTMLElement, aoPerderAPlaca?: ()
     },
     opacidade(valor) {
       ator.getProperty().setOpacity(Math.min(1, Math.max(0.1, valor)))
-      renderWindow.render()
+      desenhar()
     },
     cor(hex) {
       ator.getProperty().setColor(...corRgb(hex))
-      renderWindow.render()
+      desenhar()
     },
     vista,
-    densidade(novo, comLaranja) {
+    densidade(novo, comCor, comLaranja) {
       mapa = novo
+      pintar = comCor
       laranja = comLaranja
       colorir()
-      renderWindow.render()
+      desenhar()
     },
     porDentro(novo) {
       tirarDeDentro()
+      if (novo && semPlaca) return false
       if (!novo) {
-        renderWindow.render()
+        desenhar()
         return true
       }
       const imagem = vtkImageData.newInstance()
@@ -368,9 +377,13 @@ export function criarCena3dEstrutura(container: HTMLElement, aoPerderAPlaca?: ()
       ator.setVisibility(false)
       renderer.addVolume(dentro)
       renderer.resetCameraClippingRange()
-      if (desenharEMedir() <= DESENHO_LENTO_MS) return true
+      try {
+        if (desenharEMedir() <= DESENHO_LENTO_MS) return true
+      } catch {
+        // a placa parou no meio do desenho: o aviso vem por aoPerderAPlaca
+      }
       tirarDeDentro()
-      renderWindow.render()
+      try { desenhar() } catch { /* idem */ }
       return false
     },
     ler(x, y) {
@@ -386,12 +399,12 @@ export function criarCena3dEstrutura(container: HTMLElement, aoPerderAPlaca?: ()
       marca.esfera.setCenter(...ponto)
       if (!marcado) renderer.addActor(marca.ator)
       marcado = true
-      renderWindow.render()
+      desenhar()
       return { ponto, tom: mapa && tomSobASuperficie(mapa, ponto, fora) }
     },
     tirarMarca() {
       tirarMarca()
-      renderWindow.render()
+      desenhar()
     },
     girar(horizontal, vertical) {
       const camera = renderer.getActiveCamera()
@@ -399,13 +412,14 @@ export function criarCena3dEstrutura(container: HTMLElement, aoPerderAPlaca?: ()
       camera.elevation(vertical)
       camera.orthogonalizeViewUp()
       renderer.resetCameraClippingRange()
-      renderWindow.render()
+      desenhar()
     },
     redimensionar() {
       janela.resize()
-      renderWindow.render()
+      desenhar()
     },
     async foto() {
+      if (semPlaca) return ''
       const [img] = await renderWindow.captureImages()
       return img
     },

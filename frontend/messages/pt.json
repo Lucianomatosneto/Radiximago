@@ -3040,7 +3040,7 @@
           "transparente": "Transparente"
         },
         "legendaDentro": "Legenda: azul, bem menos denso que o miolo; transparente, parecido com ele; branco, mais denso. Faixa de {de}% a {ate}% do miolo.",
-        "explicaDentro": "Para ver por dentro, o que tem densidade parecida com a do miolo fica transparente. Azul é bem menos denso: pode ser polpa, canal, perda de estrutura ou tinta fora do dente. Branco é mais denso: esmalte, restauração, metal. A camada de fora da pintura não entra. 100% é o miolo da própria estrutura. Confira nos cortes. Não é HU calibrado nem diagnóstico.",
+        "explicaDentro": "Para ver por dentro, o que tem densidade parecida com a do miolo fica transparente. Azul é bem menos denso: pode ser polpa, canal, perda de estrutura ou tinta fora do dente. Branco é mais denso: esmalte, restauração, metal. A camada de fora da pintura não entra; em cortes grossos, isso esconde bastante. Não aparecer azul não quer dizer que não há canal: um canal fino pode não aparecer. 100% é o miolo da própria estrutura. Confira nos cortes. Clicar lê a superfície, e não o que está por dentro. Não é HU calibrado nem diagnóstico.",
         "lento": "Este aparelho demora demais no modo Transparente. A superfície continua.",
         "placa": "A placa de vídeo parou de desenhar o 3D. Feche esta janela e abra de novo.",
         "carregando": "Lendo a densidade…",

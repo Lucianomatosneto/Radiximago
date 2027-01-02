@@ -114,7 +114,7 @@ describe('estrutura em 3D', () => {
       montarTela(<CortesNoPonto.Provider value={irAosCortes ?? null}><Estrutura3d curationId={1} nome="Dente 36" onFechar={onFechar} /></CortesNoPonto.Provider>)
       await screen.findByText('Superfície com 1234 triângulos')
       expect(s.pedidos.map((p) => p.caminho).join()).not.toContain('tons') // abre desligada, e nao pede
-      expect(cena.densidade).toHaveBeenLastCalledWith(null, true)
+      expect(cena.densidade).toHaveBeenLastCalledWith(null, false, true)
       await usuario.click(ligar())
       return { usuario, s, onFechar }
     }
@@ -123,13 +123,13 @@ describe('estrutura em 3D', () => {
       const { usuario, s } = await comDensidade(comTons([1500, 1500, 1500]))
       expect(await screen.findByRole('img', { name: /Legenda: azul, menos denso/ })).toBeTruthy()
       expect(s.pedidos.at(-1)?.caminho).toBe('/segmentacoes/ficha/1/estrutura3d?nome=Dente+36&interpolar=true&tons=true')
-      await waitFor(() => expect(cena.densidade).toHaveBeenLastCalledWith(expect.objectContaining({ referencia: 1500 }), true))
+      await waitFor(() => expect(cena.densidade).toHaveBeenLastCalledWith(expect.objectContaining({ referencia: 1500 }), true, true))
       expect(screen.getByText(/canal, polpa, parte menos densa ou tinta fora do dente.*Não é HU calibrado nem diagnóstico/)).toBeTruthy()
       await usuario.click(screen.getByRole('checkbox', { name: 'Mostrar só o que é menos denso' }))
-      expect(cena.densidade).toHaveBeenLastCalledWith(expect.anything(), false)
+      expect(cena.densidade).toHaveBeenLastCalledWith(expect.anything(), true, false)
       const pedidos = s.pedidos.length
       await usuario.click(ligar('Superfície'))
-      expect(cena.densidade).toHaveBeenLastCalledWith(null, false)
+      expect(cena.densidade).toHaveBeenLastCalledWith(expect.anything(), false, false)
       expect(screen.queryByRole('img', { name: /Legenda/ })).toBeNull()
       await usuario.click(ligar())
       expect(s.pedidos.length).toBe(pedidos) // os tons ja estao aqui
@@ -171,7 +171,8 @@ describe('estrutura em 3D', () => {
       await comDensidade(comTons([40, 40, 40], { calibrado: false }))
       expect(await screen.findByText(/a comparação em porcentagem não vale/)).toBeTruthy()
       expect(screen.getByText(/a profundidade em milímetros é aproximada/)).toBeTruthy()
-      expect(cena.densidade).toHaveBeenLastCalledWith(null, true)
+      // sem pintar, mas com os tons: sem eles a leitura dizia sempre "nao ha o que ler"
+      expect(cena.densidade).toHaveBeenLastCalledWith(expect.objectContaining({ referencia: 40 }), false, true)
       cena.ler.mockReturnValue({ ponto: [1, 2, 3], tom: 38 })
       tocar()
       expect(await screen.findByText('≈ 38 HU')).toBeTruthy()
@@ -196,7 +197,7 @@ describe('estrutura em 3D', () => {
       expect(cena.porDentro).not.toHaveBeenCalled()
       await usuario.click(ligar('Transparente'))
       expect(cena.porDentro).toHaveBeenLastCalledWith(expect.objectContaining({ referencia: 1500 }))
-      expect(cena.densidade).toHaveBeenLastCalledWith(null, true)
+      expect(cena.densidade).toHaveBeenLastCalledWith(expect.objectContaining({ referencia: 1500 }), false, true)
       expect(screen.getByText(/polpa, canal, perda de estrutura ou tinta fora do dente.*Não é HU calibrado nem diagnóstico/)).toBeTruthy()
       expect(screen.getByRole('img', { name: /Legenda: azul, bem menos denso/ })).toBeTruthy()
       await usuario.click(ligar('Superfície'))
@@ -216,6 +217,9 @@ describe('estrutura em 3D', () => {
       act(() => perderAPlaca())
       expect((await screen.findByRole('alert')).textContent).toMatch(/A placa de vídeo parou/)
       expect(ligar('Superfície').getAttribute('aria-pressed')).toBe('true')
+      for (const m of ['Superfície', 'Densidade', 'Transparente', 'Foto do 3D (PNG)']) expect((ligar(m) as HTMLButtonElement).disabled).toBe(true)
+      await usuario.click(screen.getByRole('button', { name: 'Atualizar o 3D' })) // o aviso nao some
+      await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/A placa de vídeo parou/))
     })
 
     it('a densidade não veio: diz por quê, e o 3D comum continua', async () => {
