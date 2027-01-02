@@ -114,5 +114,39 @@
       }
     ],
     "quando": "2027-01-02T06:36:53+00:00"
+  },
+  {
+    "pr": 931,
+    "sha": "9a1f03c582bd67f35bf189399cd2db731cef14ac",
+    "autor": "Rodada Radix 2026-12-31 23h (Claude)",
+    "revisor": "Revisor separado (Claude Opus 5.6), sem participação na escrita",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "As duas tarefas estão atendidas. RDX-368: a grade fica parada na Pesquisa, em Minhas imagens e em Compartilhadas comigo, e o clique na 7ª imagem abre a 7ª. RDX-369: acima de 190% a cor fica no fim da legenda. O achado que reprovou a terceira versão está resolvido: overflow-anchor: none vale só na Pesquisa, e as enviadas que chegam depois não empurram mais a lista.",
+      "arquitetura": "Um hook pequeno (lib/useLugarDaBarra.ts) com um segundo parâmetro usado só pela Pesquisa, as regras juntas no globals.css e a marca data-cobre-a-tela nos três visualizadores que abrem sobre a lista. Não repete solução existente.",
+      "seguranca": "Diff lido contra a base: CSS, um atributo no HTML, conta de cor, testes e documentação. Não toca acesso, dado, segredo, anonimização nem LGPD. Imagens dos testes sintéticas.",
+      "desempenho": "Só um atributo posto e tirado quando passa a haver, ou deixa de haver, imagens. Acaba o redesenho contínuo da grade. Tempo não medido.",
+      "qualidade": "Código claro, com o motivo comentado, aviso de quando usar semAncora e limpeza ao sair da tela. tsc --noEmit em frontend/ sem erro. VISUALIZADOR.md está de acordo com a cor nova. O texto do PR confere com o que medi e declara os limites.",
+      "testes": "Rodei na versão exata: Playwright pesquisa-parada e tres-atritos com telas compiladas, 16 de 16; vitest de densidade3d e sete telas afetadas, 191 de 191. Os testes falham sem cada ajuste (atributo trocado no navegador, sem recompilar). Sem o hook: os quatro casos da grade (638 a 643, 675 a 680, 832 a 836, 786 a 791) e a borda direita (1263 em vez de 1278). Com a regra da âncora em todas as telas: os dois testes novos, com 406 pontos de salto. Sem a regra na Pesquisa: a volta ao ponto (157 em vez de 200). Com densidade3d.ts da base: o teste da cor. Não rodei a suíte inteira nem testei em Windows real. Na minha última consulta, bancada, pytest e Vitest do GitHub ainda estavam em andamento.",
+      "regressoes": "Medi nesta versão, com barra visível: duas tomografias no visualizador, a Estação por cima e a Estação fora da tela cheia, com 5 e 24 imagens, vão até a borda (1278 de 1278). Em Minhas imagens e Compartilhadas comigo, fechar o visualizador devolveu a lista ao mesmo ponto em 200, 300 e 400, nas larguras 1278, 1046 e 1366. Celular (390 x 844) e volta à Pesquisa com resultados guardados passaram nos testes. redesign-ui avançou desde a base (até 8e0f6fcb); a junção não dá conflito de texto, mas não testei o resultado juntado. O VisorEnviosNativo foi conferido por leitura e vitest, não medido no navegador."
+    },
+    "achados": [
+      {
+        "gravidade": "baixa (não impede; já declarado no PR)",
+        "arquivo": "frontend/src/components/impressao/MenuPrancha.tsx:532 e demais janelas pequenas com fixed inset-0",
+        "cenario": "Tema claro, lista curta que cabe na janela, abrir Imprimir: o fundo escurecido para em 1263 de 1278 e fica uma faixa clara de 15 pontos à direita, no lugar da barra. Medido em 1cc3859a; só visual."
+      },
+      {
+        "gravidade": "baixa (não impede)",
+        "arquivo": "Texto do PR 931, parte Limites",
+        "cenario": "O PR diz que Minhas imagens e Compartilhadas comigo podem voltar uns 43 pontos fora do lugar ao fechar o visualizador. Nas 18 medidas que fiz (duas telas, três larguras, três pontos de rolagem) o deslocamento foi zero. O aviso é cauteloso e pode ficar: a mesma condição da Pesquisa pode ocorrer em outra largura."
+      },
+      {
+        "gravidade": "baixa (não impede)",
+        "arquivo": "Conferência depois de publicar",
+        "cenario": "O teste põe 18 pontos no pé da página para provocar o vaivém; a causa exata dessa diferença no computador do Luciano não é conhecida. Conferir na tela dele, em 1046 x 661: pesquisar sem filtro, marcar uma imagem, ver que a lista não treme e que o clique na 7ª abre a 7ª."
+      }
+    ],
+    "quando": "2027-01-02T12:53:20+00:00"
   }
 ]
