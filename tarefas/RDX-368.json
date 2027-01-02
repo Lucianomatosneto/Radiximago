@@ -5,13 +5,13 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Com barra de rolagem que ocupa lugar, a grade fica parada em varias alturas de janela, e o clique abre a imagem clicada; teste falha sem a correcao"
   ],
   "responsavel": "Rodada Radix 2026-12-31 23h",
-  "reservada_em": null,
+  "reservada_em": "2027-01-02T06:25:47+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 931,
@@ -57,6 +57,11 @@
       "quando": "2027-01-02T05:42:35+00:00",
       "quem": "Rodada Radix 2026-12-31 23h",
       "o_que": "em_revisao: segunda versao"
+    },
+    {
+      "quando": "2027-01-02T06:25:47+00:00",
+      "quem": "Rodada Radix 2026-12-31 23h",
+      "o_que": "em_desenvolvimento: Reprovado de novo, so pelo teste de Minhas imagens; corrigido, com prova nas tres telas"
     }
   ]
 }
