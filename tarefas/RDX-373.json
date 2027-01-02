@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "sistema",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "teste que grava um traco logo depois do commit e prova que o Desfazer responde 409, no lote, em criar e em alterar; falha sem a correcao"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 935,
-  "evidencias": [],
+  "evidencias": [
+    "PR 935 integrado (94442dd6): 7 testes que falham sem a correcao; revisao aprovada na 1a versao; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2027-01-02T09:34:48+00:00",
       "quem": "Rodada Radix 2027-01-02 03h",
       "o_que": "em_revisao: aguarda revisao separada"
+    },
+    {
+      "quando": "2027-01-02T10:04:49+00:00",
+      "quem": "Rodada Radix 2027-01-02 03h",
+      "o_que": "concluida: Nao publicado. So servidor, sem banco"
     }
   ]
 }
